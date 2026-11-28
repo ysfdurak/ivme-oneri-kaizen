@@ -4,6 +4,15 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [1.0.1] - 2026-11-28
+
+### Düzeltildi
+- Kaynak paketleri artık yalnız kaynak kodu içeriyor. 1.0.0'da sürüm iş akışının çıktı klasörü (Docker imaj arşivi dahil) yanlışlıkla kaynak zip'ine girmişti (285 MB ve 571 MB). Uygulama ve Docker imajı 1.0.0 ile aynı.
+- Sürüm paketi GitHub Actions sayfasından elle de çalıştırılabiliyor (Run workflow).
+
+### Fixed (English)
+- Source packages now contain only source code (1.0.0's zips accidentally included the release output folder). The app and Docker image are unchanged; the release workflow can also be started manually from GitHub Actions.
+
 ## [1.0.0] - 2026-11-28
 
 İlk kuruma hazır sürüm. Kasım 2026'ya kadarki bütün geliştirme turları (öneri akışı, değerlendirme, aksiyon, kazanç, puan, ödül, raporlar, Excel aktarımı, MCP katmanı, Türkçe/İngilizce arayüz, güvenlik taramaları) bu sürümün içindedir; tur tur ayrıntı: [docs/IYILESTIRME_NOTLARI.md](docs/IYILESTIRME_NOTLARI.md).

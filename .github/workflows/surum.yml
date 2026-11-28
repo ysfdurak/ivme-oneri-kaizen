@@ -57,14 +57,19 @@ jobs:
       - name: Paketler
         run: |
           S=${{ steps.s.outputs.surum }}
-          mkdir -p cikti
-          docker save "$IMAJ:$S" | gzip -9 > "cikti/ivme-$S-docker-imaji.tar.gz"
-          node scripts/paketle.mjs surec && mv paket/ivme-surec.zip "cikti/ivme-$S-kaynak-surec.zip"
-          node scripts/paketle.mjs ai && mv paket/ivme-ai.zip "cikti/ivme-$S-kaynak-yapay-zeka.zip"
-          mkdir -p "kit/ivme-$S-kurulum-kiti" && cp kurulum/compose.yml kurulum/.env.ornek kurulum/Caddyfile.ornek kurulum/KURULUM.md kurulum/yedek.mjs LICENSE.md "kit/ivme-$S-kurulum-kiti/"
-          sed -i "s/IVME_SURUM=.*/IVME_SURUM=$S/" "kit/ivme-$S-kurulum-kiti/.env.ornek"
-          (cd kit && zip -qr "../cikti/ivme-$S-kurulum-kiti.zip" "ivme-$S-kurulum-kiti")
-          (cd cikti && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          # Çıktılar depo klasörünün DIŞINDA toplanır; yoksa kaynak paketine imaj arşivi girer (1.0.0'daki hata).
+          C="$RUNNER_TEMP/cikti"; K="$RUNNER_TEMP/kit"
+          mkdir -p "$C"
+          docker save "$IMAJ:$S" | gzip -9 > "$C/ivme-$S-docker-imaji.tar.gz"
+          node scripts/paketle.mjs surec && mv paket/ivme-surec.zip "$C/ivme-$S-kaynak-surec.zip"
+          node scripts/paketle.mjs ai && mv paket/ivme-ai.zip "$C/ivme-$S-kaynak-yapay-zeka.zip"
+          mkdir -p "$K/ivme-$S-kurulum-kiti" && cp kurulum/compose.yml kurulum/.env.ornek kurulum/Caddyfile.ornek kurulum/KURULUM.md kurulum/yedek.mjs LICENSE.md "$K/ivme-$S-kurulum-kiti/"
+          sed -i "s/IVME_SURUM=.*/IVME_SURUM=$S/" "$K/ivme-$S-kurulum-kiti/.env.ornek"
+          (cd "$K" && zip -qr "$C/ivme-$S-kurulum-kiti.zip" "ivme-$S-kurulum-kiti")
+          # Kaynak paketleri yalnız kaynak kod: 50 MB'ı aşarsa bir şey yanlışlıkla girmiştir, yayımlama.
+          for z in "$C"/*-kaynak-*.zip; do b=$(stat -c %s "$z"); [ "$b" -lt 52428800 ] || { echo "$z çok büyük ($b bayt)"; unzip -l "$z" | sort -nr | head; exit 1; }; done
+          (cd "$C" && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          echo "C=$C" >> "$GITHUB_ENV"
           # Sürüm notu: CHANGELOG.md'deki bu sürümün bölümü + kurulum özeti.
           awk -v s="## [$S]" 'index($0,s)==1{f=1;next} /^## \[/{if(f)exit} f' CHANGELOG.md > notlar.md
           cat >> notlar.md <<NOT
@@ -80,7 +85,7 @@ jobs:
         run: |
           S=${{ steps.s.outputs.surum }}
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            gh release create "v$S" cikti/* --title "İvme $S" --notes-file notlar.md --target "$GITHUB_SHA"
+            gh release create "v$S" "$C"/* --title "İvme $S" --notes-file notlar.md --target "$GITHUB_SHA"
           else
-            gh release create "v$S" cikti/* --title "İvme $S" --notes-file notlar.md --verify-tag
+            gh release create "v$S" "$C"/* --title "İvme $S" --notes-file notlar.md --verify-tag
           fi

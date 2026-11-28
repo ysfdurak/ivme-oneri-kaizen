@@ -29,6 +29,9 @@ const skip = [
   ".sites-runtime",
   ".git",
   "paket",
+  // Sürüm paketi iş akışının çıktı klasörleri (surum.yml): kaynak paketine girmemeli.
+  "cikti",
+  "kit",
   "tsconfig.tsbuildinfo",
 ];
 rmSync(out, { recursive: true, force: true });
