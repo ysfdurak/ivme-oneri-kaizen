@@ -95,29 +95,24 @@ export async function seed() {
   const first = String((env as any).IVME_ILK_SIFRE ?? "");
   if (company && (first.length < 12 || first === "Kaizen123!")) throw new SetupError();
   const pass = company ? await password(first) : await password("Kaizen123!");
-  const passFor = (id: string) => (!company || id === "admin" ? pass : "kilitli:" + crypto.randomUUID());
-  // Kurum kurulumu boş başlar: örnek öneri yok, yönetici adı nötr (kurulum/KURULUM.md → "İlk giriş").
-  // Örnek kişiler bölüm sorumluluğu tablosunu dolu tutmak için girişe kapalı olarak kalır; yönetici kendi kişilerini aktarınca pasife alır.
+  // Kurum kurulumu boş başlar (kurulum/KURULUM.md → "İlk giriş", docs/ILK_KURULUM.md): yalnız yönetici, örnek öneri yok,
+  // bütün bölümlerin sorumlusu başta yönetici. Kurum kişilerini aktarınca sorumlulukları Atama matrisi'nden dağıtır.
   const state = initialState();
-  if (company) state.proposals = [];
   const adminName = String((env as any).IVME_LANG ?? "tr") === "en" ? "System administrator" : "Sistem Yöneticisi";
-  const nameFor = (u: (typeof DEMO_USERS)[number]) => (company && u.id === "admin" ? adminName : u.name);
+  const users = company
+    ? DEMO_USERS.filter((u) => u.id === "admin").map((u) => ({ ...u, name: adminName, manager: null as string | null }))
+    : DEMO_USERS.map((u) => ({ ...u, manager: u.manager as string | null }));
+  if (company) {
+    state.proposals = [];
+    state.matrix = state.matrix.map((r) => ({ ...r, pre: "admin", operationOwner: "admin", gain: "admin", score: "admin" }));
+  }
   await db().batch([
-    ...DEMO_USERS.map((u) =>
+    ...users.map((u) =>
       db()
         .prepare(
           "INSERT OR IGNORE INTO users (id,username,name,department,directorate,role,manager,password,must_change,active,failures,locked_until) VALUES (?,?,?,?,?,?,?,?,1,1,0,0)",
         )
-        .bind(
-          u.id,
-          u.username,
-          nameFor(u),
-          u.department,
-          "Lojistik Müdürlüğü",
-          u.role,
-          u.manager,
-          passFor(u.id),
-        ),
+        .bind(u.id, u.username, u.name, u.department, "Lojistik Müdürlüğü", u.role, u.manager, pass),
     ),
     db()
       .prepare(

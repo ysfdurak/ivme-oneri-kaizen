@@ -8917,10 +8917,66 @@ b.overdue {
   gap: 10px;
   padding: 14px;
   margin: 8px 0 14px;
-  border: 1px solid var(--line, #d9dee5);
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--surface-2, #f7f9fb);
+  background: var(--bg);
 }
 .kurulum-bildirim h3 {
   margin: 0;
+}
+/* İlk kurulum kontrol listesi ve çalışma merkezindeki hatırlatma (app/ilk-kurulum.tsx). */
+.ilk-kurulum-ilerleme {
+  height: 8px;
+  margin: 4px 0 12px;
+  border-radius: 99px;
+  background: var(--border);
+  overflow: hidden;
+}
+.ilk-kurulum-ilerleme span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--green);
+}
+.ilk-kurulum-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.ilk-kurulum-liste li {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.ilk-kurulum-liste li > svg {
+  margin-top: 2px;
+  color: var(--muted);
+}
+.ilk-kurulum-liste li.tamam > svg {
+  color: var(--green);
+}
+.ilk-kurulum-liste li.tamam b {
+  text-decoration: line-through;
+  text-decoration-color: var(--muted);
+}
+.ilk-kurulum-liste p {
+  margin: 2px 0 6px;
+}
+.ilk-kurulum-hatirlatma {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.ilk-kurulum-hatirlatma span {
+  flex: 1;
+  min-width: 200px;
 }

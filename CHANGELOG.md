@@ -4,6 +4,18 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [1.0.2] - 2026-11-28
+
+### Değişti
+- Kurum kurulumu artık **yalnız yöneticiyle** başlıyor: örnek kişiler yok, bütün bölümlerin sorumlusu başta yönetici. Ad girilene kadar kurum adı yerine "İvme" görünür. (Yalnız yeni kurulumları etkiler; mevcut kurulumun verisine dokunmaz.)
+
+### Eklendi
+- **İlk kurulum** kontrol listesi: Tanımlar'ın başında 9 adım (kurum adı, kendi bilgin, kişiler, atama matrisi, müdürler, listeler, e-posta, duyuru, deneme önerisi). Çoğu adım veriden kendiliğinden işaretlenir. Çalışma merkezinde kısa hatırlatma.
+- Ayrı rehber: `docs/ILK_KURULUM.md` (adımlar, kişi aktarma sütunları, önerinin yolculuğu, sık karşılaşılanlar).
+
+### Changed / Added (English)
+- Organisation installs now start with the administrator only (owner of every area). New 9-step first-time setup checklist in Definitions, a reminder on My workspace, and `docs/ILK_KURULUM.md`.
+
 ## [1.0.1] - 2026-11-28
 
 ### Düzeltildi

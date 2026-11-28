@@ -1,7 +1,8 @@
 // Kurulum bildirimi ve sürüm kontrolü (lib/kurulum.ts). Yalnız sistem yöneticisi, yalnız kurum kurulumunda.
-// GET → durum (açıksa günlük sürüm kontrolünü de yapar). POST {action: "bildir" | "reddet" | "surumKontrol" | "simdiKontrol"}.
+// GET → durum (açıksa günlük sürüm kontrolünü de yapar). POST {action: "bildir" | "reddet" | "surumKontrol" | "simdiKontrol" | "adim"}.
+// "adim": ilk kurulum kontrol listesinde elle işaretlenen adım ({anahtar, tamam}).
 import { current, json, sameOrigin, showcase } from "../../../lib/server";
-import { bildir, durum, reddet, surumKontrolAyarla, surumKontrolEt } from "../../../lib/kurulum";
+import { adimAyarla, bildir, durum, reddet, surumKontrolAyarla, surumKontrolEt } from "../../../lib/kurulum";
 
 async function yonetici(req: Request) {
   if (showcase()) return null;
@@ -27,6 +28,7 @@ export async function POST(req: Request) {
       await surumKontrolAyarla(!!b.acik);
       if (b.acik) await surumKontrolEt(true);
     } else if (b.action === "simdiKontrol") await surumKontrolEt(true);
+    else if (b.action === "adim") await adimAyarla(b.anahtar, b.tamam);
     else return json({ error: "İşlem tanınmadı." }, 400);
   } catch (e: any) {
     return json({ error: e.message || "İşlem yapılamadı." }, 400);

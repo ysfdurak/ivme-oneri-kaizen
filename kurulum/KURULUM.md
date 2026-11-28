@@ -105,13 +105,11 @@ docker load -i ivme-<sürüm>-docker-imaji.tar.gz
 
 ## 5. İlk giriş: yapılacaklar listesi
 
-1. `admin` kullanıcısıyla, `IVME_ILK_SIFRE`'de belirlediğiniz şifreyle girin. Sistem hemen yeni şifre ister.
-2. **Kullanıcılar:** kendi adınızı ve bölümünüzü düzeltin, kişileri Excel ile aktarın (Tanımlar → aktarım, ayrıntı: [docs/AKTARIM_REHBERI.md](../docs/AKTARIM_REHBERI.md)).
-3. **Örnek kişiler:** Kurulum boş başlar, örnek öneri yoktur. Bölüm sorumluluğu tablosu boş kalmasın diye örnek kişiler girişe kapalı olarak gelir. Kendi kişilerinizi atadıktan sonra örnek kişileri pasife alın.
-4. **Tanımlar:** kurum adı, bölümler ve sorumluları, lokasyonlar, organizasyon seviyeleri, öneri sınıfları, ret nedenleri, puan kriterleri, ödül kuralları, para birimi.
-5. **E-posta:** önce `EMAIL_PROVIDER=log` ile kuralları deneyin (e-postalar giden kutusunda görünür), sonra Microsoft 365 ya da webhook'a geçin.
-6. **KVKK:** çalışanlara duyuru ve aydınlatma metni: [docs/KVKK_VE_CALISAN_BILGILENDIRME.md](../docs/KVKK_VE_CALISAN_BILGILENDIRME.md).
-7. **İsteğe bağlı:** Tanımlar → **Kurulum ve sürüm** (bölüm 7).
+`admin` kullanıcısıyla ve `IVME_ILK_SIFRE`'de belirlediğiniz şifreyle girin. Sistem hemen yeni şifre ister.
+
+Kurulum **yalnız sizinle** başlar: başka kişi ve öneri yoktur, bütün bölümlerin sorumlusu sizsiniz. Bölüm, lokasyon ve listeler başlangıç şablonudur. Uygulama içinde **Tanımlar**'ın başında 9 adımlık bir **İlk kurulum** listesi çıkar; çoğu adım kendiliğinden işaretlenir. Adımların ayrıntısı ve kişi aktarma şablonu: **[docs/ILK_KURULUM.md](../docs/ILK_KURULUM.md)**.
+
+Kısaca: kurum adı → kendi bilginiz → kişileri Excel'den aktarın → atama matrisinde bölüm sorumluları → sorumluların müdürü → listeler → e-posta → çalışan duyurusu (KVKK: [docs/KVKK_VE_CALISAN_BILGILENDIRME.md](../docs/KVKK_VE_CALISAN_BILGILENDIRME.md)) → deneme önerisi.
 
 ## 6. Ayarlar
 
@@ -233,7 +231,7 @@ docker compose -f compose.yml pull && docker compose -f compose.yml up -d
 - **Path A: your own Cloudflare account.** `CLOUDFLARE_ENV=kurum npm run build && npx wrangler deploy`, then `npx wrangler secret put IVME_ILK_SIFRE --name ivme-kurum` (first admin password, 12+ characters). Least maintenance; data lives in your Cloudflare D1.
 - **Path B: your own server with Docker.** Download the install kit from GitHub Releases, `cp .env.ornek .env`, set `IVME_ILK_SIFRE`, `docker compose up -d`, put an HTTPS reverse proxy in front (pass the Host header through, block `/cdn-cgi/`). Data stays on your network in a Docker volume (SQLite). Runs fully offline: every release is tested with `--network none`.
 - **Offline install:** `docker load -i ivme-<version>-docker-imaji.tar.gz`, verify with `SHA256SUMS.txt`.
-- **First login:** sign in as `admin`, change the password, fix your own name, import users, deactivate the sample people (they are kept only so the area-owner table is not empty), set up definitions, then e-mail (start with `EMAIL_PROVIDER=log`).
+- **First login:** sign in as `admin` and change the password. You start as the only user and owner of every area. A 9-step **First-time setup** checklist at the top of Definitions guides you (most steps tick themselves); details in [docs/ILK_KURULUM.md](../docs/ILK_KURULUM.md).
 - **Talking to the developer (optional):** under Definitions → Installation and version, an administrator can send a one-time installation notice (organisation name, optional contact, note, version) and can turn on a daily new-version check (project name and version only; off by default). Nothing is sent unless an administrator does this. Set `IVME_BILDIRIM_URL=` and `IVME_SURUM_URL=` (empty) to remove the feature completely.
 - **Outbound connections:** none by default. Only e-mail (Microsoft Graph or your webhook) and the two optional items above.
 - **Backup:** `docker compose exec ivme node kurulum/yedek.mjs al /veri/yedek` (consistent copy while running); restore with `geri-yukle` while stopped. Path A: D1 Time Travel.
