@@ -221,7 +221,7 @@ docker compose -f compose.yml pull && docker compose -f compose.yml up -d
 1. Değişiklikleri `main`'e birleştirin (CI: testler + Docker duman testi yeşil).
 2. Sürüm numarasını üç yerde aynı yapın: `package.json` → `version`, `lib/surum.ts` → `SURUM`, `CHANGELOG.md` → yeni `## [x.y.z] - tarih` bölümü. Testler üçünün aynı olduğunu denetler.
 3. Güvenlik düzeltmesiyse ölçüm servisindeki sürüm listesinde (`ysfdurak.com` → `sunucu/olcum/surumler.json`) `"guvenlik": true` işaretleyin. Sürüm kontrolü açık kurulumlar bunu görür.
-4. Etiketi gönderin: `git tag v1.0.1 && git push origin v1.0.1`. "Sürüm paketi" iş akışı imajı ghcr.io'ya gönderir ve Release'i paketlerle oluşturur.
+4. Etiketi gönderin: `git tag v1.0.1 && git push origin v1.0.1`. Etiket gönderemiyorsanız: Actions → **Sürüm paketi** → **Run workflow** (main). İkisinde de iş akışı imajı ghcr.io'ya gönderir ve Release'i paketlerle oluşturur.
 5. Kurulum bildirimi göndermiş kurumlara güvenlik güncellemesi için e-posta atın (ölçüm yönetim sayfası → Kurulumlar).
 
 ---
