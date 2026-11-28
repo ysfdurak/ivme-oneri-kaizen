@@ -19,6 +19,7 @@ import QrSheet from "./qr-sheet";
 import CampaignSettings from "./campaign-settings";
 import RewardSettings from "./reward-settings";
 import DefinitionLists from "./definition-lists";
+import KurulumAyar from "./kurulum-ayar";
 
 type Props = {
   state: State;
@@ -656,6 +657,8 @@ export default function DefinitionsPage({
           ))}
         </div>
       </section>
+
+      <KurulumAyar orgName={orgName} />
     </>
   );
 }

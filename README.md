@@ -73,7 +73,7 @@ pnpm install
 npm run build
 npm start                                   # http://localhost:8787
 npm start -- --var IVME_VITRIN:0            # vitrin yerine normal giriş ekranı
-./scripts/test.sh                           # 27 test grubu
+./scripts/test.sh                           # 30 test grubu
 ```
 
 Büyük test verisi üretmek için `scripts/test-verisi/README.md` dosyasına bakın.
@@ -84,13 +84,22 @@ Büyük test verisi üretmek için `scripts/test-verisi/README.md` dosyasına ba
 
 **Canlı demoda kullanım ölçümü ve geri bildirim:** Vitrinde (`IVME_VITRIN=1`) ve `OLCUM_URL` / `OLCUM_PROJE` doluysa ortak ölçüm servisi (olcum.ysfdurak.com) yüklenir. Ekran adları, aktif süre ve işlem adları (`islem:create` gibi) ölçülür; öneri metni, kişi ve bölüm adları gönderilmez. Menüdeki **Geri bildirim ver** düğmesi puan ve yorum toplar. Kod: `app/olcum.ts`; servis ve gizlilik kararları: [ysfdurak.com → sunucu/olcum](https://github.com/ysfdurak/ysfdurak.com/tree/main/sunucu/olcum).
 
-**Şirket kurulumu için:**
-- `IVME_VITRIN` ve `IVME_DEMO` `0` yapılır. Ölçüm ayarı bu durumda hiç gönderilmez; istenirse `OLCUM_URL` ve `OLCUM_PROJE` satırları da silinir.
-- İlk yönetici şifresi gizli değer olarak verilir: `npx wrangler secret put IVME_ILK_SIFRE` (en az 12 karakter). Tanımlı değilse uygulama açılmaz ve bunu ekranda söyler. `admin` kullanıcısı bu şifreyle girer ve ilk girişte kendi şifresini belirler. Örnek kişiler girişe kapalı oluşur; gerekirse yönetici Kullanıcılar ekranından şifre sıfırlar. (Herkesçe bilinen `Kaizen123!` yalnız demo kurulumlarında kullanılır.)
-- E-posta için `EMAIL_PROVIDER` ve ilgili gizli anahtarlar eklenir.
-- Kurumun e-posta ve kimlik altyapısı bağlanır.
+## Kurumda kurulum
 
-Bu sürüm bütün çalışma alanını tek bir kayıtta tuttuğu için D1'in 2 MB satır sınırına bağlıdır. Fotoğrafsız yaklaşık 600 öneriye kadar uygundur. Gerçek kullanımda verinin tablolara ayrılması ve kurum sunucusuna (VPS, PostgreSQL) taşınması önerilir.
+Kuruma hazır paketler her sürümde [GitHub Releases](https://github.com/ysfdurak/ivme-oneri-kaizen/releases)'te yayınlanır. Adım adım rehber (TR/EN): **[kurulum/KURULUM.md](kurulum/KURULUM.md)**.
+
+| Yol | Ne zaman | Kısaca |
+|---|---|---|
+| **A. Kurumun Cloudflare hesabı** | En az bakım isteniyorsa | `CLOUDFLARE_ENV=kurum npm run build && npx wrangler deploy` |
+| **B. Kendi sunucusu (Docker)** | Veri kurum ağında kalmalıysa | Kurulum kiti → `.env` → `docker compose up -d` (imaj: `ghcr.io/ysfdurak/ivme-oneri-kaizen`) |
+| **İnternetsiz** | Sunucu internete çıkamıyorsa | `docker load -i ivme-<sürüm>-docker-imaji.tar.gz` (SHA256 ile doğrulanır) |
+
+- Kurum kurulumu boş başlar. Örnek öneri, şifresiz giriş, ölçüm ve gece sıfırlaması yoktur. İlk yönetici şifresi `IVME_ILK_SIFRE` ile verilir.
+- Varsayılan kurulumda uygulama kendiliğinden hiçbir dış adrese bağlanmaz. Docker imajı her sürümde ağsız başlatılarak denenir.
+- Tanımlar → **Kurulum ve sürüm:** yönetici isterse kurulumu geliştiriciye bir kez bildirir ve varsayılan kapalı yeni sürüm kontrolünü açabilir. İkisi de onaysız hiçbir şey göndermez.
+- Sınır: bu sürüm fotoğrafsız yaklaşık 600 öneriye kadar uygundur. Daha büyük kullanımda veri PostgreSQL'e taşınmalıdır.
+
+Sürüm notları: [CHANGELOG.md](CHANGELOG.md).
 
 ## Belgeler
 
@@ -125,7 +134,7 @@ Bu proje [PolyForm Shield 1.0.0](LICENSE.md) lisansıyla yayınlanır. Kaynak ko
 - Üçüncü taraf bileşenler kendi lisanslarına tabidir.
 - Üçüncü taraf parçaların listesi: [UCUNCU-TARAF.md](UCUNCU-TARAF.md).
 
-**Kurum içinde kurulum:** Yukarıdaki **Yayın** bölümündeki "Şirket kurulumu için" maddelerine bakın. Gerçek kullanımda verinin kurum sunucusuna (VPS, PostgreSQL) taşınması önerilir.
+**Kurum içinde kurulum:** [kurulum/KURULUM.md](kurulum/KURULUM.md). Kurulumda **Tanımlar → Kurulum ve sürüm** bölümündeki kısa formla bize bildirebilirsiniz (isteğe bağlı).
 
 Kurumunuzda kullanıyorsanız haber verirseniz sevinirim: kurulumda yardımcı olabilir, kurumunuza özel ihtiyaçları birlikte değerlendirebiliriz. İletişim: iletisim@ysfdurak.com
 
@@ -139,7 +148,7 @@ Released under [PolyForm Shield 1.0.0](LICENSE.md). The source is available, but
 - Third-party components keep their own licences.
 - List of third-party parts: [UCUNCU-TARAF.md](UCUNCU-TARAF.md).
 
-**Installing it in your organisation:** see "Şirket kurulumu için" (company setup) under **Yayın** above. For real use, moving the data to your own server (VPS, PostgreSQL) is recommended.
+**Installing it in your organisation:** [kurulum/KURULUM.md](kurulum/KURULUM.md) (English summary at the end): your own Cloudflare account, your own server with Docker, or fully offline. After installing you can let me know with a short form under **Definitions → Installation and version**.
 
 Using it in your organisation? I'd be glad to hear from you: I can help with setup and look at your organisation's needs together. Contact: contact@ysfdurak.com
 

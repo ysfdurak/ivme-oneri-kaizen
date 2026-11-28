@@ -46,3 +46,7 @@ yarn-error.log*
 scripts/test-verisi/state.json
 scripts/test-verisi/users.json
 paket/
+
+# Kurulum kiti: örnek ayar dosyası depoda durur, gerçek .env ve yerel veri durmaz
+!/kurulum/.env.ornek
+/kurulum/veri/

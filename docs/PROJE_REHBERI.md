@@ -102,12 +102,71 @@ Her satırı bilmen gerekmiyor. Şu dosyaların ne yaptığını ve neden orada 
 - **Gece görevi:** `triggers.crons: "0 0 * * *"` (TR saatiyle 03:00) vitrin verisini siler.
 - **Ölçüm:** Yalnız vitrinde, VPS'teki ortak servis olcum.ysfdurak.com'a ekran adı ve süre gider; öneri metni ve kişi adı gitmez.
 - **Bağımlılık güncellemeleri:** Dependabot haftalık PR açar; testler yeşilse birleştirilir.
-- **Şirkete kurulum:** `IVME_VITRIN=0`, `IVME_DEMO=0`, `npx wrangler secret put IVME_ILK_SIFRE` (en az 12 karakter; yoksa uygulama açılmaz). Gerçek kullanımda VPS + PostgreSQL önerilir.
+- **Şirkete kurulum:** artık ayrı bir bölüm var: aşağıda **6a. Kurulum kiti**. Kısaca: `wrangler.jsonc` → `env.kurum` ortamı ya da Docker imajı, ayrıntılar `kurulum/KURULUM.md`.
 - [doğrulanacak] ivme ve ivme-en alan adlarının Cloudflare'de turuncu bulut (proxy açık) olup olmadığı. Workers özel alan adları normalde proxy'lidir.
+
+## 6a. Kurulum kiti: İvme bir şirkete nasıl kurulur? (28.11.2026)
+
+**Neden yaptık:** Portföydeki projelerin "şirkette kurulabilir" durumda olması istendi. Paket GitHub'da durur, site vitrin olur. Kurumlar kullanırsa haberimiz olsun, ama yalnız onların onayıyla.
+
+```
+                      ┌──────────────── GitHub ────────────────┐
+  git tag v1.0.0 ───▶ │ Sürüm paketi iş akışı (surum.yml)       │
+                      │  testler → docker build → duman testi   │
+                      │  → ghcr.io imajı + Release dosyaları:   │
+                      │    imaj arşivi, kaynak zip'leri, kit,   │
+                      │    SHA256SUMS.txt                        │
+                      └───────────────┬────────────────────────┘
+                                      │ indirir
+            ┌─────────────────────────┴──────────────────────────┐
+     Yol A: kurumun Cloudflare hesabı           Yol B: kurumun sunucusu (Docker)
+     CLOUDFLARE_ENV=kurum → wrangler deploy     compose.yml + .env → workerd + SQLite (/veri)
+            │                                                    │
+            └──── isteğe bağlı, yönetici onaylarsa ─────────────┘
+                          │ POST bildir (bir kez) / GET sürüm (günde ≤1, varsayılan kapalı)
+                          ▼
+                 olcum.ysfdurak.com/kurulum/v1/…  →  /yonetim "Kurum kurulumları"
+```
+
+**İçeride gerçekte ne oluyor:**
+
+| Parça | Dosya | Ne yapıyor, neden |
+|---|---|---|
+| Kurum ortamı | `wrangler.jsonc` → `env.kurum` | Vitrin, demo, ölçüm, gece sıfırlaması kapalı. Derlerken `CLOUDFLARE_ENV=kurum` verilir. Yanlışlıkla demo ayarıyla kurulamaz: Dockerfile derlemeden sonra bunu denetler |
+| Boş başlangıç | `lib/server.ts` → `seed()` | Kurum kipinde örnek öneri yok, yönetici adı "Sistem Yöneticisi". Örnek kişiler kalıyor, çünkü bölüm sorumluluğu tablosu onlara bağlı. Girişe kapalılar |
+| Konteyner başlatıcı | `kurulum/baslat.sh` | `.env`'den yalnız izinli adları dosyaya yazar (`--env-file`). Ayrıca wrangler'ın geliştirme özelliklerini kapatır (aşağıdaki "Dikkat") |
+| Docker imajı | `kurulum/Dockerfile` | İki aşama: derleme (pnpm + vinext) ve çalışma (yalnız gerekenler, `USER node`, HEALTHCHECK `/api/saglik`) |
+| Sertleştirme | `kurulum/compose.yml` | Salt okunur dosya sistemi, yazılabilir yerler tmpfs ve `/veri`; `cap_drop: ALL`, `no-new-privileges`, bellek ve süreç sınırı; port yalnız `127.0.0.1` |
+| Yedek | `kurulum/yedek.mjs` | SQLite `VACUUM INTO`: uygulama çalışırken tutarlı kopya. `dogrula` öneri ve kişi sayısını, bütünlüğü gösterir. `geri-yukle` eskisini `.eski` olarak saklar |
+| Duman testi | `kurulum/duman-testi.sh` | İmajı **ağsız** (`--network none`) ve salt okunur başlatır: sağlık, giriş, şifre değişimi, kapalı geliştirme uçları, yedek, yeniden başlatmada veri kalıcılığı |
+| Haberleşme | `lib/kurulum.ts`, `app/api/kurulum/route.ts`, `app/kurulum-ayar.tsx` | Tanımlar → "Kurulum ve sürüm". Yalnız yönetici, yalnız kurum kipi. İstek sunucudan gider, tarayıcının CSP'si `'self'` kalır |
+| Sürüm | `lib/surum.ts`, `package.json`, `CHANGELOG.md` | Üçü aynı olmalı. `tests/kurulum.integration.cjs` ve `surum.yml` denetler |
+
+**Hangi karar neye yol açtı:**
+- *Gizli telemetri yerine onaylı bildirim.* Bedeli: her kurulumu göremeyiz. Kazancı: BT'ye "varsayılan hâlde dışarıya hiçbir şey göndermez" denebilir, KVKK açısından açık rıza var.
+- *Sürüm kontrolü zamanlayıcıyla değil, yönetici Tanımlar'ı açınca.* Arka planda istek yok, ne zaman gittiği belli. Bedeli: yönetici hiç girmezse kontrol yapılmaz.
+- *Docker'da workerd (wrangler yerel kipi).* Kod hiç değişmeden çalışır. Bedeli: Cloudflare bunu sunucu ürünü olarak desteklemez. Bu yüzden rehberde "pilot ve birkaç yüz kullanıcı" sınırı yazıyor. Uygun olmayan yapı: kurum genelinde, yüksek erişilebilirlik isteyen kullanım. **Şöyle daha iyi olur:** veriyi tablolara ayırıp Node + PostgreSQL sürümü yapmak (8. bölümdeki ölçek sınırıyla aynı iş).
+
+**Dikkat (wrangler'ı sunucu gibi kullanırken öğrendiklerimiz):**
+- `wrangler dev`, `/cdn-cgi/local/explorer` adresinde **veritabanını okuyup yazmaya açık** bir geliştirme gezgini sunar. Yalnız `localhost` Host başlığıyla açılır, ama yine de tehlikelidir. `X_LOCAL_EXPLORER=false` ile kapattık. Caddy örneği de `/cdn-cgi/*` yolunu kapatır. Duman testi bu adresin açılmadığını her sürümde denetler.
+- Açılışta kendiliğinden yapılan dış istekler: `workers.cloudflare.com/cf.json` (`CLOUDFLARE_CF_FETCH_ENABLED=false`), wrangler'ın güncelleme sorusu (`npm_config_registry` yerel, kapalı bir adrese) ve kullanım istatistiği (`WRANGLER_SEND_METRICS=false`). Hepsi kapalı. Yerelde bir "izleyen vekil" ile doğrulandı: hiçbir dış istek gitmedi.
+- `.env` dosyasında `$AD` biçimi değişken sayılıp açılıyor (dotenv-expand). Bu yüzden `baslat.sh` `$` işaretini kaçışlıyor. `Ilk"Si#fre\2026$HOME x` gibi bir şifreyle denendi, doğru çalıştı.
+
+**Örneklem testi kaydı (kurulum kiti)**
+
+| Tarih | Adım | Beklenen | Gözlenen | Durum |
+|---|---|---|---|---|
+| 28.11.2026 | `./scripts/test.sh` | yeni 2 grup dahil hepsi geçer | 30/30 geçti | ✔ |
+| 28.11.2026 | `baslat.sh` yerelde, kurum derlemesi | demo kapalı, ilk şifreyle giriş, gezgin 404 | öyle | ✔ |
+| 28.11.2026 | Dış istek izleme (izleyen vekil) | hiçbir istek yok | hiçbir istek yok | ✔ |
+| 28.11.2026 | Tanımlar → Kurulum ve sürüm ekranı | kart görünür, "Bildirmeyeceğim" sonrası bir daha sorulmaz | öyle | ✔ |
+| 28.11.2026 | `yedek.mjs al` + `dogrula` | bütünlük ok | ok | ✔ |
+| — | Docker imajı ve duman testi | CI'da yeşil | Bu ortamda Docker Hub'a erişim olmadığı için ilk kez CI'da derlenecek. **Burada bir test daha yapalım:** PR'daki `docker` işi yeşil mi | bekliyor |
+| — | Gerçek bir Windows/Linux sunucuda `docker compose up -d` + Caddy | giriş HTTPS ile çalışır | Senin yapman gerekiyor | bekliyor |
 
 ## 7. Testler
 
-**Otomatik testler:** `./scripts/test.sh` 18 birim testi (`tests/*.test.ts`) ve 9 entegrasyon testi (`tests/*.integration.cjs`) çalıştırır; toplam 27 grup. Entegrasyon testleri API uçlarını gerçek bir SQLite üzerinde çağırır.
+**Otomatik testler:** `./scripts/test.sh` 19 birim testi (`tests/*.test.ts`) ve 11 entegrasyon testi (`tests/*.integration.cjs`) çalıştırır; toplam 30 grup. CI'da ayrıca `docker` işi imajı derleyip ağsız duman testini çalıştırır. Entegrasyon testleri API uçlarını gerçek bir SQLite üzerinde çağırır.
 
 Neyi sınıyorlar (örnekler):
 - Süreç kuralları ve yetkiler (`workflow.test.ts`, `round*.test.ts`)
@@ -147,7 +206,7 @@ Kısa cevaplı 10 soru: [MULAKAT.md](MULAKAT.md). Ek olarak teknik derinlik soru
 5. **"Canlı demoda biri zararlı içerik yüklerse?"** Her ziyaretçinin alanı ayrı, başkası göremez; gece silinir; günlük ve IP başına alan sınırı var. Fotoğrafların konum bilgisi yüklemeden önce silinir.
 6. **"Bu projeyi baştan yapsan neyi değiştirirdin?"** Veriyi baştan tablolara ayırırdım ve arayüzü ekranlara bölerdim.
 7. **"Kazanç ve ödül nasıl denetlenir?"** Kazanç beklenen → gerçekleşen → onaylı zinciriyle ilerler. Onay anındaki para birimi ve not saklanır; puan, verildiği andaki kriterlerle saklanır. Tanımlar sonradan değişse de eski karar yeniden kurulabilir.
-8. **"CI'da ne çalışıyor?"** Her PR'da ve main'e gönderimde 27 test grubu. Dal koruması yüzünden testler geçmeden birleştirme yapılamıyor.
+8. **"CI'da ne çalışıyor?"** Her PR'da ve main'e gönderimde 30 test grubu ve Docker duman testi (ağsız). Dal koruması yüzünden testler geçmeden birleştirme yapılamıyor.
 
 ## 10. Kendini test et
 
@@ -157,7 +216,9 @@ Cevapları yukarıda; önce kendin cevapla, sonra kontrol et.
 2. `applyCommand` neden "saf" bir fonksiyon olarak yazıldı? Bunun test açısından faydası ne?
 3. Vitrin demosunda bir ziyaretçinin verisi diğerinden nasıl ayrılıyor? Hangi çerez ve hangi kayıt adı?
 4. MCP sürümüyle süreç sürümü arasındaki fark ne, hangi ortam değişkeniyle seçiliyor?
-5. Şirkete kurarken uygulama hangi ayar yoksa açılmaz?
+5. Şirkete kurarken uygulama hangi ayar yoksa açılmaz? Docker kurulumunda veri nerede durur, nasıl yedeklenir?
+9. Kurulum bildirimi ile sürüm kontrolü arasındaki fark ne? Hangisi varsayılan kapalı, sunucuda ne saklanıyor?
+10. `wrangler dev`'i sunucuda kullanırken hangi geliştirme özelliğini kapatmak zorundaydık, neden?
 6. Ölçüm servisine hangi veriler gidiyor, hangileri gitmiyor?
 7. Türkçe kökleme neden "ilk 5 harf" ile yapılıyor, zayıf yanı ne?
 8. CSP nedir, İvme'de neye izin veriyor?
@@ -187,3 +248,4 @@ Cevapları yukarıda; önce kendin cevapla, sonra kontrol et.
 | 20.11.2026 | Fikre destek, CSV formül koruması, ortak ölçüm ve geri bildirim |
 | 22–23.11.2026 | Tablo taşma düzeltmesi, ödül paylarının kuruş hassasiyeti |
 | 24.11.2026 | Bu rehber yazıldı; örneklem testi (27/27 geçti) |
+| 28.11.2026 | Kurulum kiti (sürüm 1.0.0): Docker, kurum ortamı, boş başlangıç, yedek, onaylı kurulum bildirimi ve sürüm kontrolü, sürüm paketleri |

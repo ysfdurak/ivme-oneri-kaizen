@@ -24,3 +24,13 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Süreç, API ve entegrasyon testleri
         run: ./scripts/test.sh
+  docker:
+    # Kurulum kiti: imaj kaynak koddan derlenir ve AĞSIZ, salt okunur başlatılarak denenir (kurulum/duman-testi.sh).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: İmajı derle
+        run: docker build -f kurulum/Dockerfile -t ivme:deneme .
+      - name: Duman testi (ağsız, salt okunur, yedek, yeniden başlatma)
+        run: bash kurulum/duman-testi.sh ivme:deneme
