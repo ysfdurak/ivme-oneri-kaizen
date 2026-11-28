@@ -94,7 +94,7 @@ Kuruma hazır paketler her sürümde [GitHub Releases](https://github.com/ysfdur
 | **B. Kendi sunucusu (Docker)** | Veri kurum ağında kalmalıysa | Kurulum kiti → `.env` → `docker compose up -d` (imaj: `ghcr.io/ysfdurak/ivme-oneri-kaizen`) |
 | **İnternetsiz** | Sunucu internete çıkamıyorsa | `docker load -i ivme-<sürüm>-docker-imaji.tar.gz` (SHA256 ile doğrulanır) |
 
-- Kurum kurulumu boş başlar. Örnek öneri, şifresiz giriş, ölçüm ve gece sıfırlaması yoktur. İlk yönetici şifresi `IVME_ILK_SIFRE` ile verilir.
+- Kurum kurulumu yalnız yöneticiyle başlar. Örnek kişi ve öneri, şifresiz giriş, ölçüm ve gece sıfırlaması yoktur. İlk yönetici şifresi `IVME_ILK_SIFRE` ile verilir. İlk gün yapılacaklar uygulamada kontrol listesi olarak çıkar; ayrıntı: [docs/ILK_KURULUM.md](docs/ILK_KURULUM.md).
 - Varsayılan kurulumda uygulama kendiliğinden hiçbir dış adrese bağlanmaz. Docker imajı her sürümde ağsız başlatılarak denenir.
 - Tanımlar → **Kurulum ve sürüm:** yönetici isterse kurulumu geliştiriciye bir kez bildirir ve varsayılan kapalı yeni sürüm kontrolünü açabilir. İkisi de onaysız hiçbir şey göndermez.
 - Sınır: bu sürüm fotoğrafsız yaklaşık 600 öneriye kadar uygundur. Daha büyük kullanımda veri PostgreSQL'e taşınmalıdır.

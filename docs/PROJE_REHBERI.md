@@ -133,7 +133,8 @@ Her satırı bilmen gerekmiyor. Şu dosyaların ne yaptığını ve neden orada 
 | Parça | Dosya | Ne yapıyor, neden |
 |---|---|---|
 | Kurum ortamı | `wrangler.jsonc` → `env.kurum` | Vitrin, demo, ölçüm, gece sıfırlaması kapalı. Derlerken `CLOUDFLARE_ENV=kurum` verilir. Yanlışlıkla demo ayarıyla kurulamaz: Dockerfile derlemeden sonra bunu denetler |
-| Boş başlangıç | `lib/server.ts` → `seed()` | Kurum kipinde örnek öneri yok, yönetici adı "Sistem Yöneticisi". Örnek kişiler kalıyor, çünkü bölüm sorumluluğu tablosu onlara bağlı. Girişe kapalılar |
+| Boş başlangıç | `lib/server.ts` → `seed()` | Kurum kipinde yalnız yönetici ("Sistem Yöneticisi"), örnek öneri ve kişi yok; atama matrisinin bütün hücreleri yönetici. 1.0.0-1.0.1'de örnek kişiler girişe kapalı olarak kalıyordu; VPS denemesinde "demo verisi kalmış" gibi göründüğü için 1.0.2'de kaldırıldı |
+| İlk kurulum listesi | `app/ilk-kurulum.tsx`, `docs/ILK_KURULUM.md` | 9 adım. Çoğu veriden hesaplanır (kişi sayısı > 1, matriste yönetici dışı sorumlu, sorumluların müdürü geçerli, en az bir öneri). Veriden anlaşılamayanlar (listeler, e-postasız devam, duyuru) `kurulum_ayar.adimlar`'da tutulur |
 | Konteyner başlatıcı | `kurulum/baslat.sh` | `.env`'den yalnız izinli adları dosyaya yazar (`--env-file`). Ayrıca wrangler'ın geliştirme özelliklerini kapatır (aşağıdaki "Dikkat") |
 | Docker imajı | `kurulum/Dockerfile` | İki aşama: derleme (pnpm + vinext) ve çalışma (yalnız gerekenler, `USER node`, HEALTHCHECK `/api/saglik`) |
 | Sertleştirme | `kurulum/compose.yml` | Salt okunur dosya sistemi, yazılabilir yerler tmpfs ve `/veri`; `cap_drop: ALL`, `no-new-privileges`, bellek ve süreç sınırı; port yalnız `127.0.0.1` |
@@ -250,3 +251,4 @@ Cevapları yukarıda; önce kendin cevapla, sonra kontrol et.
 | 22–23.11.2026 | Tablo taşma düzeltmesi, ödül paylarının kuruş hassasiyeti |
 | 24.11.2026 | Bu rehber yazıldı; örneklem testi (27/27 geçti) |
 | 28.11.2026 | Kurulum kiti (sürüm 1.0.0): Docker, kurum ortamı, boş başlangıç, yedek, onaylı kurulum bildirimi ve sürüm kontrolü, sürüm paketleri |
+| 28.11.2026 | 1.0.1 kaynak paketi düzeltmesi; 1.0.2 yalnız yöneticiyle başlangıç ve İlk kurulum listesi + rehberi |

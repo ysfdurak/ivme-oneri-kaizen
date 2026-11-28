@@ -20,6 +20,7 @@ import CampaignSettings from "./campaign-settings";
 import RewardSettings from "./reward-settings";
 import DefinitionLists from "./definition-lists";
 import KurulumAyar from "./kurulum-ayar";
+import IlkKurulum from "./ilk-kurulum";
 
 type Props = {
   state: State;
@@ -33,6 +34,8 @@ type Props = {
   /** Kurulu paket: "ai" ise yapay zekâ (MCP) ayarı görünür. */
   edition?: string;
   refresh?: () => any;
+  /** Sayfaya git (ilk kurulum listesindeki düğmeler için). */
+  go?: (page: string) => void;
 };
 
 const emptyOrg: OrgDefinitions = {
@@ -160,6 +163,7 @@ export default function DefinitionsPage({
   alert,
   edition,
   refresh,
+  go,
 }: Props) {
   const [org, setOrg] = useState<OrgDefinitions>(
     state.settings?.org || emptyOrg,
@@ -205,6 +209,15 @@ export default function DefinitionsPage({
           </p>
         </div>
       </div>
+
+      {go && (
+        <IlkKurulum
+          state={state}
+          users={users}
+          go={go}
+          kurumAc={() => openModal("org", { orgName: state.settings?.orgName || "" })}
+        />
+      )}
 
       <section className="panel def-panel">
         <div className="section-heading">

@@ -49,7 +49,14 @@ export type KurulumDurumu = {
   surum: string;
   bildirim: { acik: boolean; durum: "sorulmadi" | "gonderildi" | "reddedildi"; tarih?: number; kurum?: string };
   surumKontrol: { acik: boolean; kullanilabilir: boolean; sonuc?: SurumSonucu };
+  /** İlk kurulum kontrol listesinde elle işaretlenen adımlar (app/ilk-kurulum.tsx). */
+  adimlar: Record<string, boolean>;
+  /** E-posta gerçek bir sağlayıcıyla gönderiliyor mu (EMAIL_PROVIDER graph | webhook). */
+  eposta: boolean;
 };
+
+/** İlk kurulum listesinde elle işaretlenebilen adımlar; diğerleri veriden kendiliğinden anlaşılır. */
+export const ELLE_ADIMLAR = ["liste", "eposta", "duyuru", "gizle"] as const;
 
 export async function durum(): Promise<KurulumDurumu> {
   const b = JSON.parse((await oku("bildirim")) || "{}");
@@ -59,7 +66,17 @@ export async function durum(): Promise<KurulumDurumu> {
     surum: SURUM,
     bildirim: { acik: !!bildirimUrl(), durum: b.durum || "sorulmadi", tarih: b.tarih, kurum: b.kurum },
     surumKontrol: { acik: sk && !!surumUrl(), kullanilabilir: !!surumUrl(), sonuc },
+    adimlar: JSON.parse((await oku("adimlar")) || "{}"),
+    eposta: ["graph", "webhook"].includes(String((env as any).EMAIL_PROVIDER ?? "")),
   };
+}
+
+export async function adimAyarla(anahtar: unknown, tamam: unknown) {
+  if (!ELLE_ADIMLAR.includes(anahtar as any)) throw Error("Adım tanınmadı.");
+  const a = JSON.parse((await oku("adimlar")) || "{}");
+  if (tamam) a[anahtar as string] = true;
+  else delete a[anahtar as string];
+  await yaz("adimlar", JSON.stringify(a));
 }
 
 const temiz = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n);

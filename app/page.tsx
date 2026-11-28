@@ -78,6 +78,7 @@ import DashboardPage from "./dashboard-page";
 import LanguageSwitch from "./language-switch";
 import PersonPicker from "./person-picker";
 import DefinitionsPage from "./definitions-page";
+import { IlkKurulumHatirlatma } from "./ilk-kurulum";
 import SimilarPanel from "./similar-panel";
 import UserImport from "./user-import";
 import RecognitionPage from "./recognition-page";
@@ -530,7 +531,8 @@ export default function App() {
     .slice()
     .sort((a, b) => a.name.localeCompare(b.name, "tr"));
   const inactiveIds = users.filter((u) => u.active === 0).map((u) => u.id);
-  const orgName = state?.settings?.orgName || "Lojistik";
+  // Kurum kurulumunda ad girilene kadar ürün adı görünür; demoda örnek şirket adı.
+  const orgName = state?.settings?.orgName || (demo || showcase ? "Lojistik" : "İvme");
   const org = state?.settings?.org || {
     departments: [],
     directorates: [],
@@ -1556,6 +1558,9 @@ export default function App() {
                 </div>
                 {showcase && (
                   <DemoGuide role={user.role} onNavigate={navigate} />
+                )}
+                {admin && !showcase && (
+                  <IlkKurulumHatirlatma state={state} users={users} go={navigate} />
                 )}
                 {admin && strandedUsers.length > 0 && (
                   <button
@@ -3558,6 +3563,7 @@ export default function App() {
                 alert={alert}
                 edition={edition}
                 refresh={refresh}
+                go={navigate}
               />
             )}
             {page === "rewards" && (admin || user.role === "reward") && (

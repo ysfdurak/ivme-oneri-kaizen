@@ -70,6 +70,14 @@ async function req(h,body,o=origin){const r=await h[body?'POST':'GET'](new Reque
   [r,b]=await req(kurulum,{action:'surumKontrol',acik:false});giden.length=0;
   [r,b]=await req(kurulum);assert.equal(b.surumKontrol.acik,false);assert.equal(giden.length,0);
 
+  // İlk kurulum listesi: yalnız tanınan adımlar elle işaretlenir, geri alınabilir; e-posta sağlayıcısı durumu döner.
+  [r,b]=await req(kurulum);assert.deepEqual(b.adimlar,{});assert.equal(b.eposta,false);
+  [r,b]=await req(kurulum,{action:'adim',anahtar:'liste',tamam:true});assert.equal(r.status,200);assert.equal(b.adimlar.liste,true);
+  [r,b]=await req(kurulum,{action:'adim',anahtar:'baska',tamam:true});assert.equal(r.status,400);
+  [r,b]=await req(kurulum,{action:'adim',anahtar:'liste',tamam:false});assert.deepEqual(b.adimlar,{});
+  ENV.EMAIL_PROVIDER='graph';[r,b]=await req(kurulum);assert.equal(b.eposta,true);delete ENV.EMAIL_PROVIDER;
+  assert.equal(giden.length,0,'adımlar dışarıya bir şey göndermez');
+
   // Adres tanımsız ya da https değilse bölüm görünmez, istek gitmez.
   ENV.IVME_BILDIRIM_URL='http://duz.test/x';ENV.IVME_SURUM_URL='';
   [r,b]=await req(kurulum);assert.equal(b.bildirim.acik,false);assert.equal(b.surumKontrol.kullanilabilir,false);
