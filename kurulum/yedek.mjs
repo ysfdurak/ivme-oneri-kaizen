@@ -4,7 +4,10 @@
 //   node kurulum/yedek.mjs geri-yukle <dosya>       → UYGULAMA DURMUŞKEN çalıştırın; mevcut veri önce .eski olarak saklanır
 // Veri klasörü VERI_DIZINI (varsayılan /veri). Konteynerde: docker compose exec ivme node kurulum/yedek.mjs al /veri/yedek
 // SQLite'ın "VACUUM INTO" komutu çalışan uygulamayı durdurmadan tutarlı bir kopya üretir.
-import { DatabaseSync } from "node:sqlite";
+// node:sqlite Node 22'de "deneysel" uyarısı basar; yedek çıktısını kirletmesin diye yalnız bu uyarı susturulur.
+const uyar = process.emitWarning;
+process.emitWarning = (w, ...r) => (String(w?.message ?? w).includes("SQLite is an experimental") ? undefined : uyar.call(process, w, ...r));
+const { DatabaseSync } = await import("node:sqlite");
 import { readdirSync, existsSync, mkdirSync, renameSync, copyFileSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 

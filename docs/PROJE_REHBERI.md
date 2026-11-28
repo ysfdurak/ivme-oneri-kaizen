@@ -161,8 +161,9 @@ Her satırı bilmen gerekmiyor. Şu dosyaların ne yaptığını ve neden orada 
 | 28.11.2026 | Dış istek izleme (izleyen vekil) | hiçbir istek yok | hiçbir istek yok | ✔ |
 | 28.11.2026 | Tanımlar → Kurulum ve sürüm ekranı | kart görünür, "Bildirmeyeceğim" sonrası bir daha sorulmaz | öyle | ✔ |
 | 28.11.2026 | `yedek.mjs al` + `dogrula` | bütünlük ok | ok | ✔ |
-| — | Docker imajı ve duman testi | CI'da yeşil | Bu ortamda Docker Hub'a erişim olmadığı için ilk kez CI'da derlenecek. **Burada bir test daha yapalım:** PR'daki `docker` işi yeşil mi | bekliyor |
-| — | Gerçek bir Windows/Linux sunucuda `docker compose up -d` + Caddy | giriş HTTPS ile çalışır | Senin yapman gerekiyor | bekliyor |
+| 28.11.2026 | Docker imajı ve duman testi (CI, ağsız) | yeşil | yeşil: sağlık, kurum kipi, kapalı geliştirme uçları, yedek, yeniden başlatmada veri kalıcı | ✔ |
+| 28.11.2026 | VPS'te bir kurum gibi: kit indir → `sha256sum -c` → `.env` → `docker compose up -d` (ghcr.io 1.0.1) | healthy, `{"ok":true}`, `demo:false`, yedek bütünlüğü ok | hepsi beklendiği gibi (imaj 54 sn'de indi, 45 sn'de healthy). Yedekte Node'un "SQLite deneysel" uyarısı görünüyordu, susturuldu | ✔ |
+| — | HTTPS ters vekil (Caddy) arkasında giriş | çerez Secure, giriş çalışır | Canlı demo aynı Caddy düzeniyle çalıştığı için ayrıca denenmedi. **Burada bir test daha yapalım:** ilk gerçek kurum kurulumunda | bekliyor |
 
 ## 7. Testler
 
