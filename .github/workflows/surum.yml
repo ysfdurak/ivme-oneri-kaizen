@@ -8,6 +8,9 @@ name: Sürüm paketi
 on:
   push:
     tags: ['v*.*.*']
+  # Etiket gönderilemiyorsa: Actions → Sürüm paketi → Run workflow (main dalı). Sürüm package.json'dan okunur,
+  # etiket (v<sürüm>) Release oluşturulurken bu işte açılır. Aynı sürüm daha önce yayımlandıysa durur.
+  workflow_dispatch:
 permissions:
   contents: write
   packages: write
@@ -26,8 +29,16 @@ jobs:
           node-version: '22'
       - name: Sürüm tutarlılığı
         id: s
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          S="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            test "$GITHUB_REF_NAME" = main || { echo "Elle çalıştırma yalnız main dalından"; exit 1; }
+            S="$(node -p "require('./package.json').version")"
+            if gh release view "v$S" >/dev/null 2>&1; then echo "v$S zaten yayımlanmış; önce sürümü yükseltin"; exit 1; fi
+          else
+            S="${GITHUB_REF_NAME#v}"
+          fi
           test "$(node -p "require('./package.json').version")" = "$S" || { echo "package.json sürümü $S değil"; exit 1; }
           grep -q "SURUM = \"$S\"" lib/surum.ts || { echo "lib/surum.ts sürümü $S değil"; exit 1; }
           grep -q "^## \[$S\]" CHANGELOG.md || { echo "CHANGELOG.md'de [$S] başlığı yok"; exit 1; }
@@ -66,4 +77,10 @@ jobs:
       - name: GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "$GITHUB_REF_NAME" cikti/* --title "İvme ${{ steps.s.outputs.surum }}" --notes-file notlar.md --verify-tag
+        run: |
+          S=${{ steps.s.outputs.surum }}
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            gh release create "v$S" cikti/* --title "İvme $S" --notes-file notlar.md --target "$GITHUB_SHA"
+          else
+            gh release create "v$S" cikti/* --title "İvme $S" --notes-file notlar.md --verify-tag
+          fi
