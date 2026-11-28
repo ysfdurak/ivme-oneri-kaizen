@@ -10,7 +10,7 @@ temizle() { docker rm -f "$AD" >/dev/null 2>&1 || true; docker volume rm "$AD" >
 trap temizle EXIT
 baslat() {
   docker run -d --name "$AD" --network none --read-only \
-    --tmpfs /tmp --tmpfs /home/node --tmpfs /uygulama/dist/server/.wrangler:uid=1000,gid=1000 \
+    --tmpfs /tmp --tmpfs /home/node:uid=1000,gid=1000 --tmpfs /uygulama/dist/server/.wrangler:uid=1000,gid=1000 \
     --cap-drop ALL --security-opt no-new-privileges:true --init \
     -v "$AD":/veri -e IVME_ILK_SIFRE="$SIFRE" -e IVME_LANG=tr "$IMAJ" >/dev/null
 }
