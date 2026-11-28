@@ -1,0 +1,69 @@
+# Sürüm paketi: "v1.2.3" etiketi gönderilince GitHub Releases'e kurulum paketleri yüklenir.
+#   1) Etiket, package.json, lib/surum.ts ve CHANGELOG.md aynı sürümü göstermeli (yoksa durur).
+#   2) Testler ve Docker duman testi geçmeli.
+#   3) Yüklenenler: Docker imajı (ghcr.io/ysfdurak/ivme-oneri-kaizen:<sürüm> ve :latest), internetsiz imaj arşivi,
+#      kaynak paketleri (süreç ve yapay zekâ sürümü), kurulum kiti ve SHA256 özetleri.
+# Yeni sürüm adımları: kurulum/KURULUM.md → "Geliştirici: yeni sürüm".
+name: Sürüm paketi
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: write
+  packages: write
+concurrency:
+  group: surum-${{ github.ref }}
+jobs:
+  paket:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      IMAJ: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Sürüm tutarlılığı
+        id: s
+        run: |
+          S="${GITHUB_REF_NAME#v}"
+          test "$(node -p "require('./package.json').version")" = "$S" || { echo "package.json sürümü $S değil"; exit 1; }
+          grep -q "SURUM = \"$S\"" lib/surum.ts || { echo "lib/surum.ts sürümü $S değil"; exit 1; }
+          grep -q "^## \[$S\]" CHANGELOG.md || { echo "CHANGELOG.md'de [$S] başlığı yok"; exit 1; }
+          echo "surum=$S" >> "$GITHUB_OUTPUT"
+      - name: Testler
+        run: corepack enable && pnpm install --frozen-lockfile && ./scripts/test.sh
+      - name: Docker imajı ve duman testi
+        run: |
+          docker build -f kurulum/Dockerfile -t "$IMAJ:${{ steps.s.outputs.surum }}" -t "$IMAJ:latest" .
+          bash kurulum/duman-testi.sh "$IMAJ:${{ steps.s.outputs.surum }}"
+      - name: İmajı ghcr.io'ya gönder
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAJ:${{ steps.s.outputs.surum }}"
+          docker push "$IMAJ:latest"
+      - name: Paketler
+        run: |
+          S=${{ steps.s.outputs.surum }}
+          mkdir -p cikti
+          docker save "$IMAJ:$S" | gzip -9 > "cikti/ivme-$S-docker-imaji.tar.gz"
+          node scripts/paketle.mjs surec && mv paket/ivme-surec.zip "cikti/ivme-$S-kaynak-surec.zip"
+          node scripts/paketle.mjs ai && mv paket/ivme-ai.zip "cikti/ivme-$S-kaynak-yapay-zeka.zip"
+          mkdir -p "kit/ivme-$S-kurulum-kiti" && cp kurulum/compose.yml kurulum/.env.ornek kurulum/Caddyfile.ornek kurulum/KURULUM.md kurulum/yedek.mjs LICENSE.md "kit/ivme-$S-kurulum-kiti/"
+          sed -i "s/IVME_SURUM=.*/IVME_SURUM=$S/" "kit/ivme-$S-kurulum-kiti/.env.ornek"
+          (cd kit && zip -qr "../cikti/ivme-$S-kurulum-kiti.zip" "ivme-$S-kurulum-kiti")
+          (cd cikti && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          # Sürüm notu: CHANGELOG.md'deki bu sürümün bölümü + kurulum özeti.
+          awk -v s="## [$S]" 'index($0,s)==1{f=1;next} /^## \[/{if(f)exit} f' CHANGELOG.md > notlar.md
+          cat >> notlar.md <<NOT
+
+          ---
+          **Kurulum:** [kurulum/KURULUM.md](https://github.com/${{ github.repository }}/blob/v$S/kurulum/KURULUM.md) ·
+          Docker: \`docker pull $IMAJ:$S\` · İnternetsiz: \`ivme-$S-docker-imaji.tar.gz\` → \`docker load -i …\` ·
+          Dosyaları doğrulamak için: \`sha256sum -c SHA256SUMS.txt\`
+          NOT
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" cikti/* --title "İvme ${{ steps.s.outputs.surum }}" --notes-file notlar.md --verify-tag

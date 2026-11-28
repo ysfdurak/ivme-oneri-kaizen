@@ -1,7 +1,6 @@
 // İvme · Cloudflare Workers yayın ayarları (ivme.ysfdurak.com canlı demosu).
-// Şirket kurulumunda: IVME_VITRIN "0" ve IVME_DEMO "0" yapılır, ilk yönetici şifresi gizli değer olarak verilir
-// (npx wrangler secret put IVME_ILK_SIFRE, en az 12 karakter), "name" ve veritabanı adı değiştirilir,
-// e-posta için EMAIL_PROVIDER ve ilgili gizli anahtarlar Cloudflare panelinden eklenir (docs/MCP_REHBERI.md, README).
+// Kurum kurulumu için ayrı ortam var: env.kurum (aşağıda). Adımlar: kurulum/KURULUM.md
+// (Cloudflare hesabı: CLOUDFLARE_ENV=kurum npm run build → npx wrangler deploy; kendi sunucusu: Docker).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ivme",
@@ -48,6 +47,28 @@
         "OLCUM_PROJE": "ivme-en"
       },
       "triggers": { "crons": ["0 0 * * *"] }
+    },
+    // Kurum kurulumu (kurulum/KURULUM.md): vitrin ve demo kapalı, ölçüm yok, gece sıfırlama yok.
+    // Cloudflare hesabına: CLOUDFLARE_ENV=kurum npm run build → npx wrangler deploy.
+    // Kendi sunucusunda (Docker) aynı derleme kullanılır; ayarlar kurulum/.env dosyasından gelir.
+    "kurum": {
+      "name": "ivme-kurum",
+      "d1_databases": [{ "binding": "DB", "database_name": "ivme-kurum-db" }],
+      "vars": {
+        "IVME_VITRIN": "0",
+        "IVME_DEMO": "0",
+        "IVME_EDITION": "surec",
+        "EMAIL_PROVIDER": "log",
+        "IVME_LANG": "tr",
+        "IVME_ALT_DEMO_URL": "",
+        "IVME_PUBLIC_URL": "",
+        "OLCUM_URL": "",
+        "OLCUM_PROJE": "",
+        // Onaylı kurulum bildirimi ve sürüm kontrolü (kurulum/KURULUM.md → "Haberleşme"). İkisi de yönetici açmadan çalışmaz.
+        "IVME_BILDIRIM_URL": "https://olcum.ysfdurak.com/kurulum/v1/bildir",
+        "IVME_SURUM_URL": "https://olcum.ysfdurak.com/kurulum/v1/surum"
+      },
+      "triggers": { "crons": [] }
     }
   }
 }

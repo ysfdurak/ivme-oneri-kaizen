@@ -34,3 +34,5 @@ node tests/round12.integration.cjs
 node tests/round13.integration.cjs
 node tests/vitrin.integration.cjs
 node tests/olcum.integration.cjs
+node tests/kurulum.integration.cjs
+node tests/kurum-ilk.integration.cjs

@@ -1,0 +1,17 @@
+# İvme önünde HTTPS ters vekil örneği (Caddy). Alan adını kendinizinkiyle değiştirin.
+# Caddy sertifikayı kendisi alır; iç ağda kurum sertifikası kullanılıyorsa "tls /yol/sertifika.pem /yol/anahtar.pem" ekleyin.
+oneri.sirketiniz.com.tr {
+	# Çalışma zamanının iç yolları dışarıdan hiç açılmaz (yerel geliştirme araçları ayrıca kapalıdır: baslat.sh).
+	@ic path /cdn-cgi/*
+	respond @ic 404
+
+	request_body {
+		max_size 25MB
+	}
+	# Host başlığı olduğu gibi iletilir; uygulamanın köken (Origin) denetimi buna dayanır.
+	reverse_proxy 127.0.0.1:8787
+	encode zstd gzip
+	log {
+		output file /var/log/caddy/ivme.log
+	}
+}

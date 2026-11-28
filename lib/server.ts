@@ -96,6 +96,12 @@ export async function seed() {
   if (company && (first.length < 12 || first === "Kaizen123!")) throw new SetupError();
   const pass = company ? await password(first) : await password("Kaizen123!");
   const passFor = (id: string) => (!company || id === "admin" ? pass : "kilitli:" + crypto.randomUUID());
+  // Kurum kurulumu boş başlar: örnek öneri yok, yönetici adı nötr (kurulum/KURULUM.md → "İlk giriş").
+  // Örnek kişiler bölüm sorumluluğu tablosunu dolu tutmak için girişe kapalı olarak kalır; yönetici kendi kişilerini aktarınca pasife alır.
+  const state = initialState();
+  if (company) state.proposals = [];
+  const adminName = String((env as any).IVME_LANG ?? "tr") === "en" ? "System administrator" : "Sistem Yöneticisi";
+  const nameFor = (u: (typeof DEMO_USERS)[number]) => (company && u.id === "admin" ? adminName : u.name);
   await db().batch([
     ...DEMO_USERS.map((u) =>
       db()
@@ -105,7 +111,7 @@ export async function seed() {
         .bind(
           u.id,
           u.username,
-          u.name,
+          nameFor(u),
           u.department,
           "Lojistik Müdürlüğü",
           u.role,
@@ -117,7 +123,7 @@ export async function seed() {
       .prepare(
         "INSERT OR IGNORE INTO workspace (id,data,version) VALUES (?,?,1)",
       )
-      .bind("main", JSON.stringify(initialState())),
+      .bind("main", JSON.stringify(state)),
   ]);
 }
 export function publicUser(u: any) {

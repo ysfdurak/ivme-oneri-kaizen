@@ -8911,3 +8911,16 @@ b.overdue {
   border-color: #9a6a2b;
   color: #fff7ea;
 }
+/* Tanımlar → Kurulum ve sürüm: onaylı kurulum bildirimi kartı (app/kurulum-ayar.tsx). */
+.kurulum-bildirim {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  margin: 8px 0 14px;
+  border: 1px solid var(--line, #d9dee5);
+  border-radius: 10px;
+  background: var(--surface-2, #f7f9fb);
+}
+.kurulum-bildirim h3 {
+  margin: 0;
+}

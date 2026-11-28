@@ -39,7 +39,9 @@ for (const name of readdirSync(root)) {
   cpSync(join(root, name), join(out, name), {
     recursive: true,
     filter: (src) =>
-      !/scripts[\\/]test-verisi[\\/](state|users)\.json$/.test(src),
+      !/scripts[\\/]test-verisi[\\/](state|users)\.json$/.test(src) &&
+      // Kurulum ayar dosyası (şifreler) ve yerel veri pakete girmez.
+      !/kurulum[\\/](\.env|veri)$/.test(src),
   });
 }
 

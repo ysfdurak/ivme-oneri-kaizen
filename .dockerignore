@@ -1,0 +1,13 @@
+# Docker imajına girmeyecekler (kurulum/Dockerfile). İmaj kaynak koddan derlenir.
+.git
+.github
+node_modules
+dist
+.wrangler
+.next
+.sites-runtime
+paket
+kurulum/.env
+kurulum/veri
+docs/ekranlar
+*.log
