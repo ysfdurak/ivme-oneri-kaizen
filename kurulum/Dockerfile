@@ -5,7 +5,7 @@
 # Çalışma zamanı: Cloudflare'in açık kaynak Workers çalışma zamanı workerd, wrangler'ın yerel kipiyle.
 # Veritabanı D1 (SQLite) /veri biriminde durur. Ayrıntı ve sınırlar: KURULUM.md → "Nasıl çalışır".
 
-FROM node:22-bookworm-slim AS derleme
+FROM node:26-bookworm-slim AS derleme
 WORKDIR /kaynak
 ENV CI=true
 RUN corepack enable
@@ -16,7 +16,7 @@ COPY . .
 RUN CLOUDFLARE_ENV=kurum npm run build \
  && node -e "const w=require('./dist/server/wrangler.json');if(w.vars.IVME_VITRIN!=='0'||w.vars.IVME_DEMO!=='0'||w.vars.OLCUM_URL)throw Error('kurum ayarı değil')"
 
-FROM node:22-bookworm-slim
+FROM node:26-bookworm-slim
 LABEL org.opencontainers.image.title="İvme · Öneri ve Kaizen Merkezi" \
       org.opencontainers.image.source="https://github.com/ysfdurak/ivme-oneri-kaizen" \
       org.opencontainers.image.licenses="LicenseRef-PolyForm-Shield-1.0.0" \
