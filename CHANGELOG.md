@@ -4,6 +4,18 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [1.0.3] - 2026-11-30
+
+### Değişti
+- Kurum kurulumu tamamen boş başlıyor: bölüm, destek birimi, lokasyon ve atama matrisi yok (1.0.2'de depo örneği bölümler ve birimler geliyordu). Eklenen her bölümün sorumlusu önce yönetici olur. Yönetici departmanı "Yönetim".
+- İlk kurulum listesi 10 adım: "Bölümleri ve destek birimlerini tanımlayın" eklendi; e-posta adımında ayar ekranına götüren düğme var.
+
+### Eklendi
+- **E-posta ayarı uygulamadan:** Tanımlar → E-posta bildirimleri → E-posta ayarları. Microsoft 365 (Graph) ya da web kancası bilgileri girilir, sonra "Kendime test e-postası". Gizli değerler ekrana hiç geri gelmez. Sunucu ayarı (`EMAIL_PROVIDER`) varsa o geçerli kalır. Vitrinde kapalı.
+
+### Changed / Added (English)
+- Organisation installs start fully empty (no areas, units, locations or assignments). E-mail (Microsoft 365 or webhook) can now be configured in the app; server settings still take precedence. The setup checklist has 10 steps.
+
 ## [1.0.2] - 2026-11-28
 
 ### Değişti

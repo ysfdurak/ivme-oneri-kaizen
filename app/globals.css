@@ -8980,3 +8980,31 @@ b.overdue {
   flex: 1;
   min-width: 200px;
 }
+/* Tanımlar → E-posta bildirimleri → E-posta ayarları (app/eposta-ayar.tsx). */
+.eposta-ayar {
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.eposta-ayar summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.eposta-saglayici {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 12px;
+  padding: 0;
+  border: 0;
+}
+.eposta-saglayici legend {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.eposta-ayar .form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px 14px;
+  margin-bottom: 10px;
+}

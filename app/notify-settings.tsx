@@ -1,10 +1,12 @@
 "use client";
 import { intlLocale } from "../lib/i18n";
 // Tanımlar → E-posta bildirimleri: sağlayıcı durumu, kural tablosu (aç/kapa), müdüre bildirim günü,
-// test e-postası ve giden kutusu. Sağlayıcı (Outlook/Graph, web kancası) sunucu ortam değişkenlerinden seçilir.
+// test e-postası ve giden kutusu. Sağlayıcı (Outlook/Graph, web kancası) sunucu ortam değişkenlerinden ya da
+// sunucu ayarı yoksa uygulamadaki "E-posta ayarları"ndan (app/eposta-ayar.tsx) seçilir.
 import React, { useEffect, useState } from "react";
 import { Check, Mail, RefreshCw, Send } from "lucide-react";
 import { NOTIFY_RULES } from "../lib/notify";
+import EpostaAyar from "./eposta-ayar";
 import type { State } from "../lib/model";
 
 type Props = {
@@ -92,12 +94,16 @@ export default function NotifySettings({ state, busy, who, command, alert }: Pro
       <div className={"provider-box " + (p?.ready ? "ok" : "off")} role="status">
         <b>{p ? (p.ready ? "Gönderim açık" : "Gönderim kapalı") : "Durum alınıyor…"}</b>
         <span>{p?.detail}</span>
-        {p && !p.ready && (
+        {p && !p.ready && info?.ayar && (
+          <small>Açmak için aşağıdaki "E-posta ayarları"nı doldurun. Bu sırada e-postalar giden kutusunda bekler, kaybolmaz.</small>
+        )}
+        {p && !p.ready && !info?.ayar && (
           <small>
             Açmak için sunucuda EMAIL_PROVIDER ve ilgili ayarlar tanımlanmalı (Outlook için Microsoft Graph ya da Power
             Automate web kancası). Bu sırada e-postalar giden kutusunda bekler, kaybolmaz.
           </small>
         )}
+        {p?.kaynak === "sunucu" && <small>Ayar sunucudan (EMAIL_PROVIDER) geliyor; uygulamadan değiştirilemez.</small>}
         <div className="buttons">
           <button className="secondary" disabled={!!working} onClick={() => post("test")}>
             <Send size={15} /> Kendime test e-postası
@@ -107,6 +113,7 @@ export default function NotifySettings({ state, busy, who, command, alert }: Pro
           </button>
         </div>
       </div>
+      {info?.ayar && <EpostaAyar key={JSON.stringify(info.ayar)} ayar={info.ayar} onSaved={load} alert={alert} />}
       <div className="table-scroll" tabIndex={0} role="region" aria-label="Bildirim kuralları">
         <table className="mini-table">
           <thead>
