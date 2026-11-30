@@ -39,7 +39,7 @@ Karar veremiyorsanız: **verinin kurum ağında kalması isteniyorsa Yol B, değ
 1. Kaynak paketini indirin: [GitHub Releases](https://github.com/ysfdurak/ivme-oneri-kaizen/releases) → `ivme-<sürüm>-kaynak-surec.zip` (yapay zekâ bağlantısı olmayan sürüm) ya da `…-kaynak-yapay-zeka.zip`. Zip'i açın.
 2. Klasörde:
    ```sh
-   corepack enable && pnpm install --frozen-lockfile
+   corepack enable && pnpm install --frozen-lockfile   # Node 25+: önce npm install -g corepack
    npx wrangler login                        # kurumun Cloudflare hesabıyla
    CLOUDFLARE_ENV=kurum npm run build        # kurum ayarlarıyla derler (wrangler.jsonc → env.kurum)
    npx wrangler deploy
