@@ -8,7 +8,8 @@
 FROM node:26-bookworm-slim AS derleme
 WORKDIR /kaynak
 ENV CI=true
-RUN corepack enable
+# Node 25'ten beri corepack Node ile gelmiyor; sürümü sabit kuruluyor.
+RUN npm install -g corepack@0.36.0 && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 RUN pnpm install --frozen-lockfile
 COPY . .
