@@ -16,7 +16,7 @@ type Ayar = {
   hookSecretKayitli: boolean;
 };
 
-const REHBER = "https://github.com/ysfdurak/ivme-oneri-kaizen/blob/main/docs/ILK_KURULUM.md#7-e-postay%C4%B1-ba%C4%9Flay%C4%B1n-bt-ile-15-30-dk";
+const REHBER = "https://github.com/ysfdurak/ivme-oneri-kaizen/blob/main/docs/ILK_KURULUM.md#8-e-postay%C4%B1-ba%C4%9Flay%C4%B1n-bt-ile-15-30-dk";
 
 export default function EpostaAyar({ ayar, onSaved, alert }: { ayar: Ayar; onSaved: () => void; alert: (m: string) => void }) {
   const [f, setF] = useState({ ...ayar, secret: "", hookSecret: "", hookSecretSil: false });
