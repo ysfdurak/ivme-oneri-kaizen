@@ -28,7 +28,6 @@
  "adı soyadı",
  "yönetici kullanıcı adı",
  "yönetici",
- "Ayşe Yılmaz;ayse.yilmaz;ayse.yilmaz@ornek.com;Üretim;Çalışan;mehmet.kaya",
  "English demo with English sample data →",
  "Türkçe örnek veriyle Türkçe demo →",
  "Bearer",
@@ -52,5 +51,7 @@
  "Sistem Yöneticisi",
  "System administrator",
  "Yönetim",
- "Management"
+ "Management",
+ "Ad soyad;Kullanıcı adı;E-posta;Departman;Rol;Yönetici kullanıcı adı;Müdürlük",
+ "Ayşe Yılmaz;ayse.yilmaz;ayse.yilmaz@ornek.com;Üretim;Çalışan;mehmet.kaya;Operasyon Müdürlüğü"
 ]

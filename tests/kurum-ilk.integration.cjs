@@ -26,7 +26,22 @@ async function req(h,body){const r=await h[body?'POST':'GET'](new Request(origin
   // İlk bölüm eklenince sorumlusu yönetici olur.
   [r,b]=await req(command,{action:'operation',version:b.version,operation:'Mal Kabul'});assert.equal(r.status,200,JSON.stringify(b));
   [r,b]=await req(state);assert.deepEqual(b.state.matrix,[{operation:'Mal Kabul',pre:'admin',operationOwner:'admin',gain:'admin',score:'admin'}]);
+  // Kişi aktarımı: Tanımlar'da olmayan departman, seçenek kapalıyken hata; açıkken (Müdürlük sütunuyla) eklenir.
+  const kisiler=[{name:'Elif Yılmaz',username:'elif.yilmaz',email:'elif@ornek.test',department:'Depo',role:'Bölüm sorumlusu',manager:'emre.demir',directorate:'Lojistik Müdürlüğü'},{name:'Emre Demir',username:'emre.demir',email:'',department:'Depo',role:'Müdür',manager:''}];
+  [r,b]=await req(command,{action:'importUsers',rows:kisiler,dryRun:true});assert.equal(r.status,400);assert.match(b.errors.join(' '),/departman Tanımlar'da yok/);
+  [r,b]=await req(command,{action:'importUsers',rows:kisiler,dryRun:true,addDepts:true});assert.equal(r.status,200,JSON.stringify(b));
+  assert.deepEqual(b.preview,{create:2,update:0,newDepts:['Depo']});
+  [r,b]=await req(state);const v0=b.version;
+  [r,b]=await req(command,{action:'importUsers',rows:kisiler,dryRun:false,addDepts:true});assert.equal(r.status,200,JSON.stringify(b));assert.equal(b.created.length,2);
+  [r,b]=await req(state);assert.ok(b.version>v0);
+  assert.deepEqual(b.state.settings.org.departments.find(d=>d.name==='Depo'),{name:'Depo',directorate:'Lojistik Müdürlüğü'});
+  assert.ok(b.state.settings.org.directorates.some(d=>d.name==='Lojistik Müdürlüğü'));
+  const elif=sqlite.prepare("SELECT * FROM users WHERE username='elif.yilmaz'").get();
+  assert.equal(elif.manager,sqlite.prepare("SELECT id FROM users WHERE username='emre.demir'").get().id);
+  // Yeniden aktarım: departman artık var, yeni departman eklenmez.
+  [r,b]=await req(command,{action:'importUsers',rows:kisiler,dryRun:true,addDepts:true});assert.equal(b.preview.newDepts,undefined);
   const yil=new Date().getFullYear();
+  [r,b]=await req(state);
   [r,b]=await req(command,{action:'create',version:b.version,title:'İlk gerçek öneri',problem:'Rampa önünde araçlar sıra bekliyor.',solution:'Randevu saatlerini dağıtalım.',operation:b.state.operations[0]});
   assert.equal(r.status,200,JSON.stringify(b));assert.equal(b.id,`KZ-${yil}-0001`);
   console.log('Kurum ilk açılışı geçti: yalnız yönetici; öneri, kişi, bölüm, destek birimi ve atama yok; eklenen bölüm yöneticiye; ilk öneri 0001.');

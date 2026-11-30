@@ -15,6 +15,7 @@ const auth=require('/tmp/kaizen-server-tests/app/api/auth/route.js');
 const kurulum=require('/tmp/kaizen-server-tests/app/api/kurulum/route.js');
 const notify=require('/tmp/kaizen-server-tests/app/api/notify/route.js');
 const mailer=require('/tmp/kaizen-server-tests/lib/mailer.js');
+const rehber=require('/tmp/kaizen-server-tests/app/api/rehber/route.js');
 const {SURUM}=require('/tmp/kaizen-server-tests/lib/surum.js');
 const {yeniMi}=require('/tmp/kaizen-server-tests/lib/kurulum.js');
 let cookie='';const origin='https://oneri.sirket.test';
@@ -99,10 +100,34 @@ async function req(h,body,o=origin){const r=await h[body?'POST':'GET'](new Reque
   await mailer.sendMail({to:'x@ornek.test',subject:'Deneme',html:'<p>x</p>',text:'x'});
   assert.equal(giden.length,2);assert.match(giden[0].url,/login\.microsoftonline\.com\/11111111-2222-3333-4444-555555555555\//);
   assert.match(giden[1].url,/users\/oneri%40ornek\.test\/sendMail$/);
+  // Microsoft 365 rehberi: kayıtlı Graph ayarıyla okunur, sayfalar izlenir, devre dışı/misafir/posta kutusuz kayıtlar atlanır.
+  giden.length=0;
+  const sayfa1={value:[
+    {displayName:'Elif Yılmaz',mail:'Elif.Yilmaz@ornek.test',userPrincipalName:'elif.yilmaz@ornek.test',department:'Depo',accountEnabled:true,userType:'Member',manager:{userPrincipalName:'emre.demir@ornek.test'}},
+    {displayName:'Misafir',mail:'m@dis.test',userPrincipalName:'m_dis#EXT#@ornek.test',accountEnabled:true,userType:'Guest'},
+    {displayName:'Toplantı Odası',mail:null,userPrincipalName:'oda1@ornek.test',accountEnabled:true,userType:'Member'},
+  ],'@odata.nextLink':'https://graph.microsoft.com/v1.0/users?$skiptoken=X'};
+  const sayfa2={value:[
+    {displayName:'Emre Demir',mail:'emre.demir@ornek.test',userPrincipalName:'emre.demir@ornek.test',department:'',accountEnabled:true,userType:'Member',manager:{userPrincipalName:'genel.mudur@ornek.test'}},
+    {displayName:'Eski Çalışan',mail:'eski@ornek.test',userPrincipalName:'eski@ornek.test',accountEnabled:false,userType:'Member'},
+  ]};
+  cevap=(u)=>u.includes('login.microsoftonline.com')?Response.json({access_token:'TOKEN',expires_in:3600}):u.includes('skiptoken')?Response.json(sayfa2):Response.json(sayfa1);
+  mailer.graphOturumunuUnut();
+  [r,b]=await req(rehber,{departman:''});assert.equal(r.status,200,JSON.stringify(b));
+  assert.deepEqual(b.satirlar.map(x=>[x.username,x.email,x.department,x.manager]),[['elif.yilmaz','elif.yilmaz@ornek.test','Depo','emre.demir'],['emre.demir','emre.demir@ornek.test','Genel','']],'listede olmayan yönetici boş');
+  assert.equal(b.atlanan,3);
+  assert.ok(giden.some(g=>g.url.includes('$expand=manager')));
+  [r,b]=await req(rehber,{departman:'depo'});assert.deepEqual(b.satirlar.map(x=>x.username),['elif.yilmaz'],'departman süzgeci');
+  cevap=(u)=>u.includes('login.microsoftonline.com')?Response.json({access_token:'TOKEN',expires_in:3600}):Response.json({error:{message:'Insufficient privileges'}},{status:403});
+  [r,b]=await req(rehber,{});assert.equal(r.status,400);assert.match(b.error,/User\.Read\.All/);
+  [r]=await req(rehber,{},'https://kotu.test');assert.equal(r.status,403);
+  cevap=()=>Response.json({ok:true});
+
   // Web kancası: https zorunlu; gizli değer kaldırılabilir.
   [r,b]=await req(notify,{action:'ayar',provider:'webhook',url:'http://duz.test/x'});assert.equal(r.status,400);
   [r,b]=await req(notify,{action:'ayar',provider:'webhook',url:'https://akis.ornek.test/x',hookSecret:'K1'});assert.equal(b.ayar.hookSecretKayitli,true);assert.equal(b.ayar.secretKayitli,false,'graph sırrı silinir');
   [r,b]=await req(notify,{action:'ayar',provider:'webhook',url:'https://akis.ornek.test/x',hookSecretSil:true});assert.equal(b.ayar.hookSecretKayitli,false);
+  [r,b]=await req(rehber,{});assert.equal(r.status,400);assert.match(b.error,/Microsoft 365 bilgilerini girin/,'Graph ayarı yokken rehber çalışmaz');
   // Sunucu ayarı varsa o geçerli ve uygulamadan değiştirilemez.
   ENV.EMAIL_PROVIDER='webhook';ENV.EMAIL_WEBHOOK_URL='https://sunucu.ornek.test/h';
   [r,b]=await req(notify);assert.equal(b.provider.kaynak,'sunucu');assert.equal(b.ayar,null);
@@ -118,5 +143,6 @@ async function req(h,body,o=origin){const r=await h[body?'POST':'GET'](new Reque
   // Vitrinde bu uç hiç çalışmaz.
   ENV.IVME_VITRIN='1';[r,b]=await req(kurulum);assert.deepEqual(b,{vitrin:true});
   [r,b]=await req(notify,{action:'ayar',provider:'webhook',url:'https://x.test/h'});assert.equal(r.status,403,'vitrinde e-posta ayarı yok');
+  [r]=await req(rehber,{});assert.equal(r.status,403,'vitrinde rehber yok');
   console.log('Kurulum bildirimi ve sürüm kontrolü geçti: yalnız yönetici, yalnız açıkça onaylanınca, yalnız belirlenen alanlar.');
 })().catch(e=>{console.error(e);process.exit(1)});

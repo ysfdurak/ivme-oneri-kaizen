@@ -9008,3 +9008,21 @@ b.overdue {
   gap: 10px 14px;
   margin-bottom: 10px;
 }
+/* Kişi aktarımı: Microsoft 365 rehberi ve e-posta kalıbı (app/user-import.tsx). */
+.import-kaynak {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.import-kaynak summary {
+  cursor: pointer;
+  font-weight: 600;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.import-kaynak .import-inputs input,
+.import-kaynak .import-inputs select {
+  min-width: 220px;
+}

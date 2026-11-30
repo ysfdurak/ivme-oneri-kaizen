@@ -40,7 +40,7 @@ export async function providerInfo(): Promise<ProviderInfo> {
 }
 
 let graphToken: { key: string; value: string; until: number } | null = null;
-async function graphAccessToken(c: EpostaAyari) {
+export async function graphAccessToken(c: EpostaAyari) {
   const key = c.tenant + "|" + c.client;
   if (graphToken && graphToken.key === key && graphToken.until > Date.now() + 60_000) return graphToken.value;
   const r = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(String(c.tenant))}/oauth2/v2.0/token`, {

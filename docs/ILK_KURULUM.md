@@ -50,18 +50,27 @@ Kullanıcılar → kendi satırınız → düzenle. Ad, bölüm, e-posta. Sistem
 Tanımlar → **Bölümler**: önerinin yönlendirildiği iş alanları (ör. Mal Kabul, Üretim Hattı 1, Muhasebe). Kişinin kendi departmanı değildir. Tanımlar → **Destek birimleri ve kurum adı**: aksiyon sırasında işi beklenen birimler (ör. IT, Bakım, Satın Alma). En az bir bölüm ve bir destek birimi gerekir.
 
 ### 4. Kişileri aktarın (15-30 dk)
-Kullanıcılar → **Excel'den yükle**. Excel ya da CSV kabul edilir; Excel'den kopyalayıp yapıştırmak da olur. Başlık satırı yeterli, sütun sırası serbest:
+Kullanıcılar → **Excel'den yükle**. Üç kaynak var; üçünde de kişiler önce **önizlemede** görünür, siz onaylayınca eklenir.
+
+**a) Excel ya da CSV dosyası** (ya da Excel'den kopyala-yapıştır). Başlık satırı yeterli, sütun sırası serbest:
 
 | Sütun | Zorunlu | Örnek | Not |
 |---|---|---|---|
 | Ad Soyad | ✔ | Elif Yılmaz | |
 | Kullanıcı adı | ✔ | elif.yilmaz | Sicil no da olur. Benzersiz olmalı |
 | Departman | ✔ | Depo Operasyonları | Kişinin kendi birimi (öneri yönlendirilen "bölüm" değil) |
-| E-posta | | elif.yilmaz@sirket.com.tr | Bildirimler için |
-| Rol | | Çalışan | Boşsa Çalışan. Diğerleri: Ön değerlendirici, Bölüm sorumlusu, Müdür, Kazanç sorumlusu, Puanlama sorumlusu, Destek sorumlusu, Ödül sorumlusu (İK), Direktör, Genel müdür |
+| E-posta | | elif.yilmaz@sirket.com.tr | Boşsa aşağıdaki e-posta kalıbıyla üretilebilir |
+| Rol | | Çalışan | Boşsa Çalışan. Diğerleri: Ön değerlendirici, Bölüm sorumlusu, Müdür, Kazanç sorumlusu, Puanlama sorumlusu, Destek sorumlusu, Ödül sorumlusu (İK) |
 | Yönetici kullanıcı adı | | emre.demir | Müdür onayının gideceği kişi. **Bölüm sorumluları için zorunlu sayın** |
+| Müdürlük | | Lojistik Müdürlüğü | Yeni departman eklenirken bağlanacağı müdürlük |
 
-Önizleme hataları satır satır gösterir (eksik alan, tekrar eden kullanıcı adı, bulunamayan yönetici). Hata yoksa onaylayın. Yeni kişilerin **geçici şifreleri** bir dosya olarak iner; ilk girişte değiştirmeleri istenir. Bu dosyayı güvenli bir yolla dağıtın ve sonra silin.
+**b) Microsoft 365'ten getir.** Kurumun Microsoft 365 rehberinden ad, e-posta, departman ve yönetici bilgisi gelir. E-posta ayarındaki Microsoft 365 bilgileri (8. adım) kullanılır. Uygulama kaydına ayrıca **User.Read.All (Application)** izni verilip yönetici onayı yapılmalıdır. Devre dışı hesaplar, misafirler ve posta kutusu olmayan kayıtlar (toplantı odası gibi) alınmaz. Büyük kurumda "Yalnız bu departman" ile parça parça getirin (tek seferde en çok 2.000 kişi).
+
+**c) E-posta kalıbı.** Listede e-posta yoksa kalıbı seçip alan adını yazın (ör. `ad.soyad` + `sirket.com.tr`). E-postası boş olan kişilere ad soyaddan adres üretilir: Şükrü Çağlar → `sukru.caglar@sirket.com.tr` (Türkçe harfler çevrilir, ilk ad + soyad). Dosyadaki adres her zaman önceliklidir. Aynı adres iki kişiye çıkarsa ikincisi e-postasız kalır ve önizlemede yazar. "Adresi eksik mevcut kişilere de uygula" ile önceden eklenmiş kişilerin boş adresleri de doldurulur. Kalıplar: `ad.soyad`, `adsoyad`, `a.soyad`, `ad_soyad`, `soyad.ad`, `kullanıcı adı`.
+
+**Departmanlar:** Kurulum boş başladığı için "Tanımlar'da olmayan departmanları ekle" kutusu açık gelir. Dosyadaki departmanlar önizlemede listelenir ve onayla birlikte Tanımlar'a eklenir. Kutuyu kapatırsanız Tanımlar'da olmayan departman hata verir.
+
+Onaydan sonra yeni kişilerin **geçici şifreleri** bir dosya olarak iner; ilk girişte değiştirmeleri istenir. Bu dosyayı güvenli bir yolla dağıtın ve sonra silin.
 
 > **Şöyle daha iyi olur:** Önce 5-10 kişilik bir pilot ekiple başlayın (bir bölüm, bir müdür, bir destek birimi). Akış oturunca herkesi aktarın.
 
@@ -86,7 +95,7 @@ Tanımlar → **E-posta bildirimleri** → **E-posta ayarları**. İki yol var:
 
 **Microsoft 365 / Outlook** (BT ekibi Entra ID'de bir uygulama kaydı açar):
 1. Entra ID → App registrations → **New registration** (ad: "İvme e-posta").
-2. API permissions → Add → Microsoft Graph → **Application permissions** → `Mail.Send` → **Grant admin consent**.
+2. API permissions → Add → Microsoft Graph → **Application permissions** → `Mail.Send` (kişileri rehberden de getirecekseniz ayrıca `User.Read.All`) → **Grant admin consent**.
 3. Certificates & secrets → **New client secret** → değeri kopyalayın (yalnız bir kez görünür).
 4. İvme'ye girin: **Tenant ID** (Overview sayfası), **Client ID** (Application ID), **Client secret**, **Gönderen adres** (ör. paylaşılan posta kutusu `ivme@sirketiniz.com.tr`).
 5. Güvenlik için BT, uygulamanın yalnız bu posta kutusundan gönderebilmesini isteyebilir (Exchange "application access policy").
@@ -127,6 +136,8 @@ Deneme önerisini sonra **İptal edildi** durumuna alın. Raporlarda iptaller ay
 | Kabulde "Değerlendiricinin müdürü tanımlı değil" | Bölüm sorumlusunun yöneticisi boş | Kullanıcılar → kişi → Yönetici (adım 6) |
 | Öneri yine bana geliyor | Atama matrisinde o bölümün sorumlusu hâlâ siz | Atama matrisi (adım 5) |
 | Aktarımda "yönetici bulunamadı" | Yönetici satırı dosyada yok ya da kullanıcı adı farklı yazılmış | Yöneticiyi de aynı dosyaya ekleyin; kullanıcı adını aynen yazın |
+| Aktarımda "departman Tanımlar'da yok" | "Tanımlar'da olmayan departmanları ekle" kapalı | Kutuyu açın ya da departmanı Tanımlar → Organizasyon'a ekleyin |
+| "Microsoft 365 rehberi okunamadı … User.Read.All" | Uygulama kaydında rehber okuma izni yok | BT: API permissions → `User.Read.All` (Application) → Grant admin consent |
 | Kimse e-posta almıyor | E-posta ayarı kapalı ya da eksik | Adım 8; giden kutusundaki hata metnine bakın |
 | Kişi giriş yapamıyor | Geçici şifre yanlış ya da 5 hatalı denemeden sonra geçici kilit | Kullanıcılar → kişi → Şifre sıfırla |
 
@@ -134,4 +145,4 @@ Deneme önerisini sonra **İptal edildi** durumuna alın. Raporlarda iptaller ay
 
 ## English summary
 
-After installation, sign in as `admin`. A checklist appears at the top of **Definitions** (and a reminder on **My workspace**); most steps tick themselves. A new organisation install starts with you as the only user; no proposals, areas, support units, locations or assignments (method lists such as proposal classes and rejection reasons come as editable starters). Steps: (1) organisation name, (2) your own name and department, (3) add areas and support units, (4) import people from Excel (name, username, department; optional e-mail, role, manager username), (5) assign area owners in the Assignment matrix, (6) make sure area owners have a manager, (7) locations and lists, (8) connect e-mail in Definitions → E-mail notifications → E-mail settings (Microsoft 365 or webhook) and send a test, (9) announce to employees, (10) run one test proposal end to end and then cancel it.
+After installation, sign in as `admin`. A checklist appears at the top of **Definitions** (and a reminder on **My workspace**); most steps tick themselves. A new organisation install starts with you as the only user; no proposals, areas, support units, locations or assignments (method lists such as proposal classes and rejection reasons come as editable starters). Steps: (1) organisation name, (2) your own name and department, (3) add areas and support units, (4) import people from Excel or straight from Microsoft 365 (User.Read.All), optionally generating missing e-mails from a pattern such as first.last@domain; missing departments can be added in the same step, (5) assign area owners in the Assignment matrix, (6) make sure area owners have a manager, (7) locations and lists, (8) connect e-mail in Definitions → E-mail notifications → E-mail settings (Microsoft 365 or webhook) and send a test, (9) announce to employees, (10) run one test proposal end to end and then cancel it.

@@ -2,9 +2,13 @@
 import { getLocale, untranslate } from "../lib/i18n";
 // Toplu kullanıcı yükleme: Excel (.xlsx), CSV ya da Excel'den kopyala-yapıştır.
 // Akış: dosyayı oku → sütunları eşleştir → sunucuda deneme (dryRun) → onayla → yeni kişilerin geçici şifrelerini indir.
-import React, { useState } from "react";
-import { Download, FileSpreadsheet, Upload, X } from "lucide-react";
+// Ek kaynaklar: Microsoft 365 rehberi (app/api/rehber) ve e-posta kalıbı (lib/eposta-kalibi.ts); ikisi de yalnız
+// satır üretir, ekleme yine önizleme + onayla yapılır. Tanımlar'da olmayan departmanlar isteğe bağlı eklenir.
+import React, { useEffect, useState } from "react";
+import { Cloud, Download, FileSpreadsheet, Upload, X } from "lucide-react";
 import { csvSafe } from "../lib/csv-cell";
+import { alanGecerli, KALIPLAR, kalipUygula, type Kalip } from "../lib/eposta-kalibi";
+import type { User } from "../lib/model";
 
 type Row = {
   name: string;
@@ -13,6 +17,10 @@ type Row = {
   department: string;
   role: string;
   manager: string;
+  /** Müdürlük (isteğe bağlı): yeni departman eklenirken bağlanacağı müdürlük. */
+  directorate?: string;
+  /** E-posta kalıptan üretildi (önizlemede işaretlenir). */
+  uretildi?: boolean;
 };
 
 // Başlık satırındaki olası yazımlar → alan adı. Büyük/küçük harf ve Türkçe karakter farkı önemsizdir.
@@ -23,6 +31,8 @@ const HEADERS: Record<keyof Row, string[]> = {
   department: ["departman", "bölüm", "birim", "department"],
   role: ["rol", "role", "yetki"],
   manager: ["yönetici kullanıcı adı", "yönetici", "yonetici", "manager", "manager username"],
+  directorate: ["müdürlük", "mudurluk", "directorate"],
+  uretildi: [],
 };
 const norm = (s: any) =>
   String(s ?? "")
@@ -55,6 +65,7 @@ function toRows(table: any[][]): { rows: Row[]; missing: string[] } {
         // Rol İngilizce yazılmışsa ("Employee") Türkçe adına döner; sunucu rolü Türkçe adından tanır.
         role: untranslate(get("role")) || "Çalışan",
         manager: get("manager"),
+        directorate: get("directorate"),
       };
     });
   return { rows, missing };
@@ -105,18 +116,30 @@ export default function UserImport({
   onClose,
   onDone,
   alert,
+  users = [],
 }: {
   onClose: () => void;
   onDone: () => Promise<void> | void;
   alert: (m: string) => void;
+  /** Mevcut kişiler: e-posta kalıbını adresi eksik olanlara da uygulamak için. */
+  users?: User[];
 }) {
+  // ham: dosyadan/rehberden gelen satırlar; rows: kalıp uygulanmış, sunucuya gidecek hâli.
+  const [ham, setHam] = useState<Row[]>([]);
   const [rows, setRows] = useState<Row[]>([]);
+  const [kalip, setKalip] = useState<Kalip | "">("");
+  const [alan, setAlan] = useState("");
+  const [addDepts, setAddDepts] = useState(true);
+  const [kalipBilgi, setKalipBilgi] = useState<{ uretilen: number; cakisan: string[] } | null>(null);
+  const [rehberDept, setRehberDept] = useState("");
+  const [rehberBilgi, setRehberBilgi] = useState("");
   const [paste, setPaste] = useState("");
   const [error, setError] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const [preview, setPreview] = useState<{
     create: number;
     update: number;
+    newDepts?: string[];
   } | null>(null);
   const [created, setCreated] = useState<
     { name: string; username: string; password: string }[] | null
@@ -135,8 +158,70 @@ export default function UserImport({
       );
     }
     if (!rows.length) return setError("Başlık dışında dolu satır yok.");
-    setRows(rows);
-    send(rows, true);
+    setRehberBilgi("");
+    setHam(rows);
+  }
+
+  // Kalıp, alan adı ya da departman seçeneği değişince satırlar yeniden hazırlanıp sunucuda denenir.
+  const kalipHazir = !!kalip && alanGecerli(alan);
+  useEffect(() => {
+    if (!ham.length) return;
+    const k = kalipHazir ? kalipUygula(ham, kalip as Kalip, alan) : null;
+    const hazir = k ? k.satirlar : ham;
+    setKalipBilgi(k ? { uretilen: k.uretilen, cakisan: k.cakisan } : null);
+    setRows(hazir);
+    const t = setTimeout(() => send(hazir, true), 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- send kararlı değil; yalnız girdiler değişince dene
+  }, [ham, kalip, alan, kalipHazir, addDepts]);
+
+  // Adresi eksik mevcut kişiler (kalıp yalnız onların boş e-postasını doldurur; başka alan değişmez).
+  const userName = (id: string) => users.find((x) => x.id === id)?.username || "";
+  const eksikMevcut = users.filter(
+    (u) => u.active !== 0 && !u.email && !["director", "gm"].includes(u.role) && !ham.some((r) => r.username === u.username),
+  );
+  function mevcudaUygula() {
+    setError("");
+    setHam((h) => [
+      ...h,
+      ...eksikMevcut.map((u) => ({
+        name: u.name,
+        username: u.username,
+        email: "",
+        department: u.department,
+        role: u.role,
+        manager: userName(u.manager || ""),
+        directorate: u.directorate || "",
+      })),
+    ]);
+  }
+
+  async function rehberdenGetir() {
+    setBusy(true);
+    setError("");
+    setErrors([]);
+    setRehberBilgi("");
+    try {
+      const r = await fetch("/api/rehber", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ departman: rehberDept }),
+      });
+      const b: any = await r.json();
+      if (!r.ok) return setError(b.error || "Rehber okunamadı.");
+      if (!b.satirlar?.length) return setError("Rehberde uygun kişi bulunamadı.");
+      setRehberBilgi(
+        `Microsoft 365'ten ${b.satirlar.length} kişi geldi` +
+          (b.atlanan ? `, ${b.atlanan} kayıt atlandı (devre dışı, misafir ya da posta kutusu yok)` : "") +
+          (b.toplam > b.satirlar.length ? `; ilk ${b.sinir} kişi alındı, departmana göre süzerek kalanları getirin` : "") +
+          ".",
+      );
+      setHam(b.satirlar);
+    } catch {
+      setError("Sunucuya ulaşılamadı.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function onFile(f: File | undefined) {
@@ -160,7 +245,7 @@ export default function UserImport({
       const r = await fetch("/api/command", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "importUsers", rows: list, dryRun }),
+        body: JSON.stringify({ action: "importUsers", rows: list, dryRun, addDepts }),
       });
       const b: any = await r.json();
       if (!r.ok) {
@@ -189,13 +274,13 @@ export default function UserImport({
     getLocale() === "en"
       ? download(
           "ivme-user-template.csv",
-          "Full name;Username;E-mail;Department;Role;Manager username\n" +
-            "Jane Smith;jane.smith;jane.smith@example.com;Production;Employee;mark.taylor\n",
+          "Full name;Username;E-mail;Department;Role;Manager username;Directorate\n" +
+            "Jane Smith;jane.smith;jane.smith@example.com;Production;Employee;mark.taylor;Operations\n",
         )
       : download(
           "ivme-kullanici-sablonu.csv",
-          "Ad soyad;Kullanıcı adı;E-posta;Departman;Rol;Yönetici kullanıcı adı\n" +
-            "Ayşe Yılmaz;ayse.yilmaz;ayse.yilmaz@ornek.com;Üretim;Çalışan;mehmet.kaya\n",
+          "Ad soyad;Kullanıcı adı;E-posta;Departman;Rol;Yönetici kullanıcı adı;Müdürlük\n" +
+            "Ayşe Yılmaz;ayse.yilmaz;ayse.yilmaz@ornek.com;Üretim;Çalışan;mehmet.kaya;Operasyon Müdürlüğü\n",
         );
 
   return (
@@ -250,7 +335,7 @@ export default function UserImport({
         <>
           <p className="muted">
             Sütunlar: <b>Ad soyad, Kullanıcı adı, Departman</b> (zorunlu),
-            E-posta, Rol, Yönetici kullanıcı adı. Aynı kullanıcı adı varsa kayıt
+            E-posta, Rol, Yönetici kullanıcı adı, Müdürlük. Aynı kullanıcı adı varsa kayıt
             güncellenir; şifresine dokunulmaz. Direktör ve genel müdür buradan
             eklenmez.{" "}
             <button className="text-button" onClick={template}>
@@ -292,6 +377,62 @@ export default function UserImport({
               Yapıştırılanı kontrol et
             </button>
           </div>
+          <details className="import-kaynak">
+            <summary>
+              <Cloud size={15} aria-hidden /> Microsoft 365'ten getir
+            </summary>
+            <p className="muted">
+              Kurumunuzun Microsoft 365 rehberinden ad, e-posta, departman ve yönetici bilgisi gelir. E-posta
+              ayarlarındaki Microsoft 365 bilgileri kullanılır; uygulama kaydına ayrıca User.Read.All (Application)
+              izni verilmelidir. Kişiler önizlemeden sonra, siz onaylayınca eklenir.
+            </p>
+            <div className="import-inputs">
+              <input
+                aria-label="Yalnız bu departman (isteğe bağlı)"
+                placeholder="Yalnız bu departman (isteğe bağlı)"
+                value={rehberDept}
+                onChange={(e) => setRehberDept(e.target.value)}
+              />
+              <button className="secondary" disabled={busy} onClick={rehberdenGetir}>
+                Rehberden getir
+              </button>
+            </div>
+          </details>
+          <details className="import-kaynak" open={!!kalip}>
+            <summary>E-posta kalıbı (isteğe bağlı)</summary>
+            <p className="muted">
+              Dosyada e-postası boş olan kişilere ad soyaddan adres üretilir, ör. Şükrü Çağlar →
+              sukru.caglar@sirketiniz.com.tr. Dosyadaki adres her zaman önceliklidir. Önizlemede kontrol edin.
+            </p>
+            <div className="import-inputs">
+              <select aria-label="E-posta kalıbı" value={kalip} onChange={(e) => setKalip(e.target.value as Kalip | "")}>
+                <option value="">Kalıp kullanma</option>
+                {(Object.keys(KALIPLAR) as Kalip[]).map((k) => (
+                  <option key={k} value={k}>
+                    {KALIPLAR[k]}@
+                  </option>
+                ))}
+              </select>
+              <input
+                aria-label="Alan adı"
+                placeholder="sirketiniz.com.tr"
+                value={alan}
+                onChange={(e) => setAlan(e.target.value)}
+                spellCheck={false}
+              />
+            </div>
+            {kalip && alan && !kalipHazir && <p className="error">Alan adı geçerli görünmüyor (ör. sirketiniz.com.tr).</p>}
+            {kalipHazir && eksikMevcut.length > 0 && (
+              <button className="text-button" disabled={busy} onClick={mevcudaUygula}>
+                {`Adresi eksik ${eksikMevcut.length} mevcut kişiye de uygula`}
+              </button>
+            )}
+          </details>
+          <label className="toggle-row">
+            <input type="checkbox" checked={addDepts} onChange={(e) => setAddDepts(e.target.checked)} />
+            <span>Tanımlar'da olmayan departmanları ekle (isteğe bağlı "Müdürlük" sütunuyla; yoksa departman adıyla)</span>
+          </label>
+          {rehberBilgi && <p className="muted" role="status">{rehberBilgi}</p>}
           {error && (
             <div className="error" role="alert">
               {error}
@@ -323,7 +464,10 @@ export default function UserImport({
                     <tr key={i}>
                       <td>{r.name}</td>
                       <td>{r.username}</td>
-                      <td>{r.email || "—"}</td>
+                      <td>
+                        {r.email || "—"}
+                        {r.uretildi && <small className="muted"> (kalıp)</small>}
+                      </td>
                       <td>{r.department}</td>
                       <td>{r.role}</td>
                       <td>{r.manager || "—"}</td>
@@ -336,11 +480,19 @@ export default function UserImport({
               )}
             </div>
           )}
+          {kalipBilgi && (kalipBilgi.uretilen > 0 || kalipBilgi.cakisan.length > 0) && (
+            <p className="muted" role="status">
+              {`Kalıptan ${kalipBilgi.uretilen} e-posta üretildi.`}{" "}
+              {kalipBilgi.cakisan.length > 0 &&
+                `Aynı adres çıkan ${kalipBilgi.cakisan.length} kişi e-postasız kalacak: ${kalipBilgi.cakisan.slice(0, 5).join(", ")}.`}
+            </p>
+          )}
           {preview && (
             <div className="buttons">
               <span>
                 Kontrol tamam: <b>{preview.create}</b> yeni,{" "}
                 <b>{preview.update}</b> güncelleme.
+                {!!preview.newDepts?.length && ` Tanımlar'a eklenecek departman: ${preview.newDepts.join(", ")}.`}
               </span>
               <button
                 className="primary"

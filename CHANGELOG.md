@@ -11,10 +11,13 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - İlk kurulum listesi 10 adım: "Bölümleri ve destek birimlerini tanımlayın" eklendi; e-posta adımında ayar ekranına götüren düğme var.
 
 ### Eklendi
+- **Kişileri Microsoft 365'ten getirme:** Kullanıcılar → Excel'den yükle → "Microsoft 365'ten getir". Ad, e-posta, departman ve yönetici rehberden gelir (User.Read.All izni); devre dışı, misafir ve posta kutusu olmayan kayıtlar alınmaz. Ekleme yine önizleme ve onayla.
+- **E-posta kalıbı:** e-postası olmayan kişilere ad soyaddan adres üretir (`ad.soyad@alan` gibi 6 kalıp, Türkçe harf çevirisi, çakışma uyarısı); mevcut kişilerin boş adreslerine de uygulanabilir.
+- **Aktarımda eksik departmanları ekleme** (varsayılan açık) ve isteğe bağlı "Müdürlük" sütunu.
 - **E-posta ayarı uygulamadan:** Tanımlar → E-posta bildirimleri → E-posta ayarları. Microsoft 365 (Graph) ya da web kancası bilgileri girilir, sonra "Kendime test e-postası". Gizli değerler ekrana hiç geri gelmez. Sunucu ayarı (`EMAIL_PROVIDER`) varsa o geçerli kalır. Vitrinde kapalı.
 
 ### Changed / Added (English)
-- Organisation installs start fully empty (no areas, units, locations or assignments). E-mail (Microsoft 365 or webhook) can now be configured in the app; server settings still take precedence. The setup checklist has 10 steps.
+- Organisation installs start fully empty (no areas, units, locations or assignments). E-mail (Microsoft 365 or webhook) can now be configured in the app; server settings still take precedence. People can be imported straight from Microsoft 365, missing e-mails generated from a pattern, and missing departments added during import. The setup checklist has 10 steps.
 
 ## [1.0.2] - 2026-11-28
 
