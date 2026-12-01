@@ -427,6 +427,37 @@ export function redactProposal<T extends Proposal>(p: T, viewerId: string, autho
   };
 }
 
+/** Anonim önerilerin yan kayıtlarını (ödül, devir) görüntüleyiciye göre gizler (denetim GH-009).
+ * - Ödül: alıcı listesinde önerenin kimliği yalnız ödeme için İK'ya (role "reward") ve önerenin kendisine açıktır;
+ *   sistem yöneticisi ve diğerleri "anonim" görür (KVKK bilgilendirmesi ve form açıklaması böyle söyler).
+ * - Devir: kayıtlar yalnız sistem yöneticisine gider; onda da anonim önerinin önceki/sonraki sorumlusu öneren ise "anonim" olur
+ *   (revizyondaki anonim önerinin sorumlusu öneren olduğundan "X'in işleri devredildi" kaydı kimliği ele verirdi).
+ * Proposal listesi redactProposal ile ayrıca gizlenir; bu işlev yalnız State'in diğer alanlarını değiştirir. */
+export function redactSideRecords(
+  s: Pick<State, "proposals" | "rewards" | "transfers">,
+  viewer: { id: string; role: string },
+): { rewards: State["rewards"]; transfers: State["transfers"] } {
+  const anon = new Map(s.proposals.filter((p) => p.anonymous).map((p) => [p.id, p.author]));
+  const rewards = (s.rewards || []).map((r) => {
+    const author = anon.get(r.proposalId);
+    if (!author || viewer.role === "reward" || viewer.id === author) return r;
+    return { ...r, recipients: r.recipients.map((x) => (x.userId === author ? { ...x, userId: ANON } : x)) };
+  });
+  const transfers =
+    viewer.role !== "admin"
+      ? []
+      : (s.transfers || []).map((t) => {
+          // Önerenin sorumlu olduğu anonim öneri değişikliği istemci kopyasından çıkarılır: "X'in işleri" kaydında
+          // ANON yazmak bile, değişikliğin önceki sahibinin X olduğu bilindiği için kimliği ele verirdi. Geri alma sunucuda
+          // gerçek kayıt üzerinde çalışır; burada yalnız sayısı kalır.
+          const gizli = (c: TransferChange) =>
+            !!c.proposalId && anon.has(c.proposalId) && (c.prev === anon.get(c.proposalId) || c.next === anon.get(c.proposalId));
+          const kalan = t.changes.filter((c) => !gizli(c));
+          return kalan.length === t.changes.length ? t : { ...t, changes: kalan, hiddenChanges: t.changes.length - kalan.length };
+        });
+  return { rewards, transfers };
+}
+
 /** Destek bilgisini dışarı giden kopya için gizler: kimlik listesi silinir, sayı ve "ben destekledim mi" kalır.
  * Destek gizli oy gibidir; öneren, değerlendirici ve yönetici kimin desteklediğini görmez. */
 export function endorseView<T extends Proposal>(p: T, viewerId: string): T {

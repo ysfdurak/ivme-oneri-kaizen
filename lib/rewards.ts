@@ -43,6 +43,9 @@ export type Reward = {
   recipients: { userId: string; value: number }[];
   /** Karar dayanağı: puan ve ilk yıl net kazanç (₺). */
   basis: { score: number; net: number };
+  /** Uygulanan kuralın o andaki kopyası ve kural listesindeki sırası (GH-010): kurallar sonradan değişse de
+   * bu ödülün neden verildiği denetlenebilir; geriye dönük yeniden hesap aynı sonucu verir. */
+  ruleSnapshot?: RewardRule & { index: number; split: RewardSettings["split"] };
   decidedBy?: string;
   decidedAt?: string;
   note?: string;
@@ -215,5 +218,19 @@ export function buildReward(
     total: rule.value,
     recipients: shares(rule.kind, rule.value, people, settings.split),
     basis: { score, net },
+    ruleSnapshot: { ...rule, index: settings.rules.indexOf(rule), split: settings.split },
   };
+}
+
+/** Ödül kaydını kendi anlık kopyasından yeniden hesaplar; kayıttaki değerlerle aynı mı (hesap izi denetimi, GH-010)? */
+export function rewardTraceOk(r: Reward, peopleCount: number) {
+  const k = r.ruleSnapshot;
+  if (!k) return { ok: false, reason: "kural kopyası yok (eski kayıt)" };
+  if (r.basis.score < k.minScore) return { ok: false, reason: "puan kural eşiğinin altında" };
+  if (k.minNet != null && r.basis.net < k.minNet) return { ok: false, reason: "net kazanç kural eşiğinin altında" };
+  const people = Array.from({ length: peopleCount }, (_, i) => "p" + i);
+  const beklenen = shares(k.kind, k.value, people, k.split).map((x) => x.value);
+  const kayit = r.recipients.map((x) => x.value);
+  if (r.status === "Onay bekliyor" && JSON.stringify(beklenen) !== JSON.stringify(kayit)) return { ok: false, reason: "paylar kuraldan farklı" };
+  return { ok: true, reason: "" };
 }
