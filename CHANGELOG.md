@@ -4,6 +4,17 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [Yayınlanmamış]
+
+### Güvenlik
+- **Anonimlik (denetim GH-009):** Anonim önerinin ödül kaydında alıcı artık yalnız ödül sorumlusuna (İK, ödeme için) ve önerenin kendisine görünür; sistem yöneticisi "Öneren (anonim)" görür (önceden görüyordu; KVKK bilgilendirmesi "yalnız İK" diyordu). Devir kayıtları yalnız yöneticiye gider ve önerenin sorumlu olduğu anonim öneri değişikliği istemci kopyasından çıkarılır ("X'in işleri devredildi" kaydı kimliği ele verirdi). `lib/model.ts → redactSideRecords`, test: `tests/anonimlik.test.ts` (öneri kopyası, ödül, devir, pano, rapor, tanınma).
+
+### Eklendi
+- **Ödül hesap izi (GH-010):** Ödül kaydı uygulanan kuralın o andaki kopyasını (eşikler, tür, değer, sıra, bölme) saklar; `rewardTraceOk` kaydı kendi kopyasından yeniden hesaplar. Test: `tests/puanlama-izi.test.ts` (örnek senaryo, yuvarlama sınırı, dondurulmuş kriterler, eşik sınırı, kuruş paylaştırma).
+
+### Security / Added (English)
+- Reward recipients of anonymous proposals are visible only to HR and the submitter; transfer records go to admins only, without anonymous-proposal changes. Reward records keep a snapshot of the applied rule for audit.
+
 ## [1.0.2] - 2026-11-28
 
 ### Değişti
