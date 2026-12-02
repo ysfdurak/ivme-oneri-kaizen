@@ -3231,6 +3231,7 @@ export default function App() {
                     onClose={() => setImportOpen(false)}
                     onDone={() => refresh()}
                     alert={alert}
+                    users={users}
                   />
                 )}
                 <div className="info-strip">

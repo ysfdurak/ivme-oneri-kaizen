@@ -4,15 +4,24 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
-## [Yayınlanmamış]
+## [1.0.3] - 2026-11-30
 
 ### Güvenlik
 - **Anonimlik (denetim GH-009):** Anonim önerinin ödül kaydında alıcı artık yalnız ödül sorumlusuna (İK, ödeme için) ve önerenin kendisine görünür; sistem yöneticisi "Öneren (anonim)" görür (önceden görüyordu; KVKK bilgilendirmesi "yalnız İK" diyordu). Devir kayıtları yalnız yöneticiye gider ve önerenin sorumlu olduğu anonim öneri değişikliği istemci kopyasından çıkarılır ("X'in işleri devredildi" kaydı kimliği ele verirdi). `lib/model.ts → redactSideRecords`, test: `tests/anonimlik.test.ts` (öneri kopyası, ödül, devir, pano, rapor, tanınma).
 
+### Değişti
+- Kurum kurulumu tamamen boş başlıyor: bölüm, destek birimi, lokasyon ve atama matrisi yok (1.0.2'de depo örneği bölümler ve birimler geliyordu). Eklenen her bölümün sorumlusu önce yönetici olur. Yönetici departmanı "Yönetim".
+- İlk kurulum listesi 10 adım: "Bölümleri ve destek birimlerini tanımlayın" eklendi; e-posta adımında ayar ekranına götüren düğme var.
+
 ### Eklendi
+- **Kişileri Microsoft 365'ten getirme:** Kullanıcılar → Excel'den yükle → "Microsoft 365'ten getir". Ad, e-posta, departman ve yönetici rehberden gelir (User.Read.All izni); devre dışı, misafir ve posta kutusu olmayan kayıtlar alınmaz. Ekleme yine önizleme ve onayla.
+- **E-posta kalıbı:** e-postası olmayan kişilere ad soyaddan adres üretir (`ad.soyad@alan` gibi 6 kalıp, Türkçe harf çevirisi, çakışma uyarısı); mevcut kişilerin boş adreslerine de uygulanabilir.
+- **Aktarımda eksik departmanları ekleme** (varsayılan açık) ve isteğe bağlı "Müdürlük" sütunu.
+- **E-posta ayarı uygulamadan:** Tanımlar → E-posta bildirimleri → E-posta ayarları. Microsoft 365 (Graph) ya da web kancası bilgileri girilir, sonra "Kendime test e-postası". Gizli değerler ekrana hiç geri gelmez. Sunucu ayarı (`EMAIL_PROVIDER`) varsa o geçerli kalır. Vitrinde kapalı.
 - **Ödül hesap izi (GH-010):** Ödül kaydı uygulanan kuralın o andaki kopyasını (eşikler, tür, değer, sıra, bölme) saklar; `rewardTraceOk` kaydı kendi kopyasından yeniden hesaplar. Test: `tests/puanlama-izi.test.ts` (örnek senaryo, yuvarlama sınırı, dondurulmuş kriterler, eşik sınırı, kuruş paylaştırma).
 
-### Security / Added (English)
+### Changed / Added (English)
+- Organisation installs start fully empty (no areas, units, locations or assignments). E-mail (Microsoft 365 or webhook) can now be configured in the app; server settings still take precedence. People can be imported straight from Microsoft 365, missing e-mails generated from a pattern, and missing departments added during import. The setup checklist has 10 steps.
 - Reward recipients of anonymous proposals are visible only to HR and the submitter; transfer records go to admins only, without anonymous-proposal changes. Reward records keep a snapshot of the applied rule for audit.
 
 ## [1.0.2] - 2026-11-28

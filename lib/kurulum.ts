@@ -6,7 +6,7 @@
 //    "yeni sürüm var mı" diye sorulur. Kontrol, yönetici Tanımlar ekranını açtığında yapılır (arka planda zamanlayıcı yok).
 // Adresler ortam değişkenlerinden gelir (IVME_BILDIRIM_URL, IVME_SURUM_URL); boşsa ilgili bölüm hiç görünmez.
 import { env } from "cloudflare:workers";
-import { db } from "./server";
+import { db, showcase } from "./server";
 import { localeFrom } from "./i18n";
 import { PROJE, SURUM } from "./surum";
 
@@ -55,6 +55,16 @@ export type KurulumDurumu = {
   eposta: boolean;
 };
 
+/** E-posta gerçekten gönderilebilir mi (sunucu ya da uygulama ayarı tam). lib/mailer.ts → providerInfo ile aynı kural. */
+async function epostaHazir() {
+  const p = String((env as any).EMAIL_PROVIDER ?? "").toLowerCase();
+  const e = env as any;
+  if (p === "graph") return !!(e.GRAPH_TENANT_ID && e.GRAPH_CLIENT_ID && e.GRAPH_CLIENT_SECRET && e.GRAPH_SENDER);
+  if (p === "webhook") return !!e.EMAIL_WEBHOOK_URL;
+  const a = await epostaOku().catch(() => null);
+  return !!a && ((a.provider === "graph" && !!(a.tenant && a.client && a.secret && a.sender)) || (a.provider === "webhook" && !!a.url));
+}
+
 /** İlk kurulum listesinde elle işaretlenebilen adımlar; diğerleri veriden kendiliğinden anlaşılır. */
 export const ELLE_ADIMLAR = ["liste", "eposta", "duyuru", "gizle"] as const;
 
@@ -67,8 +77,71 @@ export async function durum(): Promise<KurulumDurumu> {
     bildirim: { acik: !!bildirimUrl(), durum: b.durum || "sorulmadi", tarih: b.tarih, kurum: b.kurum },
     surumKontrol: { acik: sk && !!surumUrl(), kullanilabilir: !!surumUrl(), sonuc },
     adimlar: JSON.parse((await oku("adimlar")) || "{}"),
-    eposta: ["graph", "webhook"].includes(String((env as any).EMAIL_PROVIDER ?? "")),
+    eposta: await epostaHazir(),
   };
+}
+
+// ---- E-posta ayarı (uygulamadan) ----
+// Sunucu ayarı (EMAIL_PROVIDER) yoksa yönetici buradan girer. Gizli değerler (Graph istemci sırrı, web kancası sırrı)
+// veritabanında durur ve ekrana hiç geri gönderilmez; boş bırakılırsa eskisi korunur.
+export type EpostaAyari = {
+  provider: "log" | "graph" | "webhook";
+  tenant?: string;
+  client?: string;
+  secret?: string;
+  sender?: string;
+  url?: string;
+  hookSecret?: string;
+};
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export async function epostaOku(): Promise<EpostaAyari | null> {
+  if (showcase()) return null;
+  return JSON.parse((await oku("eposta")) || "null");
+}
+
+/** Ekranda gösterilecek hâli: gizli değerler yerine yalnız "kayıtlı mı". */
+export async function epostaGorunum() {
+  const a = (await epostaOku()) || { provider: "log" as const };
+  return {
+    provider: a.provider,
+    tenant: a.tenant || "",
+    client: a.client || "",
+    sender: a.sender || "",
+    url: a.url || "",
+    secretKayitli: !!a.secret,
+    hookSecretKayitli: !!a.hookSecret,
+  };
+}
+
+export async function epostaKaydet(b: any) {
+  if (showcase()) throw Error("Vitrinde e-posta ayarı değiştirilemez.");
+  const once = (await epostaOku()) || { provider: "log" as const };
+  const t = (v: unknown, n = 300) => temiz(v, n);
+  const provider = ["log", "graph", "webhook"].includes(b.provider) ? b.provider : "log";
+  let a: EpostaAyari = { provider };
+  if (provider === "graph") {
+    a = {
+      provider,
+      tenant: t(b.tenant, 80),
+      client: t(b.client, 80),
+      sender: t(b.sender, 200),
+      secret: t(b.secret, 500) || (once.provider === "graph" ? once.secret : undefined),
+    };
+    if (!GUID.test(a.tenant!) && !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(a.tenant!)) throw Error("Kiracı (Tenant) kimliği geçersiz.");
+    if (!GUID.test(a.client!)) throw Error("Uygulama (Client) kimliği geçersiz.");
+    if (!EPOSTA.test(a.sender!)) throw Error("Gönderen e-posta adresi geçersiz.");
+    if (!a.secret) throw Error("İstemci sırrını (Client secret) yazın.");
+  } else if (provider === "webhook") {
+    a = {
+      provider,
+      url: t(b.url, 1000),
+      hookSecret: b.hookSecretSil ? undefined : t(b.hookSecret, 300) || (once.provider === "webhook" ? once.hookSecret : undefined),
+    };
+    if (!/^https:\/\/[^\s]+$/i.test(a.url!)) throw Error("Web kancası adresi https:// ile başlamalı.");
+  }
+  await yaz("eposta", JSON.stringify(a));
 }
 
 export async function adimAyarla(anahtar: unknown, tamam: unknown) {

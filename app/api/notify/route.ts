@@ -1,7 +1,8 @@
 import { translate as tr } from "../../../lib/i18n";
-import { current, db, json, sameOrigin, users } from "../../../lib/server";
+import { current, db, json, sameOrigin, showcase, users } from "../../../lib/server";
 import { migrateState } from "../../../lib/migrate";
-import { providerInfo } from "../../../lib/mailer";
+import { graphOturumunuUnut, providerInfo } from "../../../lib/mailer";
+import { epostaGorunum, epostaKaydet } from "../../../lib/kurulum";
 import { enqueue, processOutbox, recentOutbox, tick, ensureSchema } from "../../../lib/outbox";
 import { renderEmail } from "../../../lib/notify";
 import { env } from "cloudflare:workers";
@@ -10,12 +11,21 @@ import { env } from "cloudflare:workers";
  * POST {action:"test"} (yönetici): yöneticinin kendi adresine test e-postası.
  * POST {action:"run"}: günlük işleri hemen çalıştırır. Yönetici oturumu ya da X-Ivme-Cron başlığında
  *      NOTIFY_CRON_SECRET ile dış zamanlayıcıdan (cron, Power Automate) çağrılabilir.
- * POST {action:"retry"} (yönetici): başarısız e-postaları yeniden kuyruğa alır. */
+ * POST {action:"retry"} (yönetici): başarısız e-postaları yeniden kuyruğa alır.
+ * POST {action:"ayar", provider, …} (yönetici, vitrin dışı): uygulamadan e-posta ayarı (lib/kurulum.ts → epostaKaydet).
+ *      Sunucu ayarı (EMAIL_PROVIDER) varsa o geçerlidir; gizli değerler yanıtta hiç dönmez. */
 const appUrl = (req: Request) => String((env as any).APP_URL || new URL(req.url).origin).replace(/\/$/, "");
 export async function GET(req: Request) {
   const u = await current(req);
   if (!u || u.role !== "admin") return json({ error: "Yetkiniz yok." }, 403);
-  return json({ provider: providerInfo(), ...(await recentOutbox(40)), cron: !!(env as any).NOTIFY_CRON_SECRET });
+  const provider = await providerInfo();
+  return json({
+    provider,
+    // Uygulamadan ayar: vitrinde ve sunucu ayarı varken yok.
+    ayar: !showcase() && provider.kaynak !== "sunucu" ? await epostaGorunum() : null,
+    ...(await recentOutbox(40)),
+    cron: !!(env as any).NOTIFY_CRON_SECRET,
+  });
 }
 export async function POST(req: Request) {
   const b: any = await req.json().catch(() => ({}));
@@ -27,10 +37,21 @@ export async function POST(req: Request) {
   if (b.action === "test") {
     const me: any = await db().prepare("SELECT id,email FROM users WHERE id=?").bind(u.id).first();
     if (!me?.email) return json({ error: "Önce Kullanıcılar sayfasından kendi e-posta adresini gir." }, 400);
-    const { html, text } = renderEmail("Test e-postası", ["İvme e-posta bildirimleri çalışıyor.", "Sağlayıcı: " + providerInfo().detail], { url: appUrl(req), label: "İvme'yi aç" });
+    const { html, text } = renderEmail("Test e-postası", ["İvme e-posta bildirimleri çalışıyor.", "Sağlayıcı: " + (await providerInfo()).detail], { url: appUrl(req), label: "İvme'yi aç" });
     await enqueue([{ userId: me.id, email: me.email, subject: tr("[İvme] Test e-postası"), html, text, eventKey: "test" }]);
     const r = await processOutbox(5);
-    return json({ ok: true, ...r, provider: providerInfo() });
+    return json({ ok: true, ...r, provider: await providerInfo() });
+  }
+  if (b.action === "ayar") {
+    if (viaCron || showcase()) return json({ error: "Yetkiniz yok." }, 403);
+    if ((await providerInfo()).kaynak === "sunucu") return json({ error: "E-posta ayarı sunucudan (EMAIL_PROVIDER) geliyor; değiştirmek için sunucu ayarını düzenleyin." }, 400);
+    try {
+      await epostaKaydet(b);
+    } catch (err: any) {
+      return json({ error: err.message || "Kaydedilemedi." }, 400);
+    }
+    graphOturumunuUnut();
+    return json({ ok: true, provider: await providerInfo(), ayar: await epostaGorunum() });
   }
   if (b.action === "retry") {
     await db().prepare("UPDATE outbox SET status='retry', attempts=0 WHERE status='failed'").run();

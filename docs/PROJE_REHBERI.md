@@ -133,8 +133,10 @@ Her satırı bilmen gerekmiyor. Şu dosyaların ne yaptığını ve neden orada 
 | Parça | Dosya | Ne yapıyor, neden |
 |---|---|---|
 | Kurum ortamı | `wrangler.jsonc` → `env.kurum` | Vitrin, demo, ölçüm, gece sıfırlaması kapalı. Derlerken `CLOUDFLARE_ENV=kurum` verilir. Yanlışlıkla demo ayarıyla kurulamaz: Dockerfile derlemeden sonra bunu denetler |
-| Boş başlangıç | `lib/server.ts` → `seed()` | Kurum kipinde yalnız yönetici ("Sistem Yöneticisi"), örnek öneri ve kişi yok; atama matrisinin bütün hücreleri yönetici. 1.0.0-1.0.1'de örnek kişiler girişe kapalı olarak kalıyordu; VPS denemesinde "demo verisi kalmış" gibi göründüğü için 1.0.2'de kaldırıldı |
-| İlk kurulum listesi | `app/ilk-kurulum.tsx`, `docs/ILK_KURULUM.md` | 9 adım. Çoğu veriden hesaplanır (kişi sayısı > 1, matriste yönetici dışı sorumlu, sorumluların müdürü geçerli, en az bir öneri). Veriden anlaşılamayanlar (listeler, e-postasız devam, duyuru) `kurulum_ayar.adimlar`'da tutulur |
+| Boş başlangıç | `lib/server.ts` → `seed()` | Kurum kipinde yalnız yönetici ("Sistem Yöneticisi", departman "Yönetim"); öneri, kişi, bölüm, destek birimi ve atama yok. Eklenen bölümün sorumlusu yönetici (`workflow` → `operation`). Gelişim: 1.0.0-1.0.1'de örnek kişiler girişe kapalı kalıyordu, 1.0.2'de kaldırıldı; 1.0.2'de depo örneği bölümler ve birimler hâlâ geliyordu, VPS denemesinde "hazır veri" diye görüldü ve 1.0.3'te boşaltıldı |
+| Kişi aktarma kaynakları | `app/user-import.tsx`, `lib/rehber.ts` + `app/api/rehber`, `lib/eposta-kalibi.ts`, `app/api/command` → `importUsers` | Üç kaynak (dosya, Microsoft 365 rehberi, e-posta kalıbı) aynı akışa girer: satırlar → sunucuda deneme (`dryRun`) → onay. Rehber yalnız okur, hiçbir şey saklamaz; sayfaları `@odata.nextLink` ile izler, en çok 2.000 kişi döndürür. Eksik departmanlar onayla birlikte `settings.org`'a iyimser kilitle (`version`) yazılır; arada başka yazma olduysa 409 ve "yeniden deneyin". **Burada bir test daha yapalım:** gerçek bir Microsoft 365 kiracısında (deneme kiracısı olur) rehberden getirme |
+| E-posta ayarı | `lib/mailer.ts` → `mailConfig()`, `lib/kurulum.ts` → `epostaKaydet()`, `app/eposta-ayar.tsx` | Öncelik: sunucu ayarı (`EMAIL_PROVIDER`) → uygulamada kaydedilen → kapalı. Gizli değerler `kurulum_ayar.eposta`'da durur, API yanıtına hiç girmez (yalnız "kayıtlı mı"). **Şöyle daha iyi olur:** sırları bir anahtarla şifreleyip saklamak; şimdilik veritabanına erişen sırrı görür, bu yüzden isteyen BT sunucu ayarını kullanır |
+| İlk kurulum listesi | `app/ilk-kurulum.tsx`, `docs/ILK_KURULUM.md` | 10 adım. Çoğu veriden hesaplanır (en az bir bölüm ve destek birimi, kişi sayısı > 1, matriste yönetici dışı sorumlu, sorumluların müdürü geçerli, e-posta ayarı tam, en az bir öneri). Veriden anlaşılamayanlar (listeler, e-postasız devam, duyuru) `kurulum_ayar.adimlar`'da tutulur |
 | Konteyner başlatıcı | `kurulum/baslat.sh` | `.env`'den yalnız izinli adları dosyaya yazar (`--env-file`). Ayrıca wrangler'ın geliştirme özelliklerini kapatır (aşağıdaki "Dikkat") |
 | Docker imajı | `kurulum/Dockerfile` | İki aşama: derleme (pnpm + vinext) ve çalışma (yalnız gerekenler, `USER node`, HEALTHCHECK `/api/saglik`) |
 | Sertleştirme | `kurulum/compose.yml` | Salt okunur dosya sistemi, yazılabilir yerler tmpfs ve `/veri`; `cap_drop: ALL`, `no-new-privileges`, bellek ve süreç sınırı; port yalnız `127.0.0.1` |
@@ -221,6 +223,8 @@ Cevapları yukarıda; önce kendin cevapla, sonra kontrol et.
 5. Şirkete kurarken uygulama hangi ayar yoksa açılmaz? Docker kurulumunda veri nerede durur, nasıl yedeklenir?
 9. Kurulum bildirimi ile sürüm kontrolü arasındaki fark ne? Hangisi varsayılan kapalı, sunucuda ne saklanıyor?
 10. `wrangler dev`'i sunucuda kullanırken hangi geliştirme özelliğini kapatmak zorundaydık, neden?
+11. E-posta ayarı hem sunucuda hem uygulamada olabiliyor; hangisi geçerli, gizli değerler nerede durur ve ekrana neden geri gelmez?
+12. Microsoft 365'ten kişi getirirken hangi izin gerekir, hangi kayıtlar atlanır, neden kişiler doğrudan eklenmez de önizlemeye gelir?
 6. Ölçüm servisine hangi veriler gidiyor, hangileri gitmiyor?
 7. Türkçe kökleme neden "ilk 5 harf" ile yapılıyor, zayıf yanı ne?
 8. CSP nedir, İvme'de neye izin veriyor?
@@ -252,3 +256,4 @@ Cevapları yukarıda; önce kendin cevapla, sonra kontrol et.
 | 24.11.2026 | Bu rehber yazıldı; örneklem testi (27/27 geçti) |
 | 28.11.2026 | Kurulum kiti (sürüm 1.0.0): Docker, kurum ortamı, boş başlangıç, yedek, onaylı kurulum bildirimi ve sürüm kontrolü, sürüm paketleri |
 | 28.11.2026 | 1.0.1 kaynak paketi düzeltmesi; 1.0.2 yalnız yöneticiyle başlangıç ve İlk kurulum listesi + rehberi |
+| 30.11.2026 | 1.0.3: tamamen boş başlangıç (bölüm/birim/atama yok), e-posta ayarı uygulamadan, liste 10 adım, kişileri Microsoft 365'ten getirme, e-posta kalıbı, aktarımda eksik departman ekleme |
