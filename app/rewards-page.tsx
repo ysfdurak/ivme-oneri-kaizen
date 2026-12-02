@@ -103,7 +103,7 @@ export default function RewardsPage({
             r.id,
             r.proposalId,
             prop(r.proposalId)?.title || "",
-            who(x.userId)?.name || x.userId,
+            who(x.userId)?.name || (x.userId === "anonim" ? "Öneren (anonim)" : x.userId),
             who(x.userId)?.username || "",
             who(x.userId)?.department || "",
             r.ruleLabel,
@@ -207,7 +207,7 @@ export default function RewardsPage({
                     {r.recipients.map((x) => (
                       <tr key={x.userId}>
                         <td>
-                          {who(x.userId)?.name || x.userId}
+                          {who(x.userId)?.name || (x.userId === "anonim" ? "Öneren (anonim)" : x.userId)}
                           {who(x.userId)?.active === 0 && " (pasif)"}
                           {p?.anonymous && " · anonim önerdi"}
                         </td>

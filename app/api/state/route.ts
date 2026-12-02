@@ -1,5 +1,5 @@
 import { current, db, json, users, wsId } from "../../../lib/server";
-import { canSee, endorseView, redactProposal } from "../../../lib/model";
+import { canSee, endorseView, redactProposal, redactSideRecords } from "../../../lib/model";
 import { migrateState } from "../../../lib/migrate";
 import { tick } from "../../../lib/outbox";
 import { env } from "cloudflare:workers";
@@ -39,6 +39,8 @@ export async function GET(req: Request) {
     .bind(wsId(req))
     .first<any>();
   const state = migrateState(JSON.parse(row.data), allUsers);
+  // Yan kayıtlar (ödül, devir) gizlemeden önce, tüm öneriler elimizdeyken hesaplanır (GH-009).
+  const side = redactSideRecords(state, u);
   // Günlük bildirim işleri (gecikme hatırlatması, özet) uygulama kullanıldıkça kendiliğinden çalışır.
   try {
     await tick(
@@ -71,6 +73,8 @@ export async function GET(req: Request) {
       })),
     }));
   if (u.role !== "admin") state.audit = [];
+  state.rewards = side.rewards;
+  state.transfers = side.transfers;
   // Ödül kayıtları: ödül sorumlusu (İK) ve sistem yöneticisi hepsini, diğerleri yalnız kendilerine ait olanları görür.
   if (!["admin", "reward"].includes(u.role))
     state.rewards = (state.rewards || []).filter((r) =>
