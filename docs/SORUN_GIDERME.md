@@ -57,7 +57,7 @@ sudo systemctl status caddy                       # Caddy çalışıyor mu?
 
 **Cloudflare tarafı:** [dash.cloudflare.com](https://dash.cloudflare.com) → alan adı → **DNS → Records**: `ivme` kaydı nereyi gösteriyor? Workers kullanılıyorsa **Workers & Pages → ivme → Settings → Domains & Routes** altında `ivme.ysfdurak.com` bağlı mı?
 
-> ⚠️ **[doğrulanacak]** Bu projenin belgeleri canlı demonun nerede çalıştığı konusunda çelişkili: `docs/PROJE_REHBERI.md` (6. bölüm) "Cloudflare Workers + D1" diyor, `DURUM.md` ise "VPS, Docker Compose + Caddy" diyor. Hangisi doğruysa diğeri düzeltilmeli. Yukarıdaki iki Cloudflare ekranına bakınca anlarsın: DNS kaydı bir IP'yi gösteriyorsa VPS, "Worker" türündeyse Workers.
+> ⚠️ **[doğrulanacak]** Belgeler canlı demonun yeri konusunda çelişkili: `docs/PROJE_REHBERI.md` (6. bölüm) "Cloudflare Workers + D1", `DURUM.md` "VPS, Docker Compose + Caddy" diyor. 3.12.2026'da `main`'deki birleştirmede "Workers Builds: ivme" ve "Workers Builds: ivme-en" çalıştı, yani Workers yayını etkin. DNS kaydına bakarak kesinleştir: kayıt "Worker" türündeyse Workers, bir IP'yi gösteriyorsa VPS.
 
 ## 2. "502 Bad Gateway"
 
@@ -136,7 +136,7 @@ journalctl -u caddy --since "1 hour ago" | grep -i -E "certificate|acme|error"
 **Neden:** Zamanlanmış görev (`wrangler.jsonc` → `triggers.crons: "0 0 * * *"`, TR 03:00) çalışmadı.
 
 **Workers'ta:** Cloudflare paneli → **Workers & Pages → ivme → Settings → Triggers** altında cron var mı? **Observability → Logs**'ta gece 00:00 UTC civarında `scheduled` kaydı var mı?
-**VPS/Docker'da:** **[doğrulanacak]** `kurulum/baslat.sh` yalnız günlük e-posta işlerini (`NOTIFY_CRON_SECRET`) tetikliyor; vitrin sıfırlamasını tetikleyen bir şey depoda görünmüyor. Wrangler'ın yerel kipi `triggers.crons`'u kendiliğinden çalıştırmaz.
+**VPS/Docker'da** (demo yalnız Workers'taysa bu paragraf seni ilgilendirmez): **[doğrulanacak]** `kurulum/baslat.sh` yalnız günlük e-posta işlerini (`NOTIFY_CRON_SECRET`) tetikliyor; vitrin sıfırlamasını tetikleyen bir şey depoda görünmüyor. Wrangler'ın yerel kipi `triggers.crons`'u kendiliğinden çalıştırmaz.
 
 **Bunun önemli bir sonucu var:** Ziyaretçi alanları (`v:<uuid>`) yalnız gece sıfırlamasında siliniyor. Sıfırlama hiç çalışmazsa alan sayısı birikir. **600'e ulaşınca** (`MAX_VISITOR_SPACES_DAY`) demoya **kimse giremez**: "Canlı demo şu an çok yoğun; yeni deneme alanı açılamıyor." (503). Demo VPS'te çalışıyorsa **burada bir test daha yapalım:**
 
@@ -166,6 +166,21 @@ pnpm install --frozen-lockfile && bash scripts/test.sh
 **Anlamı:** Sayfa, CSP'nin izin vermediği bir adrese bağlanmaya ya da bir betik yüklemeye çalıştı. CSP yalnız kendi adresine izin veriyor ([worker/index.ts](../worker/index.ts) → `GUVENLIK_BASLIKLARI`).
 
 **Ne yapmalı:** Önce **bu bir saldırı mı, yeni eklenen bir özellik mi?** Yeni bir dış servis eklendiyse (ör. yazı tipi, harita) CSP'ye bilinçli olarak eklenmeli; "çalışsın diye `*` yazmak" CSP'yi tamamen anlamsız kılar.
+
+## 13. E-posta gitmiyor
+
+**Önce bak:** Tanımlar → **E-posta bildirimleri** bölümü → sağlayıcı satırı ve **Giden kutusu** tablosu. [Ders 5](dersler/05-bildirimler-ve-giden-kutusu.md) bu yapıyı anlatıyor.
+
+| Gördüğün | Anlamı | Çözüm |
+|---|---|---|
+| "Gönderim kapalı: e-postalar yalnızca giden kutusuna yazılır" | `EMAIL_PROVIDER=log` (varsayılan) | `.env` / Cloudflare değişkenlerinde `EMAIL_PROVIDER=graph` ya da `webhook` ve anahtarları |
+| "Graph ayarları eksik" | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_SENDER`'dan biri boş | Eksik olanı tamamla (gizli değerler "Secret" olarak) |
+| Giden kutusunda kayıt hiç yok | Alıcıların e-postası tanımlı değil ya da kişi bildirimi kapatmış ya da kural kapalı | Kullanıcılar ekranında e-posta; kişinin tercihi; kural listesi |
+| Durum "Tekrar denenecek", hata sütununda metin var | Sağlayıcı hata dönüyor | Hata metnini oku (ör. `Graph gönderim hatası 403`: uygulama izni eksik) |
+| Durum "Gönderilemedi" | 5 deneme de başarısız | Nedeni düzelt → "Gönderilemeyenleri yeniden dene" |
+| Hiç e-posta gitmiyor ama giden kutusunda "Bekliyor" birikiyor | Sağlayıcı ayarlı değil (gönderim denenmiyor) | İlk satıra bak |
+
+**Test e-postası:** Aynı bölümde "Kendime test e-postası" düğmesiyle kendine bir e-posta gönder. Önce kendi e-posta adresin Kullanıcılar ekranında tanımlı olmalı.
 
 ---
 

@@ -23,7 +23,10 @@ Bu rehber bir **eğitim dokümanı**: Okuyup geçmek için değil, sonunda proje
 1. [Bir tıklamanın yolculuğu: "Kabul et"e basınca ne olur?](dersler/01-bir-komutun-yolculugu.md) · komut, yetki, eşzamanlılık
 2. [Kim neyi görür? Görünürlük ve anonimlik](dersler/02-kim-neyi-gorur.md) · `canSee`, `redactProposal`, süpürme testi
 3. [Veri modeli: tek JSON neden, sınırı ne?](dersler/03-veri-modeli.md) · tablolar, kapasite rakamları, kurum ölçeğinde doğru model
-4. *Sırada:* Yayın ve kurulum kiti (Cloudflare, Docker, Caddy) · bildirimler ve giden kutusu · MCP katmanı · benzer öneri algoritması
+4. [Yayın ve kurulum kiti: kod GitHub'dan çalışan uygulamaya nasıl gidiyor?](dersler/04-yayin-ve-kurulum-kiti.md) · CI, Workers Builds, sürüm paketi, Docker imajı, sertleştirme, duman testi, yedek
+5. [Bildirimler ve giden kutusu](dersler/05-bildirimler-ve-giden-kutusu.md) · olay → kural → mesaj, yağmur önleme, 5 deneme, zamanlayıcısız günlük iş
+6. [MCP katmanı: yapay zekâ asistanı ne kadar görebiliyor?](dersler/06-mcp-katmani.md) · dört kapı, kişisel anahtar, web ile aynı görünürlük
+7. [Benzer öneri: yapay zekâsız "bu daha önce önerildi mi?"](dersler/07-benzer-oneri.md) · Jaccard, Türkçe kökleme ve hataları, değiştirilebilir sağlayıcı
 
 **Uygulamalı:** [Bozarak öğren laboratuvarı](LAB_BOZARAK_OGREN.md) · [Sorun giderme kitabı](SORUN_GIDERME.md) · [Zor sorular ve senaryolar](ZOR_SORULAR.md) · [Soru bankası](SORU_BANKASI.md)
 
@@ -37,6 +40,10 @@ Bu rehber bir **eğitim dokümanı**: Okuyup geçmek için değil, sonunda proje
 | Ders 2 · Görünürlük ve anonimlik | ☐ | ☐ | ☐ Lab 2 | |
 | Ders 3 · Veri modeli | ☐ | ☐ | ☐ "Kendin dene A" | |
 | Güvenlik kapısı (sameOrigin, çerez) | ☐ | ☐ | ☐ Lab 4 | |
+| Ders 4 · Yayın ve kurulum kiti | ☐ | ☐ | ☐ "Kendin dene B" (mühür) | |
+| Ders 5 · Bildirimler | ☐ | ☐ | ☐ `bildirim-dene.ts` | |
+| Ders 6 · MCP | ☐ | ☐ | ☐ "Kendin dene B" | |
+| Ders 7 · Benzer öneri | ☐ | ☐ | ☐ `benzerlik-dene.ts` | |
 | Kendi kuralını ekle | — | — | ☐ Lab 5 | |
 | Zor sorular (9 soru) | ☐ | ☐ sesli cevap | — | |
 
@@ -141,7 +148,7 @@ Yaygın değişiklikler için hangi dosyalara, hangi sırayla dokunulur. Sıra h
 | **Öneriye yeni bir alan** (ör. "tahmini maliyet") | `lib/model.ts` → `Proposal` türü → `lib/workflow.ts` → `create` (ve düzenleme) doğrulaması → `app/page.tsx` öneri formu ve detay → rapor/pano gerekiyorsa `lib/dashboard.ts`, `lib/report-builder.ts` → `lib/i18n/en.json` → test | Anonim öneride kişi kimliği taşıyan bir alansa `redactProposal`'a da eklenmeli; `tests/anonimlik.test.ts` yakalar |
 | **Yeni bir öneri sınıfı / ret nedeni** | Kod değişmez: **Tanımlar** ekranından eklenir (`settings.lists`) | `lib/model.ts → CATEGORY_LIST` yalnız yeni kurulumun varsayılanı; mevcut kurulumu etkilemez |
 | **Kim neyi görür kuralı** | Yalnız `lib/model.ts → canSee` (ve yönetici kapsamı için `managesProposal`) | Web, ek dosya, benzer öneri, tanınma ve MCP otomatik uyar. Test: `tests/anonimlik.test.ts`, `tests/mcp.integration.cjs` |
-| **Yeni bir e-posta bildirimi** | `lib/workflow.ts` içinde `emit({...})` → `lib/notify.ts` → `NOTIFY_RULES` ve mesaj metni → Tanımlar → Bildirimler'de görünür | E-posta yalnız yazma başarılı olunca gider ([Ders 1](dersler/01-bir-komutun-yolculugu.md), Adım 6) |
+| **Yeni bir e-posta bildirimi** | `lib/workflow.ts` içinde `emit({...})` → `lib/notify.ts` → `NOTIFY_RULES` ve mesaj metni → Tanımlar → "E-posta bildirimleri" bölümünde görünür | E-posta yalnız yazma başarılı olunca gider ([Ders 1](dersler/01-bir-komutun-yolculugu.md), Adım 6) |
 | **Yeni bir metin / çeviri** | `lib/i18n/en.json` | Kural: [DIL_DESTEGI.md](DIL_DESTEGI.md); `tests/i18n.test.ts` çevrilmemiş sabitleri ve yer tutucu farklarını yakalar |
 | **Güvenlik başlığı / CSP** | `worker/index.ts → GUVENLIK_BASLIKLARI` ve statik dosyalar için `public/_headers` | İkisi aynı kalmalı |
 | **Demo ayarı** (alan sınırı, öneri sayısı) | `lib/vitrin.ts` → `MAX_VISITOR_SPACES_DAY`, `VISITOR_PROPOSALS` | `tests/vitrin.integration.cjs` |
@@ -149,7 +156,7 @@ Yaygın değişiklikler için hangi dosyalara, hangi sırayla dokunulur. Sıra h
 
 ## 6. Yayın: GitHub → Cloudflare
 
-> ⚠️ **[doğrulanacak] Çelişki:** Bu bölüm canlı demonun Cloudflare Workers + D1'de çalıştığını anlatıyor. `DURUM.md` ise "Yayın: VPS, Docker Compose + Caddy (ters vekil); elle `docker compose up -d`" diyor. Hangisi güncelse öteki düzeltilmeli. Kontrol: [dash.cloudflare.com](https://dash.cloudflare.com) → ysfdurak.com → **DNS → Records** → `ivme` kaydı bir IP'yi mi gösteriyor (VPS), yoksa Worker'a mı bağlı? Demo VPS'teyse gece sıfırlamasının nasıl tetiklendiği de kontrol edilmeli ([SORUN_GIDERME.md](SORUN_GIDERME.md) → 10).
+> ⚠️ **[doğrulanacak] Çelişki:** Bu bölüm canlı demonun Cloudflare Workers + D1'de çalıştığını anlatıyor. `DURUM.md` ise "Yayın: VPS, Docker Compose + Caddy (ters vekil); elle `docker compose up -d`" diyor. **Kanıt (3.12.2026):** `main`'deki son birleştirmede GitHub'da hem "Workers Builds: ivme" hem "Workers Builds: ivme-en" kontrolleri çalıştı; yani iki Worker projesi hâlâ depoya bağlı ve yayınlanıyor. Bu yüzden `DURUM.md`'deki VPS satırının 28.11.2026'daki kurulum kiti denemesinden kalmış olması daha olası. Kesinleştirmek için: [dash.cloudflare.com](https://dash.cloudflare.com) → ysfdurak.com → **DNS → Records** → `ivme` kaydı Worker'a mı bağlı, bir IP'yi mi gösteriyor? Workers'taysa `DURUM.md` düzeltilmeli; VPS'teyse gece sıfırlamasının nasıl tetiklendiği kontrol edilmeli ([SORUN_GIDERME.md](SORUN_GIDERME.md) → 10).
 
 **Akış:** Değişiklik ayrı dalda yapılır → PR açılır → GitHub Actions testleri çalıştırır (`.github/workflows/test.yml`) → testler yeşil değilse birleştirilemez (dal koruması) → `main`'e birleşince Cloudflare Workers Builds derler ve yayınlar.
 
@@ -317,7 +324,7 @@ Her dersin sonunda ayrıca cevabı gizli 3 kontrol sorusu var.
 
 ## 11a. Bozarak öğren laboratuvarı
 
-Yetki kontrolünü, anonimlik süzmesini, eski ekran kontrolünü ve köken (origin) kapısını bilerek bozup testin nasıl düştüğünü gör, sonra düzelt. 5 laboratuvar, hepsi 3.12.2026'da denendi: [LAB_BOZARAK_OGREN.md](LAB_BOZARAK_OGREN.md).
+Yetki kontrolünü, anonimlik süzmesini, eski ekran kontrolünü ve köken (origin) kapısını bilerek bozup testin nasıl düştüğünü gör, sonra düzelt. 6 laboratuvar, hepsi 3.12.2026'da denendi: [LAB_BOZARAK_OGREN.md](LAB_BOZARAK_OGREN.md).
 
 ## 11b. Kendi cümlenle anlat
 
@@ -379,3 +386,4 @@ Bu proje hakkında sorulan her soru cevabıyla birlikte: [SORU_BANKASI.md](SORU_
 | 28.11.2026 | Kurulum kiti (sürüm 1.0.0): Docker, kurum ortamı, boş başlangıç, yedek, onaylı kurulum bildirimi ve sürüm kontrolü, sürüm paketleri |
 | 28.11.2026 | 1.0.1 kaynak paketi düzeltmesi; 1.0.2 yalnız yöneticiyle başlangıç ve İlk kurulum listesi + rehberi |
 | 03.12.2026 | Rehber eğitim dokümanına çevrildi: 3 okuma katmanı ve ilerleme tablosu, 3 derin ders (`docs/dersler/`), 5 laboratuvar (hepsi denendi), sorun giderme kitabı, zor sorular ve senaryolar, soru bankası, "şunu değiştirmek istersem" haritası, ölçülmüş sayılar, kavram sözlüğü. Kapasite tahmini ≈600 → ≈800 öneri (ölçüm). Eski kategori alıştırması kaldırıldı. Demonun yayın yeri konusundaki çelişki [doğrulanacak] olarak işaretlendi |
+| 03.12.2026 (2) | 4 yeni ders: yayın ve kurulum kiti, bildirimler, MCP, benzer öneri; 2 yeni deneme aracı (`bildirim-dene.ts`, `benzerlik-dene.ts`); sorun giderme kitabına "E-posta gitmiyor"; yayın yeri çelişkisine Workers Builds kanıtı eklendi; v1.0.2 kurulum kitinin SHA256 mührü doğrulandı |

@@ -184,4 +184,18 @@ AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
 
 ---
 
-**İlerleme:** ☐ Lab 1 · ☐ Lab 2 · ☐ Lab 3 · ☐ Lab 4 · ☐ Lab 5
+## Laboratuvar 6: Yapay zekâya fazla göster
+
+**İlgili ders:** [Ders 6](dersler/06-mcp-katmani.md) · **Süre:** 10 dk
+
+`lib/mcp-tools.ts` (≈140. satır) `.filter((p) => canSee(p, viewer as any, ctx))` → `.filter(() => true)`. Çalıştır: `node "$TSX" tests/mcp.test.ts`.
+
+**Belirti (gerçek çıktı):** `AssertionError [ERR_ASSERTION]: Missing expected rejection (ToolError).` · `tests/mcp.test.ts:62`
+
+**Okuma ve tuzak:** Ders 6, bölüm 6-B. Bu laboratuvar ayrıca şunu öğretir: Entegrasyon testleri `scripts/test.sh`'in derlediği kopyayı kullanır. Birim testi düşünce derleme yapılmaz ve entegrasyon testi **eski kodu** test edip geçer. Değişikliği gerçekten sınayan testi düşürerek görmeden emin olma.
+
+**Geri al:** `git checkout -- lib/mcp-tools.ts`
+
+---
+
+**İlerleme:** ☐ Lab 1 · ☐ Lab 2 · ☐ Lab 3 · ☐ Lab 4 · ☐ Lab 5 · ☐ Lab 6
