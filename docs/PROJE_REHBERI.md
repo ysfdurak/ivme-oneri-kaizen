@@ -8,6 +8,40 @@ Bu belge projenin "her şeyi tek yerde" kopyasıdır: ne yaptık, neden böyle y
 
 ---
 
+## 0. Nasıl okunur? (3 katman)
+
+Bu rehber bir **eğitim dokümanı**: Okuyup geçmek için değil, sonunda projeyi yardımsız anlatıp savunabilmen için. Üç katmanda okunur:
+
+| Katman | Süre | Ne oku | Sonunda ne yapabilirsin |
+|---|---|---|---|
+| **1. Özet** | 15 dk | Bu dosyanın 1, 2 ve 3. bölümleri + [MULAKAT.md](MULAKAT.md) | Projeyi 2 dakikada anlatırsın |
+| **2. Tur** | 1 saat | Bu dosyanın tamamı + [ZOR_SORULAR.md](ZOR_SORULAR.md) | Teknik sorulara üst düzeyde cevap verirsin |
+| **3. Derin dersler** | Her biri 40–60 dk | Aşağıdaki dersler + laboratuvar | Kodu açıp gösterir, bozup düzeltirsin |
+
+**Dersler** (her biri aynı 7 adımlı kalıpla: neden var → kavram → içeride ne oluyor → karar ve sonucu → yanlış/doğru → kendin dene → kontrol soruları):
+
+1. [Bir tıklamanın yolculuğu: "Kabul et"e basınca ne olur?](dersler/01-bir-komutun-yolculugu.md) · komut, yetki, eşzamanlılık
+2. [Kim neyi görür? Görünürlük ve anonimlik](dersler/02-kim-neyi-gorur.md) · `canSee`, `redactProposal`, süpürme testi
+3. [Veri modeli: tek JSON neden, sınırı ne?](dersler/03-veri-modeli.md) · tablolar, kapasite rakamları, kurum ölçeğinde doğru model
+4. *Sırada:* Yayın ve kurulum kiti (Cloudflare, Docker, Caddy) · bildirimler ve giden kutusu · MCP katmanı · benzer öneri algoritması
+
+**Uygulamalı:** [Bozarak öğren laboratuvarı](LAB_BOZARAK_OGREN.md) · [Sorun giderme kitabı](SORUN_GIDERME.md) · [Zor sorular ve senaryolar](ZOR_SORULAR.md) · [Soru bankası](SORU_BANKASI.md)
+
+### İlerleme tablosu
+
+İşaretlemek için `☐`'yi `☑` yap. "Kendi cümlemle anlattım" adımında konuyu Claude'a yazılı ya da sesli anlatırsın; eksik ve yanlışlar işaretlenip buraya not düşülür.
+
+| Konu | Okudum | Kendi cümlemle anlattım | Bozup düzelttim | Not |
+|---|---|---|---|---|
+| Ders 1 · Komutun yolculuğu | ☐ | ☐ | ☐ Lab 1, ☐ Lab 3 | |
+| Ders 2 · Görünürlük ve anonimlik | ☐ | ☐ | ☐ Lab 2 | |
+| Ders 3 · Veri modeli | ☐ | ☐ | ☐ "Kendin dene A" | |
+| Güvenlik kapısı (sameOrigin, çerez) | ☐ | ☐ | ☐ Lab 4 | |
+| Kendi kuralını ekle | — | — | ☐ Lab 5 | |
+| Zor sorular (9 soru) | ☐ | ☐ sesli cevap | — | |
+
+---
+
 ## 1. Bir bakışta
 
 | | |
@@ -59,6 +93,12 @@ Cloudflare Worker (worker/index.ts)
 
 **Aşamalar** (`lib/model.ts → STAGES`): Ön değerlendirme → Bölüm değerlendirmesi → Aksiyon planlama → Uygulamada → Kazanç girişi → Kazanç onayı → Puanlama → Tamamlandı. Kapanış durumları: Tamamlandı, Reddedildi, İptal edildi, Uygulanamadı.
 
+**Derinlemesine:** Bir komutun bu şemadaki her kutudan gerçek kodla geçişi [Ders 1](dersler/01-bir-komutun-yolculugu.md)'de.
+
+## 3a. Veri modeli
+
+Kısaca: Kullanıcılar ve oturumlar tabloda; bütün süreç verisi `workspace` tablosunda **tek satırda tek bir JSON**. Kurum kaydı `main`, demo ziyaretçisi `v:<uuid>`. Tek kayıt sınırı 1,9 MB; fotoğrafsız ≈800 öneri (3.12.2026 ölçümü). Tablolar, alanlar, örnek veri, sınırın hesabı ve kurum ölçeğinde doğru model: [Ders 3](dersler/03-veri-modeli.md).
+
 ## 4. Teknoloji seçimleri: ne, neden, alternatif
 
 | Seçim | Neden | Elenen alternatif ve nedeni |
@@ -73,7 +113,7 @@ Cloudflare Worker (worker/index.ts)
 
 ## 5. Kod turu (kritik dosyalar)
 
-Her satırı bilmen gerekmiyor. Şu dosyaların ne yaptığını ve neden orada olduğunu anlatabilmen yeterli.
+Bu tablo bir **harita**: hangi dosya ne iş görüyor. Asıl öğrenme derslerde. Orada kritik dosyalar gerçek kod parçalarıyla satır satır açıklanıyor ([Ders 1](dersler/01-bir-komutun-yolculugu.md): `page.tsx → command`, `worker/index.ts`, `command/route.ts`, `workflow.ts`; [Ders 2](dersler/02-kim-neyi-gorur.md): `model.ts → canSee, redactProposal, scrubName`, `state/route.ts`).
 
 | Dosya | Ne yapar | Bilmen gereken |
 |---|---|---|
@@ -91,7 +131,25 @@ Her satırı bilmen gerekmiyor. Şu dosyaların ne yaptığını ve neden orada 
 | `lib/i18n.ts`, `lib/i18n/en.json` | TR/EN metinler | Yeni metin ekleme kuralı: [DIL_DESTEGI.md](DIL_DESTEGI.md) |
 | `app/page.tsx` (≈6500 satır) | Arayüzün büyük kısmı | Fazla büyük; bkz. 8. bölüm |
 
+## 5a. "Şunu değiştirmek istersem" haritası
+
+Yaygın değişiklikler için hangi dosyalara, hangi sırayla dokunulur. Sıra her zaman aynı mantıkta: **kural → arayüz → metin → test**.
+
+| İstek | Dokunulacak yerler (sırayla) | Dikkat |
+|---|---|---|
+| **Bir aşamaya yeni bir kural** (ör. "kabulde not zorunlu olsun") | `lib/workflow.ts` ilgili `b.action` bloğuna `assert(...)` → `app/page.tsx` ilgili penceredeki form doğrulaması → `tests/workflow.test.ts`'e hem başarılı hem hatalı durum | Kural yalnız arayüze yazılırsa güvenlik değildir ([Ders 1](dersler/01-bir-komutun-yolculugu.md), bölüm 5). Örnek: [Laboratuvar 5](LAB_BOZARAK_OGREN.md#laboratuvar-5-serbest-kendi-kuralını-ekle-kendi-testini-yaz) |
+| **Öneriye yeni bir alan** (ör. "tahmini maliyet") | `lib/model.ts` → `Proposal` türü → `lib/workflow.ts` → `create` (ve düzenleme) doğrulaması → `app/page.tsx` öneri formu ve detay → rapor/pano gerekiyorsa `lib/dashboard.ts`, `lib/report-builder.ts` → `lib/i18n/en.json` → test | Anonim öneride kişi kimliği taşıyan bir alansa `redactProposal`'a da eklenmeli; `tests/anonimlik.test.ts` yakalar |
+| **Yeni bir öneri sınıfı / ret nedeni** | Kod değişmez: **Tanımlar** ekranından eklenir (`settings.lists`) | `lib/model.ts → CATEGORY_LIST` yalnız yeni kurulumun varsayılanı; mevcut kurulumu etkilemez |
+| **Kim neyi görür kuralı** | Yalnız `lib/model.ts → canSee` (ve yönetici kapsamı için `managesProposal`) | Web, ek dosya, benzer öneri, tanınma ve MCP otomatik uyar. Test: `tests/anonimlik.test.ts`, `tests/mcp.integration.cjs` |
+| **Yeni bir e-posta bildirimi** | `lib/workflow.ts` içinde `emit({...})` → `lib/notify.ts` → `NOTIFY_RULES` ve mesaj metni → Tanımlar → Bildirimler'de görünür | E-posta yalnız yazma başarılı olunca gider ([Ders 1](dersler/01-bir-komutun-yolculugu.md), Adım 6) |
+| **Yeni bir metin / çeviri** | `lib/i18n/en.json` | Kural: [DIL_DESTEGI.md](DIL_DESTEGI.md); `tests/i18n.test.ts` çevrilmemiş sabitleri ve yer tutucu farklarını yakalar |
+| **Güvenlik başlığı / CSP** | `worker/index.ts → GUVENLIK_BASLIKLARI` ve statik dosyalar için `public/_headers` | İkisi aynı kalmalı |
+| **Demo ayarı** (alan sınırı, öneri sayısı) | `lib/vitrin.ts` → `MAX_VISITOR_SPACES_DAY`, `VISITOR_PROPOSALS` | `tests/vitrin.integration.cjs` |
+| **Sürüm çıkarmak** | `package.json` + `lib/surum.ts` + `CHANGELOG.md` (üçü aynı) → `git tag vX.Y.Z` | `surum.yml` ve `tests/kurulum.integration.cjs` uyumsuzluğu yakalar |
+
 ## 6. Yayın: GitHub → Cloudflare
+
+> ⚠️ **[doğrulanacak] Çelişki:** Bu bölüm canlı demonun Cloudflare Workers + D1'de çalıştığını anlatıyor. `DURUM.md` ise "Yayın: VPS, Docker Compose + Caddy (ters vekil); elle `docker compose up -d`" diyor. Hangisi güncelse öteki düzeltilmeli. Kontrol: [dash.cloudflare.com](https://dash.cloudflare.com) → ysfdurak.com → **DNS → Records** → `ivme` kaydı bir IP'yi mi gösteriyor (VPS), yoksa Worker'a mı bağlı? Demo VPS'teyse gece sıfırlamasının nasıl tetiklendiği de kontrol edilmeli ([SORUN_GIDERME.md](SORUN_GIDERME.md) → 10).
 
 **Akış:** Değişiklik ayrı dalda yapılır → PR açılır → GitHub Actions testleri çalıştırır (`.github/workflows/test.yml`) → testler yeşil değilse birleştirilemez (dal koruması) → `main`'e birleşince Cloudflare Workers Builds derler ve yayınlar.
 
@@ -168,7 +226,7 @@ Her satırı bilmen gerekmiyor. Şu dosyaların ne yaptığını ve neden orada 
 
 ## 7. Testler
 
-**Otomatik testler:** `./scripts/test.sh` 19 birim testi (`tests/*.test.ts`) ve 11 entegrasyon testi (`tests/*.integration.cjs`) çalıştırır; toplam 30 grup. CI'da ayrıca `docker` işi imajı derleyip ağsız duman testini çalıştırır. Entegrasyon testleri API uçlarını gerçek bir SQLite üzerinde çağırır.
+**Otomatik testler:** `./scripts/test.sh` 21 birim testi (`tests/*.test.ts`) ve 11 entegrasyon testi (`tests/*.integration.cjs`) çalıştırır; toplam 32 grup (3.12.2026 sayımı). CI'da ayrıca `docker` işi imajı derleyip ağsız duman testini çalıştırır. Entegrasyon testleri API uçlarını gerçek bir SQLite üzerinde çağırır.
 
 Neyi sınıyorlar (örnekler):
 - Süreç kuralları ve yetkiler (`workflow.test.ts`, `round*.test.ts`)
@@ -189,9 +247,33 @@ Neyi sınıyorlar (örnekler):
 | — | Telefonda öneri ver → ön değerlendiricide gör → kabul et | Öneri sıradaki kişiye geçer | Senin yapman gerekiyor | bekliyor |
 | — | Hatalı form: bölüm seçmeden ilerlemeye çalış | 2. adıma geçmez | Senin yapman gerekiyor | bekliyor |
 
+## 7a. Ölçülmüş sayılar
+
+Mülakatta "hızlı", "güvenli" yerine rakam söyle. Ölçülmemiş olanlar açıkça işaretli.
+
+| Ölçü | Değer | Ne zaman, nasıl |
+|---|---|---|
+| Otomatik test | 32 grup (21 birim + 11 entegrasyon), hepsi geçiyor; tam takım ≈13 sn | 3.12.2026, `bash scripts/test.sh` |
+| Süreç çekirdeği testi | 34 komutla bütün yaşam döngüsü ≈1,3 sn | 3.12.2026, `tests/workflow.test.ts` |
+| Öneri başına veri | ≈2,4 KB (fotoğraf hariç) | 3.12.2026, demo şablonu (120 öneri) |
+| Kapasite | Fotoğrafsız ≈800 öneri (1,9 MB sınırı) | Yukarıdakinden hesap |
+| Demo ziyaretçi alanı | ≈161 KB (45 öneri) | 3.12.2026, yerel deneme |
+| Erişilebilirlik | 734 kontrast ihlali → 0 | Geliştirme sırasında, axe |
+| Fotoğraf küçültme | 11,8 MB → 407 KB | Geliştirme sırasında |
+| Docker imajı açılış | İndirme 54 sn, sağlıklı 45 sn | 28.11.2026, VPS |
+| **Eş zamanlı kullanıcı / yük** | **[doğrulanacak] ölçülmedi** | **Burada bir test daha yapalım:** 1000 sanal kullanıcı (%90 okuma, %10 yazma), aynı VPS'teki diğer projeler çalışırken; p95 yanıt süresi ve hata oranı |
+
+## 7b. Sorun giderme
+
+Belirti → olası neden → bakılacak yer → komut biçiminde, 12 durum: [SORUN_GIDERME.md](SORUN_GIDERME.md).
+
+## 7c. "Ya şöyle olsaydı" senaryoları
+
+Veri 10 kat, sunucu çökerse, e-posta servisi çökerse, sorumlu işten ayrılırsa…: [ZOR_SORULAR.md → C](ZOR_SORULAR.md#c-ya-şöyle-olsaydı-senaryoları).
+
 ## 8. Bilinen sınırlar ve sonraki adımlar
 
-- **Ölçek:** Bütün çalışma alanı tek kayıtta; D1'in 2 MB satır sınırı yüzünden fotoğrafsız ≈600 öneri. Gerçek kullanımda veri tablolara ayrılmalı (öneri, aksiyon, geçmiş, ek ayrı) ve kurum sunucusuna taşınmalı.
+- **Ölçek:** Bütün çalışma alanı tek kayıtta; 1,9 MB kayıt sınırı yüzünden fotoğrafsız ≈800 öneri (3.12.2026 ölçümü; eski tahmin ≈600, [Ders 3](dersler/03-veri-modeli.md)). Gerçek kullanımda veri tablolara ayrılmalı (öneri, aksiyon, geçmiş, ek ayrı) ve kurum sunucusuna taşınmalı.
 - **`app/page.tsx` çok büyük** (≈6500 satır). Ekranlara bölünmesi bakımı kolaylaştırır. Raporlar sayfası ayrıldı; diğerleri sırada.
 - **Arama motoru görünürlüğü:** Sayfa içeriği tarayıcıda çiziliyor. Meta etiketleri var, ama ham HTML'de içerik yok.
 - **Anonimlik sınırı:** Küçük ekipte içerikten tahmin engellenemez; arayüzde bu açıkça yazıyor.
@@ -199,7 +281,7 @@ Neyi sınıyorlar (örnekler):
 
 ## 9. Mülakat soruları
 
-Kısa cevaplı 10 soru: [MULAKAT.md](MULAKAT.md). Ek olarak teknik derinlik soruları:
+Kısa cevaplı 10 soru: [MULAKAT.md](MULAKAT.md). Zayıf noktaya giden zor sorular ("Kodu yapay zekâ yazdıysa sen ne yaptın?", "1000 kişi aynı anda girerse?", "Testlerin neyi kanıtlamıyor?"): [ZOR_SORULAR.md](ZOR_SORULAR.md). Ek olarak teknik derinlik soruları:
 
 1. **"İki kişi aynı anda aynı öneriyi kabul ederse ne olur?"** Komut, okuduğu sürüm numarasıyla gelir. Yazma `WHERE version=?` ile yapılır; sürüm değişmişse ikinci kişi "kayıt değişti, yenileyin" uyarısı (409) alır. Farklı öneriler üzerinde çalışanlar birbirini engellemez, çünkü her önerinin kendi `rev` değeri var.
 2. **"Yetki kuralı değişirse kaç yeri değiştirirsin?"** Bir yeri: `canSee` ve `applyCommand`. Web, ek dosyaları ve MCP aynı fonksiyonları kullanır.
@@ -208,7 +290,7 @@ Kısa cevaplı 10 soru: [MULAKAT.md](MULAKAT.md). Ek olarak teknik derinlik soru
 5. **"Canlı demoda biri zararlı içerik yüklerse?"** Her ziyaretçinin alanı ayrı, başkası göremez; gece silinir; günlük ve IP başına alan sınırı var. Fotoğrafların konum bilgisi yüklemeden önce silinir.
 6. **"Bu projeyi baştan yapsan neyi değiştirirdin?"** Veriyi baştan tablolara ayırırdım ve arayüzü ekranlara bölerdim.
 7. **"Kazanç ve ödül nasıl denetlenir?"** Kazanç beklenen → gerçekleşen → onaylı zinciriyle ilerler. Onay anındaki para birimi ve not saklanır; puan, verildiği andaki kriterlerle saklanır. Tanımlar sonradan değişse de eski karar yeniden kurulabilir.
-8. **"CI'da ne çalışıyor?"** Her PR'da ve main'e gönderimde 30 test grubu ve Docker duman testi (ağsız). Dal koruması yüzünden testler geçmeden birleştirme yapılamıyor.
+8. **"CI'da ne çalışıyor?"** Her PR'da ve main'e gönderimde 32 test grubu ve Docker duman testi (ağsız). Dal koruması yüzünden testler geçmeden birleştirme yapılamıyor.
 
 ## 10. Kendini test et
 
@@ -219,15 +301,34 @@ Cevapları yukarıda; önce kendin cevapla, sonra kontrol et.
 3. Vitrin demosunda bir ziyaretçinin verisi diğerinden nasıl ayrılıyor? Hangi çerez ve hangi kayıt adı?
 4. MCP sürümüyle süreç sürümü arasındaki fark ne, hangi ortam değişkeniyle seçiliyor?
 5. Şirkete kurarken uygulama hangi ayar yoksa açılmaz? Docker kurulumunda veri nerede durur, nasıl yedeklenir?
-9. Kurulum bildirimi ile sürüm kontrolü arasındaki fark ne? Hangisi varsayılan kapalı, sunucuda ne saklanıyor?
-10. `wrangler dev`'i sunucuda kullanırken hangi geliştirme özelliğini kapatmak zorundaydık, neden?
 6. Ölçüm servisine hangi veriler gidiyor, hangileri gitmiyor?
 7. Türkçe kökleme neden "ilk 5 harf" ile yapılıyor, zayıf yanı ne?
 8. CSP nedir, İvme'de neye izin veriyor?
+9. Kurulum bildirimi ile sürüm kontrolü arasındaki fark ne? Hangisi varsayılan kapalı, sunucuda ne saklanıyor?
+10. `wrangler dev`'i sunucuda kullanırken hangi geliştirme özelliğini kapatmak zorundaydık, neden?
+
+Her dersin sonunda ayrıca cevabı gizli 3 kontrol sorusu var.
 
 ## 11. Elle yapılacak alıştırma
 
-**Koda küçük bir değişiklik (yaklaşık 30 dakika):** `lib/model.ts` içindeki `CATEGORY_LIST` listesine "Enerji" alanını ekle. Yerelde `npm run build && npm start` ile aç, öneri formunda yeni alanın göründüğünü kontrol et, `./scripts/test.sh` çalıştır. Bunu bir dalda yap ve PR aç. Mülakatta "koda kendim de dokundum" diyebilmen için.
+**Koda küçük bir değişiklik:** [Laboratuvar 5](LAB_BOZARAK_OGREN.md#laboratuvar-5-serbest-kendi-kuralını-ekle-kendi-testini-yaz): Kabul notu sınırını değiştir, kuralı kanıtlayan testi kendin yaz, testin kuralı gerçekten sınadığını göster. Bir dalda yap ve PR aç. Mülakatta "koda kendim de dokundum, testini de yazdım" diyebilmen için.
+
+> Eski alıştırma (`CATEGORY_LIST`'e "Enerji" eklemek) kaldırıldı: Öneri sınıfları artık Tanımlar ekranından yönetiliyor, `CATEGORY_LIST` yalnız yeni kurulumun varsayılanı. Değişiklik mevcut demoda görünmezdi.
+
+## 11a. Bozarak öğren laboratuvarı
+
+Yetki kontrolünü, anonimlik süzmesini, eski ekran kontrolünü ve köken (origin) kapısını bilerek bozup testin nasıl düştüğünü gör, sonra düzelt. 5 laboratuvar, hepsi 3.12.2026'da denendi: [LAB_BOZARAK_OGREN.md](LAB_BOZARAK_OGREN.md).
+
+## 11b. Kendi cümlenle anlat
+
+Aşağıdaki konuları **koda bakmadan**, birine anlatır gibi yaz ya da sesli kaydet, sonra Claude'a gönder. Eksik ve yanlışlar işaretlenir, sonuç 0. bölümdeki ilerleme tablosuna yazılır.
+
+1. Bir çalışan öneri verdiğinde, öneri ön değerlendiricinin ekranına nasıl gelir? (Atama matrisi, `owner`, `canSee`)
+2. İki kişi aynı anda aynı öneriyi kabul ederse ne olur, neden veri bozulmaz?
+3. Anonim önerinin sahibinin adı neden ekranlarda, Ağ sekmesinde ve raporlarda görünmez? Kim görebilir?
+4. İvme'nin verisi nerede, hangi biçimde duruyor? Sınırı ne, aşınca ne yaparsın?
+5. Bir şirket "verimiz dışarı çıkmasın" derse İvme'yi nasıl kurarsın?
+6. Demo neden her ziyaretçiye ayrı alan açıyor, bunu ne sınıyor?
 
 **5 dakikalık demo akışı:**
 1. Giriş: "Rol seçerek giriyoruz; her ziyaretçiye kendi örnek alanı açılıyor." (30 sn)
@@ -237,7 +338,32 @@ Cevapları yukarıda; önce kendin cevapla, sonra kontrol et.
 5. Kazanç → puan → ödül önerisi, İK onayı. (1 dk)
 6. Durum panosu ve rapor oluşturucu; "Bu sayılar nasıl hesaplanır?" (30 sn)
 
-## 12. Değişiklik günlüğü
+## 12. Kavram sözlüğü
+
+| Terim | Sade anlamı | Depodan benzetme | İvme'de nerede |
+|---|---|---|---|
+| **Komut** | Arayüzün sunucuya "şunu yap" isteği; veriyi doğrudan değiştirmez | WMS'e giden hareket emri | `/api/command`, `applyCommand` |
+| **Saf fonksiyon** | Aynı girdiye hep aynı çıktıyı veren, veritabanına, ağa, saate dokunmayan fonksiyon | Sabit bir hesap tablosu formülü | `applyCommand` (neredeyse saf: saati tek yerden alır) |
+| **İyimser eşzamanlılık** | Kilitlemeden çalış; yazarken "benden sonra değişti mi?" diye bak | Sayım belgesindeki stok anlık görüntüsü saati | `WHERE version=?`, `rev` |
+| **409 Conflict** | "Sen bakarken kayıt değişti" yanıtı | Sayım sırasında rafa mal girmiş | `command/route.ts` |
+| **Oturum çerezi** | Tarayıcının her istekte gönderdiği "giriş yaptım" kartı | Personel kartı | `ivme_session` (HttpOnly, Secure, SameSite=Strict) |
+| **Özet (hash)** | Geri çevrilemeyen parmak izi | Mühürlü zarfın mührü | Şifreler (PBKDF2), oturum belirteci (SHA-256) |
+| **CSRF** | Başka sitenin senin açık oturumunla arka planda istek göndermesi | Sahte irsaliyeyle mal çıkarmak | `sameOrigin`, SameSite çerez |
+| **CSP** | Tarayıcıya "bu sayfa yalnız şu adreslerden betik yükleyebilir" talimatı | Depoya yalnız tanımlı tedarikçilerin aracı girebilir | `worker/index.ts` |
+| **Süzme / gizleme (redaction)** | Hangi kayıtlar gider / kayıtların hangi alanları karartılır | Şoföre yalnız kendi irsaliyeleri, müşteri adı karartılmış | `canSee` / `redactProposal` |
+| **Süpürme testi** | Çıktının tamamında yasak bilgiyi arayan test | Çıkış kapısında her kolinin taranması | `tests/anonimlik.test.ts` |
+| **Giden kutusu (outbox)** | Gönderilecek e-postaların önce kaydedilip sonra gönderildiği tablo | Sevkiyat rampasında bekleyen yük listesi | `lib/outbox.ts` |
+| **Ters vekil (reverse proxy)** | İnternetten gelen isteği karşılayıp içerideki uygulamaya ileten, HTTPS'i yöneten kapı | Depo giriş kapısı ve güvenlik | Caddy |
+| **Konteyner** | Uygulamanın ihtiyaç duyduğu her şeyle paketlenip yalıtılmış çalıştığı kutu | Standart konteyner: içi ne olursa olsun her gemiye yüklenir | `kurulum/Dockerfile`, `compose.yml` |
+| **Duman testi** | "Açılıyor mu, temel işler çalışıyor mu?" kısa testi | Forklifti çalıştırıp birkaç metre sürmek | `kurulum/duman-testi.sh` |
+| **Dal koruması** | Testler geçmeden ana dala birleştirmeyi engelleyen GitHub ayarı | Kalite onayı olmadan sevk yok | GitHub → Settings → Branches |
+| **MCP** | Yapay zekâ asistanının bir uygulamanın araçlarını kullanmasını sağlayan standart | — | `lib/mcp-tools.ts` (salt okuma) |
+
+## 13. Soru bankası
+
+Bu proje hakkında sorulan her soru cevabıyla birlikte: [SORU_BANKASI.md](SORU_BANKASI.md). İleride doküman chatbotu ve öğrenme uygulaması için kaynak.
+
+## 14. Değişiklik günlüğü
 
 | Tarih | Değişiklik |
 |---|---|
@@ -252,3 +378,4 @@ Cevapları yukarıda; önce kendin cevapla, sonra kontrol et.
 | 24.11.2026 | Bu rehber yazıldı; örneklem testi (27/27 geçti) |
 | 28.11.2026 | Kurulum kiti (sürüm 1.0.0): Docker, kurum ortamı, boş başlangıç, yedek, onaylı kurulum bildirimi ve sürüm kontrolü, sürüm paketleri |
 | 28.11.2026 | 1.0.1 kaynak paketi düzeltmesi; 1.0.2 yalnız yöneticiyle başlangıç ve İlk kurulum listesi + rehberi |
+| 03.12.2026 | Rehber eğitim dokümanına çevrildi: 3 okuma katmanı ve ilerleme tablosu, 3 derin ders (`docs/dersler/`), 5 laboratuvar (hepsi denendi), sorun giderme kitabı, zor sorular ve senaryolar, soru bankası, "şunu değiştirmek istersem" haritası, ölçülmüş sayılar, kavram sözlüğü. Kapasite tahmini ≈600 → ≈800 öneri (ölçüm). Eski kategori alıştırması kaldırıldı. Demonun yayın yeri konusundaki çelişki [doğrulanacak] olarak işaretlendi |
