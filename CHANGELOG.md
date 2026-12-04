@@ -4,7 +4,11 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
-## [Yayınlanmamış]
+## [1.1.0] - 2026-12-04
+
+### Güncelleme notu
+- Docker kurulumunda `.env` → `IVME_SURUM=1.1.0`, sonra `docker compose -f compose.yml pull && docker compose -f compose.yml up -d` (önce yedek: `kurulum/KURULUM.md` → 10. Güncelleme). Veri biçimi değişmedi.
+- `.env`'de `IVME_EDITION=surec` yazıyorsa yapay zekâ bağlantısı kilitli kalır; yazmıyorsa Tanımlar'da MCP ayarı görünür ama **kapalı** başlar.
 
 ### Güvenlik
 - **Anonimlik (denetim GH-009):** Anonim önerinin ödül kaydında alıcı artık yalnız ödül sorumlusuna (İK, ödeme için) ve önerenin kendisine görünür; sistem yöneticisi "Öneren (anonim)" görür (önceden görüyordu; KVKK bilgilendirmesi "yalnız İK" diyordu). Devir kayıtları yalnız yöneticiye gider ve önerenin sorumlu olduğu anonim öneri değişikliği istemci kopyasından çıkarılır ("X'in işleri devredildi" kaydı kimliği ele verirdi). `lib/model.ts → redactSideRecords`, test: `tests/anonimlik.test.ts` (öneri kopyası, ödül, devir, pano, rapor, tanınma).
@@ -15,7 +19,7 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 ### Değişti
 - **Tek paket:** Kurum kurulumu artık tek kaynak paketiyle (`ivme-<sürüm>-kaynak.zip`) gelir. Yapay zekâ (MCP) kodu pakette var, ama sistem yöneticisi Tanımlar'dan açana kadar kapalı. Ayrı "süreç" ve "yapay zekâ" paketleri kaldırıldı. Hiç açılamasın isteyen kurum için BT kilidi: `IVME_EDITION=surec`. Mevcut kurulumlarda `.env`'de `IVME_EDITION=surec` yazıyorsa davranış değişmez (kilit sürer); hiç yazmıyorsa Tanımlar'da MCP ayarı görünür ama kapalı başlar.
 
-### Security / Added (English)
+### Security / Added / Changed (English)
 - Single package: one source archive; MCP code is included but off until an administrator enables it. `IVME_EDITION=surec` is an IT lock that keeps MCP permanently off.
 - Reward recipients of anonymous proposals are visible only to HR and the submitter; transfer records go to admins only, without anonymous-proposal changes. Reward records keep a snapshot of the applied rule for audit.
 
