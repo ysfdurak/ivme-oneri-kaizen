@@ -199,7 +199,7 @@ docker compose -f compose.yml pull && docker compose -f compose.yml up -d
 
 ## 11. Sınırlar ve ölçek
 
-- Bu sürüm bütün çalışma alanını tek bir kayıtta tutar. Fotoğrafsız yaklaşık **600 öneriye** kadar uygundur (D1'in 2 MB satır sınırı). Daha büyük kullanımda verinin tablolara ayrılması ve PostgreSQL'e taşınması gerekir. Bu iş için iletişime geçin.
+- Bu sürüm bütün çalışma alanını tek bir kayıtta tutar. Fotoğrafsız yaklaşık **800 öneriye** kadar uygundur (3.12.2026 ölçümü, öneri başına ≈2,4 KB) (D1'in 2 MB satır sınırı). Daha büyük kullanımda verinin tablolara ayrılması ve PostgreSQL'e taşınması gerekir. Bu iş için iletişime geçin.
 - Yol B'deki çalışma zamanı (workerd, wrangler yerel kipi) Cloudflare'in buluttaki ürünüyle aynı motorla çalışır, ama Cloudflare bunu sunucu ürünü olarak desteklemez. Pilot, tek tesis ve birkaç yüz kullanıcı için uygundur. Kurum genelinde ve yüksek erişilebilirlik isteniyorsa Yol A önerilir.
 - Tek konteyner, tek veritabanı dosyası. Yatay ölçekleme (birden çok kopya) desteklenmez.
 
