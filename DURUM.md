@@ -6,11 +6,11 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 | Alan | Değer |
 |---|---|
 | **Sürüm** | 1.0.2 |
-| **Son doğrulama** | 2026-12-01 · GitHub proje denetim kaydı (GH-001…038) gözden geçirmesi, CI yeşil |
+| **Son doğrulama** | 2026-12-04 · Yayın yeri Cloudflare DNS kaydından doğrulandı (ivme: Worker, proxy açık); önceki: 2026-12-01 GH-001…038 gözden geçirmesi, CI yeşil |
 | **Test** | `scripts/test.sh` + kurulum duman testi |
 | **Demo** | https://ivme.ysfdurak.com/ |
-| **Yayın** | VPS, Docker Compose + Caddy (ters vekil); elle `docker compose up -d`; kurulum kiti GitHub Releases |
+| **Yayın** | Demo: Cloudflare Workers + D1 (`ivme` TR, `ivme-en` EN); `main`'e birleşince Workers Builds ile kendiliğinden yayın. Kurum kurulumu: Docker Compose + HTTPS ters vekil, kurulum kiti GitHub Releases |
 | **Bilinen sınır** | Gerçek kurumda pilot yok; ödül kuralları örnek. |
-| **Sonraki adım** | VPS’e son sürümü al (anonimlik düzeltmesi). |
+| **Sonraki adım** | 1000 eş zamanlı kullanıcı yük testi; kurum kurulumunda tek paket (MCP ayarla) kararı. |
 
 Commit bilgisi bilerek bu tabloda yok: belge kendi commit'ini yazamaz; doğrulanan commit, CI çalıştırmasının özetinde görünür.

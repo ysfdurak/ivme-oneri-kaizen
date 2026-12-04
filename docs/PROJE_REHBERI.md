@@ -156,7 +156,7 @@ Yaygın değişiklikler için hangi dosyalara, hangi sırayla dokunulur. Sıra h
 
 ## 6. Yayın: GitHub → Cloudflare
 
-> ⚠️ **[doğrulanacak] Çelişki:** Bu bölüm canlı demonun Cloudflare Workers + D1'de çalıştığını anlatıyor. `DURUM.md` ise "Yayın: VPS, Docker Compose + Caddy (ters vekil); elle `docker compose up -d`" diyor. **Kanıt (3.12.2026):** `main`'deki son birleştirmede GitHub'da hem "Workers Builds: ivme" hem "Workers Builds: ivme-en" kontrolleri çalıştı; yani iki Worker projesi hâlâ depoya bağlı ve yayınlanıyor. Bu yüzden `DURUM.md`'deki VPS satırının 28.11.2026'daki kurulum kiti denemesinden kalmış olması daha olası. Kesinleştirmek için: [dash.cloudflare.com](https://dash.cloudflare.com) → ysfdurak.com → **DNS → Records** → `ivme` kaydı Worker'a mı bağlı, bir IP'yi mi gösteriyor? Workers'taysa `DURUM.md` düzeltilmeli; VPS'teyse gece sıfırlamasının nasıl tetiklendiği kontrol edilmeli ([SORUN_GIDERME.md](SORUN_GIDERME.md) → 10).
+> ✅ **Doğrulandı (4.12.2026):** Canlı demo Cloudflare Workers + D1'de. Cloudflare DNS'te `ivme` kaydı **Worker** türünde ve **turuncu bulut** (proxy açık). `DURUM.md`'deki eski "VPS, Docker Compose + Caddy" satırı 28.11.2026 kurulum kiti denemesinden kalmıştı; düzeltildi. VPS/Docker yolu yalnız **kurum kurulumu** için geçerli.
 
 **Akış:** Değişiklik ayrı dalda yapılır → PR açılır → GitHub Actions testleri çalıştırır (`.github/workflows/test.yml`) → testler yeşil değilse birleştirilemez (dal koruması) → `main`'e birleşince Cloudflare Workers Builds derler ve yayınlar.
 
@@ -168,7 +168,7 @@ Yaygın değişiklikler için hangi dosyalara, hangi sırayla dokunulur. Sıra h
 - **Ölçüm:** Yalnız vitrinde, VPS'teki ortak servis olcum.ysfdurak.com'a ekran adı ve süre gider; öneri metni ve kişi adı gitmez.
 - **Bağımlılık güncellemeleri:** Dependabot haftalık PR açar; testler yeşilse birleştirilir.
 - **Şirkete kurulum:** artık ayrı bir bölüm var: aşağıda **6a. Kurulum kiti**. Kısaca: `wrangler.jsonc` → `env.kurum` ortamı ya da Docker imajı, ayrıntılar `kurulum/KURULUM.md`.
-- [doğrulanacak] ivme ve ivme-en alan adlarının Cloudflare'de turuncu bulut (proxy açık) olup olmadığı. Workers özel alan adları normalde proxy'lidir.
+- **Turuncu bulut:** `ivme` kaydı proxy açık (4.12.2026'da DNS'ten bakıldı). Yani tarayıcı Cloudflare'in sertifikasını görür; istek Cloudflare'in ağından Worker'a gider, arada bir sunucu yok. `ivme-en` için de aynı satıra bakılabilir.
 
 ## 6a. Kurulum kiti: İvme bir şirkete nasıl kurulur? (28.11.2026)
 
@@ -387,3 +387,4 @@ Bu proje hakkında sorulan her soru cevabıyla birlikte: [SORU_BANKASI.md](SORU_
 | 28.11.2026 | 1.0.1 kaynak paketi düzeltmesi; 1.0.2 yalnız yöneticiyle başlangıç ve İlk kurulum listesi + rehberi |
 | 03.12.2026 | Rehber eğitim dokümanına çevrildi: 3 okuma katmanı ve ilerleme tablosu, 3 derin ders (`docs/dersler/`), 5 laboratuvar (hepsi denendi), sorun giderme kitabı, zor sorular ve senaryolar, soru bankası, "şunu değiştirmek istersem" haritası, ölçülmüş sayılar, kavram sözlüğü. Kapasite tahmini ≈600 → ≈800 öneri (ölçüm). Eski kategori alıştırması kaldırıldı. Demonun yayın yeri konusundaki çelişki [doğrulanacak] olarak işaretlendi |
 | 03.12.2026 (2) | 4 yeni ders: yayın ve kurulum kiti, bildirimler, MCP, benzer öneri; 2 yeni deneme aracı (`bildirim-dene.ts`, `benzerlik-dene.ts`); sorun giderme kitabına "E-posta gitmiyor"; yayın yeri çelişkisine Workers Builds kanıtı eklendi; v1.0.2 kurulum kitinin SHA256 mührü doğrulandı |
+| 04.12.2026 | Yayın yeri doğrulandı: demo Cloudflare Workers'ta (DNS: Worker, turuncu bulut). `DURUM.md` ve ilgili "doğrulanacak" notları düzeltildi |

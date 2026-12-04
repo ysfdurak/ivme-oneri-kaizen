@@ -57,7 +57,7 @@ sudo systemctl status caddy                       # Caddy çalışıyor mu?
 
 **Cloudflare tarafı:** [dash.cloudflare.com](https://dash.cloudflare.com) → alan adı → **DNS → Records**: `ivme` kaydı nereyi gösteriyor? Workers kullanılıyorsa **Workers & Pages → ivme → Settings → Domains & Routes** altında `ivme.ysfdurak.com` bağlı mı?
 
-> ⚠️ **[doğrulanacak]** Belgeler canlı demonun yeri konusunda çelişkili: `docs/PROJE_REHBERI.md` (6. bölüm) "Cloudflare Workers + D1", `DURUM.md` "VPS, Docker Compose + Caddy" diyor. 3.12.2026'da `main`'deki birleştirmede "Workers Builds: ivme" ve "Workers Builds: ivme-en" çalıştı, yani Workers yayını etkin. DNS kaydına bakarak kesinleştir: kayıt "Worker" türündeyse Workers, bir IP'yi gösteriyorsa VPS.
+> **Canlı demo nerede?** Cloudflare Workers'ta (4.12.2026'da DNS'ten doğrulandı: `ivme` kaydı Worker türünde, turuncu bulut). Yani demo için yukarıdaki Docker/Caddy komutları **geçerli değil**; demo açılmıyorsa Cloudflare paneline bak: **Workers & Pages → ivme → Deployments** (son yayın başarılı mı?) ve **Observability → Logs** (hata var mı?). Docker/Caddy komutları kurum kurulumları içindir.
 
 ## 2. "502 Bad Gateway"
 
@@ -136,7 +136,7 @@ journalctl -u caddy --since "1 hour ago" | grep -i -E "certificate|acme|error"
 **Neden:** Zamanlanmış görev (`wrangler.jsonc` → `triggers.crons: "0 0 * * *"`, TR 03:00) çalışmadı.
 
 **Workers'ta:** Cloudflare paneli → **Workers & Pages → ivme → Settings → Triggers** altında cron var mı? **Observability → Logs**'ta gece 00:00 UTC civarında `scheduled` kaydı var mı?
-**VPS/Docker'da** (demo yalnız Workers'taysa bu paragraf seni ilgilendirmez): **[doğrulanacak]** `kurulum/baslat.sh` yalnız günlük e-posta işlerini (`NOTIFY_CRON_SECRET`) tetikliyor; vitrin sıfırlamasını tetikleyen bir şey depoda görünmüyor. Wrangler'ın yerel kipi `triggers.crons`'u kendiliğinden çalıştırmaz.
+**VPS/Docker'da** (canlı demo Workers'ta olduğu için bu paragraf yalnız ileride demo VPS'e taşınırsa ya da bir kurum vitrin kipini kendi sunucusunda açarsa geçerli): `kurulum/baslat.sh` yalnız günlük e-posta işlerini (`NOTIFY_CRON_SECRET`) tetikliyor; vitrin sıfırlamasını tetikleyen bir şey depoda görünmüyor. Wrangler'ın yerel kipi `triggers.crons`'u kendiliğinden çalıştırmaz.
 
 **Bunun önemli bir sonucu var:** Ziyaretçi alanları (`v:<uuid>`) yalnız gece sıfırlamasında siliniyor. Sıfırlama hiç çalışmazsa alan sayısı birikir. **600'e ulaşınca** (`MAX_VISITOR_SPACES_DAY`) demoya **kimse giremez**: "Canlı demo şu an çok yoğun; yeni deneme alanı açılamıyor." (503). Demo VPS'te çalışıyorsa **burada bir test daha yapalım:**
 
