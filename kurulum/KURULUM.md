@@ -211,7 +211,7 @@ docker compose -f compose.yml pull && docker compose -f compose.yml up -d
 | Konteyner hemen duruyor | `docker compose logs ivme`. Çoğunlukla `IVME_ILK_SIFRE` eksiktir ya da değerde hem tek hem çift tırnak vardır |
 | Giriş yapılıyor ama hemen çıkıyor | HTTPS yok (çerez Secure). Ters vekili HTTPS ile kullanın |
 | Kaydederken "Geçersiz istek" | Ters vekil Host başlığını değiştiriyor. Host'u olduğu gibi iletin (nginx: `proxy_set_header Host $host;`) |
-| E-posta gitmiyor | Tanımlar → Bildirimler → giden kutusu: hata metni orada yazar. `EMAIL_PROVIDER` ve anahtarları denetleyin |
+| E-posta gitmiyor | Tanımlar → E-posta bildirimleri → Giden kutusu: hata metni orada yazar. `EMAIL_PROVIDER` ve anahtarları denetleyin |
 | Kurulum bildirimi "gönderilemedi" | Sunucu internete çıkamıyor. "E-postayla bildir" düğmesini kullanın |
 
 ## 13. Geliştirici: yeni sürüm

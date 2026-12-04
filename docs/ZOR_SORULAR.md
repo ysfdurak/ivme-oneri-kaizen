@@ -86,7 +86,7 @@ Kısa mülakat kartı: [MULAKAT.md](MULAKAT.md). Bu belge onun **zor** kardeşi:
 
 Her ziyaretçinin alanı ayrı; başkası göremez. Fotoğrafların konum bilgisi tarayıcıda yüklemeden önce siliniyor. Günde 600, IP başına saatte 20 alan sınırı. Her gece silme. Bunu `tests/vitrin.integration.cjs` sınıyor.
 
-**Zayıf nokta (kendin söyle):** Gece sıfırlaması çalışmazsa alanlar birikir ve 600'de demo kilitlenir. Demo VPS'te çalışıyorsa sıfırlamanın nasıl tetiklendiği [doğrulanacak] ([SORUN_GIDERME.md](SORUN_GIDERME.md) → 10).
+**Zayıf nokta (kendin söyle):** Gece sıfırlaması çalışmazsa alanlar birikir ve 600'de demo kilitlenir. Workers'ta sıfırlama Cloudflare'in zamanlayıcısıyla çalışıyor; demo bir gün VPS'e taşınırsa sıfırlamanın ayrıca kurulması gerekir ([SORUN_GIDERME.md](SORUN_GIDERME.md) → 10).
 </details>
 
 <details><summary><b>9. "Bir güvenlik açığı buldun mu, nasıl kapattın?"</b></summary>
