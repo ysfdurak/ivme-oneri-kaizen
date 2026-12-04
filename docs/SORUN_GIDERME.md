@@ -159,6 +159,8 @@ Sayı günler içinde sürekli artıyorsa sıfırlama çalışmıyor demektir. (
 pnpm install --frozen-lockfile && bash scripts/test.sh
 ```
 
+**"Workers Builds: ivme" PR'da kırmızıysa:** Cloudflare kaydının **sonuna** bak (PR → Checks → Workers Builds → Details → Cloudflare'de "View build"). `missing a previews block` yazıyorsa `wrangler.jsonc`'deki `previews` bölümü silinmiş ya da bozulmuştur ([Ders 4](dersler/04-yayin-ve-kurulum-kiti.md), Adım 2). Bu yalnız önizlemeyi etkiler, canlı demoyu etkilemez.
+
 **Dependabot PR'ı kırmızıysa:** Bir bağımlılık güncellemesi bir şeyi bozdu. Birleştirme; PR'daki sürüm notlarını oku ya da PR'ı kapat.
 
 ## 12. Tarayıcı konsolunda "Content-Security-Policy" hatası
