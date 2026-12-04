@@ -42,11 +42,11 @@ flowchart TB
 
 Tek kod, üç farklı ortam. Fark **ayarlarda**: `wrangler.jsonc` içinde üç ortam var.
 
-| Ortam | Derleme | Vitrin/demo | Ölçüm | Gece sıfırlama | Paket |
+| Ortam | Derleme | Vitrin/demo | Ölçüm | Gece sıfırlama | MCP (yapay zekâ) |
 |---|---|---|---|---|---|
-| varsayılan (`ivme`) | `npm run build` | açık | açık | açık | `ai` |
-| `en` (`ivme-en`) | `CLOUDFLARE_ENV=en npm run build` | açık | açık | açık | `ai` |
-| `kurum` | `CLOUDFLARE_ENV=kurum npm run build` | **kapalı** | **kapalı** | **kapalı** | `surec` |
+| varsayılan (`ivme`) | `npm run build` | açık | açık | açık | ayar var, kapalı |
+| `en` (`ivme-en`) | `CLOUDFLARE_ENV=en npm run build` | açık | açık | açık | ayar var, kapalı |
+| `kurum` | `CLOUDFLARE_ENV=kurum npm run build` | **kapalı** | **kapalı** | **kapalı** | ayar var, **kapalı** (yönetici açar; `IVME_EDITION=surec` ile kilitlenir) |
 
 ## 3. İçeride ne oluyor?
 
@@ -107,7 +107,7 @@ on:
 
 Sonra sırasıyla: testler → Docker imajı → duman testi → imajı `ghcr.io`'ya gönder → paketleri hazırla → Release'e yükle.
 
-**v1.0.2 Release'inde gerçekten olanlar** (28.11.2026): `ivme-1.0.2-docker-imaji.tar.gz`, `ivme-1.0.2-kaynak-surec.zip`, `ivme-1.0.2-kaynak-yapay-zeka.zip`, `ivme-1.0.2-kurulum-kiti.zip`, `SHA256SUMS.txt` ([Releases](https://github.com/ysfdurak/ivme-oneri-kaizen/releases)).
+**v1.0.2 Release'inde gerçekten olanlar** (28.11.2026; 1.0.2'den sonra iki kaynak zip'i tek `ivme-<sürüm>-kaynak.zip`'e indi): `ivme-1.0.2-docker-imaji.tar.gz`, `ivme-1.0.2-kaynak-surec.zip`, `ivme-1.0.2-kaynak-yapay-zeka.zip`, `ivme-1.0.2-kurulum-kiti.zip`, `SHA256SUMS.txt` ([Releases](https://github.com/ysfdurak/ivme-oneri-kaizen/releases)).
 
 > **Yaşanmış bir hata ve dersi (1.0.0):** Paketler depo klasörünün içinde toplanınca, kaynak zip'inin içine imaj arşivi de girdi ve zip devleşti. Düzeltme iki katmanlı: çıktılar depo dışında (`$RUNNER_TEMP`) toplanıyor **ve** kaynak zip'i 50 MB'ı geçerse iş akışı duruyor. İlki hatayı önler, ikincisi başka bir nedenle tekrar olursa yakalar. **Önle + yakala** ikilisi yalın düşüncedeki poka-yoke ile aynı mantık.
 
@@ -243,7 +243,7 @@ db.exec(`VACUUM INTO '${cikti.replace(/'/g, "''")}'`);   // dosya adındaki tek 
 | Kurum için Docker'da **aynı motor** (workerd) | Kod hiç değişmeden iki ortamda çalışıyor; tek test takımı ikisini de kapsıyor | Cloudflare bunu sunucu ürünü olarak desteklemiyor. Rehberde "pilot ve birkaç yüz kullanıcı" sınırı bu yüzden yazıyor |
 | Kurum kurulumu varsayılan olarak dışarıya **hiçbir şey göndermez**; bildirim ve sürüm kontrolü yönetici açarsa | BT'ye net vaat; KVKK açısından açık rıza | Hangi kurumların kurduğunu her zaman bilemiyoruz |
 | Sürüm kontrolü zamanlayıcıyla değil, yönetici Tanımlar'ı açınca | Arka planda gizli istek yok | Yönetici hiç girmezse kontrol yapılmaz |
-| İki paket (`surec` / `ai`) | Süreç paketi MCP kodunu hiç taşımıyor | **Şöyle daha iyi olur:** Aralık 2026'da yeni projeler için "tek paket, MCP bir ayarla açılsın, kurumda varsayılan kapalı" kararı alındı. İvme hâlâ iki paket üretiyor. Tek pakete geçiş [Ders 6](06-mcp-katmani.md)'da tartışılıyor |
+| **Tek paket** (4.12.2026'dan beri; önceden `surec` / `ai` iki paket vardı) | Tek zip, tek test matrisi; MCP kurumda varsayılan kapalı, yönetici açar | MCP kodu her pakette fiziksel olarak var. "Bizim pakette olmasın" diyen kurum için `IVME_EDITION=surec` BT kilidi: ayar görünmez, uç her durumda 404. Ayrıntı: [Ders 6](06-mcp-katmani.md) |
 
 ## 5. Yanlış / doğru
 

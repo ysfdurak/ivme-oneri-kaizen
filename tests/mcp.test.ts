@@ -37,11 +37,12 @@ import { editionFrom } from "../lib/edition";
     runTool(name, args, s, users, viewer);
   const before = JSON.stringify(s);
 
-  // Paket ayarı: yalnız "ai" yapay zekâ paketidir; boş ya da başka her değer süreç paketi.
+  // Tek paket: boş ya da "ai" → MCP ayarı kullanılabilir (yine de varsayılan kapalı); yalnız "surec" BT kilididir.
   assert.equal(editionFrom("ai"), "ai");
-  assert.equal(editionFrom(" AI "), "ai");
-  assert.equal(editionFrom(undefined), "surec");
-  assert.equal(editionFrom("evet"), "surec");
+  assert.equal(editionFrom(undefined), "ai");
+  assert.equal(editionFrom(""), "ai");
+  assert.equal(editionFrom(" SUREC "), "surec");
+  assert.equal(editionFrom("surec"), "surec");
 
   // Bekleyen işler: sorumlu kendi kuyruğunu görür.
   const owner = by(pa.owner);

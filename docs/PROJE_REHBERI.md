@@ -71,7 +71,7 @@ Bu rehber bir **eğitim dokümanı**: Okuyup geçmek için değil, sonunda proje
 - Organizasyon: müdürlük → direktörlük → genel müdürlük; üst seviyeler isteğe bağlı açılır.
 - Aksiyon aşamasında "uygulandı / uygulanmadı" seçimi zorunlu. Uygulanamayan öneri kazanç adımına gitmez, ayrı durumda kapanır.
 - Öneri içeriği hiçbir dış yapay zekâya gitmez, maskeli bile. MCP yalnız kurumun kendi yapay zekâsına bağlanır.
-- İki sürüm, tek çekirdek: süreç sürümü (MCP yok) ve MCP'li sürüm.
+- Tek paket (Aralık 2026 standardı, 4.12.2026'da uygulandı): MCP ayarla açılır, kurumda varsayılan kapalı; isteyen kurum için BT kilidi (`IVME_EDITION=surec`). Kasım'daki "iki sürüm" kararının yerini aldı.
 - Mağaza uygulaması yok; telefonda web yeterli.
 - Kuruma özgü listeler (öneri sınıfı, ret nedeni, kazanç türü, puan kriterleri, para birimi) Tanımlar ekranından yönetilir. Varsayılan para birimi TL.
 - Canlı demoda şifresiz rol seçimi, örnek veri, gece sıfırlama.
@@ -161,7 +161,7 @@ Yaygın değişiklikler için hangi dosyalara, hangi sırayla dokunulur. Sıra h
 **Akış:** Değişiklik ayrı dalda yapılır → PR açılır → GitHub Actions testleri çalıştırır (`.github/workflows/test.yml`) → testler yeşil değilse birleştirilemez (dal koruması) → `main`'e birleşince Cloudflare Workers Builds derler ve yayınlar.
 
 - **Cloudflare Workers projesi:** `ivme` (TR) ve `ivme-en` (EN). Aynı depo, iki Worker, iki ayrı D1 veritabanı (`ivme-db`, `ivme-en-db`). EN Worker'da derleme değişkeni `CLOUDFLARE_ENV = en`.
-- **Ayarlar:** `wrangler.jsonc`. Önemli değişkenler: `IVME_VITRIN` (1 = herkese açık demo), `IVME_DEMO`, `IVME_EDITION` (`ai` / `surec`), `EMAIL_PROVIDER` (`log` = gönderme), `IVME_LANG`, `OLCUM_URL`/`OLCUM_PROJE`.
+- **Ayarlar:** `wrangler.jsonc`. Önemli değişkenler: `IVME_VITRIN` (1 = herkese açık demo), `IVME_DEMO`, `IVME_EDITION` (boş = tek paket, MCP Tanımlar'dan açılana kadar kapalı; `surec` = BT kilidi), `EMAIL_PROVIDER` (`log` = gönderme), `IVME_LANG`, `OLCUM_URL`/`OLCUM_PROJE`.
 - **Alan adı:** ivme.ysfdurak.com Worker'a özel alan adı olarak bağlandı (Cloudflare panelinden).
 - **Veritabanı:** İlk yayında kendiliğinden oluşur; tablolar ilk açılışta kurulur (`ensureBaseSchema`), ayrıca migration çalıştırmaya gerek yok.
 - **Gece görevi:** `triggers.crons: "0 0 * * *"` (TR saatiyle 03:00) vitrin verisini siler.
@@ -306,7 +306,7 @@ Cevapları yukarıda; önce kendin cevapla, sonra kontrol et.
 1. Uygulanamayan bir öneri neden kazanç adımına gitmiyor ve hangi durumda kapanıyor?
 2. `applyCommand` neden "saf" bir fonksiyon olarak yazıldı? Bunun test açısından faydası ne?
 3. Vitrin demosunda bir ziyaretçinin verisi diğerinden nasıl ayrılıyor? Hangi çerez ve hangi kayıt adı?
-4. MCP sürümüyle süreç sürümü arasındaki fark ne, hangi ortam değişkeniyle seçiliyor?
+4. Tek paket yapısında MCP nasıl açılıyor, BT kilidi (`IVME_EDITION=surec`) neyi kapatıyor, eski iki paket yapısından neden vazgeçildi?
 5. Şirkete kurarken uygulama hangi ayar yoksa açılmaz? Docker kurulumunda veri nerede durur, nasıl yedeklenir?
 6. Ölçüm servisine hangi veriler gidiyor, hangileri gitmiyor?
 7. Türkçe kökleme neden "ilk 5 harf" ile yapılıyor, zayıf yanı ne?
@@ -388,3 +388,4 @@ Bu proje hakkında sorulan her soru cevabıyla birlikte: [SORU_BANKASI.md](SORU_
 | 03.12.2026 | Rehber eğitim dokümanına çevrildi: 3 okuma katmanı ve ilerleme tablosu, 3 derin ders (`docs/dersler/`), 5 laboratuvar (hepsi denendi), sorun giderme kitabı, zor sorular ve senaryolar, soru bankası, "şunu değiştirmek istersem" haritası, ölçülmüş sayılar, kavram sözlüğü. Kapasite tahmini ≈600 → ≈800 öneri (ölçüm). Eski kategori alıştırması kaldırıldı. Demonun yayın yeri konusundaki çelişki [doğrulanacak] olarak işaretlendi |
 | 03.12.2026 (2) | 4 yeni ders: yayın ve kurulum kiti, bildirimler, MCP, benzer öneri; 2 yeni deneme aracı (`bildirim-dene.ts`, `benzerlik-dene.ts`); sorun giderme kitabına "E-posta gitmiyor"; yayın yeri çelişkisine Workers Builds kanıtı eklendi; v1.0.2 kurulum kitinin SHA256 mührü doğrulandı |
 | 04.12.2026 | Yayın yeri doğrulandı: demo Cloudflare Workers'ta (DNS: Worker, turuncu bulut). `DURUM.md` ve ilgili "doğrulanacak" notları düzeltildi |
+| 04.12.2026 (2) | Tek paket: MCP kodu her pakette, Tanımlar'dan açılana kadar kapalı; `IVME_EDITION=surec` BT kilidi. Paketleme, sürüm iş akışı (boyut kontrolü deseni dahil), testler, KURULUM, MCP_REHBERI, README ve Ders 4/6 güncellendi |

@@ -23,7 +23,7 @@ export const keywordProvider: SimilarityProvider = {
 };
 
 /** Kullanılacak sağlayıcıyı seçer. Bugün tek seçenek kelime eşleştirmesi; şirket içi model sağlayıcısı
- * eklendiğinde burada (paket "ai" ve ayar açıksa) seçilir. */
+ * eklendiğinde burada (BT kilidi yoksa ve ayar açıksa) seçilir. */
 export function similarityProvider(): SimilarityProvider {
   return keywordProvider;
 }

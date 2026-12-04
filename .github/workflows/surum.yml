@@ -2,7 +2,7 @@
 #   1) Etiket, package.json, lib/surum.ts ve CHANGELOG.md aynı sürümü göstermeli (yoksa durur).
 #   2) Testler ve Docker duman testi geçmeli.
 #   3) Yüklenenler: Docker imajı (ghcr.io/ysfdurak/ivme-oneri-kaizen:<sürüm> ve :latest), internetsiz imaj arşivi,
-#      kaynak paketleri (süreç ve yapay zekâ sürümü), kurulum kiti ve SHA256 özetleri.
+#      kaynak paketi (tek paket; MCP varsayılan kapalı), kurulum kiti ve SHA256 özetleri.
 # Yeni sürüm adımları: kurulum/KURULUM.md → "Geliştirici: yeni sürüm".
 name: Sürüm paketi
 on:
@@ -61,13 +61,13 @@ jobs:
           C="$RUNNER_TEMP/cikti"; K="$RUNNER_TEMP/kit"
           mkdir -p "$C"
           docker save "$IMAJ:$S" | gzip -9 > "$C/ivme-$S-docker-imaji.tar.gz"
-          node scripts/paketle.mjs surec && mv paket/ivme-surec.zip "$C/ivme-$S-kaynak-surec.zip"
-          node scripts/paketle.mjs ai && mv paket/ivme-ai.zip "$C/ivme-$S-kaynak-yapay-zeka.zip"
+          # Tek paket: MCP kodu içinde, Tanımlar'dan açılana kadar kapalı (BT kilidi: IVME_EDITION=surec).
+          node scripts/paketle.mjs && mv paket/ivme-kaynak.zip "$C/ivme-$S-kaynak.zip"
           mkdir -p "$K/ivme-$S-kurulum-kiti" && cp kurulum/compose.yml kurulum/.env.ornek kurulum/Caddyfile.ornek kurulum/KURULUM.md kurulum/yedek.mjs LICENSE.md "$K/ivme-$S-kurulum-kiti/"
           sed -i "s/IVME_SURUM=.*/IVME_SURUM=$S/" "$K/ivme-$S-kurulum-kiti/.env.ornek"
           (cd "$K" && zip -qr "$C/ivme-$S-kurulum-kiti.zip" "ivme-$S-kurulum-kiti")
           # Kaynak paketleri yalnız kaynak kod: 50 MB'ı aşarsa bir şey yanlışlıkla girmiştir, yayımlama.
-          for z in "$C"/*-kaynak-*.zip; do b=$(stat -c %s "$z"); [ "$b" -lt 52428800 ] || { echo "$z çok büyük ($b bayt)"; unzip -l "$z" | sort -nr | head; exit 1; }; done
+          for z in "$C"/*-kaynak*.zip; do b=$(stat -c %s "$z"); [ "$b" -lt 52428800 ] || { echo "$z çok büyük ($b bayt)"; unzip -l "$z" | sort -nr | head; exit 1; }; done
           (cd "$C" && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
           echo "C=$C" >> "$GITHUB_ENV"
           # Sürüm notu: CHANGELOG.md'deki bu sürümün bölümü + kurulum özeti.
