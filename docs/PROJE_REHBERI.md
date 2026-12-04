@@ -389,3 +389,4 @@ Bu proje hakkında sorulan her soru cevabıyla birlikte: [SORU_BANKASI.md](SORU_
 | 03.12.2026 (2) | 4 yeni ders: yayın ve kurulum kiti, bildirimler, MCP, benzer öneri; 2 yeni deneme aracı (`bildirim-dene.ts`, `benzerlik-dene.ts`); sorun giderme kitabına "E-posta gitmiyor"; yayın yeri çelişkisine Workers Builds kanıtı eklendi; v1.0.2 kurulum kitinin SHA256 mührü doğrulandı |
 | 04.12.2026 | Yayın yeri doğrulandı: demo Cloudflare Workers'ta (DNS: Worker, turuncu bulut). `DURUM.md` ve ilgili "doğrulanacak" notları düzeltildi |
 | 04.12.2026 (2) | Tek paket: MCP kodu her pakette, Tanımlar'dan açılana kadar kapalı; `IVME_EDITION=surec` BT kilidi. Paketleme, sürüm iş akışı (boyut kontrolü deseni dahil), testler, KURULUM, MCP_REHBERI, README ve Ders 4/6 güncellendi |
+| 04.12.2026 (3) | Cloudflare PR önizlemeleri: `wrangler.jsonc`'ye `previews` bölümü (TR, EN, kurum; ayrı veritabanları, ölçüm kapalı). Dal derlemelerindeki "missing a previews block" hatası giderildi |

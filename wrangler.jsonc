@@ -29,6 +29,23 @@
   },
   // Her gece 00:00 UTC (03:00 TR): vitrin verisini sıfırla (worker/index.ts → scheduled).
   "triggers": { "crons": ["0 0 * * *"] },
+  // PR önizlemeleri (Cloudflare Worker Previews): main dışındaki dallarda "npx wrangler preview" çalışır.
+  // Önizleme üretim ayarlarını devralmaz; kendi veritabanı ve ayarları burada. Önizleme veritabanı kendiliğinden
+  // oluşturulmaz: Cloudflare → D1'de elle açılır, kimliği (database_id) buraya yazılır (4.12.2026).
+  // Ölçüm ve arama etiketleri kapalı: önizleme ziyaretleri canlı demonun istatistiğine karışmasın, aranmasın.
+  "previews": {
+    "d1_databases": [{ "binding": "DB", "database_name": "ivme-onizleme-db", "database_id": "6a0c5a23-5b50-4e2b-81b7-7ce53d6168f3" }],
+    "vars": {
+      "IVME_VITRIN": "1",
+      "IVME_EDITION": "ai",
+      "EMAIL_PROVIDER": "log",
+      "IVME_LANG": "tr",
+      "IVME_ALT_DEMO_URL": "",
+      "IVME_PUBLIC_URL": "",
+      "OLCUM_URL": "",
+      "OLCUM_PROJE": ""
+    }
+  },
   "observability": { "enabled": true },
   // İngilizce canlı demo (ivme-en.ysfdurak.com): aynı kod, ayrı Worker ve ayrı veritabanı, İngilizce örnek veri.
   // Derleme: CLOUDFLARE_ENV=en npm run build → npx wrangler deploy (README → Yayın).
@@ -46,7 +63,20 @@
         "OLCUM_URL": "https://olcum.ysfdurak.com",
         "OLCUM_PROJE": "ivme-en"
       },
-      "triggers": { "crons": ["0 0 * * *"] }
+      "triggers": { "crons": ["0 0 * * *"] },
+      "previews": {
+        "d1_databases": [{ "binding": "DB", "database_name": "ivme-en-onizleme-db", "database_id": "20045183-2025-461e-bab3-2995709b4026" }],
+        "vars": {
+          "IVME_VITRIN": "1",
+          "IVME_EDITION": "ai",
+          "EMAIL_PROVIDER": "log",
+          "IVME_LANG": "en",
+          "IVME_ALT_DEMO_URL": "",
+          "IVME_PUBLIC_URL": "",
+          "OLCUM_URL": "",
+          "OLCUM_PROJE": ""
+        }
+      }
     },
     // Kurum kurulumu (kurulum/KURULUM.md): vitrin ve demo kapalı, ölçüm yok, gece sıfırlama yok.
     // Cloudflare hesabına: CLOUDFLARE_ENV=kurum npm run build → npx wrangler deploy.
@@ -68,7 +98,26 @@
         "IVME_BILDIRIM_URL": "https://olcum.ysfdurak.com/kurulum/v1/bildir",
         "IVME_SURUM_URL": "https://olcum.ysfdurak.com/kurulum/v1/surum"
       },
-      "triggers": { "crons": [] }
+      "triggers": { "crons": [] },
+      // Kurum hesabında dal önizlemesi açılırsa: demo kapalı, dışarıya bildirim yok, ayrı veritabanı.
+      // İlk yönetici şifresi gizli değer olarak verilmeli: npx wrangler preview base-config secret put IVME_ILK_SIFRE --env kurum
+      // Veritabanı önizlemede kendiliğinden oluşmaz: D1'de "ivme-kurum-onizleme-db" açılıp kimliği database_id olarak eklenmeli.
+      "previews": {
+        "d1_databases": [{ "binding": "DB", "database_name": "ivme-kurum-onizleme-db" }],
+        "vars": {
+          "IVME_VITRIN": "0",
+          "IVME_DEMO": "0",
+          "IVME_EDITION": "ai",
+          "EMAIL_PROVIDER": "log",
+          "IVME_LANG": "tr",
+          "IVME_ALT_DEMO_URL": "",
+          "IVME_PUBLIC_URL": "",
+          "OLCUM_URL": "",
+          "OLCUM_PROJE": "",
+          "IVME_BILDIRIM_URL": "",
+          "IVME_SURUM_URL": ""
+        }
+      }
     }
   }
 }

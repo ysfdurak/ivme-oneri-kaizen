@@ -87,6 +87,10 @@ Bu işler kırmızıysa **dal koruması** PR'ın birleştirilmesine izin vermez 
 
 Cloudflare panelinde iki Worker projesi depoya bağlı: `ivme` ve `ivme-en`. `main`'e her birleştirmede ikisi de kodu kendisi derleyip yayınlıyor. Sonuç GitHub'da commit'in yanında "Workers Builds: ivme" ve "Workers Builds: ivme-en" kontrolleri olarak görünüyor.
 
+**PR'larda ne olur? (Worker Previews, 4.12.2026'dan beri)** `main` dışındaki dallarda Cloudflare yayınlamaz, `npx wrangler preview` ile bir **önizleme** açar ve adresini PR'a yorum olarak yazar. Değişikliği birleştirmeden telefondan denersin. Önizleme üretim ayarlarını **devralmaz**: `wrangler.jsonc`'deki `previews` bölümü kendi veritabanını (`ivme-onizleme-db`, canlı demodan ayrı) ve ayarlarını tanımlar; ölçüm ve arama etiketleri kapalıdır. Gece sıfırlaması önizlemede çalışmaz (Cloudflare önizlemelerde zamanlanmış görevi desteklemiyor).
+
+> **Yaşanmış hata:** Bu bölüm eklenmeden önce PR #39, #40 ve #41'de "Workers Builds" kırmızıydı. Derleme kaydının sonunda: `Your Wrangler configuration is missing a previews block.` Derleme başarılıydı; hata son adımdaydı (`npx wrangler preview`). Ders: **Kırmızı bir kontrolün hangi adımda düştüğüne kaydın sonundan bak**; ilk satırlar çoğu zaman yanıltıcı derecede normal görünür.
+
 **Derleme başarısız olursa kim haber alır?** `.github/workflows/cf-derleme.yml` her Workers derlemesi bitince çalışır. Varsayılan dalda başarısızsa "derleme" etiketli bir issue açar (GitHub e-postayla bildirir), sonraki başarılı derlemede kapatır. Kural tek yerde: `ysfdurak.com` deposundaki ortak iş akışı. Bütün projeler onu çağırıyor. Bu, Ders 2'deki "kural tek yerde" fikrinin altyapıdaki karşılığı.
 
 ### Adım 3 · Sürüm etiketi: `.github/workflows/surum.yml`
