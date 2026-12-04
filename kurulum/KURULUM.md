@@ -36,7 +36,7 @@ Karar veremiyorsanız: **verinin kurum ağında kalması isteniyorsa Yol B, değ
 
 ## 2. Yol A: Kurumun Cloudflare hesabı
 
-1. Kaynak paketini indirin: [GitHub Releases](https://github.com/ysfdurak/ivme-oneri-kaizen/releases) → `ivme-<sürüm>-kaynak-surec.zip` (yapay zekâ bağlantısı olmayan sürüm) ya da `…-kaynak-yapay-zeka.zip`. Zip'i açın.
+1. Kaynak paketini indirin: [GitHub Releases](https://github.com/ysfdurak/ivme-oneri-kaizen/releases) → `ivme-<sürüm>-kaynak.zip` (tek paket; yapay zekâ bağlantısı yönetici açana kadar kapalı). 1.0.2 ve öncesinde iki ayrı zip vardı (`…-kaynak-surec.zip`, `…-kaynak-yapay-zeka.zip`). Zip'i açın.
 2. Klasörde:
    ```sh
    corepack enable && pnpm install --frozen-lockfile   # Node 25+: önce npm install -g corepack
@@ -119,7 +119,7 @@ Yol B'de `.env` dosyasına, Yol A'da Cloudflare paneline yazılır.
 |---|---|---|
 | `IVME_ILK_SIFRE` | ✔ | İlk yönetici şifresi (en az 12 karakter). Yalnız ilk açılışta kullanılır |
 | `IVME_LANG` | | `tr` (varsayılan) ya da `en`. Kişi kendi dilini TR/EN düğmesiyle seçer |
-| `IVME_EDITION` | | `surec` (varsayılan, yapay zekâ bağlantısı yok) ya da `ai` (MCP katmanı, Tanımlar'dan açılana kadar kapalı: [docs/MCP_REHBERI.md](../docs/MCP_REHBERI.md)) |
+| `IVME_EDITION` | | Boş (varsayılan): yapay zekâ (MCP) bağlantısı pakette var, sistem yöneticisi Tanımlar'dan açana kadar **kapalı**. `surec`: BT kilidi, MCP hiçbir şekilde açılamaz. Ayrıntı: [docs/MCP_REHBERI.md)) |
 | `APP_URL` | | E-postadaki bağlantıların adresi, ör. `https://oneri.sirketiniz.com.tr` |
 | `EMAIL_PROVIDER` | | `log` (varsayılan, gönderilmez), `graph` (Microsoft 365), `webhook` |
 | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_SENDER` | graph ise | Entra ID uygulama kaydı, `Mail.Send` (Application) izni. Gönderen için paylaşılan posta kutusu önerilir |
@@ -154,7 +154,7 @@ IVME_SURUM_URL=
 | `EMAIL_PROVIDER=webhook` | Sizin verdiğiniz adres | E-posta (alıcı, konu, içerik) |
 | Yönetici kurulum bildirimini gönderirse (bir kez) | `olcum.ysfdurak.com` | Bölüm 7'deki alanlar |
 | Yönetici sürüm kontrolünü açarsa (günde en çok bir) | `olcum.ysfdurak.com` | Proje adı ve sürüm numarası |
-| MCP açıksa (`IVME_EDITION=ai`) | Dışarıya bağlanmaz; kurumun kendi yapay zekâsı İvme'ye bağlanır | Kişinin görebildiği kayıtlar (salt okuma) |
+| Yönetici MCP'yi Tanımlar'dan açarsa (varsayılan kapalı) | Dışarıya bağlanmaz; kurumun kendi yapay zekâsı İvme'ye bağlanır | Kişinin görebildiği kayıtlar (salt okuma) |
 
 **Tarayıcı tarafı:** İçerik Güvenlik Politikası (CSP) yalnız uygulamanın kendi adresine izin verir. Kurum kurulumunda dış betik, yazı tipi, çerez ya da ölçüm yüklenmez.
 

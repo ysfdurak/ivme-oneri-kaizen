@@ -3,8 +3,8 @@ const {DatabaseSync}=require('node:sqlite');
 const fs=require('node:fs');const Module=require('node:module');
 const sqlite=new DatabaseSync(':memory:');sqlite.exec(fs.readFileSync('drizzle/0000_high_proudstar.sql','utf8'));
 const db={prepare(sql){return {params:[],bind(...params){this.params=params;return this},async first(){return sqlite.prepare(sql).get(...this.params)||null},async all(){return {results:sqlite.prepare(sql).all(...this.params)}},async run(){const r=sqlite.prepare(sql).run(...this.params);return {meta:{changes:Number(r.changes)}}}}},async batch(statements){sqlite.exec('BEGIN');try{const r=[];for(const s of statements)r.push(await s.run());sqlite.exec('COMMIT');return r}catch(e){sqlite.exec('ROLLBACK');throw e}}};
-// Ortam değişkenleri test sırasında değiştirilir: önce yapay zekâ paketi, sonda süreç paketi.
-const env={DB:db,IVME_EDITION:'ai'};
+// Tek paket: IVME_EDITION verilmeden başlar (kurum varsayılanı); sonda BT kilidi (IVME_EDITION=surec) denenir.
+const env={DB:db};
 const original=Module._load;Module._load=function(name,parent,...rest){if(name==='cloudflare:workers')return {env};return original.call(this,name,parent,...rest)};
 const R=n=>require('/tmp/kaizen-server-tests/app/api/'+n+'/route.js');
 const handlers={auth:R('auth'),state:R('state'),command:R('command'),tokens:R('tokens'),mcp:R('mcp')};
@@ -17,7 +17,7 @@ async function mcp(token,method,params,headers={}){const r=await handlers.mcp.PO
 // Yapay zekâ (MCP) katmanı uçtan uca: paket ayarı, yönetici aç/kapa, kişisel anahtar, yetki ve anonimlik, iptal.
 (async()=>{
 await login('admin');
-let [r,b]=await req('auth');assert.equal(b.edition,'ai');
+let [r,b]=await req('auth');assert.equal(b.edition,'ai','tek paket: ayar verilmese de MCP ayarı kullanılabilir');
 [r,b]=await req('tokens');assert.equal(b.enabled,false,'MCP varsayılan kapalı');
 let [st]=await mcp('ivme_xxxxxxxxxxxxxxxxxxxxxxxx','tools/list');assert.equal(st,404,'kapalıyken uç yok gibi davranır');
 [r,b]=await req('state');
@@ -53,11 +53,11 @@ await login('it');[r,b]=await req('tokens',{action:'create',name:'x'});const tIt
 [st]=await mcp(tIt,'tools/list');assert.equal(st,401);
 await login('admin');[r,b]=await req('state');await req('command',{action:'aiSettings',mcp:false,version:b.version});
 [st]=await mcp(tOn,'tools/list');assert.equal(st,404);
-// Süreç paketi: aynı kod, uç kapalı ve ayar değiştirilemez.
+// BT kilidi (IVME_EDITION=surec): aynı kod, uç kapalı ve ayar Tanımlar'dan da açılamaz.
 env.IVME_EDITION='surec';
 [r,b]=await req('auth');assert.equal(b.edition,'surec');
 [r,b]=await req('state');[r,b]=await req('command',{action:'aiSettings',mcp:true,version:b.version});assert.equal(r.status,400);
 [st]=await mcp(tOn,'tools/list');assert.equal(st,404);
 [r,b]=await req('tokens');assert.equal(b.enabled,false);
-console.log('MCP integration passed: edition gating, admin switch, personal tokens (hashed, revocable), auth/origin checks, protocol flow, web-equal visibility, anonymity.');
+console.log('MCP integration passed: single package (off by default), IT lock, admin switch, personal tokens (hashed, revocable), auth/origin checks, protocol flow, web-equal visibility, anonymity.');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>sqlite.close());

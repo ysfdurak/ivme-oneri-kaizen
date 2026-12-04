@@ -13,7 +13,7 @@
   "vars": {
     // 1 = herkese açık vitrin demosu: rolle şifresiz giriş, örnek veri, her gece sıfırlama.
     "IVME_VITRIN": "1",
-    // ai = MCP katmanlı sürüm (yapay zekâ bağlantısı Tanımlar'dan açılır, varsayılan kapalı); surec = yalnız süreç.
+    // Tek paket: MCP kodu her kurulumda var, Tanımlar'dan açılana kadar kapalı. surec = BT kilidi (MCP hiç açılamaz).
     "IVME_EDITION": "ai",
     // log = e-posta gönderilmez.
     "EMAIL_PROVIDER": "log",
@@ -57,7 +57,7 @@
       "vars": {
         "IVME_VITRIN": "0",
         "IVME_DEMO": "0",
-        "IVME_EDITION": "surec",
+        "IVME_EDITION": "ai",
         "EMAIL_PROVIDER": "log",
         "IVME_LANG": "tr",
         "IVME_ALT_DEMO_URL": "",

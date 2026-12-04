@@ -56,7 +56,7 @@ export async function POST(req: Request) {
       return json(
         {
           error:
-            "Bu kurulum süreç paketidir; yapay zekâ (MCP) erişimi bulunmaz.",
+            "Bu kurulumda yapay zekâ (MCP) erişimi BT tarafından kilitlendi.",
         },
         400,
       );

@@ -1,5 +1,5 @@
 // Kişisel MCP erişim anahtarları: GET listele, POST {action:"create", name} | {action:"revoke", id}.
-// Yalnız yapay zekâ paketinde ve MCP Tanımlar'dan açıkken.
+// Yalnız MCP Tanımlar'dan açıkken (ve BT kilidi yokken).
 import { current, db, edition, json, sameOrigin, showcase } from "../../../lib/server";
 import {
   createToken,

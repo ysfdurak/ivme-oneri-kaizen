@@ -12,7 +12,11 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 ### Eklendi
 - **Ödül hesap izi (GH-010):** Ödül kaydı uygulanan kuralın o andaki kopyasını (eşikler, tür, değer, sıra, bölme) saklar; `rewardTraceOk` kaydı kendi kopyasından yeniden hesaplar. Test: `tests/puanlama-izi.test.ts` (örnek senaryo, yuvarlama sınırı, dondurulmuş kriterler, eşik sınırı, kuruş paylaştırma).
 
+### Değişti
+- **Tek paket:** Kurum kurulumu artık tek kaynak paketiyle (`ivme-<sürüm>-kaynak.zip`) gelir. Yapay zekâ (MCP) kodu pakette var, ama sistem yöneticisi Tanımlar'dan açana kadar kapalı. Ayrı "süreç" ve "yapay zekâ" paketleri kaldırıldı. Hiç açılamasın isteyen kurum için BT kilidi: `IVME_EDITION=surec`. Mevcut kurulumlarda `.env`'de `IVME_EDITION=surec` yazıyorsa davranış değişmez (kilit sürer); hiç yazmıyorsa Tanımlar'da MCP ayarı görünür ama kapalı başlar.
+
 ### Security / Added (English)
+- Single package: one source archive; MCP code is included but off until an administrator enables it. `IVME_EDITION=surec` is an IT lock that keeps MCP permanently off.
 - Reward recipients of anonymous proposals are visible only to HR and the submitter; transfer records go to admins only, without anonymous-proposal changes. Reward records keep a snapshot of the applied rule for audit.
 
 ## [1.0.2] - 2026-11-28

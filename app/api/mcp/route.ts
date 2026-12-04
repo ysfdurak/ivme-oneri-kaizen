@@ -1,6 +1,6 @@
 // MCP ucu (yalnız yapay zekâ paketi): POST /api/mcp, başlık "Authorization: Bearer ivme_…".
 // Şirket içi yapay zekâ istemcisi (MCP destekli sohbet arayüzü vb.) buraya bağlanır.
-// Süreç paketinde (IVME_EDITION boş ya da "surec") ve Tanımlar'dan açılmadıkça 404 döner.
+// BT kilidinde (IVME_EDITION=surec) ve Tanımlar'dan açılmadıkça 404 döner.
 import { db, edition, json, users } from "../../../lib/server";
 import { migrateState } from "../../../lib/migrate";
 import { userFromToken } from "../../../lib/tokens";

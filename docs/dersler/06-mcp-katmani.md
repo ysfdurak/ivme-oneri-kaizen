@@ -40,7 +40,7 @@ sequenceDiagram
     participant P as lib/mcp-protocol.ts
     participant R as lib/mcp-tools.ts
     A->>M: POST {jsonrpc, method:"tools/call", name:"oneri_detayi"}<br/>Authorization: Bearer ivme_…
-    M->>M: ① paket "ai" mı? değilse 404
+    M->>M: ① BT kilidi (IVME_EDITION=surec) var mı? varsa 404
     M->>M: ② başka siteden mi? ise 403
     M->>M: ③ yönetici MCP'yi açmış mı? değilse 404
     M->>T: ④ anahtar geçerli mi? (özet, süre, kişi aktif)
@@ -55,7 +55,7 @@ sequenceDiagram
 
 ```ts
 export async function POST(req: Request) {
-  if (edition() !== "ai") return json({ error: "Bulunamadı." }, 404);             // ① paket kapısı
+  if (edition() !== "ai") return json({ error: "Bulunamadı." }, 404);             // ① BT kilidi kapısı
   const origin = req.headers.get("origin");
   if (origin && origin !== new URL(req.url).origin)
     return json({ error: "Geçersiz kaynak." }, 403);                             // ② köken kapısı
@@ -65,8 +65,9 @@ export async function POST(req: Request) {
   if (!u) return json({ error: "Geçerli bir erişim anahtarı gerekli." }, 401, …);  // ④ kişisel anahtar
 ```
 
+- **①** Tek paket kullanıldığı için bu kapı normalde açıktır. Yalnız kurum `IVME_EDITION=surec` verirse (BT kilidi) kapanır; o zaman yönetici bile Tanımlar'dan MCP'yi açamaz.
 - **① ve ③ neden 404, 403 değil?** Kapalıyken uç **yokmuş gibi** davranıyor. Dışarıdan tarayan biri "burada kilitli bir kapı var" bilgisini bile alamıyor. Ders 2'deki `similar` ucunun 404 dönmesiyle aynı mantık.
-- **③** Paket `ai` olsa bile MCP **varsayılan kapalı**. Sistem yöneticisi Tanımlar'dan açmalı (`aiSettings` komutu). Açma/kapama denetim izine yazılıyor: "Yapay zekâ (MCP) erişimi açıldı."
+- **③** BT kilidi yoksa bile MCP **varsayılan kapalı**. Sistem yöneticisi Tanımlar'dan açmalı (`aiSettings` komutu). Açma/kapama denetim izine yazılıyor: "Yapay zekâ (MCP) erişimi açıldı."
 
 ### Kişisel anahtar — `lib/tokens.ts`
 
@@ -118,15 +119,15 @@ Ayrıntı: Araç içinde yetki hatası olursa (ör. görülemeyen öneri) bu **p
 | Salt okuma | Asistan yanlış anlayıp bir öneriyi reddedemez; karar insanda | "Asistanla kabul et" gibi kolaylıklar yok |
 | Kişisel anahtar, sahibinin yetkisiyle | Yetki modeli tek; denetlemesi kolay | Her kullanıcının kendi anahtarını alması gerekir |
 | Varsayılan kapalı, yönetici açar | BT'nin bilgisi dışında açılamaz | Kurulumda bir adım daha |
-| İki paket (`surec` / `ai`) | Süreç paketinde MCP kodu fiziksel olarak yok (`scripts/paketle.mjs` çıkarıyor) | İki zip, iki kaynak paketi, test matrisinde iki durum |
+| Tek paket, MCP ayarla açılır, varsayılan kapalı; isteyen kurum için BT kilidi | Tek zip, tek test matrisi; kurum ihtiyacına göre üç durum: kapalı (varsayılan), açık, kilitli | MCP kodu her pakette fiziksel olarak var; "kod bile olmasın" talebi artık yalnız kilitle karşılanıyor |
 
-**⚠️ Şöyle daha iyi olur (karar senin):** Aralık 2026'da yeni projeler için bir karar aldın: **"MCP'li projelerde ayrı MCP'li/MCP'siz sürüm yapılmasın; tek paket, MCP bir ayarla açılsın, kurumda varsayılan kapalı."** İvme bu karardan önce yapıldı ve hâlâ iki paket üretiyor. Ama İvme'de "ayarla açılır, varsayılan kapalı" kısmı **zaten var** (`settings.ai.mcp`). Tek pakete geçmek görece küçük bir iş:
-- `wrangler.jsonc` → `kurum` ortamında `IVME_EDITION: "ai"`,
-- `surum.yml` → yalnız tek kaynak zip'i,
-- `scripts/paketle.mjs` → `surec` seçeneği kalkar,
-- `tests/mcp.integration.cjs` → "süreç paketi" bölümü kalkar ya da "kurumda varsayılan kapalı" testine döner.
+**✅ Karar ve uygulama (4.12.2026):** Aralık 2026 standardın ("MCP'li projelerde ayrı sürüm yapılmasın; tek paket, MCP bir ayarla açılsın, kurumda varsayılan kapalı") İvme'ye uygulandı. Neler değişti:
+- `lib/edition.ts`: Boş ya da `ai` → MCP ayarı kullanılabilir (yine de kapalı başlar). Yalnız `surec` BT kilididir.
+- `wrangler.jsonc` → `kurum` ortamı artık `IVME_EDITION: "ai"`; `kurulum/.env.ornek`'te kilit satırı yorum olarak duruyor.
+- `scripts/paketle.mjs` tek paket üretiyor; `surum.yml` tek kaynak zip'i (`ivme-<sürüm>-kaynak.zip`) yayınlıyor.
+- `tests/mcp.integration.cjs`: Senaryo artık `IVME_EDITION` verilmeden (kurum varsayılanı) başlıyor ve "kapalı başlar" kontrolüyle açılıyor; sonda BT kilidi deneniyor.
 
-Tartışılacak tek nokta: Kasım'da "süreç sürümünde MCP kodu hiç olmasın" demiştin. Bir kurumun BT'si "MCP kodu bizim pakette **olmasın**" derse tek paket bunu karşılamaz. Bu yüzden kendiliğinden değiştirmedim.
+**Yaşanan küçük tuzak:** `surum.yml`'deki 50 MB boyut kontrolü `*-kaynak-*.zip` desenini arıyordu. Yeni ad (`ivme-<sürüm>-kaynak.zip`) bu desene uymuyor. Desen `*-kaynak*.zip` yapıldı ve paketleme adımı yerelde denendi (3,4 MB, kontrol geçti). Desen düzeltilmeseydi bir sonraki sürüm etiketinde iş akışı durabilirdi. Ders: **Bir dosyanın adını değiştirdiğinde, o adı arayan her şeyi ara** (`grep -rn "kaynak-" .github`).
 
 ## 5. Yanlış / doğru
 
@@ -158,9 +159,9 @@ bash scripts/test.sh                 # bir kez: sunucu kodunu test için derler
 node tests/mcp.integration.cjs
 ```
 
-Beklenen: `MCP integration passed: edition gating, admin switch, personal tokens (hashed, revocable), auth/origin checks, protocol flow, web-equal visibility, anonymity.`
+Beklenen: `MCP integration passed: single package (off by default), IT lock, admin switch, personal tokens (hashed, revocable), auth/origin checks, protocol flow, web-equal visibility, anonymity.`
 
-Sonra `tests/mcp.integration.cjs` dosyasını aç. Testin kendisi bir **senaryo** gibi okunuyor: Yönetici MCP'yi açar → çalışan anonim öneri verir ve anahtar alır → anahtarsız, yanlış anahtarlı ve başka siteden gelen istekler reddedilir → ön değerlendirici kendi anahtarıyla öneriyi görür ama önerenin adı "Anonim çalışan" → IT kullanıcısı öneriyi web'de göremediği için MCP'de de göremez → anahtar iptal edilince çalışmaz → yönetici MCP'yi kapatınca hiçbir anahtar çalışmaz → süreç paketinde uç hiç yok.
+Sonra `tests/mcp.integration.cjs` dosyasını aç. Testin kendisi bir **senaryo** gibi okunuyor: Yönetici MCP'yi açar → çalışan anonim öneri verir ve anahtar alır → anahtarsız, yanlış anahtarlı ve başka siteden gelen istekler reddedilir → ön değerlendirici kendi anahtarıyla öneriyi görür ama önerenin adı "Anonim çalışan" → IT kullanıcısı öneriyi web'de göremediği için MCP'de de göremez → anahtar iptal edilince çalışmaz → yönetici MCP'yi kapatınca hiçbir anahtar çalışmaz → BT kilidinde (`IVME_EDITION=surec`) uç hiç yok ve ayar açılamıyor.
 
 Her `assert` satırının yanına bu dersten hangi kurala karşılık geldiğini not al (①②③④, `canSee`, özet saklama). 10 satır yazınca konuyu bitirmişsin demektir.
 

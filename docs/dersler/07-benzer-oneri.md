@@ -161,7 +161,7 @@ Yanlış negatif: "araç" (4 harf, olduğu gibi) ile "araçlar" (`araçl`) farkl
 
 <details><summary>3. Bir kurum "biz kendi sunucumuzdaki dil modelini kullanmak istiyoruz" derse ne yaparsın?</summary>
 
-`lib/similarity.ts`'deki sağlayıcı sözleşmesine uyan ikinci bir sağlayıcı yazarım: öneriyi kurumun kendi modeline gönderir, benzer listesini döner. `similarityProvider()` paket `ai` ve ayar açıksa onu seçer. Model hata verirse `findSimilarSafe` kendiliğinden kelime eşleştirmesine döner. Öneri içeriği kurum dışına çıkmaz; senin kuralın korunur.
+`lib/similarity.ts`'deki sağlayıcı sözleşmesine uyan ikinci bir sağlayıcı yazarım: öneriyi kurumun kendi modeline gönderir, benzer listesini döner. `similarityProvider()` BT kilidi yoksa ve ayar açıksa onu seçer. Model hata verirse `findSimilarSafe` kendiliğinden kelime eşleştirmesine döner. Öneri içeriği kurum dışına çıkmaz; senin kuralın korunur.
 </details>
 
 ---
