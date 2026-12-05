@@ -1,6 +1,10 @@
 # Copied Sites are standalone projects and cannot inherit the monorepo policy.
 minimumReleaseAge: 10080
 minimumReleaseAgeIgnoreMissingTime: false
+# 7 günlük bekleme kuralının istisnası: yalnız güvenlik yaması olan bu sürümler (Aralık 2026 Dependabot uyarıları).
+minimumReleaseAgeExclude:
+  - cross-spawn@7.1.1
+  - minimatch@11.0.10
 trustLockfile: false
 strictDepBuilds: true
 allowBuilds:
@@ -32,5 +36,8 @@ overrides:
   ws: ^8.21.0
   brace-expansion@<2: ^1.1.21
   js-yaml: ^4.3.0
-  minimatch@>=7 <11: ^11.0.1
+  minimatch@>=7 <11: ^11.0.10
+  minimatch@>=11 <11.0.10: ^11.0.10
+  cross-spawn@>=7 <7.1.1: ^7.1.1
+  terser@<5.51.3: ^5.51.3
   esbuild: ^0.28.2
