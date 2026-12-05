@@ -1,0 +1,1496 @@
+{
+  "surum": 1,
+  "proje": "ivme-oneri-kaizen",
+  "ad": "İvme",
+  "depo": "https://github.com/ysfdurak/ivme-oneri-kaizen",
+  "aciklama": "Hâkimiyet Atölyesi soru bankası. Ders kontrol soruları, mülakat kartı, zor sorular, senaryolar, soru bankası ve bozarak öğren laboratuvarından üretildi. Kaynak alıntısı dosyada aynen geçmelidir; tools/ogrenme-kontrol.mjs bunu denetler.",
+  "uniteler": [
+    {
+      "id": "u0",
+      "ad": "Projeyi anlatmak (mülakat)"
+    },
+    {
+      "id": "u1",
+      "ad": "Ders 1: Bir tıklamanın yolculuğu"
+    },
+    {
+      "id": "u2",
+      "ad": "Ders 2: Kim neyi görür? Görünürlük ve anonimlik"
+    },
+    {
+      "id": "u3",
+      "ad": "Ders 3: Veri modeli"
+    },
+    {
+      "id": "u4",
+      "ad": "Ders 4: Yayın ve kurulum kiti"
+    },
+    {
+      "id": "u5",
+      "ad": "Ders 5: Bildirimler"
+    },
+    {
+      "id": "u6",
+      "ad": "Ders 6: MCP katmanı"
+    },
+    {
+      "id": "u7",
+      "ad": "Ders 7: Benzer öneri"
+    },
+    {
+      "id": "u8",
+      "ad": "Zor sorular"
+    },
+    {
+      "id": "u9",
+      "ad": "Ya şöyle olsaydı"
+    },
+    {
+      "id": "u10",
+      "ad": "Sorun giderme ve ayrıntılar"
+    },
+    {
+      "id": "u11",
+      "ad": "Bozarak öğren"
+    }
+  ],
+  "sorular": [
+    {
+      "id": "iv-m1",
+      "unite": "u0",
+      "tur": "mulakatci",
+      "soru": "Bu proje ne yapıyor?",
+      "cevap": "Çalışanın sahadan verdiği iyileştirme önerisini değerlendirme, aksiyon, kazanç, puan ve ödüle kadar tek akışta yöneten web uygulaması. Telefondan öneri verilir, masaüstünden yönetilir.",
+      "anahtar": [
+        "öneri",
+        "değerlendirme|aksiyon",
+        "kazanç",
+        "ödül",
+        "telefon"
+      ],
+      "ipuclari": [
+        "docs/MULAKAT.md",
+        "MULAKAT.md › Mülakatta sorulabilecek sorular",
+        "Çalışanın sahadan verdiği…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/MULAKAT.md",
+          "alinti": "Bu proje ne yapıyor?"
+        }
+      ]
+    },
+    {
+      "id": "iv-m2",
+      "unite": "u0",
+      "tur": "mulakatci",
+      "soru": "Öneri sistemleri neden genelde ölür?",
+      "cevap": "Öneren ne olduğunu göremez, öneri bekler, geri bildirim gelmez. İvme her öneride son işlemi, sıradaki sorumluyu, bekleme süresini ve ret ya da devir gerekçesini gösteriyor.",
+      "anahtar": [
+        "göremez|bekler",
+        "geri bildirim",
+        "sıradaki sorumlu",
+        "bekleme süresi"
+      ],
+      "ipuclari": [
+        "docs/MULAKAT.md",
+        "MULAKAT.md › Mülakatta sorulabilecek sorular",
+        "Öneren ne olduğunu…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/MULAKAT.md",
+          "alinti": "Öneri sistemleri neden genelde ölür?"
+        }
+      ]
+    },
+    {
+      "id": "iv-m3",
+      "unite": "u0",
+      "tur": "mulakatci",
+      "soru": "Anonim öneri nasıl çalışıyor?",
+      "cevap": "Öneren adı değerlendiricilere ve yöneticilere, geçmiş kayıtları dahil gösterilmiyor; ödül hak ederse yalnız ödeme için İK görüyor. Küçük ekipte içerikten tahmin edilebileceğini arayüzde açıkça yazıyoruz.",
+      "anahtar": [
+        "değerlendirici|yönetici",
+        "geçmiş",
+        "İK",
+        "içerikten tahmin"
+      ],
+      "ipuclari": [
+        "docs/MULAKAT.md",
+        "MULAKAT.md › Mülakatta sorulabilecek sorular",
+        "Öneren adı değerlendiricilere…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/MULAKAT.md",
+          "alinti": "Anonim öneri nasıl çalışıyor?"
+        }
+      ]
+    },
+    {
+      "id": "iv-m4",
+      "unite": "u0",
+      "tur": "mulakatci",
+      "soru": "Anonimliği nasıl doğruladın?",
+      "cevap": "Sentetik bir kayıtla devir ve yönlendirme senaryosu: öneren adı geçmiş metinlerine sızıyordu. Düzelttim ve eski kodda başarısız olan bir test ekledim.",
+      "anahtar": [
+        "sentetik",
+        "devir",
+        "sızıyordu|sızdı",
+        "test"
+      ],
+      "ipuclari": [
+        "docs/MULAKAT.md",
+        "MULAKAT.md › Mülakatta sorulabilecek sorular",
+        "Sentetik bir kayıtla…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/MULAKAT.md",
+          "alinti": "Anonimliği nasıl doğruladın?"
+        }
+      ]
+    },
+    {
+      "id": "iv-m5",
+      "unite": "u0",
+      "tur": "mulakatci",
+      "soru": "Puan ve ödül oyunlaştırma mı?",
+      "cevap": "Kişiler arası sıralama bilerek yok; amaç yarış değil katkıyı görünür kılmak. Ödül modülü varsayılan kapalı, tanınma ekranı kapatılabilir.",
+      "anahtar": [
+        "sıralama yok|sıralama",
+        "katkı",
+        "varsayılan kapalı"
+      ],
+      "ipuclari": [
+        "docs/MULAKAT.md",
+        "MULAKAT.md › Mülakatta sorulabilecek sorular",
+        "Kişiler arası sıralama…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/MULAKAT.md",
+          "alinti": "Puan ve ödül oyunlaştırma mı?"
+        }
+      ]
+    },
+    {
+      "id": "iv-m6",
+      "unite": "u0",
+      "tur": "mulakatci",
+      "soru": "Kazanç nasıl hesaplanıyor?",
+      "cevap": "Öneri tamamlanınca yıllık net kazanç girilir; ödül kuralları puan ve kazanç eşiklerine göre çalışır, İK onaylar. Hesap tanımlarının kullanıcıya açık bir açıklama sayfası henüz yok.",
+      "anahtar": [
+        "yıllık net kazanç",
+        "eşik",
+        "İK onay"
+      ],
+      "ipuclari": [
+        "docs/MULAKAT.md",
+        "MULAKAT.md › Mülakatta sorulabilecek sorular",
+        "Öneri tamamlanınca yıllık…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/MULAKAT.md",
+          "alinti": "Kazanç nasıl hesaplanıyor?"
+        }
+      ]
+    },
+    {
+      "id": "iv-m7",
+      "unite": "u0",
+      "tur": "mulakatci",
+      "soru": "Teknik yapı?",
+      "cevap": "Cloudflare Workers ve D1. Süreç kuralları saf bir komut işleyicide (lib/workflow.ts › applyCommand); bütün yetki ve durum geçişleri orada ve test ediliyor.",
+      "anahtar": [
+        "Workers",
+        "D1",
+        "applyCommand",
+        "test"
+      ],
+      "ipuclari": [
+        "docs/MULAKAT.md",
+        "MULAKAT.md › Mülakatta sorulabilecek sorular",
+        "Cloudflare Workers ve…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/MULAKAT.md",
+          "alinti": "Teknik yapı?"
+        }
+      ]
+    },
+    {
+      "id": "iv-m8",
+      "unite": "u0",
+      "tur": "mulakatci",
+      "soru": "Ölçek sınırı?",
+      "cevap": "Bütün çalışma alanı tek kayıtta duruyor; D1'in satır sınırı nedeniyle fotoğrafsız yaklaşık 600 öneriye kadar uygun. Gerçek kullanımda veri tablolara ayrılıp kurum sunucusuna taşınmalı.",
+      "anahtar": [
+        "tek kayıt",
+        "satır sınırı",
+        "600|800",
+        "tablolara"
+      ],
+      "ipuclari": [
+        "docs/MULAKAT.md",
+        "MULAKAT.md › Mülakatta sorulabilecek sorular",
+        "Bütün çalışma alanı…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/MULAKAT.md",
+          "alinti": "Ölçek sınırı?"
+        }
+      ]
+    },
+    {
+      "id": "iv-m9",
+      "unite": "u0",
+      "tur": "mulakatci",
+      "soru": "Canlı demoda veri güvenliği?",
+      "cevap": "Her ziyaretçiye 45 önerilik örnekle kendi alanı açılıyor (\"v:<uuid>\" çalışma alanı kaydı, alan çerezi); iki ziyaretçi birbirinin önerisini ve ekini göremiyor, bunu bir entegrasyon testi sınıyor. Kullanıcı tablosu ortak olduğu için kişi ekleme, aktarım ve şifre işlemleri demoda kapalı. Günde 600, IP başına saatte 20 alan sınırı; her gece silme. Fotoğrafların konum bilgisi yüklemeden önce siliniyor.",
+      "anahtar": [
+        "45 öneri|kendi alan",
+        "çerez",
+        "entegrasyon testi",
+        "600",
+        "her gece"
+      ],
+      "ipuclari": [
+        "docs/MULAKAT.md",
+        "MULAKAT.md › Mülakatta sorulabilecek sorular",
+        "Her ziyaretçiye 45…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/MULAKAT.md",
+          "alinti": "Canlı demoda veri güvenliği?"
+        }
+      ]
+    },
+    {
+      "id": "iv-m10",
+      "unite": "u0",
+      "tur": "mulakatci",
+      "soru": "Neyi farklı yapardın?",
+      "cevap": "Veriyi baştan tablolara ayırırdım; hem ölçek sınırı hem ziyaretçiye özel demo alanı bundan dolayı zor.",
+      "anahtar": [
+        "tablolara ayır",
+        "ölçek",
+        "demo alanı"
+      ],
+      "ipuclari": [
+        "docs/MULAKAT.md",
+        "MULAKAT.md › Mülakatta sorulabilecek sorular",
+        "Veriyi baştan tablolara…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/MULAKAT.md",
+          "alinti": "Neyi farklı yapardın?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d1-1",
+      "unite": "u1",
+      "tur": "senaryo",
+      "soru": "Çalışan, tarayıcı konsolundan kendi önerisine \"accept\" komutu gönderirse ne olur, hangi satır engeller?",
+      "cevap": "403 \"Yetkiniz yok.\" alır. `lib/workflow.ts` → `accept` bloğunun ilk satırı `assert(responsible, ...)`. `responsible` yalnız sistem yöneticisi ya da önerinin o anki sahibi (`p.owner`) için doğru. Düğmenin arayüzde gizli olması güvenlik değil; asıl engel bu satır.",
+      "anahtar": [
+        "accept",
+        "responsible",
+        "p.owner",
+        "403"
+      ],
+      "ipuclari": [
+        "lib/workflow.ts",
+        "dersler/01-bir-komutun-yolculugu.md › 7. Kontrol soruları",
+        "403 Yetkiniz yok.…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/01-bir-komutun-yolculugu.md",
+          "alinti": "Çalışan, tarayıcı konsolundan kendi önerisine \"accept\" komutu gönderirse ne olur, hangi satır engeller?"
+        },
+        {
+          "dosya": "lib/workflow.ts",
+          "alinti": "accept"
+        }
+      ]
+    },
+    {
+      "id": "iv-d1-2",
+      "unite": "u1",
+      "tur": "senaryo",
+      "soru": "Zeynep sürüm 41'de ekranı açtı; o sırada başka bir öneri değişti ve sürüm 43 oldu. Zeynep'in kabulü reddedilir mi?",
+      "cevap": "Hayır. Sürüm farklı olduğu için sunucu Zeynep'in dokunduğu önerinin `rev` değerine bakar. O öneri 41'den sonra değişmediyse (`rev <= 41`) işlem güncel veri üzerine uygulanır. Sadece **aynı öneri** değiştiyse 409 döner.",
+      "anahtar": [
+        "rev",
+        "409"
+      ],
+      "ipuclari": [
+        "docs/dersler/01-bir-komutun-yolculugu.md",
+        "dersler/01-bir-komutun-yolculugu.md › 7. Kontrol soruları",
+        "Hayır. Sürüm farklı…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/01-bir-komutun-yolculugu.md",
+          "alinti": "Zeynep sürüm 41'de ekranı açtı; o sırada başka bir öneri değişti ve sürüm 43 oldu. Zeynep'in kabulü reddedilir mi?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d1-3",
+      "unite": "u1",
+      "tur": "yaz",
+      "soru": "\"Öneriniz kabul edildi\" e-postası neden veritabanına yazmadan önce değil de sonra gönderiliyor?",
+      "cevap": "Yazma başarısız olabilir (çakışma, veritabanı hatası). Önce e-posta gitseydi, kişi \"kabul edildi\" e-postası alır ama sistemde öneri kabul edilmemiş görünürdü. `applyCommand` sadece olay listesi (`_events`) üretir; `notifyEvents` ancak `UPDATE` bir satırı değiştirdiyse çağrılır. E-posta hatası da `try/catch` ile yutulur, işlemi geri almaz.",
+      "anahtar": [
+        "applyCommand",
+        "_events",
+        "notifyEvents",
+        "UPDATE"
+      ],
+      "ipuclari": [
+        "docs/dersler/01-bir-komutun-yolculugu.md",
+        "dersler/01-bir-komutun-yolculugu.md › 7. Kontrol soruları",
+        "Yazma başarısız olabilir…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/01-bir-komutun-yolculugu.md",
+          "alinti": "\"Öneriniz kabul edildi\" e-postası neden veritabanına yazmadan önce değil de sonra gönderiliyor?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d2-1",
+      "unite": "u2",
+      "tur": "senaryo",
+      "soru": "Ön değerlendirici bir öneriyi kabul edip bölüme devretti. Ertesi gün o öneriyi listesinde hâlâ görür mü? Hangi satır sayesinde?",
+      "cevap": "Evet. `canSee` içindeki `p.history.some((h) => h.actor === u.id)` satırı: Öneride bir kez işlem yapan herkes onu görmeye devam eder. Ayrıca kabul eden kişi bölüm aşamasındaysa `evaluator` olur.",
+      "anahtar": [
+        "canSee",
+        "evaluator"
+      ],
+      "ipuclari": [
+        "docs/dersler/02-kim-neyi-gorur.md",
+        "dersler/02-kim-neyi-gorur.md › 7. Kontrol soruları",
+        "Evet. canSee içindeki…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/02-kim-neyi-gorur.md",
+          "alinti": "Ön değerlendirici bir öneriyi kabul edip bölüme devretti. Ertesi gün o öneriyi listesinde hâlâ görür mü? Hangi satır sayesinde?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d2-2",
+      "unite": "u2",
+      "tur": "yaz",
+      "soru": "Ekranda \"Anonim\" yazması neden yetmez? Gerçek koruma nerede?",
+      "cevap": "Ekran tarayıcıya gelen verinin bir görüntüsü. Veri içinde kimlik varsa Ağ sekmesinden okunur. Gerçek koruma sunucuda: `redactProposal` tarayıcıya giden kopyada `author`, `owner`, geçmiş, yorum, aksiyon ve destek alanlarındaki kimliği \"anonim\" yapar, metin içindeki adı da siler.",
+      "anahtar": [
+        "redactProposal",
+        "author",
+        "owner"
+      ],
+      "ipuclari": [
+        "docs/dersler/02-kim-neyi-gorur.md",
+        "dersler/02-kim-neyi-gorur.md › 7. Kontrol soruları",
+        "Ekran tarayıcıya gelen…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/02-kim-neyi-gorur.md",
+          "alinti": "Ekranda \"Anonim\" yazması neden yetmez? Gerçek koruma nerede?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d2-3",
+      "unite": "u2",
+      "tur": "yaz",
+      "soru": "Anonim önerinin sahibini sistem yöneticisi görebilir mi? Kim görebilir, neden?",
+      "cevap": "Hayır, sistem yöneticisi de göremez (öneri kopyasında ve ödül alıcı listesinde \"anonim\" görür). Yalnız önerenin kendisi ve ödülü ödemek için İK (ödül sorumlusu) ödül kaydında alıcıyı görür. Bu istisna formda ve KVKK metninde yazılı.",
+      "anahtar": [
+        "göremez",
+        "önerenin kendisi",
+        "İK|ödül"
+      ],
+      "ipuclari": [
+        "docs/dersler/02-kim-neyi-gorur.md",
+        "dersler/02-kim-neyi-gorur.md › 7. Kontrol soruları",
+        "Hayır, sistem yöneticisi…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/02-kim-neyi-gorur.md",
+          "alinti": "Anonim önerinin sahibini sistem yöneticisi görebilir mi? Kim görebilir, neden?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d3-1",
+      "unite": "u3",
+      "tur": "yaz",
+      "soru": "Bir öneriye kabul verildiğinde veritabanında kaç satır, hangi tabloda değişir?",
+      "cevap": "`workspace` tablosunda tek satır (`id='main'`, demoda `v:<uuid>`). `data` kolonundaki bütün JSON yeniden yazılır ve `version` 1 artar. E-posta gidecekse ayrıca `outbox` tablosuna satır eklenir.",
+      "anahtar": [
+        "workspace",
+        "id='main'",
+        "v:<uuid>",
+        "data"
+      ],
+      "ipuclari": [
+        "docs/dersler/03-veri-modeli.md",
+        "dersler/03-veri-modeli.md › 7. Kontrol soruları",
+        "workspace tablosunda tek…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/03-veri-modeli.md",
+          "alinti": "Bir öneriye kabul verildiğinde veritabanında kaç satır, hangi tabloda değişir?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d3-2",
+      "unite": "u3",
+      "tur": "yaz",
+      "soru": "Tek JSON yaklaşımının iki faydası ve iki bedeli nedir?",
+      "cevap": "Fayda: (1) Yeni alan eklemek için tablo değişikliği gerekmiyor, pilot hızlı kuruldu. (2) Bir işlemin değiştirdiği her şey tek `UPDATE` ile yazıldığı için yarım kayıt oluşmuyor; test de veritabanısız yapılabiliyor. Bedel: (1) ≈1,9 MB tek satır sınırı, fotoğrafsız ≈800 öneri. (2) Her işlem bütün veriyi okuyup yazıyor; yoğun eş zamanlı kullanımda çakışma ve yavaşlama.",
+      "anahtar": [
+        "UPDATE",
+        "1,9 MB",
+        "800"
+      ],
+      "ipuclari": [
+        "docs/dersler/03-veri-modeli.md",
+        "dersler/03-veri-modeli.md › 7. Kontrol soruları",
+        "Fayda: (1) Yeni…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/03-veri-modeli.md",
+          "alinti": "Tek JSON yaklaşımının iki faydası ve iki bedeli nedir?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d3-3",
+      "unite": "u3",
+      "tur": "yaz",
+      "soru": "Tablolu modele geçerken en riskli kısım hangisi, nasıl yönetirsin?",
+      "cevap": "Görünürlük kuralının (`canSee`) hem TypeScript'te hem SQL'de yaşamaya başlaması. Yönetim: Aynı senaryoları iki uygulamaya da koşan ortak bir test seti. Bugünkü `anonimlik.test.ts` \"süpürme\" mantığı burada da kullanılabilir.",
+      "anahtar": [
+        "canSee",
+        "anonimlik.test.ts"
+      ],
+      "ipuclari": [
+        "docs/dersler/03-veri-modeli.md",
+        "dersler/03-veri-modeli.md › 7. Kontrol soruları",
+        "Görünürlük kuralının (canSee)…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/03-veri-modeli.md",
+          "alinti": "Tablolu modele geçerken en riskli kısım hangisi, nasıl yönetirsin?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d4-1",
+      "unite": "u4",
+      "tur": "senaryo",
+      "soru": "Bir kurum \"İvme kurulunca dışarıya veri gönderiyor mu?\" diye sorarsa ne cevap verirsin, kanıtın ne?",
+      "cevap": "Varsayılan hâlde hiçbir şey göndermez. Kurum ortamında ölçüm adresi boş, CSP tarayıcıyı yalnız kendi adresine kısıtlıyor; wrangler'ın kendiliğinden yaptığı istekler (`cf.json`, güncelleme sorusu, istatistik) `baslat.sh`'te kapatıldı. Kurulum bildirimi ve sürüm kontrolü yalnız yönetici Tanımlar'dan açarsa çalışır. Kanıt: Duman testi her sürümde imajı `--network none` ile çalıştırıyor; ayrıca yerelde izleyen bir vekille hiçbir dış istek gitmediği doğrulandı.",
+      "anahtar": [
+        "cf.json",
+        "baslat.sh"
+      ],
+      "ipuclari": [
+        "docs/dersler/04-yayin-ve-kurulum-kiti.md",
+        "dersler/04-yayin-ve-kurulum-kiti.md › 7. Kontrol soruları",
+        "Varsayılan hâlde hiçbir…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/04-yayin-ve-kurulum-kiti.md",
+          "alinti": "Bir kurum \"İvme kurulunca dışarıya veri gönderiyor mu?\" diye sorarsa ne cevap verirsin, kanıtın ne?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d4-2",
+      "unite": "u4",
+      "tur": "yaz",
+      "soru": "Dockerfile'daki \"kurum ayarı değil\" kontrolü neyi önlüyor?",
+      "cevap": "Kurum imajının yanlışlıkla demo ayarlarıyla (vitrin açık, şifresiz rol girişi, ölçüm açık) derlenmesini. Derleme sonrası `dist/server/wrangler.json` okunur; `IVME_VITRIN` ya da `IVME_DEMO` \"0\" değilse veya ölçüm adresi doluysa derleme durur. Hatayı müşteriye gitmeden, üretim anında yakalayan bir poka-yoke.",
+      "anahtar": [
+        "IVME_VITRIN",
+        "IVME_DEMO"
+      ],
+      "ipuclari": [
+        "docs/dersler/04-yayin-ve-kurulum-kiti.md",
+        "dersler/04-yayin-ve-kurulum-kiti.md › 7. Kontrol soruları",
+        "Kurum imajının yanlışlıkla…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/04-yayin-ve-kurulum-kiti.md",
+          "alinti": "Dockerfile'daki \"kurum ayarı değil\" kontrolü neyi önlüyor?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d4-3",
+      "unite": "u4",
+      "tur": "senaryo",
+      "soru": "Konteyner silinip yeni sürümle yeniden kurulursa veri neden kaybolmaz, bu nerede test ediliyor?",
+      "cevap": "Veri konteynerin içinde değil, `ivme-veri` adlı ayrı bir Docker biriminde (`/veri`). Konteyner silinse de birim kalır, yeni konteyner aynı birime bağlanır. Duman testinin son adımı konteyneri yeniden başlatıp değiştirilmiş şifrenin hâlâ geçerli olduğunu kontrol ediyor.",
+      "anahtar": [
+        "ivme-veri",
+        "birim",
+        "duman testi|yeniden başlat"
+      ],
+      "ipuclari": [
+        "docs/dersler/04-yayin-ve-kurulum-kiti.md",
+        "dersler/04-yayin-ve-kurulum-kiti.md › 7. Kontrol soruları",
+        "Veri konteynerin içinde…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/04-yayin-ve-kurulum-kiti.md",
+          "alinti": "Konteyner silinip yeni sürümle yeniden kurulursa veri neden kaybolmaz, bu nerede test ediliyor?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d5-1",
+      "unite": "u5",
+      "tur": "senaryo",
+      "soru": "Outlook servisi 2 saat çalışmazsa İvme'de ne olur?",
+      "cevap": "İşlemler normal devam eder. E-postalar giden kutusuna yazılır. Gönderim denemesi hata alınca `retry` durumuna geçer, sonraki işlemlerde ve günlük işte tekrar denenir. 5 denemede de gitmeyenler `failed` olur; yönetici servis düzelince giden kutusundaki \"Gönderilemeyenleri yeniden dene\" düğmesiyle gönderir. Hiçbir işlem e-posta yüzünden başarısız olmaz.",
+      "anahtar": [
+        "retry",
+        "failed"
+      ],
+      "ipuclari": [
+        "docs/dersler/05-bildirimler-ve-giden-kutusu.md",
+        "dersler/05-bildirimler-ve-giden-kutusu.md › 7. Kontrol soruları",
+        "İşlemler normal devam…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/05-bildirimler-ve-giden-kutusu.md",
+          "alinti": "Outlook servisi 2 saat çalışmazsa İvme'de ne olur?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d5-2",
+      "unite": "u5",
+      "tur": "senaryo",
+      "soru": "Toplu devirde bir sorumluya 25 öneri devredildi. Kaç e-posta alır?",
+      "cevap": "Bir. Aynı işlemde aynı kişiye 3'ten fazla mesaj düşerse `combine` hepsini \"Toplu güncelleme (25)\" başlıklı tek e-postada birleştirir.",
+      "anahtar": [
+        "bir|tek e-posta",
+        "combine",
+        "3'ten fazla"
+      ],
+      "ipuclari": [
+        "docs/dersler/05-bildirimler-ve-giden-kutusu.md",
+        "dersler/05-bildirimler-ve-giden-kutusu.md › 7. Kontrol soruları",
+        "Bir. Aynı işlemde…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/05-bildirimler-ve-giden-kutusu.md",
+          "alinti": "Toplu devirde bir sorumluya 25 öneri devredildi. Kaç e-posta alır?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d5-3",
+      "unite": "u5",
+      "tur": "yaz",
+      "soru": "Gecikme hatırlatması hiçbir zamanlayıcı kurulmadan nasıl gidiyor, zayıf noktası ne?",
+      "cevap": "Uygulamayı sabah 07:00'den sonra ilk açan kişinin `GET /api/state` isteği `tick`'i tetikler; `kv` tablosuna o günün tarihi yazılır ve gün içinde tekrar çalışmaz. Zayıf noktası: O gün kimse açmazsa hatırlatma gitmez. Çözüm: Docker'da `NOTIFY_CRON_SECRET` ile yerleşik sabah tetikleyicisi ya da kurumun kendi zamanlayıcısının `/api/notify` ucunu çağırması.",
+      "anahtar": [
+        "tick",
+        "kv",
+        "07:00",
+        "NOTIFY_CRON_SECRET",
+        "kimse açmazsa"
+      ],
+      "ipuclari": [
+        "docs/dersler/05-bildirimler-ve-giden-kutusu.md",
+        "dersler/05-bildirimler-ve-giden-kutusu.md › 7. Kontrol soruları",
+        "Uygulamayı sabah 07:00'den…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/05-bildirimler-ve-giden-kutusu.md",
+          "alinti": "Gecikme hatırlatması hiçbir zamanlayıcı kurulmadan nasıl gidiyor, zayıf noktası ne?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d6-1",
+      "unite": "u6",
+      "tur": "senaryo",
+      "soru": "Bir çalışan MCP anahtarıyla asistanına \"bütün önerileri listele\" derse ne görür?",
+      "cevap": "Yalnız web'de görebildiklerini: kendi önerileri, birlikte önerdikleri, sorumlu olduğu ya da işlem yaptığı öneriler. Araçlar web ile aynı `canSee` fonksiyonunu kullanır. Anonim önerilerde önerenin adı \"Anonim çalışan\" olarak döner.",
+      "anahtar": [
+        "canSee",
+        "web ile aynı|web'de görebildik",
+        "Anonim çalışan"
+      ],
+      "ipuclari": [
+        "docs/dersler/06-mcp-katmani.md",
+        "dersler/06-mcp-katmani.md › 7. Kontrol soruları",
+        "Yalnız web'de görebildiklerini:…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/06-mcp-katmani.md",
+          "alinti": "Bir çalışan MCP anahtarıyla asistanına \"bütün önerileri listele\" derse ne görür?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d6-2",
+      "unite": "u6",
+      "tur": "senaryo",
+      "soru": "Bir çalışan işten ayrıldı ve pasife alındı. Asistanına verdiği anahtarı ayrıca iptal etmek gerekir mi?",
+      "cevap": "Hayır. Anahtar doğrulama sorgusu `users.active=1` koşulunu içeriyor; kişi pasife alındığı an anahtarları da çalışmaz. (İptal etmek yine de iyi bir alışkanlık; kişi yeniden aktif edilirse anahtar canlanır. Süre 90 gün.)",
+      "anahtar": [
+        "users.active=1",
+        "90 gün"
+      ],
+      "ipuclari": [
+        "docs/dersler/06-mcp-katmani.md",
+        "dersler/06-mcp-katmani.md › 7. Kontrol soruları",
+        "Hayır. Anahtar doğrulama…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/06-mcp-katmani.md",
+          "alinti": "Bir çalışan işten ayrıldı ve pasife alındı. Asistanına verdiği anahtarı ayrıca iptal etmek gerekir mi?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d6-3",
+      "unite": "u6",
+      "tur": "yaz",
+      "soru": "MCP kapalıyken uç neden 403 değil de 404 dönüyor?",
+      "cevap": "403 \"burada bir şey var ama sana yasak\" demektir; tarama yapan biri MCP'nin kurulu olduğunu öğrenir. 404 ile uç yokmuş gibi görünür. Gereksiz bilgi verilmez.",
+      "anahtar": [
+        "403",
+        "404"
+      ],
+      "ipuclari": [
+        "docs/dersler/06-mcp-katmani.md",
+        "dersler/06-mcp-katmani.md › 7. Kontrol soruları",
+        "403 burada bir…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/06-mcp-katmani.md",
+          "alinti": "MCP kapalıyken uç neden 403 değil de 404 dönüyor?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d7-1",
+      "unite": "u7",
+      "tur": "yaz",
+      "soru": "Benzerlik eşiği neden düşük tutuldu?",
+      "cevap": "Çünkü karar her zaman insanda. Alakasız bir öneriyi değerlendirici bir bakışta geçer (ucuz hata); kaçırılan bir mükerrer öneri ise hiç fark edilmez (pahalı hata). Düşük eşik kaçırmayı azaltır.",
+      "anahtar": [
+        "karar insanda|insan",
+        "ucuz hata",
+        "pahalı hata|kaçır"
+      ],
+      "ipuclari": [
+        "docs/dersler/07-benzer-oneri.md",
+        "dersler/07-benzer-oneri.md › 7. Kontrol soruları",
+        "Çünkü karar her…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/07-benzer-oneri.md",
+          "alinti": "Benzerlik eşiği neden düşük tutuldu?"
+        }
+      ]
+    },
+    {
+      "id": "iv-d7-2",
+      "unite": "u7",
+      "tur": "yaz",
+      "soru": "\"İlk 5 harf\" kökleme hangi iki tür hata yapar? Birer örnek ver.",
+      "cevap": "Yanlış negatif: \"araç\" (4 harf, olduğu gibi) ile \"araçlar\" (`araçl`) farklı kök olur; ayrıca \"bekleme\" (`bekle`) ile \"bekliyor\" (`bekli`) ünlü daralması yüzünden ayrılır. Yanlış pozitif: \"bekleme\" ile \"beklenti\" aynı köke (`bekle`) düşer, anlamları farklı.",
+      "anahtar": [
+        "araçl",
+        "bekle",
+        "bekli"
+      ],
+      "ipuclari": [
+        "docs/dersler/07-benzer-oneri.md",
+        "dersler/07-benzer-oneri.md › 7. Kontrol soruları",
+        "Yanlış negatif: araç…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/07-benzer-oneri.md",
+          "alinti": "\"İlk 5 harf\" kökleme hangi iki tür hata yapar? Birer örnek ver."
+        }
+      ]
+    },
+    {
+      "id": "iv-d7-3",
+      "unite": "u7",
+      "tur": "senaryo",
+      "soru": "Bir kurum \"biz kendi sunucumuzdaki dil modelini kullanmak istiyoruz\" derse ne yaparsın?",
+      "cevap": "`lib/similarity.ts`'deki sağlayıcı sözleşmesine uyan ikinci bir sağlayıcı yazarım: öneriyi kurumun kendi modeline gönderir, benzer listesini döner. `similarityProvider()` BT kilidi yoksa ve ayar açıksa onu seçer. Model hata verirse `findSimilarSafe` kendiliğinden kelime eşleştirmesine döner. Öneri içeriği kurum dışına çıkmaz; senin kuralın korunur.",
+      "anahtar": [
+        "similarityProvider",
+        "findSimilarSafe"
+      ],
+      "ipuclari": [
+        "lib/similarity.ts",
+        "dersler/07-benzer-oneri.md › 7. Kontrol soruları",
+        "lib/similarity.ts'deki sağlayıcı sözleşmesine…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/07-benzer-oneri.md",
+          "alinti": "Bir kurum \"biz kendi sunucumuzdaki dil modelini kullanmak istiyoruz\" derse ne yaparsın?"
+        },
+        {
+          "dosya": "lib/similarity.ts",
+          "alinti": "similarityProvider"
+        }
+      ]
+    },
+    {
+      "id": "iv-z1",
+      "unite": "u8",
+      "tur": "mulakatci",
+      "soru": "Kodu yapay zekâ yazdıysa sen tam olarak ne yaptın?",
+      "cevap": "**Saklama, sahiplen.** Örnek cevap:\n\"Ürünün sahibi bendim. Kodu satır satır ben yazmadım, Claude yazdı. Ama **ne yapılacağına ve neyin kabul edileceğine** ben karar verdim. Somut olarak:\n- **Kurallar benim:** 'Bölüm' kavramının departman değil iş alanı olması, uygulanamayan önerinin kazanç adımına gitmemesi, devrin geri alınabilir olması, pasife almada yedek zorunluluğu olmaması, öneri içeriğinin hiçbir dış yapay zekâya gitmemesi. Bunlar sahadaki öneri sistemlerinin neden öldüğünü bildiğim için koyduğum kurallar.\n- **Denetim benim:** Bir dış inceleme demo alanında gerçek saha fotoğrafı riskini gösterdiğinde, 'uyarı yeter' çözümünü reddedip ziyaretçiye özel alanı istedim. Anonim önerinin adı devir geçmişinden sızıyordu; bunu yakalayan testi istedim.\n- **Anlayış benim:** Bir isteğin telefondan veritabanına nasıl gittiğini, iki kişi aynı anda işlem yapınca neden veri bozulmadığını anlatabilirim. [İstersen şimdi tahtada çizeyim.]\"\n**Kanıt:** `docs/KABUL_VE_KARAR_NOTLARI.md`, `docs/IYILESTIRME_NOTLARI.md`, bu belgedeki laboratuvarlar.\n**Tuzak:** \"Ben sadece prompt yazdım\" deme (kendini küçültür). \"Hepsini ben yazdım\" deme (yalan, ilk teknik soruda çöker).",
+      "anahtar": [
+        "kural",
+        "denetim",
+        "anlayış|anlatabilir",
+        "prompt|yalan"
+      ],
+      "ipuclari": [
+        "docs/ZOR_SORULAR.md",
+        "ZOR_SORULAR.md › A/B. Zor sorular",
+        "Saklama, sahiplen. Örnek…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "\"Kodu yapay zekâ yazdıysa sen tam olarak ne yaptın?\""
+        }
+      ]
+    },
+    {
+      "id": "iv-z2",
+      "unite": "u8",
+      "tur": "mulakatci",
+      "soru": "Bu kodda bir hata çıksa, yapay zekâ olmadan düzeltebilir misin?",
+      "cevap": "\"Bulmasını ve yerini daraltmasını yapabilirim. Testler hangi kuralın bozulduğunu satır numarasıyla söylüyor. Bunu bilerek bozup düzelterek pratik ettim ([LAB_BOZARAK_OGREN.md](LAB_BOZARAK_OGREN.md)). Yetki kuralını, anonimlik süzmesini, çakışma kontrolünü bozup testin nasıl düştüğünü gördüm. Basit kural değişikliklerini kendim yapıp test yazabiliyorum (Laboratuvar 5). Karmaşık bir hatada yapay zekâyı bir araç olarak kullanırım. Ama ne değiştiğini anlamadan birleştirmem; dal koruması zaten testsiz birleştirmeye izin vermiyor.\"\n**Bunu söyleyebilmek için:** Laboratuvar 1–5'i gerçekten yap.",
+      "anahtar": [
+        "daraltma|yerini",
+        "test",
+        "bozup|laboratuvar",
+        "dal koruması"
+      ],
+      "ipuclari": [
+        "docs/ZOR_SORULAR.md",
+        "ZOR_SORULAR.md › A/B. Zor sorular",
+        "Bulmasını ve yerini…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "\"Bu kodda bir hata çıksa, yapay zekâ olmadan düzeltebilir misin?\""
+        }
+      ]
+    },
+    {
+      "id": "iv-z3",
+      "unite": "u8",
+      "tur": "mulakatci",
+      "soru": "Bu projeyi bugün baştan yapsan neyi değiştirirdin?",
+      "cevap": "Üç şey, öncelik sırasıyla:\n1. **Veriyi baştan tablolara ayırırdım** ([Ders 3](dersler/03-veri-modeli.md)). Tek JSON pilot için hızlıydı ama ≈800 öneri sınırı ve her işlemde 2 MB'a kadar okuma-yazma getirdi.\n2. **Arayüzü ekranlara bölerdim.** `app/page.tsx` ≈6500 satır. Okuması, gözden geçirmesi zor.\n3. **`workflow.ts`'yi komut gruplarına ayırırdım** (öneri yaşam döngüsü, tanımlar, devir, ödül). Kurallar aynı kalır, ama 1800 satırlık tek dosya yerine 5–6 dosya.\n\"Bunları baştan bilseydim de pilotu bu kadar hızlı kuramazdım. Bilinçli bir ödünleşimdi; sınırını belgeledim ve aşınca ne yapılacağı belli.\"",
+      "anahtar": [
+        "workflow.ts",
+        "800",
+        "2 MB",
+        "6500",
+        "1800"
+      ],
+      "ipuclari": [
+        "docs/ZOR_SORULAR.md",
+        "ZOR_SORULAR.md › A/B. Zor sorular",
+        "Üç şey, öncelik…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "\"Bu projeyi bugün baştan yapsan neyi değiştirirdin?\""
+        }
+      ]
+    },
+    {
+      "id": "iv-z4",
+      "unite": "u8",
+      "tur": "mulakatci",
+      "soru": "Hiç gerçek kullanıcısı olmayan bir proje neyi kanıtlar?",
+      "cevap": "**Dürüst kabul:** \"Gerçek bir kurumda pilot yapılmadı. Bu en büyük eksik (`DURUM.md`'de de yazıyor).\"\n**Ama:** \"Kurallar kendi sahamdaki gözlemden geliyor. Uygulama kurumda kurulmaya hazır: Docker imajı, ağsız çalıştığı her sürümde test edilen kurulum, yedek, ilk kurulum listesi. Kendi şirketimde değil, dışarıdan bir firmayla pilot yapmak istiyorum; kendi çevremde denemek tarafsız olmazdı.\"\n**Ne yapardın:** \"Bir pilotta ilk 4 haftada şunu ölçerdim: öneri başına ilk yanıt süresi, aşamada bekleme süresi, öneren başına geri bildirim oranı.\"",
+      "anahtar": [
+        "pilot yapılmadı",
+        "kurulmaya hazır|Docker",
+        "dışarıdan bir firma",
+        "ilk yanıt süresi"
+      ],
+      "ipuclari": [
+        "docs/ZOR_SORULAR.md",
+        "ZOR_SORULAR.md › A/B. Zor sorular",
+        "Dürüst kabul: Gerçek…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "\"Hiç gerçek kullanıcısı olmayan bir proje neyi kanıtlar?\""
+        }
+      ]
+    },
+    {
+      "id": "iv-z5",
+      "unite": "u8",
+      "tur": "mulakatci",
+      "soru": "1000 kişi aynı anda kullanırsa ne olur?",
+      "cevap": "**Dürüst kabul:** \"Bu yük **ölçülmedi** [doğrulanacak]. Ölçmeden 'kaldırır' demem.\"\n**Yapıdan çıkarılabilen:**\n- **Okuma** (`GET /api/state`) ucuz değil: Her istek bütün JSON'u (yüzlerce KB) okuyup kişiye göre süzüyor. Ama istemci `?v=` ile sürüm gönderiyor, değişiklik yoksa sunucu kayıtları tekrar göndermiyor (`unchanged: true`). Bu yükü büyük ölçüde azaltır.\n- **Yazma** darboğaz: Bütün yazmalar tek satıra gidiyor ve sırayla oluyor. Aynı saniyede çok yazma gelirse `WHERE version=?` çakışmaları artar, 3 denemede yazamayan \"Sistem şu an yoğun\" alır.\n- Gerçekçi kullanımda 1000 kişinin hepsi aynı anda **yazmaz**. Öneri sistemi okuma ağırlıklıdır.\n**Ne yapardın:** \"Önce ölçerdim: 1000 sanal kullanıcı, %90 okuma, %10 yazma; yanıt süresinin 95. yüzdelik değeri ve hata oranı. Sınır aşılırsa çözüm belli: tablolu modele geçiş (Ders 3).\"\n> **Burada bir test daha yapalım:** Kurulum kiti VPS'te Docker ile çalıştığı için, aynı VPS'teki diğer projelerle birlikte yük testi yapılmalı (k6 ya da benzeri, demo verisiyle, gece saatinde). Sonuç bu belgeye ve [PROJE_REHBERI.md](PROJE_REHBERI.md) 7a'ya rakamla yazılmalı.",
+      "anahtar": [
+        "?v=",
+        "1000",
+        "%90",
+        "%10"
+      ],
+      "ipuclari": [
+        "docs/ZOR_SORULAR.md",
+        "ZOR_SORULAR.md › A/B. Zor sorular",
+        "Dürüst kabul: Bu…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "\"1000 kişi aynı anda kullanırsa ne olur?\""
+        }
+      ]
+    },
+    {
+      "id": "iv-z6",
+      "unite": "u8",
+      "tur": "mulakatci",
+      "soru": "Neden PostgreSQL değil de SQLite/D1?",
+      "cevap": "\"Demo için sıfır sunucu yönetimi ve ücretsiz katman. Kurulum kitinde de aynı motor (SQLite dosyası) kullanıldı: tek konteyner, kolay yedek (`VACUUM INTO`), internetsiz çalışma. Bedeli: tek yazıcı, yatay ölçekleme yok. Kurum ölçeğinde doğru adım tablolu model + PostgreSQL; README ve kurulum rehberinde bu sınır açıkça yazıyor.\"",
+      "anahtar": [
+        "sıfır sunucu|ücretsiz",
+        "SQLite",
+        "VACUUM INTO|yedek",
+        "tek yazıcı",
+        "PostgreSQL"
+      ],
+      "ipuclari": [
+        "docs/ZOR_SORULAR.md",
+        "ZOR_SORULAR.md › A/B. Zor sorular",
+        "Demo için sıfır…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "\"Neden PostgreSQL değil de SQLite/D1?\""
+        }
+      ]
+    },
+    {
+      "id": "iv-z7",
+      "unite": "u8",
+      "tur": "mulakatci",
+      "soru": "Testlerin neyi kanıtlamıyor?",
+      "cevap": "İyi bir mühendisin bilmesi gereken soru. Dürüst liste:\n- **Arayüz testleri yok.** Testler kural çekirdeğini ve API uçlarını sınıyor. Bir düğmenin yanlış yerde olması, telefonda taşma gibi sorunlar elle bulunuyor.\n- **Yük testi yok** (soru 5).\n- **Gerçek e-posta gönderimi** test ortamında yapılmıyor (sağlayıcı `log`).\n- **Tarayıcı uyumluluğu** elle kontrol ediliyor.\n\"Bunları biliyorum ve önceliklendirdim. Kural hatası veri bozar, arayüz hatası görünür; önce kuralları test altına aldım.\"",
+      "anahtar": [
+        "arayüz testleri yok",
+        "yük testi yok",
+        "e-posta",
+        "önce kurallar|kural hatası"
+      ],
+      "ipuclari": [
+        "docs/ZOR_SORULAR.md",
+        "ZOR_SORULAR.md › A/B. Zor sorular",
+        "İyi bir mühendisin…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "\"Testlerin neyi kanıtlamıyor?\""
+        }
+      ]
+    },
+    {
+      "id": "iv-z8",
+      "unite": "u8",
+      "tur": "mulakatci",
+      "soru": "Biri demoya zararlı içerik yüklese?",
+      "cevap": "Her ziyaretçinin alanı ayrı; başkası göremez. Fotoğrafların konum bilgisi tarayıcıda yüklemeden önce siliniyor. Günde 600, IP başına saatte 20 alan sınırı. Her gece silme. Bunu `tests/vitrin.integration.cjs` sınıyor.\n**Zayıf nokta (kendin söyle):** Gece sıfırlaması çalışmazsa alanlar birikir ve 600'de demo kilitlenir. Workers'ta sıfırlama Cloudflare'in zamanlayıcısıyla çalışıyor; demo bir gün VPS'e taşınırsa sıfırlamanın ayrıca kurulması gerekir ([SORUN_GIDERME.md](SORUN_GIDERME.md) → 10).",
+      "anahtar": [
+        "alan ayrı|ayrı",
+        "konum bilgisi",
+        "600",
+        "20",
+        "gece"
+      ],
+      "ipuclari": [
+        "docs/ZOR_SORULAR.md",
+        "ZOR_SORULAR.md › A/B. Zor sorular",
+        "Her ziyaretçinin alanı…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "\"Biri demoya zararlı içerik yüklese?\""
+        }
+      ]
+    },
+    {
+      "id": "iv-z9",
+      "unite": "u8",
+      "tur": "mulakatci",
+      "soru": "Bir güvenlik açığı buldun mu, nasıl kapattın?",
+      "cevap": "Somut örnekler (19 Kasım 2026 güvenlik turu):\n- **Açık yönlendirme:** `?lang=en` yönlendirmesinde `//kotu-site.com/?lang=en` adresi tarayıcıyı başka siteye götürebiliyordu. Baştaki eğik çizgiler teke indirildi (`worker/index.ts` → `languageRedirect`).\n- **Anonimlik sızıntısı:** Devir geçmişinde önerenin adı görünüyordu (GH-009). Geçmiş metinleri ve yan kayıtlar (ödül, devir) gizlenir hâle geldi, süpürme testi eklendi.\n- **Geliştirme gezgini:** Docker'da wrangler yerel kipi, veritabanını okuyup yazmaya açık bir gezgin sunuyordu (`/cdn-cgi/local/explorer`). Kapatıldı; duman testi her sürümde kapalı olduğunu denetliyor.\n\"Hepsinde aynı yöntem: önce açığı gösteren testi yaz, düzelt, test yeşil olsun, test kalıcı olarak dursun.\"",
+      "anahtar": [
+        "?lang=en",
+        "languageRedirect",
+        "2026",
+        "009"
+      ],
+      "ipuclari": [
+        "worker/index.ts",
+        "ZOR_SORULAR.md › A/B. Zor sorular",
+        "Somut örnekler (19…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "\"Bir güvenlik açığı buldun mu, nasıl kapattın?\""
+        },
+        {
+          "dosya": "worker/index.ts",
+          "alinti": "languageRedirect"
+        }
+      ]
+    },
+    {
+      "id": "iv-y1",
+      "unite": "u9",
+      "tur": "senaryo",
+      "soru": "Veri 10 katına çıksa (≈8000 öneri) İvme'de ne olur, nereden biliyorsun?",
+      "cevap": "Kayıt sınırı (1,9 MB) aşılır; yeni öneri ve aktarım \"tek kayıt sınırı\" hatası verir. Bundan önce her işlem yavaşlar Kanıt: [Ders 3](dersler/03-veri-modeli.md) ölçümü: öneri başına ≈2,4 KB",
+      "anahtar": [
+        "1,9 MB",
+        "2,4 KB"
+      ],
+      "ipuclari": [
+        "docs/ZOR_SORULAR.md",
+        "ZOR_SORULAR.md › C. Ya şöyle olsaydı",
+        "Kayıt sınırı (1,9…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "**Veri 10 katına çıksa**"
+        }
+      ]
+    },
+    {
+      "id": "iv-y2",
+      "unite": "u9",
+      "tur": "senaryo",
+      "soru": "Sunucu (VPS) çökse İvme'de ne olur, nereden biliyorsun?",
+      "cevap": "Demo erişilemez. Veri Docker biriminde (`ivme-veri`) durur, konteyner yeniden başlayınca kaldığı yerden devam eder (`restart: unless-stopped`). Disk bozulursa son yedeğe dönülür Kanıt: `kurulum/compose.yml`, `kurulum/yedek.mjs`, duman testinde \"yeniden başlatmada veri kalıcı\" adımı",
+      "anahtar": [
+        "ivme-veri",
+        "unless-stopped|yeniden başla",
+        "yedek"
+      ],
+      "ipuclari": [
+        "docs/ZOR_SORULAR.md",
+        "ZOR_SORULAR.md › C. Ya şöyle olsaydı",
+        "Demo erişilemez. Veri…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "**Sunucu (VPS) çökse**"
+        }
+      ]
+    },
+    {
+      "id": "iv-y3",
+      "unite": "u9",
+      "tur": "senaryo",
+      "soru": "E-posta sağlayıcısı çökse İvme'de ne olur, nereden biliyorsun?",
+      "cevap": "İşlemler etkilenmez. E-postalar giden kutusunda bekler, 5 kez denenir Kanıt: `lib/outbox.ts` (`attempts < 5`, `retry`/`failed`)",
+      "anahtar": [
+        "giden kutusu",
+        "5 kez|5 deneme",
+        "retry",
+        "failed",
+        "etkilenmez"
+      ],
+      "ipuclari": [
+        "lib/outbox.ts",
+        "ZOR_SORULAR.md › C. Ya şöyle olsaydı",
+        "İşlemler etkilenmez. E-postalar…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "**E-posta sağlayıcısı çökse**"
+        },
+        {
+          "dosya": "lib/outbox.ts",
+          "alinti": "retry"
+        }
+      ]
+    },
+    {
+      "id": "iv-y4",
+      "unite": "u9",
+      "tur": "senaryo",
+      "soru": "Cloudflare hesabı kapansa İvme'de ne olur, nereden biliyorsun?",
+      "cevap": "Demo (Workers'taysa) kapanır. Kurum kurulumları etkilenmez: Yol B internetsiz çalışır Kanıt: `kurulum/KURULUM.md` → Yol B",
+      "anahtar": [
+        "demo kapanır|kapanır",
+        "Yol B",
+        "internetsiz"
+      ],
+      "ipuclari": [
+        "docs/ZOR_SORULAR.md",
+        "ZOR_SORULAR.md › C. Ya şöyle olsaydı",
+        "Demo (Workers'taysa) kapanır.…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "**Cloudflare hesabı kapansa**"
+        }
+      ]
+    },
+    {
+      "id": "iv-y5",
+      "unite": "u9",
+      "tur": "senaryo",
+      "soru": "Bir bölümün sorumlusu işten ayrılsa İvme'de ne olur, nereden biliyorsun?",
+      "cevap": "Pasife alınınca işler durmaz; o kişinin müdürüne, o da yoksa yöneticiye düşer ve geçmişe yazılır Kanıt: `lib/workflow.ts` → `ownerFor`",
+      "anahtar": [
+        "müdür",
+        "yönetici",
+        "ownerFor"
+      ],
+      "ipuclari": [
+        "lib/workflow.ts",
+        "ZOR_SORULAR.md › C. Ya şöyle olsaydı",
+        "Pasife alınınca işler…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "**Bir bölümün sorumlusu işten ayrılsa**"
+        },
+        {
+          "dosya": "lib/workflow.ts",
+          "alinti": "ownerFor"
+        }
+      ]
+    },
+    {
+      "id": "iv-y6",
+      "unite": "u9",
+      "tur": "senaryo",
+      "soru": "İki kişi aynı öneriyi aynı anda kabul etse İvme'de ne olur, nereden biliyorsun?",
+      "cevap": "Biri başarılı olur, öteki 409 alır ve liste tazelenir Kanıt: [Ders 1](dersler/01-bir-komutun-yolculugu.md), `tests/server.integration.cjs` 19. satır",
+      "anahtar": [
+        "409",
+        "biri başarılı",
+        "liste tazelenir"
+      ],
+      "ipuclari": [
+        "docs/ZOR_SORULAR.md",
+        "ZOR_SORULAR.md › C. Ya şöyle olsaydı",
+        "Biri başarılı olur,…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "**İki kişi aynı öneriyi aynı anda kabul etse**"
+        }
+      ]
+    },
+    {
+      "id": "iv-y7",
+      "unite": "u9",
+      "tur": "senaryo",
+      "soru": "Bir bağımlılıkta güvenlik açığı çıksa İvme'de ne olur, nereden biliyorsun?",
+      "cevap": "Dependabot haftalık PR açar; testler yeşilse birleştirilir Kanıt: `.github/dependabot.yml`",
+      "anahtar": [
+        "Dependabot",
+        "haftalık",
+        "test"
+      ],
+      "ipuclari": [
+        "docs/ZOR_SORULAR.md",
+        "ZOR_SORULAR.md › C. Ya şöyle olsaydı",
+        "Dependabot haftalık PR…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "**Bir bağımlılıkta güvenlik açığı çıksa**"
+        }
+      ]
+    },
+    {
+      "id": "iv-y8",
+      "unite": "u9",
+      "tur": "senaryo",
+      "soru": "Kurum \"verimiz yurt dışına çıkmasın\" dese İvme'de ne olur, nereden biliyorsun?",
+      "cevap": "Yol B: kendi sunucusunda, internetsiz. Dışarıya hiçbir istek gitmediği izleyen vekille doğrulandı Kanıt: `docs/PROJE_REHBERI.md` → 6a",
+      "anahtar": [
+        "Yol B",
+        "internetsiz",
+        "vekil|dış istek"
+      ],
+      "ipuclari": [
+        "docs/ZOR_SORULAR.md",
+        "ZOR_SORULAR.md › C. Ya şöyle olsaydı",
+        "Yol B: kendi…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/ZOR_SORULAR.md",
+          "alinti": "**Kurum \"verimiz yurt dışına çıkmasın\" dese**"
+        }
+      ]
+    },
+    {
+      "id": "iv-b1",
+      "unite": "u10",
+      "tur": "yaz",
+      "soru": "Yerelde `pnpm start` ile açınca neden şifre değil rol düğmeleri çıkıyor?",
+      "cevap": "`wrangler.jsonc`'nin varsayılan ortamı canlı demo ayarlarıyla geliyor (`IVME_VITRIN: \"1\"`). Yerel kopya da vitrin kipinde açılıyor. Kurum ayarlarıyla açmak için `CLOUDFLARE_ENV=kurum pnpm build` ile derle. Bu kipte ilk yönetici şifresi (`IVME_ILK_SIFRE`) gerekir, yoksa \"Kurulum tamamlanmamış\" hatası çıkar (`lib/server.ts` → `SetupError`).",
+      "anahtar": [
+        "wrangler.jsonc",
+        "IVME_ILK_SIFRE",
+        "SetupError"
+      ],
+      "ipuclari": [
+        "lib/server.ts",
+        "SORU_BANKASI.md › Soru bankası",
+        "wrangler.jsonc'nin varsayılan ortamı…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/SORU_BANKASI.md",
+          "alinti": "### S: Yerelde `pnpm start` ile açınca neden şifre değil rol düğmeleri çıkıyor?"
+        },
+        {
+          "dosya": "lib/server.ts",
+          "alinti": "IVME_ILK_SIFRE"
+        }
+      ]
+    },
+    {
+      "id": "iv-b2",
+      "unite": "u10",
+      "tur": "yaz",
+      "soru": "Demo verisindeki `_events` alanı ne işe yarıyor?",
+      "cevap": "Test verisi üretilirken oluşan bildirim olayları demo şablonunda kalmış (≈750 olay). Ziyaretçinin ilk işleminde bunlar bildirim sistemine verilip silinir. Demo kullanıcılarının e-postası olmadığı için hiçbir e-posta üretmez; yerel denemede giden kutusu boş kaldı. `lib/vitrin/state.json`, `lib/vitrin.ts` → `trimState`, `app/api/command/route.ts` 215. satır. Zararsız ama gereksiz: şablonun ≈%21'i (≈80 KB / 389 KB, 3.12.2026 ölçümü). **Şöyle daha iyi olur:** Test verisi üretici (`scripts/test-verisi/uret.ts`) kaydetmeden önce `_events`'i silsin.",
+      "anahtar": [
+        "trimState",
+        "_events",
+        "750",
+        "215",
+        "%21"
+      ],
+      "ipuclari": [
+        "lib/vitrin/state.json",
+        "SORU_BANKASI.md › Soru bankası",
+        "Test verisi üretilirken…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/SORU_BANKASI.md",
+          "alinti": "### S: Demo verisindeki `_events` alanı ne işe yarıyor?"
+        },
+        {
+          "dosya": "lib/vitrin/state.json",
+          "alinti": "_events"
+        }
+      ]
+    },
+    {
+      "id": "iv-b3",
+      "unite": "u10",
+      "tur": "yaz",
+      "soru": "Kabul ettikten sonra geçmişte \"Kabul notu\" neden aşama satırının üstünde görünüyor?",
+      "cevap": "Geçmiş en yeni en üstte tutuluyor (`log` → `history.unshift`). Not, aşama değişikliğinden sonra yazıldığı için daha üstte. `lib/workflow.ts` → `accept` bloğu: önce `setStage` (aşama satırı), sonra `log(p, \"Kabul notu: ...\")`.",
+      "anahtar": [
+        "log",
+        "history.unshift",
+        "accept",
+        "setStage"
+      ],
+      "ipuclari": [
+        "lib/workflow.ts",
+        "SORU_BANKASI.md › Soru bankası",
+        "Geçmiş en yeni…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/SORU_BANKASI.md",
+          "alinti": "### S: Kabul ettikten sonra geçmişte \"Kabul notu\" neden aşama satırının üstünde görünüyor?"
+        },
+        {
+          "dosya": "lib/workflow.ts",
+          "alinti": "unshift"
+        }
+      ]
+    },
+    {
+      "id": "iv-b4",
+      "unite": "u10",
+      "tur": "yaz",
+      "soru": "Entegrasyon testi geçti ama kodu bozmuştum. Nasıl olur?",
+      "cevap": "`tests/*.integration.cjs` dosyaları kaynak kodu değil, `scripts/test.sh`'in `/tmp/kaizen-server-tests` altına derlediği kopyayı çalıştırır. `test.sh` bir birim testi düşünce durur (`set -e`), derleme adımına gelmez; entegrasyon testi eski derlemeyi sınar ve geçer. Her zaman önce `bash scripts/test.sh`'i baştan sona çalıştır. Tek bir entegrasyon testini ayrıca çalıştıracaksan, derlemenin güncel olduğundan emin ol. Genel ders: Bir testin geçmesi, değiştirdiğin kodu test ettiği anlamına gelmez.",
+      "anahtar": [
+        "derlediği kopya|derleme",
+        "set -e",
+        "eski"
+      ],
+      "ipuclari": [
+        "docs/SORU_BANKASI.md",
+        "SORU_BANKASI.md › Soru bankası",
+        "tests/.integration.cjs dosyaları kaynak…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/SORU_BANKASI.md",
+          "alinti": "### S: Entegrasyon testi geçti ama kodu bozmuştum. Nasıl olur?"
+        }
+      ]
+    },
+    {
+      "id": "iv-b5",
+      "unite": "u10",
+      "tur": "yaz",
+      "soru": "E-posta servisi asılı kalırsa \"Kabul et\" ne kadar bekletir?",
+      "cevap": "Koddan çıkarım (ölçülmedi): en kötü durumda ≈80 saniye. İşlemden sonra `processOutbox(10)` bekleniyor, mesajlar sırayla gidiyor, her birinin zaman aşımı 8 sn. İşlem veritabanına yazılmış olur, kullanıcı yalnız bekler. **Şöyle daha iyi olur:** Gönderimi yanıttan sonraya almak (`ctx.waitUntil`). **Burada bir test daha yapalım:** cevap vermeyen bir web kancası adresiyle süreyi ölç. [Ders 5](dersler/05-bildirimler-ve-giden-kutusu.md), bölüm 4.",
+      "anahtar": [
+        "processOutbox(10)",
+        "ctx.waitUntil",
+        "80 saniye",
+        "8 sn"
+      ],
+      "ipuclari": [
+        "docs/SORU_BANKASI.md",
+        "SORU_BANKASI.md › Soru bankası",
+        "Koddan çıkarım (ölçülmedi):…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/SORU_BANKASI.md",
+          "alinti": "### S: E-posta servisi asılı kalırsa \"Kabul et\" ne kadar bekletir?"
+        }
+      ]
+    },
+    {
+      "id": "iv-b6",
+      "unite": "u10",
+      "tur": "yaz",
+      "soru": "Benzer öneri listesinde göremediğim bir önerinin başlığını görüyorum. Bu bir açık mı?",
+      "cevap": "Bilinçli bir istisna: mükerreri yakalamak için benzerler bütün öneriler arasında aranıyor; görülemeyenlerin yalnız numara, başlık, bölüm ve durumu dönüyor, açılamıyor (`canOpen: false`), önerenin kimliği hiç dönmüyor. `app/api/similar/route.ts`; karar `docs/IYILESTIRME_NOTLARI.md`'de \"ayrı bir yetki kararı\" olarak geçiyor. Başlığa kişi adı yazılırsa o ad görünür. Formda anonim kutusunun altında \"seni tanıtacak ayrıntıları yazma\" uyarısı var (`app/page.tsx`, ≈2817. satır), ama yalnız anonim önerilerde görünüyor. **Şöyle daha iyi olur:** Başlık alanının yardım metnine \"başlığa kişi adı yazmayın; başlık benzer öneri listesinde başka bölümlere de görünebilir\" eklemek.",
+      "anahtar": [
+        "mükerrer",
+        "canOpen",
+        "kimlik|önerenin",
+        "başlık"
+      ],
+      "ipuclari": [
+        "docs/SORU_BANKASI.md",
+        "SORU_BANKASI.md › Soru bankası",
+        "Bilinçli bir istisna:…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/SORU_BANKASI.md",
+          "alinti": "### S: Benzer öneri listesinde göremediğim bir önerinin başlığını görüyorum. Bu bir açık mı?"
+        }
+      ]
+    },
+    {
+      "id": "iv-l1",
+      "unite": "u11",
+      "tur": "bozarak",
+      "soru": "lib/workflow.ts'de accept bloğunun ilk satırı olan assert(responsible, \"Yetkiniz yok.\") yorum yapılırsa ne olur, hangi test nasıl düşer?",
+      "cevap": "Çalışan kendi önerisini kabul edebilir hâle gelir. tests/workflow.test.ts 12. satır 'Missing expected exception' ile düşer: test, çalışanın accept komutunda hata almasını bekliyor, hata gelmedi. Düğmenin arayüzde gizli olması güvenlik değil; asıl engel bu satır.",
+      "anahtar": [
+        "Missing expected exception",
+        "çalışan",
+        "kabul edebil",
+        "responsible"
+      ],
+      "ipuclari": [
+        "lib/workflow.ts",
+        "LAB_BOZARAK_OGREN.md › Laboratuvar 1: Yetki kontrolünü kaldır",
+        "Çalışan kendi önerisini…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/LAB_BOZARAK_OGREN.md",
+          "alinti": "## Laboratuvar 1: Yetki kontrolünü kaldır"
+        },
+        {
+          "dosya": "lib/workflow.ts",
+          "alinti": "assert(responsible"
+        }
+      ]
+    },
+    {
+      "id": "iv-l2",
+      "unite": "u11",
+      "tur": "bozarak",
+      "soru": "redactProposal içinde history alanı gizlenmeden olduğu gibi gönderilirse (history: p.history) ne olur? Test neden alan alan değil de bütün çıktıda adı arıyor?",
+      "cevap": "Değerlendiriciye giden kopyada önerenin kimliği ve adı geçmiş satırlarından sızar: 'Öneri verildi' satırının actor alanı ve devir metnindeki ad. tests/anonimlik.test.ts 'öneri kopyası sızdı: u-deg' ile düşer. Test JSON.stringify ile bütün çıktıyı süpürür, çünkü yarın eklenecek yeni bir alan da sızdırabilir.",
+      "anahtar": [
+        "sızdı",
+        "history|geçmiş",
+        "JSON.stringify|süpürme",
+        "actor"
+      ],
+      "ipuclari": [
+        "lib/model.ts",
+        "LAB_BOZARAK_OGREN.md › Laboratuvar 2: Anonimlik sızıntısı",
+        "Değerlendiriciye giden kopyada…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/LAB_BOZARAK_OGREN.md",
+          "alinti": "## Laboratuvar 2: Anonimlik sızıntısı"
+        },
+        {
+          "dosya": "lib/model.ts",
+          "alinti": "redactProposal"
+        }
+      ]
+    },
+    {
+      "id": "iv-l3",
+      "unite": "u11",
+      "tur": "bozarak",
+      "soru": "app/api/command/route.ts'de 'eski ekran' kontrolü (stale → 409) kapatılırsa ne olur? UPDATE ... WHERE version=? hâlâ yerindeyse veri bozulur mu?",
+      "cevap": "Eski sürümle gönderilen accept 409 yerine 200 alır: kullanıcı eski bir görüntüye dayanarak karar verebilir. Veri bozulmaz, çünkü WHERE version=? aynı anda gelen iki yazmayı ayırmaya devam eder. İki kontrolün işi farklı: biri eşzamanlı yazmayı, öteki eski görüntüye dayalı kararı engeller. tests/server.integration.cjs 19. satır '200 !== 409' ile düşer.",
+      "anahtar": [
+        "409",
+        "200",
+        "eski görüntü|eski ekran",
+        "WHERE version"
+      ],
+      "ipuclari": [
+        "app/api/command/route.ts",
+        "LAB_BOZARAK_OGREN.md › Laboratuvar 3: Eski ekran kontrolünü kapat",
+        "Eski sürümle gönderilen…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/LAB_BOZARAK_OGREN.md",
+          "alinti": "## Laboratuvar 3: Eski ekran kontrolünü kapat"
+        },
+        {
+          "dosya": "app/api/command/route.ts",
+          "alinti": "stale"
+        }
+      ]
+    },
+    {
+      "id": "iv-l4",
+      "unite": "u11",
+      "tur": "bozarak",
+      "soru": "lib/server.ts'deki sameOrigin her zaman true döndürürse ne olur? Saldırının adı ne?",
+      "cevap": "Başka bir siteden gelen istek kapıdan geçer: test 403 beklerken 401 alır (istek şifre kontrolüne kadar ulaştı). Bu CSRF: sen İvme'de oturum açıkken kötü niyetli bir site, tarayıcın çerezini de ekleyerek İvme'ye arka planda istek gönderebilir. sameOrigin, Origin başlığı başka siteyse isteği reddeder.",
+      "anahtar": [
+        "CSRF",
+        "403",
+        "401",
+        "Origin|çerez"
+      ],
+      "ipuclari": [
+        "lib/server.ts",
+        "LAB_BOZARAK_OGREN.md › Laboratuvar 4: Başka sitelerden gelen isteklere kapıyı aç",
+        "Başka bir siteden…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/LAB_BOZARAK_OGREN.md",
+          "alinti": "## Laboratuvar 4: Başka sitelerden gelen isteklere kapıyı aç"
+        },
+        {
+          "dosya": "lib/server.ts",
+          "alinti": "sameOrigin"
+        }
+      ]
+    },
+    {
+      "id": "iv-l6",
+      "unite": "u11",
+      "tur": "bozarak",
+      "soru": "lib/mcp-tools.ts'de canSee süzgeci .filter(() => true) yapılırsa ne olur? Entegrasyon testi neden bazen bozuk kodla geçer?",
+      "cevap": "MCP anahtarı olan bir çalışanın asistanı, web'de göremediği önerileri görür; tests/mcp.test.ts 62. satır 'Missing expected rejection (ToolError)' ile düşer. Tuzak: entegrasyon testleri scripts/test.sh'in derlediği kopyayı çalıştırır; bir birim testi düşünce derleme yapılmaz ve entegrasyon testi eski kodu sınayıp geçer. Önce test.sh baştan sona çalıştırılmalı.",
+      "anahtar": [
+        "canSee",
+        "ToolError|Missing expected rejection",
+        "derle",
+        "eski kod"
+      ],
+      "ipuclari": [
+        "lib/mcp-tools.ts",
+        "LAB_BOZARAK_OGREN.md › Laboratuvar 6: Yapay zekâya fazla göster",
+        "MCP anahtarı olan…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/LAB_BOZARAK_OGREN.md",
+          "alinti": "## Laboratuvar 6: Yapay zekâya fazla göster"
+        },
+        {
+          "dosya": "lib/mcp-tools.ts",
+          "alinti": "canSee"
+        }
+      ]
+    }
+  ]
+}

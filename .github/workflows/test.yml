@@ -24,6 +24,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Süreç, API ve entegrasyon testleri
         run: ./scripts/test.sh
+      - name: Öğrenme soru bankası kaynakları yerinde
+        run: node tools/ogrenme-kontrol.mjs
   docker:
     # Kurulum kiti: imaj kaynak koddan derlenir ve AĞSIZ, salt okunur başlatılarak denenir (kurulum/duman-testi.sh).
     runs-on: ubuntu-24.04
