@@ -219,7 +219,7 @@ export default function DefinitionsPage({
         />
       )}
 
-      <section className="panel def-panel">
+      <section className="panel def-panel" id="tanim-bolumler">
         <div className="section-heading">
           <div>
             <h2>
@@ -635,7 +635,7 @@ export default function DefinitionsPage({
         orgName={orgName}
       />
 
-      <section className="panel def-panel">
+      <section className="panel def-panel" id="tanim-birimler">
         <div className="section-heading">
           <div>
             <h2>

@@ -22,6 +22,7 @@ node "$TSX" tests/round14.test.ts
 node "$TSX" tests/round15.test.ts
 node "$TSX" tests/audit.test.ts
 node "$TSX" tests/round16.test.ts
+node "$TSX" tests/eposta-kalibi.test.ts
 node "$TSX" tests/anonimlik.test.ts
 node "$TSX" tests/puanlama-izi.test.ts
 rm -rf /tmp/kaizen-server-tests

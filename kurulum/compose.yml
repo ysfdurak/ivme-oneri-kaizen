@@ -5,7 +5,7 @@
 # Kaynak koddan derlemek isterseniz "image" yerine "build" satırlarını açın.
 services:
   ivme:
-    image: ghcr.io/ysfdurak/ivme-oneri-kaizen:${IVME_SURUM:-1.1.0}
+    image: ghcr.io/ysfdurak/ivme-oneri-kaizen:${IVME_SURUM:-1.2.0}
     # build:
     #   context: ..
     #   dockerfile: kurulum/Dockerfile

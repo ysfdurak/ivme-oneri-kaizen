@@ -4,6 +4,24 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [1.2.0] - 2026-12-05
+
+### Güncelleme notu
+- Docker kurulumunda `.env` → `IVME_SURUM=1.2.0`, sonra `docker compose -f compose.yml pull && docker compose -f compose.yml up -d` (önce yedek). Veri biçimi değişmedi; boş başlangıç yalnız yeni kurulumları etkiler.
+
+### Değişti
+- Kurum kurulumu tamamen boş başlıyor: bölüm, destek birimi, lokasyon ve atama matrisi yok (1.0.2'de depo örneği bölümler ve birimler geliyordu). Eklenen her bölümün sorumlusu önce yönetici olur. Yönetici departmanı "Yönetim".
+- İlk kurulum listesi 10 adım: "Bölümleri ve destek birimlerini tanımlayın" eklendi; e-posta adımında ayar ekranına götüren düğme var.
+
+### Eklendi
+- **Kişileri Microsoft 365'ten getirme:** Kullanıcılar → Excel'den yükle → "Microsoft 365'ten getir". Ad, e-posta, departman ve yönetici rehberden gelir (User.Read.All izni); devre dışı, misafir ve posta kutusu olmayan kayıtlar alınmaz. Ekleme yine önizleme ve onayla.
+- **E-posta kalıbı:** e-postası olmayan kişilere ad soyaddan adres üretir (`ad.soyad@alan` gibi 6 kalıp, Türkçe harf çevirisi, çakışma uyarısı); mevcut kişilerin boş adreslerine de uygulanabilir.
+- **Aktarımda eksik departmanları ekleme** (varsayılan açık) ve isteğe bağlı "Müdürlük" sütunu.
+- **E-posta ayarı uygulamadan:** Tanımlar → E-posta bildirimleri → E-posta ayarları. Microsoft 365 (Graph) ya da web kancası bilgileri girilir, sonra "Kendime test e-postası". Gizli değerler ekrana hiç geri gelmez. Sunucu ayarı (`EMAIL_PROVIDER`) varsa o geçerli kalır. Vitrinde kapalı.
+
+### Changed / Added (English)
+- Organisation installs start fully empty (no areas, units, locations or assignments). E-mail (Microsoft 365 or webhook) can now be configured in the app; server settings still take precedence. People can be imported straight from Microsoft 365, missing e-mails generated from a pattern, and missing departments added during import. The setup checklist has 10 steps.
+
 ## [1.1.0] - 2026-12-04
 
 ### Güncelleme notu

@@ -95,16 +95,22 @@ export async function seed() {
   const first = String((env as any).IVME_ILK_SIFRE ?? "");
   if (company && (first.length < 12 || first === "Kaizen123!")) throw new SetupError();
   const pass = company ? await password(first) : await password("Kaizen123!");
-  // Kurum kurulumu boş başlar (kurulum/KURULUM.md → "İlk giriş", docs/ILK_KURULUM.md): yalnız yönetici, örnek öneri yok,
-  // bütün bölümlerin sorumlusu başta yönetici. Kurum kişilerini aktarınca sorumlulukları Atama matrisi'nden dağıtır.
+  // Kurum kurulumu boş başlar (kurulum/KURULUM.md → "İlk giriş", docs/ILK_KURULUM.md): yalnız yönetici; öneri, bölüm,
+  // destek birimi ve atama yok. Eklenen her bölümün sorumlusu önce yönetici olur (workflow → "operation").
   const state = initialState();
-  const adminName = String((env as any).IVME_LANG ?? "tr") === "en" ? "System administrator" : "Sistem Yöneticisi";
+  const en = String((env as any).IVME_LANG ?? "tr") === "en";
+  const adminName = en ? "System administrator" : "Sistem Yöneticisi";
+  const adminUnit = en ? "Management" : "Yönetim";
   const users = company
-    ? DEMO_USERS.filter((u) => u.id === "admin").map((u) => ({ ...u, name: adminName, manager: null as string | null }))
+    ? DEMO_USERS.filter((u) => u.id === "admin").map((u) => ({ ...u, name: adminName, department: adminUnit, manager: null as string | null }))
     : DEMO_USERS.map((u) => ({ ...u, manager: u.manager as string | null }));
   if (company) {
     state.proposals = [];
-    state.matrix = state.matrix.map((r) => ({ ...r, pre: "admin", operationOwner: "admin", gain: "admin", score: "admin" }));
+    // Kuruma özgü tanımlar boş: bölümler, destek birimleri ve atama matrisi kurumun kendisi tarafından girilir.
+    // (Öneri sınıfları, ret nedenleri, kazanç türleri ve puan kriterleri yöntem listeleridir; düzenlenebilir başlangıç olarak kalır.)
+    state.operations = [];
+    state.units = [];
+    state.matrix = [];
   }
   await db().batch([
     ...users.map((u) =>
@@ -112,7 +118,7 @@ export async function seed() {
         .prepare(
           "INSERT OR IGNORE INTO users (id,username,name,department,directorate,role,manager,password,must_change,active,failures,locked_until) VALUES (?,?,?,?,?,?,?,?,1,1,0,0)",
         )
-        .bind(u.id, u.username, u.name, u.department, "Lojistik Müdürlüğü", u.role, u.manager, pass),
+        .bind(u.id, u.username, u.name, u.department, company ? adminUnit : "Lojistik Müdürlüğü", u.role, u.manager, pass),
     ),
     db()
       .prepare(

@@ -280,10 +280,15 @@ async function importUsers(b: any, u: any, us: any[]) {
   const rows: any[] = Array.isArray(b.rows) ? b.rows.slice(0, 2000) : [];
   if (!rows.length) return json({ error: "Yüklenecek satır yok." }, 400);
   const row = await db()
-    .prepare("SELECT data FROM workspace WHERE id=?")
+    .prepare("SELECT data,version FROM workspace WHERE id=?")
     .bind("main")
     .first<any>();
-  const org = migrateState(JSON.parse(row.data), us).settings!.org!;
+  const state = migrateState(JSON.parse(row.data), us);
+  const org = state.settings!.org!;
+  // İsteğe bağlı: Tanımlar'da olmayan departmanları (ve müdürlükleri) aktarımla birlikte ekle.
+  // Boş başlayan kurum kurulumunda ilk aktarımın takılmaması için (docs/ILK_KURULUM.md → 4. adım).
+  const addDepts = !!b.addDepts;
+  const newDepts: { name: string; directorate: string }[] = [];
   const roleByLabel = new Map(
     Object.entries(ROLES).flatMap(([k, v]) => [
       [k, k],
@@ -308,13 +313,17 @@ async function importUsers(b: any, u: any, us: any[]) {
           .trim()
           .toLocaleLowerCase("tr"),
       ) || roleByLabel.get(String(r.role || "").trim());
-    const dept = org.departments.find(
-      (d) =>
-        d.name.toLocaleLowerCase("tr") ===
-        String(r.department || "")
-          .trim()
-          .toLocaleLowerCase("tr"),
-    );
+    const deptName = String(r.department || "").trim().slice(0, 80);
+    const same = (d: { name: string }) =>
+      d.name.toLocaleLowerCase("tr") === deptName.toLocaleLowerCase("tr");
+    let dept = org.departments.find(same) || newDepts.find(same);
+    if (!dept && addDepts && deptName.length >= 2) {
+      dept = {
+        name: deptName,
+        directorate: String(r.directorate || "").trim().slice(0, 80) || deptName,
+      };
+      newDepts.push(dept);
+    }
     if (!String(r.name || "").trim()) return errors.push(line + "ad boş");
     if (!/^[a-z0-9._-]{3,40}$/.test(username))
       return errors.push(line + "kullanıcı adı geçersiz (" + username + ")");
@@ -375,8 +384,30 @@ async function importUsers(b: any, u: any, us: any[]) {
     ).length;
     return json({
       ok: true,
-      preview: { create: plan.length - updates, update: updates },
+      preview: {
+        create: plan.length - updates,
+        update: updates,
+        ...(newDepts.length ? { newDepts: newDepts.map((d) => d.name) } : {}),
+      },
     });
+  }
+  // Yeni departmanlar önce Tanımlar'a yazılır (iyimser kilitle); kullanıcılar sonra eklenir.
+  if (newDepts.length) {
+    org.departments.push(...newDepts);
+    for (const d of newDepts)
+      if (!org.directorates.some((x) => x.name === d.directorate))
+        org.directorates.push({ name: d.directorate, division: "" });
+    const w = await db()
+      .prepare(
+        "UPDATE workspace SET data=?,version=version+1 WHERE id=? AND version=?",
+      )
+      .bind(JSON.stringify(state), "main", row.version)
+      .run();
+    if (!w.meta.changes)
+      return json(
+        { error: "Bu sırada başka bir değişiklik kaydedildi. Lütfen yeniden deneyin." },
+        409,
+      );
   }
   const ids = new Map(us.map((x: any) => [x.username, x.id]));
   for (const p of plan)

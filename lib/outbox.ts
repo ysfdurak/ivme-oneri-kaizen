@@ -51,7 +51,7 @@ export async function enqueue(messages: Message[]) {
 
 /** Bekleyen e-postaları gönderir. Sağlayıcı ayarlı değilse dokunmaz (kayıtlar bekler). */
 export async function processOutbox(limit = 20) {
-  if (!providerInfo().ready) return { sent: 0, failed: 0 };
+  if (!(await providerInfo()).ready) return { sent: 0, failed: 0 };
   const rows = (
     await db()
       .prepare("SELECT * FROM outbox WHERE status IN ('pending','retry') AND attempts < 5 ORDER BY created_at LIMIT ?")

@@ -13,6 +13,9 @@ type Adim = {
   aciklama: string;
   tamam: boolean;
   git?: string;
+  /** Aynı sayfada kaydırılacak bölümün kimliği (Tanımlar'daki bölümler). */
+  kaydir?: string;
+  kaydirMetin?: string;
   elle?: string;
   elleMetin?: string;
   baglanti?: string;
@@ -57,6 +60,15 @@ export function adimlar(state: State, users: User[], d: Durum): Adim[] {
       git: "users",
     },
     {
+      id: "bolumler",
+      baslik: "Bölümleri ve destek birimlerini tanımlayın",
+      aciklama:
+        "Bölüm: önerinin yönlendirildiği iş alanı (ör. Mal Kabul, Üretim Hattı 1). Destek birimi: aksiyonda iş beklenen birim (ör. IT, Bakım). Kurulum boş gelir; bu sayfada ekleyin.",
+      tamam: (state.operations || []).length > 0 && (state.units || []).length > 0,
+      kaydir: (state.operations || []).length > 0 ? "tanim-birimler" : "tanim-bolumler",
+      kaydirMetin: (state.operations || []).length > 0 ? "Destek birimleri" : "Bölümler",
+    },
+    {
       id: "kisiler",
       baslik: "Kişileri aktarın",
       aciklama: "Kullanıcılar → Excel'den yükle. Şablonu indirip doldurun; önce önizlemede hataları görün.",
@@ -66,7 +78,7 @@ export function adimlar(state: State, users: User[], d: Durum): Adim[] {
     {
       id: "matris",
       baslik: "Bölüm sorumlularını atayın",
-      aciklama: "Başta bütün bölümlerin sorumlusu sizsiniz. Atama matrisi'nde her bölüm için ön değerlendirici ve bölüm sorumlusu seçin.",
+      aciklama: "Eklediğiniz her bölümün sorumlusu önce siz olursunuz. Atama matrisi'nde her bölüm için ön değerlendirici ve bölüm sorumlusu seçin.",
       tamam: matris.length > 0 && matris.every((r) => r.pre !== "admin" && r.operationOwner !== "admin"),
       git: "matrix",
     },
@@ -79,8 +91,8 @@ export function adimlar(state: State, users: User[], d: Durum): Adim[] {
     },
     {
       id: "liste",
-      baslik: "Bölüm, lokasyon ve listeleri kurumunuza göre düzenleyin",
-      aciklama: "Bölümler, lokasyonlar, öneri sınıfları, ret nedenleri ve puan kriterleri başlangıç şablonu olarak gelir. Bu sayfada değiştirin.",
+      baslik: "Lokasyonları ve listeleri gözden geçirin",
+      aciklama: "Lokasyonlar (tesis, depo, hat) boş gelir. Öneri sınıfları, ret nedenleri, kazanç türleri ve puan kriterleri yaygın kullanılan başlangıç listeleridir; kurumunuza göre değiştirin.",
       tamam: !!d.adimlar.liste,
       elle: "liste",
       elleMetin: "Düzenledim",
@@ -90,8 +102,10 @@ export function adimlar(state: State, users: User[], d: Durum): Adim[] {
       baslik: "E-postayı bağlayın",
       aciklama: d.eposta
         ? "E-posta gönderimi açık."
-        : "Şu an e-postalar gönderilmiyor, yalnız giden kutusunda görünüyor. Microsoft 365 ya da webhook için kurulum rehberindeki EMAIL_PROVIDER ayarı.",
+        : "Şu an e-postalar gönderilmiyor, yalnız giden kutusunda görünüyor. Bu sayfadaki E-posta bildirimleri → E-posta ayarları'ndan Microsoft 365 ya da web kancası bilgilerini girin, sonra kendinize test e-postası gönderin.",
       tamam: d.eposta || !!d.adimlar.eposta,
+      kaydir: "notify-title",
+      kaydirMetin: "E-posta ayarları",
       elle: d.eposta ? undefined : "eposta",
       elleMetin: "Şimdilik e-postasız devam",
     },
@@ -184,6 +198,14 @@ export default function IlkKurulum({
                   {a.id === "kurum" && kurumAc && (
                     <button className="secondary" onClick={kurumAc}>
                       Kurum adı
+                    </button>
+                  )}
+                  {a.kaydir && (
+                    <button
+                      className="secondary"
+                      onClick={() => document.getElementById(a.kaydir!)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                    >
+                      {a.kaydirMetin}
                     </button>
                   )}
                   {a.git && (
