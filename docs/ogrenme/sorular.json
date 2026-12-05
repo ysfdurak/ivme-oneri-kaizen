@@ -227,11 +227,11 @@
       "unite": "u0",
       "tur": "mulakatci",
       "soru": "Ölçek sınırı?",
-      "cevap": "Bütün çalışma alanı tek kayıtta duruyor; D1'in satır sınırı nedeniyle fotoğrafsız yaklaşık 600 öneriye kadar uygun. Gerçek kullanımda veri tablolara ayrılıp kurum sunucusuna taşınmalı.",
+      "cevap": "Bütün çalışma alanı tek kayıtta duruyor; D1'in 1,9 MB kayıt sınırı nedeniyle fotoğrafsız yaklaşık 800 öneriye kadar uygun (öneri başına ≈2,4 KB, 3.12.2026 ölçümü). Gerçek kullanımda veri tablolara ayrılıp kurum sunucusuna taşınmalı.",
       "anahtar": [
         "tek kayıt",
-        "satır sınırı",
-        "600|800",
+        "1,9 MB",
+        "800",
         "tablolara"
       ],
       "ipuclari": [
