@@ -98,7 +98,7 @@ Kuruma hazır paketler her sürümde [GitHub Releases](https://github.com/ysfdur
 - Kurum kurulumu yalnız yöneticiyle başlar. Örnek kişi ve öneri, şifresiz giriş, ölçüm ve gece sıfırlaması yoktur. İlk yönetici şifresi `IVME_ILK_SIFRE` ile verilir. İlk gün yapılacaklar uygulamada kontrol listesi olarak çıkar; ayrıntı: [docs/ILK_KURULUM.md](docs/ILK_KURULUM.md).
 - Varsayılan kurulumda uygulama kendiliğinden hiçbir dış adrese bağlanmaz. Docker imajı her sürümde ağsız başlatılarak denenir.
 - Tanımlar → **Kurulum ve sürüm:** yönetici isterse kurulumu geliştiriciye bir kez bildirir ve varsayılan kapalı yeni sürüm kontrolünü açabilir. İkisi de onaysız hiçbir şey göndermez.
-- Sınır: bu sürüm fotoğrafsız yaklaşık 600 öneriye kadar uygundur. Daha büyük kullanımda veri PostgreSQL'e taşınmalıdır.
+- Sınır: bu sürüm fotoğrafsız yaklaşık 800 öneriye kadar uygundur (3.12.2026 ölçümü; öneri başına geçmiş uzadıkça düşer). Daha büyük kullanımda veri PostgreSQL'e taşınmalıdır.
 
 Sürüm notları: [CHANGELOG.md](CHANGELOG.md).
 
