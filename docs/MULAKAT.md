@@ -24,7 +24,7 @@ Kişiler arası sıralama bilerek yok; amaç yarış değil katkıyı görünür
 Cloudflare Workers ve D1. Süreç kuralları saf bir komut işleyicide (lib/workflow.ts › applyCommand); bütün yetki ve durum geçişleri orada ve test ediliyor.
 
 **8. Ölçek sınırı?**
-Bütün çalışma alanı tek kayıtta duruyor; D1'in satır sınırı nedeniyle fotoğrafsız yaklaşık 600 öneriye kadar uygun. Gerçek kullanımda veri tablolara ayrılıp kurum sunucusuna taşınmalı.
+Bütün çalışma alanı tek kayıtta duruyor; D1'in 1,9 MB kayıt sınırı nedeniyle fotoğrafsız yaklaşık 800 öneriye kadar uygun (öneri başına ≈2,4 KB, 3.12.2026 ölçümü). Gerçek kullanımda veri tablolara ayrılıp kurum sunucusuna taşınmalı.
 
 **9. Canlı demoda veri güvenliği?**
 Her ziyaretçiye 45 önerilik örnekle kendi alanı açılıyor ("v:<uuid>" çalışma alanı kaydı, alan çerezi); iki ziyaretçi birbirinin önerisini ve ekini göremiyor, bunu bir entegrasyon testi sınıyor. Kullanıcı tablosu ortak olduğu için kişi ekleme, aktarım ve şifre işlemleri demoda kapalı. Günde 600, IP başına saatte 20 alan sınırı; her gece silme. Fotoğrafların konum bilgisi yüklemeden önce siliniyor.
@@ -41,4 +41,4 @@ Veriyi baştan tablolara ayırırdım; hem ölçek sınırı hem ziyaretçiye ö
 - **Şirket kurulumu:** Cloudflare yurt dışında veri işleyebilir → KVKK notunda belirtildi, VPS önerildi → kurum karar vermeli.
 
 ---
-Son güncelleme: 19 Kasım 2026.
+Son güncelleme: 5 Aralık 2026 (ölçek sınırı ≈800 öneriye güncellendi).

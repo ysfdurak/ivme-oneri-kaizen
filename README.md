@@ -37,14 +37,15 @@ Kâğıt formlarda ya da e-posta zincirlerinde yürüyen öneri sistemlerinde ö
 - **Erişilebilirlik:** klavye ile kullanım ve ekran okuyucu etiketleri. Ekranlar axe ile taranmıştır.
 - **Türkçe / English:** arayüz, e-postalar, raporlar ve dışa aktarımlar iki dilde. Kişi dilini TR/EN düğmesiyle seçer; kurulumun varsayılanı `IVME_LANG`. Ayrıntı: [docs/DIL_DESTEGI.md](docs/DIL_DESTEGI.md).
 
-## İki sürüm, ortak çekirdek
+## Tek paket, yapay zekâ bağlantısı varsayılan kapalı
 
-| | Süreç sürümü | Yapay zekâ (MCP) sürümü |
+| Durum | Nasıl | MCP sunucusu (salt okuma, 5 araç, kişisel erişim anahtarı) |
 |---|---|---|
-| Öneri akışı, raporlar, ödül, bildirim | ✔ | ✔ |
-| MCP sunucusu (salt okuma, 5 araç, kişisel erişim anahtarı) | — | ✔, Tanımlar'dan açılır, varsayılan kapalı |
+| Varsayılan | Ek ayar yok | Kapalı; sistem yöneticisi Tanımlar'dan açabilir |
+| Yönetici açtı | Tanımlar → Yapay zekâ erişimi (MCP) | Açık; herkes yalnız kendi web'de gördüğünü görür |
+| BT kilidi | `IVME_EDITION=surec` | Her durumda kapalı; Tanımlar'da ayar görünmez |
 
-Öneri içeriği hiçbir dış yapay zekâ servisine gönderilmez. MCP katmanı yalnız kurumun kendi içindeki yapay zekâsına bağlanmak üzere tasarlandı. Ayrıntı: [docs/MCP_REHBERI.md](docs/MCP_REHBERI.md). Sürüm `IVME_EDITION` ortam değişkeniyle seçilir. `node scripts/paketle.mjs surec` komutu MCP dosyalarını içermeyen paketi üretir.
+Öneri içeriği hiçbir dış yapay zekâ servisine gönderilmez. MCP katmanı yalnız kurumun kendi içindeki yapay zekâsına bağlanmak üzere tasarlandı. Ayrıntı: [docs/MCP_REHBERI.md](docs/MCP_REHBERI.md). Kaynak paketi `node scripts/paketle.mjs` ile üretilir (1.0.2'ye kadar süreç ve yapay zekâ için iki ayrı paket vardı).
 
 ## Teknik yapı
 
@@ -97,7 +98,7 @@ Kuruma hazır paketler her sürümde [GitHub Releases](https://github.com/ysfdur
 - Kurum kurulumu yalnız yöneticiyle başlar. Örnek kişi ve öneri, şifresiz giriş, ölçüm ve gece sıfırlaması yoktur. İlk yönetici şifresi `IVME_ILK_SIFRE` ile verilir. İlk gün yapılacaklar uygulamada kontrol listesi olarak çıkar; ayrıntı: [docs/ILK_KURULUM.md](docs/ILK_KURULUM.md).
 - Varsayılan kurulumda uygulama kendiliğinden hiçbir dış adrese bağlanmaz. Docker imajı her sürümde ağsız başlatılarak denenir.
 - Tanımlar → **Kurulum ve sürüm:** yönetici isterse kurulumu geliştiriciye bir kez bildirir ve varsayılan kapalı yeni sürüm kontrolünü açabilir. İkisi de onaysız hiçbir şey göndermez.
-- Sınır: bu sürüm fotoğrafsız yaklaşık 600 öneriye kadar uygundur. Daha büyük kullanımda veri PostgreSQL'e taşınmalıdır.
+- Sınır: bu sürüm fotoğrafsız yaklaşık 800 öneriye kadar uygundur (3.12.2026 ölçümü; öneri başına geçmiş uzadıkça düşer). Daha büyük kullanımda veri PostgreSQL'e taşınmalıdır.
 
 Sürüm notları: [CHANGELOG.md](CHANGELOG.md).
 

@@ -1,7 +1,7 @@
 "use client";
 import { intlLocale } from "../lib/i18n";
 // Yapay zekâ (MCP) erişim anahtarları: kişi kendi anahtarını oluşturur, şirket içi yapay zekâ istemcisine girer.
-// Yalnız yapay zekâ paketinde ve sistem yöneticisi MCP'yi açtıysa görünür. Süreç paketinde bu dosya yer tutucuyla değişir.
+// Yalnız sistem yöneticisi MCP'yi açtıysa (ve BT kilidi yoksa) görünür.
 import React, { useEffect, useState } from "react";
 import { KeyRound, Trash2 } from "lucide-react";
 

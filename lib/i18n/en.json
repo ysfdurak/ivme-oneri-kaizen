@@ -577,7 +577,7 @@
  "Bu işler kimse tarafından ilerletilemez; “İşleri devret” ile aktif bir kişiye aktarın.": "Nobody can move this work forward; transfer it to an active person with “Hand over work”.",
  "Bu kişinin üzerinde": "This person holds",
  "Bu kişinin üzerinde {0} açık öneri, {1} aksiyon ve {2} matris görevi var. Pasife alınabilir; bu işler kişide kalır ve bölümüne gelen yeni işler müdürüne yönlenir. İstediğinde Kullanıcılar sayfasından “İşleri devret” ile aktarabilirsin.": "This person holds {0} open {0|proposal|proposals}, {1} {1|action|actions} and {2} matrix {2|task|tasks}. They can be made inactive; this work stays with them and new work for their unit goes to their manager. You can transfer it any time with “Hand over work” on the Users page.",
- "Bu kurulum süreç paketidir; yapay zekâ (MCP) erişimi bulunmaz.": "This installation is the process edition; it has no AI (MCP) access.",
+ "Bu kurulumda yapay zekâ (MCP) erişimi BT tarafından kilitlendi.": "AI (MCP) access is locked by IT on this installation.",
  "Bu müdürlüğün müdürü, bu bölümle ilgili tüm önerileri görür. Boş bırakılırsa bölüm sorumlusunun müdürlüğü kullanılır.": "The manager of this management unit sees all proposals for this unit. If left empty, the unit owner's management unit is used.",
  "Bu ödül için karar zaten verildi.": "A decision has already been made for this reward.",
  "Bu öneri": "This proposal was marked as a duplicate of",

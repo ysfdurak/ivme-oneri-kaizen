@@ -5,12 +5,12 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 
 | Alan | Değer |
 |---|---|
-| **Sürüm** | 1.0.3 |
-| **Son doğrulama** | 2026-12-02 · 1.0.3 dalı main ile birleştirildi (TypeScript 6, anonimlik ve ödül izi dahil); `scripts/test.sh` yerelde geçti |
+| **Sürüm** | 1.2.0 |
+| **Son doğrulama** | 2026-12-05 · 1.0.3 dalı (boş başlangıç, e-posta ayarı, Microsoft 365'ten kişi) main ile birleştirilip 1.2.0 oldu; CI yeşil |
 | **Test** | `scripts/test.sh` + kurulum duman testi |
 | **Demo** | https://ivme.ysfdurak.com/ |
-| **Yayın** | VPS, Docker Compose + Caddy (ters vekil); elle `docker compose up -d`; kurulum kiti GitHub Releases |
+| **Yayın** | Demo: Cloudflare Workers + D1 (`ivme` TR, `ivme-en` EN); `main`'e birleşince Workers Builds ile kendiliğinden yayın. Kurum kurulumu: Docker Compose + HTTPS ters vekil, kurulum kiti GitHub Releases |
 | **Bilinen sınır** | Gerçek kurumda pilot yok; ödül kuralları örnek. |
-| **Sonraki adım** | 1.0.3 Release'ini yayımla (Actions → Sürüm paketi), sonra ysfdurak.com sürüm listesi (#118) ve VPS'e son sürüm. |
+| **Sonraki adım** | `v1.1.0` ve `v1.2.0` Release'leri (Actions → Sürüm paketi); 1000 eş zamanlı kullanıcı yük testi (planda). |
 
 Commit bilgisi bilerek bu tabloda yok: belge kendi commit'ini yazamaz; doğrulanan commit, CI çalıştırmasının özetinde görünür.

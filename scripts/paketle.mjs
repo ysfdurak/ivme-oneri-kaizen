@@ -1,26 +1,14 @@
-// Teslim paketi hazırlar: node scripts/paketle.mjs surec | ai
-//   surec → yapay zekâ (MCP) dosyaları pakete HİÇ konmaz; arayüzdeki erişim bileşeni boş yer tutucuyla değişir.
-//           Müşteriye "bu kurulumda yapay zekâ bağlantı kodu yok" denebilir.
-//   ai    → tam kod; MCP yine de Tanımlar'dan açılana kadar kapalıdır.
-// Çıktı: paket/ivme-<paket>/ klasörü (+ zip aracı varsa paket/ivme-<paket>.zip).
-import {
-  cpSync,
-  rmSync,
-  writeFileSync,
-  mkdirSync,
-  existsSync,
-  readdirSync,
-} from "node:fs";
+// Teslim paketi hazırlar: node scripts/paketle.mjs
+// Tek paket (Aralık 2026 standardı): yapay zekâ (MCP) kodu pakette vardır ama sistem yöneticisi Tanımlar'dan
+// açana kadar kapalıdır. Kurum "hiç açılamasın" derse IVME_EDITION=surec (BT kilidi) verir; ayrı paket gerekmez.
+// Çıktı: paket/ivme-kaynak/ klasörü (+ zip aracı varsa paket/ivme-kaynak.zip).
+import { cpSync, rmSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { join } from "node:path";
 
-const kind = process.argv[2];
-if (!["surec", "ai"].includes(kind)) {
-  console.error("Kullanım: node scripts/paketle.mjs surec | ai");
-  process.exit(1);
-}
 const root = process.cwd();
-const out = join(root, "paket", "ivme-" + kind);
+const ad = "ivme-kaynak";
+const out = join(root, "paket", ad);
 const skip = [
   "node_modules",
   ".wrangler",
@@ -47,52 +35,17 @@ for (const name of readdirSync(root)) {
       !/kurulum[\\/](\.env|veri)$/.test(src),
   });
 }
-
-export const AI_FILES = [
-  "app/api/mcp",
-  "app/api/tokens",
-  "lib/mcp-tools.ts",
-  "lib/mcp-protocol.ts",
-  "lib/tokens.ts",
-  "tests/mcp.test.ts",
-  "tests/mcp.integration.cjs",
-];
-if (kind === "surec") {
-  for (const f of AI_FILES)
-    rmSync(join(out, f), { recursive: true, force: true });
-  writeFileSync(
-    join(out, "app/mcp-access.tsx"),
-    '"use client";\n// Süreç paketi: yapay zekâ (MCP) erişimi bu kurulumda yoktur.\nexport default function McpAccess() {\n  return null;\n}\n',
-  );
-  // Test betiğinden MCP testleri çıkarılır.
-  const t = join(out, "scripts/test.sh");
-  if (existsSync(t)) {
-    const fs = await import("node:fs");
-    fs.writeFileSync(
-      t,
-      fs
-        .readFileSync(t, "utf8")
-        .split("\n")
-        .filter((l) => !/mcp\./.test(l))
-        .join("\n"),
-    );
-  }
-}
 writeFileSync(
   join(out, "PAKET.txt"),
-  "İvme paketi: " +
-    kind +
-    "\nOrtam değişkeni: IVME_EDITION=" +
-    kind +
-    "\nHazırlanma: " +
+  "İvme kaynak paketi (tek paket)\n" +
+    "Yapay zekâ (MCP) bağlantısı: Tanımlar'dan açılana kadar kapalı. Hiç açılamasın: IVME_EDITION=surec\n" +
+    "Hazırlanma: " +
     new Date().toISOString() +
     "\n",
 );
 try {
-  execSync(
-    `cd "${join(root, "paket")}" && rm -f ivme-${kind}.zip && zip -qr ivme-${kind}.zip ivme-${kind}`,
-  );
-  console.log("Hazır:", join("paket", "ivme-" + kind + ".zip"));
+  execSync(`cd "${join(root, "paket")}" && rm -f ${ad}.zip && zip -qr ${ad}.zip ${ad}`);
+  console.log("Hazır:", join("paket", ad + ".zip"));
 } catch {
   console.log("Hazır (klasör):", out);
 }

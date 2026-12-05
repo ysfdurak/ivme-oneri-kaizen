@@ -36,7 +36,7 @@ Karar veremiyorsanız: **verinin kurum ağında kalması isteniyorsa Yol B, değ
 
 ## 2. Yol A: Kurumun Cloudflare hesabı
 
-1. Kaynak paketini indirin: [GitHub Releases](https://github.com/ysfdurak/ivme-oneri-kaizen/releases) → `ivme-<sürüm>-kaynak-surec.zip` (yapay zekâ bağlantısı olmayan sürüm) ya da `…-kaynak-yapay-zeka.zip`. Zip'i açın.
+1. Kaynak paketini indirin: [GitHub Releases](https://github.com/ysfdurak/ivme-oneri-kaizen/releases) → `ivme-<sürüm>-kaynak.zip` (tek paket; yapay zekâ bağlantısı yönetici açana kadar kapalı). 1.0.2 ve öncesinde iki ayrı zip vardı (`…-kaynak-surec.zip`, `…-kaynak-yapay-zeka.zip`). Zip'i açın.
 2. Klasörde:
    ```sh
    corepack enable && pnpm install --frozen-lockfile   # Node 25+: önce npm install -g corepack
@@ -119,7 +119,7 @@ Yol B'de `.env` dosyasına, Yol A'da Cloudflare paneline yazılır.
 |---|---|---|
 | `IVME_ILK_SIFRE` | ✔ | İlk yönetici şifresi (en az 12 karakter). Yalnız ilk açılışta kullanılır |
 | `IVME_LANG` | | `tr` (varsayılan) ya da `en`. Kişi kendi dilini TR/EN düğmesiyle seçer |
-| `IVME_EDITION` | | `surec` (varsayılan, yapay zekâ bağlantısı yok) ya da `ai` (MCP katmanı, Tanımlar'dan açılana kadar kapalı: [docs/MCP_REHBERI.md](../docs/MCP_REHBERI.md)) |
+| `IVME_EDITION` | | Boş (varsayılan): yapay zekâ (MCP) bağlantısı pakette var, sistem yöneticisi Tanımlar'dan açana kadar **kapalı**. `surec`: BT kilidi, MCP hiçbir şekilde açılamaz. Ayrıntı: [docs/MCP_REHBERI.md)) |
 | `APP_URL` | | E-postadaki bağlantıların adresi, ör. `https://oneri.sirketiniz.com.tr` |
 | `EMAIL_PROVIDER` | | Boş bırakılabilir: e-posta yönetici tarafından uygulamadan (Tanımlar → E-posta bildirimleri → E-posta ayarları) ayarlanır. `graph` (Microsoft 365) ya da `webhook` yazılırsa sunucu ayarı geçerli olur ve uygulamadan değiştirilemez; gizli değerlerin veritabanında değil sunucuda durmasını isteyen BT ekipleri için |
 | `GRAPH_TENANT_ID`, `GRAPH_CLIENT_ID`, `GRAPH_CLIENT_SECRET`, `GRAPH_SENDER` | graph ise | Entra ID uygulama kaydı, `Mail.Send` (Application) izni. Gönderen için paylaşılan posta kutusu önerilir |
@@ -154,7 +154,7 @@ IVME_SURUM_URL=
 | `EMAIL_PROVIDER=webhook` | Sizin verdiğiniz adres | E-posta (alıcı, konu, içerik) |
 | Yönetici kurulum bildirimini gönderirse (bir kez) | `olcum.ysfdurak.com` | Bölüm 7'deki alanlar |
 | Yönetici sürüm kontrolünü açarsa (günde en çok bir) | `olcum.ysfdurak.com` | Proje adı ve sürüm numarası |
-| MCP açıksa (`IVME_EDITION=ai`) | Dışarıya bağlanmaz; kurumun kendi yapay zekâsı İvme'ye bağlanır | Kişinin görebildiği kayıtlar (salt okuma) |
+| Yönetici MCP'yi Tanımlar'dan açarsa (varsayılan kapalı) | Dışarıya bağlanmaz; kurumun kendi yapay zekâsı İvme'ye bağlanır | Kişinin görebildiği kayıtlar (salt okuma) |
 
 **Tarayıcı tarafı:** İçerik Güvenlik Politikası (CSP) yalnız uygulamanın kendi adresine izin verir. Kurum kurulumunda dış betik, yazı tipi, çerez ya da ölçüm yüklenmez.
 
@@ -199,7 +199,7 @@ docker compose -f compose.yml pull && docker compose -f compose.yml up -d
 
 ## 11. Sınırlar ve ölçek
 
-- Bu sürüm bütün çalışma alanını tek bir kayıtta tutar. Fotoğrafsız yaklaşık **600 öneriye** kadar uygundur (D1'in 2 MB satır sınırı). Daha büyük kullanımda verinin tablolara ayrılması ve PostgreSQL'e taşınması gerekir. Bu iş için iletişime geçin.
+- Bu sürüm bütün çalışma alanını tek bir kayıtta tutar. Fotoğrafsız yaklaşık **800 öneriye** kadar uygundur (3.12.2026 ölçümü, öneri başına ≈2,4 KB) (D1'in 2 MB satır sınırı). Daha büyük kullanımda verinin tablolara ayrılması ve PostgreSQL'e taşınması gerekir. Bu iş için iletişime geçin.
 - Yol B'deki çalışma zamanı (workerd, wrangler yerel kipi) Cloudflare'in buluttaki ürünüyle aynı motorla çalışır, ama Cloudflare bunu sunucu ürünü olarak desteklemez. Pilot, tek tesis ve birkaç yüz kullanıcı için uygundur. Kurum genelinde ve yüksek erişilebilirlik isteniyorsa Yol A önerilir.
 - Tek konteyner, tek veritabanı dosyası. Yatay ölçekleme (birden çok kopya) desteklenmez.
 
@@ -211,7 +211,7 @@ docker compose -f compose.yml pull && docker compose -f compose.yml up -d
 | Konteyner hemen duruyor | `docker compose logs ivme`. Çoğunlukla `IVME_ILK_SIFRE` eksiktir ya da değerde hem tek hem çift tırnak vardır |
 | Giriş yapılıyor ama hemen çıkıyor | HTTPS yok (çerez Secure). Ters vekili HTTPS ile kullanın |
 | Kaydederken "Geçersiz istek" | Ters vekil Host başlığını değiştiriyor. Host'u olduğu gibi iletin (nginx: `proxy_set_header Host $host;`) |
-| E-posta gitmiyor | Tanımlar → Bildirimler → giden kutusu: hata metni orada yazar. `EMAIL_PROVIDER` ve anahtarları denetleyin |
+| E-posta gitmiyor | Tanımlar → E-posta bildirimleri → Giden kutusu: hata metni orada yazar. `EMAIL_PROVIDER` ve anahtarları denetleyin |
 | Kurulum bildirimi "gönderilemedi" | Sunucu internete çıkamıyor. "E-postayla bildir" düğmesini kullanın |
 
 ## 13. Geliştirici: yeni sürüm

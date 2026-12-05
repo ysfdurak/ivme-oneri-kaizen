@@ -1,9 +1,9 @@
 # İvme · Yapay zekâ (MCP) katmanı rehberi
 
 ## Özet
-- İvme iki paket olarak teslim edilir; kod tektir.
-  - **Süreç paketi** (`IVME_EDITION` boş ya da `surec`): yapay zekâ bağlantı kodu pakete hiç konmaz.
-  - **Yapay zekâ paketi** (`IVME_EDITION=ai`): MCP ucu var, ama sistem yöneticisi Tanımlar'dan açana kadar kapalıdır.
+- İvme **tek paket** olarak teslim edilir (Aralık 2026 standardı). MCP kodu her kurulumda vardır, ama sistem yöneticisi Tanımlar'dan açana kadar **kapalıdır**.
+  - **BT kilidi:** Kurum "bu kurulumda yapay zekâ bağlantısı hiç açılamasın" derse `IVME_EDITION=surec` verir. O zaman Tanımlar'daki ayar görünmez, uç ve anahtarlar her durumda kapalıdır (404).
+  - 1.0.2 ve öncesinde iki ayrı paket (süreç / yapay zekâ) vardı; süreç paketinde MCP dosyaları hiç yoktu. Bu ayrım kaldırıldı: kilit artık bir ayar.
 - MCP yalnızca **kurumun kendi sunucusundaki** yapay zekâya bağlanmak içindir. Dış bir yapay zekâ hizmetine bağlanmaz.
 - Model **salt okur**: kabul, ret, devir gibi kararlar web'de kalır. Ekleri (fotoğraf, PDF) görmez.
 - Model, anahtar sahibinin web'de görebildiğinden fazlasını göremez; anonim önerenin adı burada da gizlidir.
@@ -31,7 +31,7 @@
 "KZ-2026-0073'e benzeyen öneri var mı?", "Bu ay onaylanan yıllık kazanç ne kadar?"
 
 ## Kurulum
-1. Sunucuda `IVME_EDITION=ai` ortam değişkenini ver (yerelde: `npm start -- --var IVME_EDITION:ai`).
+1. Ek bir ayar gerekmez. Yalnız `IVME_EDITION=surec` (BT kilidi) verilmişse o satırı kaldırın.
 2. Sistem yöneticisi: Tanımlar > **Yapay zekâ erişimi (MCP)** kutusunu işaretler.
 3. Kullanıcı: menüde zil simgesi (Bildirim tercihim) > **Anahtar oluştur**. Anahtar bir kez gösterilir; 90 gün geçerli, kişi başına en fazla 3.
 4. Şirket içi istemcide (MCP destekli sohbet arayüzü) yeni MCP sunucusu ekle:
@@ -51,11 +51,9 @@ curl -s https://<ivme-adresi>/api/mcp -H "Authorization: Bearer ivme_…" -H "Co
 
 ## Paket hazırlama
 ```sh
-node scripts/paketle.mjs surec   # paket/ivme-surec.zip: MCP dosyaları yok, arayüz bileşeni boş yer tutucu
-node scripts/paketle.mjs ai      # paket/ivme-ai.zip: tam kod
+node scripts/paketle.mjs   # paket/ivme-kaynak.zip: tek paket, MCP varsayılan kapalı
 ```
-Süreç paketinden çıkarılanlar: `app/api/mcp`, `app/api/tokens`, `lib/mcp-tools.ts`, `lib/mcp-protocol.ts`, `lib/tokens.ts`, MCP testleri.
-Süreç paketi ayrıca derlenip test edildi (10 test grubu, derleme başarılı).
+Sürüm iş akışı (`.github/workflows/surum.yml`) her `v*` etiketinde bunu `ivme-<sürüm>-kaynak.zip` adıyla Release'e koyar.
 
 ## Benzer öneri için yapay zekâ (hazırlık yapıldı, sağlayıcı yazılmadı)
 `lib/similarity.ts` benzer öneri bulmayı tek bir arayüzün arkasına aldı. Bugün tek sağlayıcı kelime eşleştirmesi.

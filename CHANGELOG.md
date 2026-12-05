@@ -4,10 +4,10 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
-## [1.0.3] - 2026-11-30
+## [1.2.0] - 2026-12-05
 
-### Güvenlik
-- **Anonimlik (denetim GH-009):** Anonim önerinin ödül kaydında alıcı artık yalnız ödül sorumlusuna (İK, ödeme için) ve önerenin kendisine görünür; sistem yöneticisi "Öneren (anonim)" görür (önceden görüyordu; KVKK bilgilendirmesi "yalnız İK" diyordu). Devir kayıtları yalnız yöneticiye gider ve önerenin sorumlu olduğu anonim öneri değişikliği istemci kopyasından çıkarılır ("X'in işleri devredildi" kaydı kimliği ele verirdi). `lib/model.ts → redactSideRecords`, test: `tests/anonimlik.test.ts` (öneri kopyası, ödül, devir, pano, rapor, tanınma).
+### Güncelleme notu
+- Docker kurulumunda `.env` → `IVME_SURUM=1.2.0`, sonra `docker compose -f compose.yml pull && docker compose -f compose.yml up -d` (önce yedek). Veri biçimi değişmedi; boş başlangıç yalnız yeni kurulumları etkiler.
 
 ### Değişti
 - Kurum kurulumu tamamen boş başlıyor: bölüm, destek birimi, lokasyon ve atama matrisi yok (1.0.2'de depo örneği bölümler ve birimler geliyordu). Eklenen her bölümün sorumlusu önce yönetici olur. Yönetici departmanı "Yönetim".
@@ -18,10 +18,27 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - **E-posta kalıbı:** e-postası olmayan kişilere ad soyaddan adres üretir (`ad.soyad@alan` gibi 6 kalıp, Türkçe harf çevirisi, çakışma uyarısı); mevcut kişilerin boş adreslerine de uygulanabilir.
 - **Aktarımda eksik departmanları ekleme** (varsayılan açık) ve isteğe bağlı "Müdürlük" sütunu.
 - **E-posta ayarı uygulamadan:** Tanımlar → E-posta bildirimleri → E-posta ayarları. Microsoft 365 (Graph) ya da web kancası bilgileri girilir, sonra "Kendime test e-postası". Gizli değerler ekrana hiç geri gelmez. Sunucu ayarı (`EMAIL_PROVIDER`) varsa o geçerli kalır. Vitrinde kapalı.
-- **Ödül hesap izi (GH-010):** Ödül kaydı uygulanan kuralın o andaki kopyasını (eşikler, tür, değer, sıra, bölme) saklar; `rewardTraceOk` kaydı kendi kopyasından yeniden hesaplar. Test: `tests/puanlama-izi.test.ts` (örnek senaryo, yuvarlama sınırı, dondurulmuş kriterler, eşik sınırı, kuruş paylaştırma).
 
 ### Changed / Added (English)
 - Organisation installs start fully empty (no areas, units, locations or assignments). E-mail (Microsoft 365 or webhook) can now be configured in the app; server settings still take precedence. People can be imported straight from Microsoft 365, missing e-mails generated from a pattern, and missing departments added during import. The setup checklist has 10 steps.
+
+## [1.1.0] - 2026-12-04
+
+### Güncelleme notu
+- Docker kurulumunda `.env` → `IVME_SURUM=1.1.0`, sonra `docker compose -f compose.yml pull && docker compose -f compose.yml up -d` (önce yedek: `kurulum/KURULUM.md` → 10. Güncelleme). Veri biçimi değişmedi.
+- `.env`'de `IVME_EDITION=surec` yazıyorsa yapay zekâ bağlantısı kilitli kalır; yazmıyorsa Tanımlar'da MCP ayarı görünür ama **kapalı** başlar.
+
+### Güvenlik
+- **Anonimlik (denetim GH-009):** Anonim önerinin ödül kaydında alıcı artık yalnız ödül sorumlusuna (İK, ödeme için) ve önerenin kendisine görünür; sistem yöneticisi "Öneren (anonim)" görür (önceden görüyordu; KVKK bilgilendirmesi "yalnız İK" diyordu). Devir kayıtları yalnız yöneticiye gider ve önerenin sorumlu olduğu anonim öneri değişikliği istemci kopyasından çıkarılır ("X'in işleri devredildi" kaydı kimliği ele verirdi). `lib/model.ts → redactSideRecords`, test: `tests/anonimlik.test.ts` (öneri kopyası, ödül, devir, pano, rapor, tanınma).
+
+### Eklendi
+- **Ödül hesap izi (GH-010):** Ödül kaydı uygulanan kuralın o andaki kopyasını (eşikler, tür, değer, sıra, bölme) saklar; `rewardTraceOk` kaydı kendi kopyasından yeniden hesaplar. Test: `tests/puanlama-izi.test.ts` (örnek senaryo, yuvarlama sınırı, dondurulmuş kriterler, eşik sınırı, kuruş paylaştırma).
+
+### Değişti
+- **Tek paket:** Kurum kurulumu artık tek kaynak paketiyle (`ivme-<sürüm>-kaynak.zip`) gelir. Yapay zekâ (MCP) kodu pakette var, ama sistem yöneticisi Tanımlar'dan açana kadar kapalı. Ayrı "süreç" ve "yapay zekâ" paketleri kaldırıldı. Hiç açılamasın isteyen kurum için BT kilidi: `IVME_EDITION=surec`. Mevcut kurulumlarda `.env`'de `IVME_EDITION=surec` yazıyorsa davranış değişmez (kilit sürer); hiç yazmıyorsa Tanımlar'da MCP ayarı görünür ama kapalı başlar.
+
+### Security / Added / Changed (English)
+- Single package: one source archive; MCP code is included but off until an administrator enables it. `IVME_EDITION=surec` is an IT lock that keeps MCP permanently off.
 - Reward recipients of anonymous proposals are visible only to HR and the submitter; transfer records go to admins only, without anonymous-proposal changes. Reward records keep a snapshot of the applied rule for audit.
 
 ## [1.0.2] - 2026-11-28

@@ -148,7 +148,7 @@ export type State = {
     notify?: { disabled?: string[]; escalateAfterDays?: number };
     /** Tanınma ekranı açık mı (varsayılan açık). */
     recognition?: boolean;
-    /** Yapay zekâ paketi ayarları (yalnız IVME_EDITION=ai kurulumunda anlamlı). mcp: MCP erişimi açık mı (varsayılan kapalı). */
+    /** Yapay zekâ ayarları. mcp: MCP erişimi açık mı (varsayılan kapalı). IVME_EDITION=surec (BT kilidi) ise hiç açılamaz. */
     ai?: { mcp?: boolean };
     /** Tanımlanabilir listeler, puanlama ve hedef süreler (lib/definitions.ts). */
     lists?: Partial<
