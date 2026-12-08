@@ -27,8 +27,8 @@ bin çalışanın aynı anda girdiği an (vardiya başı, öneri kampanyası duy
 
 Okuma: sunucu bin kişiyi rahat taşıyor; yavaşlayan tek uç liste yenilemesi (tüm çalışma alanı JSON olarak okunuyor).
 Asıl sınır kod değil iş kuralı: vitrin günde en çok 600 ziyaretçi alanı açar (`lib/vitrin.ts`,
-`MAX_VISITOR_SPACES_DAY`); 600'den sonraki ziyaretçi "Canlı demo şu an çok yoğun" görür. Bu sınırın canlı demoda
-yükseltilip yükseltilmeyeceği bir karar maddesidir (D1 boyutu ve gece sıfırlama süresiyle birlikte düşünülmeli).
+`MAX_VISITOR_SPACES_DAY`); 600'den sonraki ziyaretçi "Canlı demo şu an çok yoğun" görür. Karar (8 Aralık 2026): sınır ayara bağlandı (`IVME_DEMO_GUNLUK_ALAN`, wrangler.jsonc) ve 1500'e çıkarıldı;
+alan başına ~45 öneri tutulup gece sıfırlandığından D1'de birkaç on MB eder.
 
 ## Sırada
 

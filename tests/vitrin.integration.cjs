@@ -8,7 +8,8 @@ const sqlite = new DatabaseSync(':memory:');
 sqlite.exec(fs.readFileSync('drizzle/0000_high_proudstar.sql', 'utf8'));
 const db = { prepare(sql) { return { params: [], bind(...params) { this.params = params; return this; }, async first() { return sqlite.prepare(sql).get(...this.params) || null; }, async all() { return { results: sqlite.prepare(sql).all(...this.params) }; }, async run() { const r = sqlite.prepare(sql).run(...this.params); return { meta: { changes: Number(r.changes) } }; } }; }, async batch(statements) { sqlite.exec('BEGIN'); try { const r = []; for (const s of statements) r.push(await s.run()); sqlite.exec('COMMIT'); return r; } catch (e) { sqlite.exec('ROLLBACK'); throw e; } } };
 const original = Module._load;
-Module._load = function (name, parent, ...rest) { if (name === 'cloudflare:workers') return { env: { DB: db, IVME_VITRIN: '1' } }; return original.call(this, name, parent, ...rest); };
+const ENV = { DB: db, IVME_VITRIN: '1' };
+Module._load = function (name, parent, ...rest) { if (name === 'cloudflare:workers') return { env: ENV }; return original.call(this, name, parent, ...rest); };
 const B = '/tmp/kaizen-server-tests/';
 const auth = require(B + 'app/api/auth/route.js'), state = require(B + 'app/api/state/route.js'), command = require(B + 'app/api/command/route.js'), attachment = require(B + 'app/api/attachment/route.js');
 const vitrin = require(B + 'lib/vitrin.js');
@@ -83,6 +84,17 @@ function visitor(ip = '198.51.100.1') {
   // Gece sıfırlaması: bütün ziyaretçi alanları ve oturumlar silinir, şablon yeniden kurulur.
   await vitrin.resetShowcase();
   assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM workspace WHERE id LIKE 'v:%'").get().n, 0);
+
+  // Günlük alan sınırı ayardan (IVME_DEMO_GUNLUK_ALAN); yoksa 1500 (Aralık 2026, yük testi kararı).
+  assert.equal(vitrin.maxVisitorSpacesDay(), 1500);
+  ENV.IVME_DEMO_GUNLUK_ALAN = '2';
+  assert.equal(vitrin.maxVisitorSpacesDay(), 2);
+  for (const ip of ['192.0.2.1', '192.0.2.2']) assert.equal((await visitor(ip).req('auth', { action: 'showcase', username: 'calisan' }))[0].status, 200);
+  assert.equal((await visitor('192.0.2.3').req('auth', { action: 'showcase', username: 'calisan' }))[0].status, 503, 'günlük sınır dolunca yeni alan açılmaz');
+  ENV.IVME_DEMO_GUNLUK_ALAN = 'abc';
+  assert.equal(vitrin.maxVisitorSpacesDay(), 1500, 'geçersiz ayar varsayılana düşer');
+  delete ENV.IVME_DEMO_GUNLUK_ALAN;
+  await vitrin.resetShowcase();
   assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM workspace WHERE id='main'").get().n, 1);
   [r] = await A.req('state');
   assert.equal(r.status, 401);

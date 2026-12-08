@@ -2,6 +2,7 @@
 //   IVME_OLCEK=0.4 IVME_CIKTI=lib/vitrin npx tsx scripts/test-verisi/uret.ts
 // Sıfırlamada tüm tarihler bugüne kaydırılır (veri hep "güncel" görünür), kullanıcılar ve oturumlar yeniden yazılır.
 // Vitrin kullanıcılarının şifresi yoktur: giriş yalnız rol düğmesiyle yapılır.
+import { env } from "cloudflare:workers";
 import { db, ensureBaseSchema } from "./server";
 import { ensureSchema } from "./outbox";
 import { ensureTokenSchema } from "./tokens";
@@ -122,7 +123,14 @@ export async function resetShowcase(now = Date.now()) {
 // kendi alanında çalışır: "main" kaydı yalnız şablondur; ziyaretçiye ondan küçültülmüş bir kopya (VISITOR_PROPOSALS öneri)
 // "v:<uuid>" adıyla açılır. Kullanıcı tablosu ortak kalır; onu değiştiren işlemler vitrinde kapalıdır (api/command).
 export const VISITOR_PROPOSALS = 45;
-export const MAX_VISITOR_SPACES_DAY = 600;
+/** Günlük ziyaretçi alanı sınırı. Ayar: IVME_DEMO_GUNLUK_ALAN (wrangler.jsonc vars). Aralık 2026: 600 → 1500;
+ * 1000 eşzamanlı ziyaretçili yük testinde 600'den sonraki herkes "çok yoğun" görüyordu (docs/YUK_TESTI.md).
+ * Alan başına ~45 öneri tutulur ve gece sıfırlanır; 1500 alan D1'de birkaç on MB eder. */
+export const MAX_VISITOR_SPACES_DAY_DEFAULT = 1500;
+export function maxVisitorSpacesDay() {
+  const n = Number((env as any).IVME_DEMO_GUNLUK_ALAN);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : MAX_VISITOR_SPACES_DAY_DEFAULT;
+}
 export const MAX_VISITOR_SPACES_IP_HOUR = 20;
 
 /** Şablondan ziyaretçi alanı için küçük ama dolu bir örnek. Önce demo rollerinin (çalışan, değerlendirici, müdür, İK…)
@@ -168,7 +176,7 @@ export async function ensureVisitorWorkspace(scope: string, ip = "", now = Date.
   const id = "v:" + scope;
   if (await db().prepare("SELECT id FROM workspace WHERE id=?").bind(id).first()) return "ok";
   const count = await db().prepare("SELECT COUNT(*) AS n FROM workspace WHERE id LIKE 'v:%'").first<any>();
-  if ((count?.n || 0) >= MAX_VISITOR_SPACES_DAY) return "full";
+  if ((count?.n || 0) >= maxVisitorSpacesDay()) return "full";
   if (ip) {
     const key = await ipKey(ip, now);
     const row = await db()
