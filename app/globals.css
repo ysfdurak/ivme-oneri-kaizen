@@ -9037,3 +9037,8 @@ b.overdue {
 .import-kaynak .import-inputs select {
   min-width: 220px;
 }
+
+/* hidden özniteliği display veren sınıflarca ezilmesin (hata defteri: "hidden ezme") */
+[hidden] {
+  display: none !important;
+}
