@@ -14,8 +14,12 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 # Kurum ayarlarıyla derlenir: vitrin, demo, ölçüm ve gece sıfırlaması kapalı (wrangler.jsonc → env.kurum).
-RUN CLOUDFLARE_ENV=kurum npm run build \
- && node -e "const w=require('./dist/server/wrangler.json');if(w.vars.IVME_VITRIN!=='0'||w.vars.IVME_DEMO!=='0'||w.vars.OLCUM_URL)throw Error('kurum ayarı değil')"
+# YUK_TESTI=1 yalnız ortak yük testinde (ysfdurak.com/sablonlar/kurum-paketi/yuk/ortak) verilir: canlı demonun
+# ayarlarıyla (vitrin, ziyaretçi alanı) derler ki bin ziyaretçinin demo akışı ölçülebilsin. Yayın imajı
+# (.github/workflows/surum.yml) bu değeri vermez; kurum denetimi o zaman zorunludur.
+ARG YUK_TESTI=0
+RUN if [ "$YUK_TESTI" = 1 ]; then npm run build; else CLOUDFLARE_ENV=kurum npm run build \
+ && node -e "const w=require('./dist/server/wrangler.json');if(w.vars.IVME_VITRIN!=='0'||w.vars.IVME_DEMO!=='0'||w.vars.OLCUM_URL)throw Error('kurum ayarı değil')"; fi
 
 FROM node:26-bookworm-slim
 LABEL org.opencontainers.image.title="İvme · Öneri ve Kaizen Merkezi" \
