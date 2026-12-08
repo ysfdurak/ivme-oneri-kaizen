@@ -8896,6 +8896,17 @@ b.overdue {
 .sidebar-feedback:focus-visible {
   opacity: 1;
 }
+.sidebar-privacy {
+  display: block;
+  margin: -4px 0 10px 12px;
+  color: inherit;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.sidebar-privacy:hover,
+.sidebar-privacy:focus-visible {
+  opacity: 1;
+}
 .topbar-feedback {
   display: none;
 }
