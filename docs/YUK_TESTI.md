@@ -1,0 +1,36 @@
+# İvme · yük testi
+
+İvme'nin canlı demosu Cloudflare Workers'ta çalışır: orada sunucu kendiliğinden ölçeklenir, tek darboğaz D1 veritabanıdır.
+Şirket kurulumu ise tek konteynerdir (workerd + yerel SQLite, `kurulum/Dockerfile`). Yük testi bu ikinci durumu ölçer:
+bin çalışanın aynı anda girdiği an (vardiya başı, öneri kampanyası duyurusu).
+
+## Nasıl çalışır
+
+- Senaryo: `tools/yuk-testi/senaryo.js` (k6). Sanal kullanıcı rol düğmesiyle girer (rol karışımı: %70 çalışan, gerisi
+  ön değerlendirici, bölüm sorumlusu, müdür, İK, yönetici), listeyi okur, çalışan bir öneri yazar, sekme açıkken arayüz
+  gibi 30 saniyede bir değişiklik sorar (`/api/state?v=`).
+- Sunucu: `docker build --build-arg YUK_TESTI=1 -f kurulum/Dockerfile .` Bu değer imajı canlı demonun ayarlarıyla
+  (vitrin, ziyaretçi alanı) derler. Yayın imajı (`surum.yml`) bu değeri vermez ve kurum denetiminden geçer.
+- Ortak yük testi (ysfdurak.com → `sablonlar/kurum-paketi/yuk/ortak`, kayıt `ivme`) bunu GitHub Actions'ta çalıştırır:
+  Actions → Ortak yük testi → hedefler `ivme`. Proje VPS'te olmadığından komşu kipinde açılmaz (`yalniz_hedef`).
+
+## Sonuç (8 Aralık 2026, yerel workerd, tek süreç)
+
+| Ölçü | Değer |
+|---|---|
+| Eşzamanlı kullanıcı | 1000 (60 sn artış, 120 sn tepe) |
+| Toplam istek | 10 707, sunucu hatası 0 |
+| Giriş p95 / p99 | 86 ms / 157 ms |
+| Liste yenileme p95 / p99 / en kötü | 336 ms / 627 ms / 1,4 sn |
+| Öneri kaydı p95 / p99 | 100 ms / 188 ms |
+| "Demo çok yoğun" (iş kuralı) | 3 467 deneme |
+
+Okuma: sunucu bin kişiyi rahat taşıyor; yavaşlayan tek uç liste yenilemesi (tüm çalışma alanı JSON olarak okunuyor).
+Asıl sınır kod değil iş kuralı: vitrin günde en çok 600 ziyaretçi alanı açar (`lib/vitrin.ts`,
+`MAX_VISITOR_SPACES_DAY`); 600'den sonraki ziyaretçi "Canlı demo şu an çok yoğun" görür. Bu sınırın canlı demoda
+yükseltilip yükseltilmeyeceği bir karar maddesidir (D1 boyutu ve gece sıfırlama süresiyle birlikte düşünülmeli).
+
+## Sırada
+
+- Kurum kipinde (şifreli giriş, tek çalışma alanı, 3 aylık veri) ayrı ölçüm: bin kişinin aynı çalışma alanına yazdığı
+  durumda sürüm çakışması (409) oranı. Bu senaryo vitrin ziyaretçi alanlarında görünmez.
