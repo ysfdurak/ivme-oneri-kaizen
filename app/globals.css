@@ -8896,6 +8896,17 @@ b.overdue {
 .sidebar-feedback:focus-visible {
   opacity: 1;
 }
+.sidebar-privacy {
+  display: block;
+  margin: -4px 0 10px 12px;
+  color: inherit;
+  font-size: 12px;
+  opacity: 0.75;
+}
+.sidebar-privacy:hover,
+.sidebar-privacy:focus-visible {
+  opacity: 1;
+}
 .topbar-feedback {
   display: none;
 }
@@ -9025,4 +9036,9 @@ b.overdue {
 .import-kaynak .import-inputs input,
 .import-kaynak .import-inputs select {
   min-width: 220px;
+}
+
+/* hidden özniteliği display veren sınıflarca ezilmesin (hata defteri: "hidden ezme") */
+[hidden] {
+  display: none !important;
 }

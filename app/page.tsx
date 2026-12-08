@@ -1413,6 +1413,11 @@ export default function App() {
               <MessageSquare size={17} /> Geri bildirim ver
             </button>
           )}
+          {olcumHazir && (
+            <a className="sidebar-privacy" href="https://ysfdurak.com/tr/gizlilik/" rel="noopener">
+              Gizlilik
+            </a>
+          )}
           <div className="pilot-label">
             <i />{" "}
             {showcase
