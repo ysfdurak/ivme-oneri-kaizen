@@ -9042,3 +9042,16 @@ b.overdue {
 [hidden] {
   display: none !important;
 }
+
+/* Telefonda dokunma alanı en az 44 px (ajan bulgusu, Aralık 2026): menü düğmesi, demo rehberi bağlantıları */
+@media (max-width: 760px) {
+  .mobile-menu,
+  .demo-guide-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .demo-guide-link {
+    display: inline-block;
+    padding: 12px 0;
+  }
+}
