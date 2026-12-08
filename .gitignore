@@ -50,3 +50,4 @@ paket/
 # Kurulum kiti: örnek ayar dosyası depoda durur, gerçek .env ve yerel veri durmaz
 !/kurulum/.env.ornek
 /kurulum/veri/
+__pycache__/
