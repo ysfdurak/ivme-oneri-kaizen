@@ -25,7 +25,9 @@
     "IVME_PUBLIC_URL": "https://ivme.ysfdurak.com",
     // Vitrin demosunda kullanım ölçümü ve geri bildirim (ortak servis). Şirket kurulumunda boş bırakılır; boşsa hiçbir şey yüklenmez.
     "OLCUM_URL": "https://olcum.ysfdurak.com",
-    "OLCUM_PROJE": "ivme"
+    "OLCUM_PROJE": "ivme",
+    // Vitrinde günde açılabilecek ziyaretçi alanı (her gece sıfırlanır). Varsayılan 1500 (lib/vitrin.ts).
+    "IVME_DEMO_GUNLUK_ALAN": "1500"
   },
   // Her gece 00:00 UTC (03:00 TR): vitrin verisini sıfırla (worker/index.ts → scheduled).
   "triggers": { "crons": ["0 0 * * *"] },
