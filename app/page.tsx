@@ -2064,7 +2064,7 @@ export default function App() {
                   </div>
                   <div className="buttons">
                     <button className="secondary" onClick={download}>
-                      <Download size={17} /> Dışa aktar
+                      <Download size={17} /> Excel'e aktar (CSV)
                     </button>
                     <button className="primary" onClick={() => navigate("new")}>
                       <Plus size={18} /> Yeni öneri

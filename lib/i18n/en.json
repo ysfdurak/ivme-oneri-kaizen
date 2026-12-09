@@ -692,7 +692,7 @@
  "Devredilecek kullanıcı bulunamadı.": "User to hand over from not found.",
  "Devri geri al": "Undo the handover",
  "Devri yalnızca yapan kişi veya sistem yöneticisi geri alabilir.": "Only the person who made the handover or the system administrator can undo it.",
- "Dışa aktar": "Export",
+ "Excel'e aktar (CSV)": "Export to Excel (CSV)",
  "Diğer": "Other",
  "Dikkat:": "Warning:",
  "Dikkat: {0} kayıtta aktarımdan sonra işlem yapılmış (aşama, aksiyon, yorum). Bunlar da silinir.": "Warning: {0} {0|record has|records have} been acted on after the import (stage, action, comment). These will also be deleted.",
