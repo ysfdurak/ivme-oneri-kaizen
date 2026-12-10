@@ -4,6 +4,21 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [1.2.1] - 2026-12-10
+
+### Güncelleme notu
+- Docker kurulumunda önce yedek, sonra `.env` → `IVME_SURUM=1.2.1` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. Veri biçimi değişmedi.
+- Kurulum kitindeki `compose.yml` da değişti (bellek sınırı 2g, `NODE_OPTIONS` yığın tavanı): eski kitle kurduysanız yeni kitin `compose.yml`'ını alın ya da bu iki satırı elle ekleyin.
+
+### Güvenlik
+- **Next.js 16.4.6 → 16.5.0** (`next`, `eslint-config-next`). Next.js 15 Aralık 2026'da sekiz yüksek önemli açığı kapatan bir güvenlik sürümü çıkaracak ve yama yalnız 16.5.x hattına gelecek ([duyuru](https://nextjs.org/blog/upcoming-nextjs-security-release-december-2026)). Bu sürüm yamaya geçişi tek satırlık bir yama güncellemesine indirir. Uygulama kodunda değişiklik gerekmedi.
+
+### Değişti
+- Kurum kabı: bellek sınırı 768m → 2g ve Node yığın tavanı (`--max-old-space-size=1331`); 1000 kişilik yük testinde görülen bellek taşmasına karşı (docs/YUK_TESTI.md).
+
+### Security / Changed (English)
+- Next.js upgraded to 16.5.0 so the 15 December 2026 security patch (16.5.x only) can be applied as a patch update. Organisation container: memory limit 2g with a Node heap cap.
+
 ## [1.2.0] - 2026-12-05
 
 ### Güncelleme notu
