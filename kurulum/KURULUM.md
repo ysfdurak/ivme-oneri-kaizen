@@ -26,7 +26,7 @@ Bu rehber İvme'yi kendi kurumunda kuracak BT ekibi ya da sistem yöneticisi iç
 | | **Yol A: Cloudflare hesabı** | **Yol B: Kendi sunucusu (Docker)** |
 |---|---|---|
 | Nerede çalışır | Kurumun kendi Cloudflare hesabında (Workers + D1) | Kurumun Linux ya da Windows sunucusunda, kurum ağında |
-| Gerekenler | Cloudflare hesabı, Node.js 22.13+ (yalnız kurulum yapan bilgisayarda) | Docker 24+ ve Docker Compose, 1 vCPU, 1 GB RAM, 2 GB disk |
+| Gerekenler | Cloudflare hesabı, Node.js 22.13+ (yalnız kurulum yapan bilgisayarda) | Docker 24+ ve Docker Compose, 1 vCPU, 2 GB RAM (birkaç yüz kişide 1 GB), 2 GB disk |
 | Veri | Cloudflare D1 (kurumun hesabında) | Sunucudaki Docker birimi (SQLite dosyası) |
 | Yedek | Cloudflare D1 "Time Travel" (30 gün) + dışa aktarma | `kurulum/yedek.mjs` (bu rehber, bölüm 9) |
 | İnternet | Gerekli (bulut hizmeti) | Gerekmez. Ağsız çalıştığı CI'da her sürümde denenir |
