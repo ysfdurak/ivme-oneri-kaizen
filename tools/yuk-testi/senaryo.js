@@ -21,6 +21,10 @@ const HEDEF = __ENV.HEDEF || "http://127.0.0.1:8787";
 const KISI = Number(__ENV.KISI || 5);
 const ARTIS = __ENV.ARTIS || "60s";
 const SURE = __ENV.SURE || "120s";
+// Kurum kipi: tohumun açtığı hesap sayısı ve ortak şifre (yalnız test kabı; tools/yuk-kurum-tohum.mjs)
+const KURUM_KISI = Number(__ENV.KURUM_KISI || 1000);
+const KURUM_PAROLA = __ENV.YUK_KURUM_PAROLA || "yuk-kurum-parola-2026";
+let KURUM = __ENV.KURUM === "1";
 
 export const options = {
   scenarios: {
@@ -128,12 +132,20 @@ export default function () {
   ip = `10.${(__VU >> 8) & 255}.${__VU & 255}.${1 + (__ITER % 250)}`;
   const rol = rolSec();
   istek("GET", "/", null, "sayfa");
-  const g = istek(
-    "POST",
-    "/api/auth",
-    { action: "showcase", username: rol },
-    "giris",
-  );
+  let g = KURUM
+    ? null
+    : istek("POST", "/api/auth", { action: "showcase", username: rol }, "giris");
+  // Kurum kipi (şirket kurulumu, vitrin kapalı): rol düğmesi yok, vitrin girişi 403 döner. Sanal kullanıcı
+  // tools/yuk-kurum-tohum.mjs'in açtığı hesapla (yk0001…) şifreyle girer; hepsi AYNI çalışma alanına yazar.
+  if (!g || g.status === 403) {
+    KURUM = true;
+    g = istek(
+      "POST",
+      "/api/auth",
+      { username: "yk" + String(1 + ((__VU - 1) % KURUM_KISI)).padStart(4, "0"), password: KURUM_PAROLA },
+      "giris",
+    );
+  }
   if (g.status === 503) {
     dolu.add(1);
     bekle(20, 40);

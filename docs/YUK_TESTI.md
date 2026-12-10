@@ -57,6 +57,34 @@ alanını açıyor. Kurumda tek çalışma alanı var. Kurum kipinde ölçüm (a
 Daha kalıcı çözüm: kurum kabında `wrangler dev` yerine workerd'i doğrudan çalıştırmak (Node süreci ve geliştirme
 araçları kalkar, ~300 MB kazanç).
 
+## Kurum kipi: bin kişi tek çalışma alanında (10 Aralık 2026, yerel ölçüm)
+
+Kurum kurulumu (`CLOUDFLARE_ENV=kurum`, vitrin kapalı) `tools/yuk-kurum-tohum.mjs` ile bin hesaplı bir kurum gibi
+hazırlandı (7 bölüm, 1000 kullanıcı; %85 çalışan; her biri ilk girişte şifresini değiştirdi: 65 sn). Sonra 1000 sanal
+kullanıcı aynı çalışma alanında girdi, listeyi okudu, %70'i öneri yazdı, 30 sn'de bir değişiklik sordu (2 kat hızlı, 5 dk).
+
+| Ölçü | Değer |
+|---|---|
+| Sunucu hatası (5xx) | 0 |
+| Sürüm çakışması (409) | 2 192 (yazmaların büyük kısmı en az bir kez çakıştı; arayüz yeniden okuyup bir kez dener) |
+| Kaydedilen öneri | 385 |
+| Giriş / liste / öneri p95 | 17 sn / 26 sn / 21 sn |
+| workerd belleği | 1,3–2,4 GB (iki süreç toplamı; yük bitince ~1,8 GB'ta kaldı) + wrangler 230 MB |
+
+Ölçüm 2 çekirdekli makinede, yük üreticisi de aynı makinedeyken yapıldı; süreler gerçekte daha iyi olur, ama yön açık:
+
+- **Bellek:** kurum kipinde bile 2 GB sınır yetmiyor (vitrin kipinde 1,4 GB'tı). Gece testi bunu 4 çekirdekli makinede
+  doğrulayacak (`ivme-kurum` kaydı).
+- **Asıl sınır mimari:** bütün çalışma alanı tek bir JSON kaydında (bkz. KURULUM.md, ~800 öneri sınırı). Her liste
+  yenilemesi bütün kaydı okur, her yazma bütün kaydı yeniden yazar ve aynı anda yazan herkes çakışır. Bin kişinin aynı
+  anda kullandığı bir kurumda bu yapı yetmez. Çözüm verinin tablolara ayrılması (öneri, yorum, aksiyon ayrı satırlar;
+  yalnız değişen satır yazılır) ve kurum kurulumunda PostgreSQL. Bu bir mimari karar; kullanıcıyla konuşulacak.
+- **workerd'i doğrudan çalıştırmak** (wrangler'sız) değerlendirildi: yerel D1'i Miniflare (Node) sağlıyor, workerd tek
+  başına D1 sunmuyor. Kazanç en çok wrangler'ın ~230 MB'ı; asıl büyüyen workerd. Yapılmadı.
+
+Gece ortak testine `ivme-kurum` kaydı eklendi: kurum derlemesi, tohum (`kurum_tohum`), k6 senaryosu kurum kipini
+kendisi anlar (vitrin girişi 403 dönünce `yk0001…` hesaplarıyla girer).
+
 ## Sırada
 
 - Kurum kipinde (şifreli giriş, tek çalışma alanı, 3 aylık veri) ayrı ölçüm: bin kişinin aynı çalışma alanına yazdığı
