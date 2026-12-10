@@ -98,7 +98,7 @@ const trHour = (t = Date.now()) => new Date(t + 3 * 3600_000).getUTCHours();
 
 /** Günlük işler: 07:00'den sonra günde bir kez gecikme hatırlatmaları ve özet e-postalar.
  * Her çağrıda en fazla bir kez çalışır (kv tablosunda son çalışma günü tutulur). */
-export async function tick(state: State, appUrl: string, force = false) {
+export async function tick(source: State | (() => Promise<State>), appUrl: string, force = false) {
   await ensureSchema();
   const today = trDate();
   const last = await db().prepare("SELECT v FROM kv WHERE k='daily'").first<any>();
@@ -107,6 +107,8 @@ export async function tick(state: State, appUrl: string, force = false) {
     return { ran: false };
   }
   await db().prepare("INSERT INTO kv (k,v) VALUES ('daily',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(today).run();
+  // Bütün çalışma alanı yalnız günlük iş gerçekten çalışacaksa kurulur (kısmi yenilemede her istekte değil).
+  const state = typeof source === "function" ? await source() : source;
   const people = await recipients();
   const reminders = buildReminders(state.proposals as Proposal[], people, {
     disabled: state.settings?.notify?.disabled,

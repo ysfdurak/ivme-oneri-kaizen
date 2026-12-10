@@ -308,9 +308,7 @@ export default function ProposalImport({
                 <b>Kontrol tamam: {preview.ready} öneri aktarılmaya hazır.</b>{" "}
                 {statusText(preview)}. Kazançlı kayıt: {preview.withGain}.
                 {preview.newUsers.length > 0 &&
-                  ` Pasif kullanıcı açılacak: ${preview.newUsers.join(", ")}.`}{" "}
-                Veri boyutu sonrası: {(preview.bytes / 1024).toFixed(0)} KB /
-                ~1.900 KB.
+                  ` Pasif kullanıcı açılacak: ${preview.newUsers.join(", ")}.`}
               </p>
               <div className="buttons">
                 <button

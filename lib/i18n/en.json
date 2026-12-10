@@ -1,4 +1,5 @@
 {
+ "Çalışma alanı bulunamadı.": "Workspace not found.",
  "— Okutan seçsin —": "— Let the scanner choose —",
  ", {0} direktörlük": ", {0} {0|directorate|directorates}",
  ", {0} genel müdürlük": ", {0} general {0|directorate|directorates}",
@@ -352,7 +353,6 @@
  "Aktarım geçmişi": "Import history",
  "Aktarım ret gerekçesi:": "Import rejection reason:",
  "Aktarım ret gerekçesi: {0} · {1}": "Import rejection reason: {0} · {1}",
- "Aktarım sonrası veri, bu kurulumun tek kayıt sınırını (yaklaşık 2 MB) aşıyor. Dosyayı daha az satırla aktarın ya da kurum sunucusuna (VPS) geçin.": "After the import the data would exceed this installation's single-record limit (about 2 MB). Import fewer rows or move to an in-house server (VPS).",
  "Aktarım uygulanamama gerekçesi:": "Import reason not implemented:",
  "Aktarım uygulanamama gerekçesi: {0} · {1}": "Import reason not implemented: {0} · {1}",
  "Aktarım yapılamadı.": "The import could not be done.",
@@ -2012,7 +2012,6 @@
  "ve üzeri öneri": "or more proposals",
  "ve üzeri öneri verdi": "or more proposals",
  "Verdiğin tüm öneriler": "All proposals you have given",
- "Veri boyutu sonrası:": "Data size after:",
  "Veri tabanı bağlantısı bulunamadı.": "Database connection not found.",
  "Veri tabanına erişilemiyor.": "The database cannot be reached.",
  "Veriler her gece sıfırlanır; istediğin gibi dene.": "Data resets every night; try whatever you like.",

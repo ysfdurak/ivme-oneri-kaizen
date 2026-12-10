@@ -1,4 +1,5 @@
 // Kişisel MCP erişim anahtarları: GET listele, POST {action:"create", name} | {action:"revoke", id}.
+import { loadDocs } from "../../../lib/store";
 // Yalnız MCP Tanımlar'dan açıkken (ve BT kilidi yokken).
 import { current, db, edition, json, sameOrigin, showcase } from "../../../lib/server";
 import {
@@ -11,11 +12,8 @@ import {
 async function enabled() {
   // Vitrinde kişisel erişim anahtarı yok: anahtar ortak demo kullanıcısına bağlanırdı.
   if (edition() !== "ai" || showcase()) return false;
-  const row = await db()
-    .prepare("SELECT data FROM workspace WHERE id=?")
-    .bind("main")
-    .first<any>();
-  return !!JSON.parse(row.data).settings?.ai?.mcp;
+  const { settings } = await loadDocs("main", ["settings"]);
+  return !!settings?.ai?.mcp;
 }
 
 export async function GET(req: Request) {

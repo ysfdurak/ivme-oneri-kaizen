@@ -1,4 +1,5 @@
 "use client";
+import { mergeDelta } from "../lib/delta";
 import { Field } from "./field";
 import ReportsPage from "./reports-page";
 import { getLocale, intlLocale, translate } from "../lib/i18n";
@@ -594,6 +595,14 @@ export default function App() {
     if (!r.ok) throw Error(b.error);
     setUsers(b.users);
     if (b.unchanged) return;
+    if (b.delta) {
+      // Kısmi yenileme: yalnız değişen öneriler geldi (satır bazlı depolama, Aralık 2026). Elimizdeki listeye işlenir;
+      // sıra sunucudaki "ord" ile korunur (yeni öneri en üstte). Gelmeyen öneri değişmemiştir.
+      setState((s: any) => (s ? mergeDelta(s, b) : s));
+      setVersion(b.version);
+      versionRef.current = b.version;
+      return;
+    }
     // Kurumun hedef süreleri gecikme hesaplarına uygulanır (Tanımlar > Hedef süreler).
     applyTargetDays(b.state);
     setState(b.state);

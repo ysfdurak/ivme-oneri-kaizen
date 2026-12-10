@@ -8,7 +8,8 @@ import {
   sameOrigin,
   edition, wsId, showcase } from "../../../lib/server";
 import { applyCommand } from "../../../lib/workflow";
-import { planImport, STATE_MAX_BYTES } from "../../../lib/proposal-import";
+import { planImport } from "../../../lib/proposal-import";
+import { loadDocs, loadState, reserveNumber, saveChanges } from "../../../lib/store";
 import { migrateState } from "../../../lib/migrate";
 import { ROLES } from "../../../lib/model";
 import { ensureSchema, notifyEvents } from "../../../lib/outbox";
@@ -103,11 +104,7 @@ export async function POST(req: Request) {
       // Departman/birim Tanımlar'daki listeden seçilmeli; müdürlük departmandan otomatik gelir.
       // Pasife alma serbesttir: açık işler kişide kalır, Kullanıcılar sayfasından istenince devredilir.
       {
-        const row = await db()
-          .prepare("SELECT data FROM workspace WHERE id=?")
-          .bind(ws)
-          .first<any>();
-        const org = migrateState(JSON.parse(row.data), us).settings!.org!;
+        const org = migrateState({ ...(await loadDocs(ws, ["settings"])), proposals: [] } as any, us).settings!.org!;
         if (b.role === "director") {
           if (
             !org.levels.division ||
@@ -188,46 +185,44 @@ export async function POST(req: Request) {
     }
     // Eşzamanlılık: Kullanıcının gördüğü sürümden sonra yalnızca BAŞKA öneriler değiştiyse işlem
     // güncel veri üzerine uygulanır. İşlem yapılan önerinin kendisi değiştiyse 409 döner.
-    // Öneri dışı işlemler (matris, birim, operasyon) için tam sürüm eşleşmesi aranır.
+    // Öneri dışı işlemler (tanımlar, matris, birim, toplu devir) yalnız öneri dışı parçalar (ayar, matris, ödül,
+    // devir …) kullanıcının gördüğünden sonra değiştiyse eskidir: bin kişi öneri yazarken yönetici tanım
+    // kaydedebilsin (Aralık 2026, satır bazlı depolama). Yazma satır başına kilitlidir (lib/store.ts).
     const conflict = {
       error:
         "Başka bir kullanıcı bu kaydı güncelledi. Liste yenilendi; işleminizi tekrar yapın.",
     };
+    delete b._no; // sıra numarasını yalnız sunucu verir
     for (let attempt = 0; attempt < 3; attempt++) {
-      const row = await db()
-        .prepare("SELECT * FROM workspace WHERE id=?")
-        .bind(ws)
-        .first<any>();
-      const s = migrateState(JSON.parse(row.data), us);
-      if (b.version !== row.version) {
+      const loaded = await loadState(ws);
+      if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
+      const s = migrateState(loaded.state, us);
+      if (b.action === "create" && !b._no)
+        b._no = await reserveNumber(
+          ws,
+          s.proposals.reduce((n: number, p: any) => Math.max(n, Number(String(p.id).split("-").at(-1)) || 0), 0) + 1,
+        );
+      if (b.version !== loaded.version) {
         const target = b.id
           ? s.proposals.find((p: any) => p.id === b.id)
           : null;
         // Yeni öneri var olan hiçbir kaydı değiştirmez; arada başka öneriler değişmiş olması onu eskitmez.
+        const docsChanged = [...loaded.snap.d.values()].some((x) => x.rev > b.version);
         const stale =
           b.action === "create"
             ? false
-            : !b.id || !target || (target.rev || 0) > b.version;
+            : b.id
+              ? !target || (target.rev || 0) > b.version
+              : docsChanged;
         if (stale || typeof b.version !== "number") return json(conflict, 409);
       }
       const id = applyCommand(s, b, { ...u, mustChange: u.must_change }, us);
       // Bildirim olayları kayda yazılmaz; yazma başarılı olursa e-postaya çevrilir.
       const events = (s as any)._events || [];
       delete (s as any)._events;
-      const touched = s.proposals.find((p: any) => p.id === (b.id || id));
-      if (touched) touched.rev = row.version + 1;
-      for (const p of s.proposals as any[])
-        if (p._touched) {
-          p.rev = row.version + 1;
-          delete p._touched;
-        }
-      const r = await db()
-        .prepare(
-          "UPDATE workspace SET data=?,version=version+1 WHERE id=? AND version=?",
-        )
-        .bind(JSON.stringify(s), ws, row.version)
-        .run();
-      if (r.meta.changes) {
+      // Yalnız değişen satırlar yazılır; okunduğundan beri aynı satırı başkası değiştirdiyse ok=false → yeniden dene.
+      const r = await saveChanges(ws, loaded.snap, s);
+      if (r.ok) {
         // Departmanın bağlı olduğu müdürlük değiştiyse kullanıcı kayıtları da güncellenir.
         // Geri alınan aktarımın açtığı pasif kullanıcılar, başka hiçbir kayıtta geçmiyorsa silinir.
         if (b.action === "deleteImported") {
@@ -258,7 +253,7 @@ export async function POST(req: Request) {
         } catch (err) {
           console.error("Bildirim hatası", err); // E-posta sorunu işlemi asla bozmaz.
         }
-        return json({ ok: true, id, version: row.version + 1 });
+        return json({ ok: true, id, version: r.version });
       }
       // Arada başka bir yazma oldu: güncel veriyle tekrar dene.
     }
@@ -279,11 +274,9 @@ async function importUsers(b: any, u: any, us: any[]) {
   if (u.role !== "admin") return json({ error: "Yetkiniz yok." }, 403);
   const rows: any[] = Array.isArray(b.rows) ? b.rows.slice(0, 2000) : [];
   if (!rows.length) return json({ error: "Yüklenecek satır yok." }, 400);
-  const row = await db()
-    .prepare("SELECT data,version FROM workspace WHERE id=?")
-    .bind("main")
-    .first<any>();
-  const state = migrateState(JSON.parse(row.data), us);
+  const loaded = await loadState("main");
+  if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
+  const state = migrateState(loaded.state, us);
   const org = state.settings!.org!;
   // İsteğe bağlı: Tanımlar'da olmayan departmanları (ve müdürlükleri) aktarımla birlikte ekle.
   // Boş başlayan kurum kurulumunda ilk aktarımın takılmaması için (docs/ILK_KURULUM.md → 4. adım).
@@ -397,13 +390,8 @@ async function importUsers(b: any, u: any, us: any[]) {
     for (const d of newDepts)
       if (!org.directorates.some((x) => x.name === d.directorate))
         org.directorates.push({ name: d.directorate, division: "" });
-    const w = await db()
-      .prepare(
-        "UPDATE workspace SET data=?,version=version+1 WHERE id=? AND version=?",
-      )
-      .bind(JSON.stringify(state), "main", row.version)
-      .run();
-    if (!w.meta.changes)
+    const w = await saveChanges("main", loaded.snap, state);
+    if (!w.ok)
       return json(
         { error: "Bu sırada başka bir değişiklik kaydedildi. Lütfen yeniden deneyin." },
         409,
@@ -470,11 +458,9 @@ async function importProposals(b: any, u: any, us: any[]) {
   const rows: any[] = Array.isArray(b.rows) ? b.rows : [];
   if (!rows.length) return json({ error: "Aktarılacak satır yok." }, 400);
   for (let attempt = 0; attempt < 3; attempt++) {
-    const row = await db()
-      .prepare("SELECT * FROM workspace WHERE id=?")
-      .bind("main")
-      .first<any>();
-    const s = migrateState(JSON.parse(row.data), us);
+    const loaded = await loadState("main");
+    if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
+    const s = migrateState(loaded.state, us);
     const { errors, plan, newUsers, summary } = planImport(rows, s, us);
     if (errors.length)
       return json(
@@ -501,23 +487,10 @@ async function importProposals(b: any, u: any, us: any[]) {
       u,
       all,
     );
-    for (const p of s.proposals as any[])
-      if (p._touched) {
-        p.rev = row.version + 1;
-        delete p._touched;
-      }
     delete (s as any)._events; // Aktarım bildirim üretmez.
-    const data = JSON.stringify(s);
-    const bytes = new TextEncoder().encode(data).length;
-    if (bytes > STATE_MAX_BYTES)
-      return json(
-        {
-          error:
-            "Aktarım sonrası veri, bu kurulumun tek kayıt sınırını (yaklaşık 2 MB) aşıyor. Dosyayı daha az satırla aktarın ya da kurum sunucusuna (VPS) geçin.",
-          summary: { ...summary, bytes },
-        },
-        400,
-      );
+    // Bilgi amaçlı toplam boyut (önizlemede gösterilir). Satır bazlı depolamada tek kayıt sınırı yoktur;
+    // her öneri kendi satırındadır (eskiden bütün alan 2 MB'lık tek satırdı ve büyük aktarım reddediliyordu).
+    const bytes = new TextEncoder().encode(JSON.stringify(s.proposals)).length;
     if (b.dryRun)
       return json({
         ok: true,
@@ -548,18 +521,13 @@ async function importProposals(b: any, u: any, us: any[]) {
           ),
         ),
       );
-    const r = await db()
-      .prepare(
-        "UPDATE workspace SET data=?,version=version+1 WHERE id=? AND version=?",
-      )
-      .bind(data, "main", row.version)
-      .run();
-    if (r.meta.changes)
+    const r = await saveChanges("main", loaded.snap, s);
+    if (r.ok)
       return json({
         ok: true,
         imported: count,
         newUsers: fresh.length,
-        version: row.version + 1,
+        version: r.version,
       });
     us = await users(); // Arada yazma oldu: yeni açılan kullanıcılar artık mevcut; tekrar planla.
   }

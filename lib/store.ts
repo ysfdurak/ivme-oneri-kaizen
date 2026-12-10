@@ -1,0 +1,334 @@
+import { env } from "cloudflare:workers";
+import type { State } from "./model";
+
+/* Satır bazlı depolama (Aralık 2026).
+ *
+ * Neden: çalışma alanı tek bir JSON satırındaydı (workspace.data). Her liste yenilemesi bütün kaydı okuyor, her işlem
+ * bütün kaydı yeniden yazıyor, aynı anda yazan herkes aynı satırda çakışıyordu. Kurum kipindeki bin kişilik yük testinde
+ * 385 öneri kaydedilirken 2 192 sürüm çakışması oldu, p95 17–26 sn'ye çıktı, kap 2 GB'ta bellekten öldü
+ * (docs/YUK_TESTI.md). D1'in 2 MB satır sınırı da ~800 öneride kurumu durduruyordu.
+ *
+ * Yapı:
+ *   workspace(id, data, version)   → yalnız başlık: version her yazmada bir artar (data boş; eski kurulumda JSON)
+ *   ws_proposal(ws, id, ord, rev, data) → öneri başına bir satır; ord sırayı (yeni en üstte), rev son yazan sürümü tutar
+ *   ws_doc(ws, k, rev, data)       → öneri dışı parçalar (settings, matrix, units, operations, rewards, transfers …)
+ *   ws_audit(ws, seq, rev, data)   → işlem geçmişi; yalnız eklenir
+ *   ws_gone(ws, id, rev)           → silinen önerinin izi (açık sekmeler listeden çıkarsın)
+ *
+ * İş kuralları (lib/workflow.ts → applyCommand) değişmedi: durum bellekte bütün olarak kurulur, işlem uygulanır, sonra
+ * yalnız DEĞİŞEN satırlar yazılır. Her değişen satır okunduğu sürümde mi diye denetlenir (iyimser kilit, satır başına):
+ * farklı önerilere yazan iki kişi artık çakışmaz; aynı satıra yazan ikinci kişi yeniden dener.
+ */
+
+const d = () => {
+  if (!(env as any).DB) throw new Error("Veri tabanı bağlantısı bulunamadı.");
+  return (env as any).DB as D1Database;
+};
+
+/** Bütün olarak saklanmayan anahtarlar: öneriler ve geçmiş kendi tablolarında; "_" ile başlayanlar geçicidir. */
+const ROW_KEYS = new Set(["proposals", "audit"]);
+const docKeys = (s: any) => Object.keys(s).filter((k) => !ROW_KEYS.has(k) && !k.startsWith("_") && s[k] !== undefined);
+
+/** Önerinin saklanan biçimi: sürüm (rev) ve sıra (ord) sütundadır, geçici işaretler saklanmaz. */
+export function canon(p: any) {
+  const { rev, ord, _touched, ...rest } = p || {};
+  return JSON.stringify(rest);
+}
+
+let ready = false;
+export async function ensureStore() {
+  if (ready) return;
+  await d().batch([
+    d().prepare(
+      "CREATE TABLE IF NOT EXISTS workspace (id TEXT PRIMARY KEY NOT NULL, data TEXT NOT NULL, version INTEGER DEFAULT 1 NOT NULL)",
+    ),
+    d().prepare(
+      "CREATE TABLE IF NOT EXISTS ws_proposal (ws TEXT NOT NULL, id TEXT NOT NULL, ord INTEGER NOT NULL, rev INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (ws, id))",
+    ),
+    d().prepare("CREATE INDEX IF NOT EXISTS ws_proposal_rev ON ws_proposal (ws, rev)"),
+    d().prepare(
+      "CREATE TABLE IF NOT EXISTS ws_doc (ws TEXT NOT NULL, k TEXT NOT NULL, rev INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (ws, k))",
+    ),
+    d().prepare(
+      "CREATE TABLE IF NOT EXISTS ws_audit (ws TEXT NOT NULL, seq INTEGER NOT NULL, rev INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (ws, seq))",
+    ),
+    d().prepare("CREATE INDEX IF NOT EXISTS ws_audit_rev ON ws_audit (ws, rev)"),
+    d().prepare(
+      "CREATE TABLE IF NOT EXISTS ws_gone (ws TEXT NOT NULL, id TEXT NOT NULL, rev INTEGER NOT NULL, PRIMARY KEY (ws, id))",
+    ),
+    // İyimser kilidin bekçisi: koşul tutmazsa buraya 0 yazılmaya çalışılır, CHECK hatası bütün toplu yazmayı geri alır.
+    d().prepare("CREATE TABLE IF NOT EXISTS ws_guard (ok INTEGER NOT NULL CHECK (ok = 1))"),
+  ]);
+  ready = true;
+}
+
+/** Bir çalışma alanını baştan yazan komutlar (ilk kurulum, vitrin şablonu, ziyaretçi alanı, eski biçimden geçiş).
+ * Çağıran bunları kendi toplu yazmasına ekler; böylece kullanıcı kayıtlarıyla aynı işlemde yazılır. */
+export function writeFullStatements(ws: string, state: any, version = 1) {
+  const stmts: D1PreparedStatement[] = [
+    d().prepare("DELETE FROM ws_proposal WHERE ws=?").bind(ws),
+    d().prepare("DELETE FROM ws_doc WHERE ws=?").bind(ws),
+    d().prepare("DELETE FROM ws_audit WHERE ws=?").bind(ws),
+    d().prepare("DELETE FROM ws_gone WHERE ws=?").bind(ws),
+    d()
+      .prepare(
+        "INSERT INTO workspace (id,data,version) VALUES (?,'',?) ON CONFLICT(id) DO UPDATE SET data='', version=excluded.version",
+      )
+      .bind(ws, version),
+  ];
+  const ps: any[] = state.proposals || [];
+  ps.forEach((p, i) =>
+    stmts.push(
+      d()
+        .prepare("INSERT INTO ws_proposal (ws,id,ord,rev,data) VALUES (?,?,?,?,?)")
+        .bind(ws, p.id, ps.length - i, version, canon(p)),
+    ),
+  );
+  for (const k of docKeys(state))
+    stmts.push(
+      d().prepare("INSERT INTO ws_doc (ws,k,rev,data) VALUES (?,?,?,?)").bind(ws, k, version, JSON.stringify(state[k])),
+    );
+  const au: any[] = state.audit || [];
+  au.forEach((a, i) =>
+    stmts.push(
+      d()
+        .prepare("INSERT INTO ws_audit (ws,seq,rev,data) VALUES (?,?,?,?)")
+        .bind(ws, au.length - i, version, JSON.stringify(a)),
+    ),
+  );
+  return stmts;
+}
+
+/** Bütün çalışma alanını yazar (ensureStore dahil). */
+export async function writeFull(ws: string, state: any, version = 1) {
+  await ensureStore();
+  await d().batch(writeFullStatements(ws, state, version));
+}
+
+/** Eski biçim (workspace.data içinde bütün JSON) satırlara bir kez bölünür. Aynı anda iki istek bölmeye kalkarsa
+ * ikincisinin toplu yazması bekçiye takılır (satırlar zaten var) ve sessizce geçer. */
+async function splitLegacy(ws: string) {
+  // Yalnız uzunluk okunur: bölünmüş kayıtta data boştur, her okumada bütün eski JSON'u çekmeye gerek yok.
+  const head = await d().prepare("SELECT length(data) AS n FROM workspace WHERE id=?").bind(ws).first<any>();
+  if (!head || !head.n) return;
+  const row = await d().prepare("SELECT data,version FROM workspace WHERE id=?").bind(ws).first<any>();
+  if (!row?.data) return;
+  const state = JSON.parse(row.data);
+  try {
+    await d().batch([
+      d()
+        .prepare("INSERT INTO ws_guard (ok) SELECT 0 WHERE (SELECT data FROM workspace WHERE id=?) = ''")
+        .bind(ws),
+      ...writeFullStatements(ws, state, row.version),
+    ]);
+  } catch (e) {
+    if (!conflictError(e)) throw e;
+  }
+}
+
+export type Snapshot = {
+  version: number;
+  p: Map<string, { rev: number; data: string }>;
+  d: Map<string, { rev: number; data: string }>;
+  auditLen: number;
+  maxOrd: number;
+  maxSeq: number;
+};
+
+/** Çalışma alanını bütün olarak kurar. snap, sonradan yalnız değişen satırları yazmak için okunduğu anın izidir.
+ * Her öneriye satır sürümü (rev) ve sırası (ord) eklenir: işlem yolu "bu öneri senin gördüğünden sonra değişti mi"
+ * sorusunu rev ile cevaplar, istemci kısmi yenilemede sırayı ord ile korur. Kayıt yoksa null döner. */
+export async function loadState(ws: string): Promise<{ state: State; version: number; snap: Snapshot } | null> {
+  await ensureStore();
+  await splitLegacy(ws);
+  const head = await d().prepare("SELECT version FROM workspace WHERE id=?").bind(ws).first<any>();
+  if (!head) return null;
+  // Okumalar tek tek (.all): toplu okuma D1'de tutarlı olurdu ama başlık zaten önce okundu; arada yazılan satırın
+  // rev'i başlıktan büyük olur ve yazma yolu onu kilit denetiminde yakalar.
+  const ps = await d().prepare("SELECT id,ord,rev,data FROM ws_proposal WHERE ws=? ORDER BY ord DESC").bind(ws).all();
+  const ds = await d().prepare("SELECT k,rev,data FROM ws_doc WHERE ws=?").bind(ws).all();
+  const au = await d().prepare("SELECT seq,data FROM ws_audit WHERE ws=? ORDER BY seq DESC").bind(ws).all();
+  const snap: Snapshot = { version: head.version, p: new Map(), d: new Map(), auditLen: 0, maxOrd: 0, maxSeq: 0 };
+  const state: any = {};
+  for (const r of rows(ds)) {
+    state[r.k] = JSON.parse(r.data);
+    snap.d.set(r.k, { rev: r.rev, data: r.data });
+  }
+  state.proposals = rows(ps).map((r: any) => {
+    snap.p.set(r.id, { rev: r.rev, data: r.data });
+    snap.maxOrd = Math.max(snap.maxOrd, r.ord);
+    return { ...JSON.parse(r.data), rev: r.rev, ord: r.ord };
+  });
+  state.audit = rows(au).map((r: any) => {
+    snap.maxSeq = Math.max(snap.maxSeq, r.seq);
+    return JSON.parse(r.data);
+  });
+  snap.auditLen = state.audit.length;
+  return { state, version: head.version, snap };
+}
+
+/** Tek öneri (ek dosya indirme gibi bütün alanı gerektirmeyen yollar için). */
+export async function loadProposal(ws: string, id: string) {
+  await ensureStore();
+  await splitLegacy(ws);
+  const r = await d().prepare("SELECT ord,rev,data FROM ws_proposal WHERE ws=? AND id=?").bind(ws, id).first<any>();
+  return r ? { ...JSON.parse(r.data), rev: r.rev, ord: r.ord } : null;
+}
+
+/** Yalnız tek bir parça (ör. settings, matrix): görünürlük ve ayar okumak için bütün alanı kurmaya gerek yok. */
+export async function loadDocs(ws: string, keys: string[]) {
+  await ensureStore();
+  await splitLegacy(ws);
+  const out: any = {};
+  for (const k of keys) {
+    const r = await d().prepare("SELECT data FROM ws_doc WHERE ws=? AND k=?").bind(ws, k).first<any>();
+    if (r) out[k] = JSON.parse(r.data);
+  }
+  return out;
+}
+
+export async function headVersion(ws: string): Promise<number | null> {
+  await ensureStore();
+  const r = await d().prepare("SELECT version FROM workspace WHERE id=?").bind(ws).first<any>();
+  return r ? r.version : null;
+}
+
+/** known sürümünden bu yana yalnız öneriler ve geçmiş değiştiyse kısmi yenileme için değişenleri döner.
+ * Öneri dışı bir parça (ayar, matris, ödül, devir …) değiştiyse null: çağıran bütün durumu gönderir, çünkü
+ * görünürlük ve yan kayıtlar bunlara bağlıdır. */
+export async function loadChanges(ws: string, known: number) {
+  await ensureStore();
+  const docs = await d().prepare("SELECT COUNT(*) AS n FROM ws_doc WHERE ws=? AND rev>?").bind(ws, known).first<any>();
+  if (docs?.n) return null;
+  const ps = await d().prepare("SELECT id,ord,rev,data FROM ws_proposal WHERE ws=? AND rev>? ORDER BY ord DESC").bind(ws, known).all();
+  const gone = await d().prepare("SELECT id FROM ws_gone WHERE ws=? AND rev>?").bind(ws, known).all();
+  const au = await d().prepare("SELECT data FROM ws_audit WHERE ws=? AND rev>? ORDER BY seq DESC").bind(ws, known).all();
+  return {
+    proposals: rows(ps).map((r: any) => ({ ...JSON.parse(r.data), rev: r.rev, ord: r.ord })),
+    gone: rows(gone).map((r: any) => r.id as string),
+    audit: rows(au).map((r: any) => JSON.parse(r.data)),
+  };
+}
+
+/** Okunduğu andan (snap) bu yana değişen satırları yazar. Dönüş:
+ *  { ok: true, version }  yazıldı (version: yeni başlık sürümü; hiçbir şey değişmediyse eskisi)
+ *  { ok: false }          bir satır bu sırada başkası tarafından değiştirildi; çağıran yeniden okuyup dener */
+export async function saveChanges(ws: string, snap: Snapshot, state: any) {
+  const stmts: D1PreparedStatement[] = [];
+  const rev = "(SELECT version FROM workspace WHERE id=?)";
+  const guard = (sql: string, ...args: any[]) =>
+    stmts.push(d().prepare(`INSERT INTO ws_guard (ok) SELECT 0 WHERE ${sql}`).bind(...args));
+  const writes: D1PreparedStatement[] = [];
+
+  // Öneriler: değişen, yeni, silinen.
+  const ps: any[] = state.proposals || [];
+  const fresh = ps.filter((p) => !snap.p.has(p.id));
+  let freshIdx = 0;
+  const seen = new Set<string>();
+  for (const p of ps) {
+    seen.add(p.id);
+    const data = canon(p);
+    const old = snap.p.get(p.id);
+    if (!old) {
+      // Yeni öneriler listenin başına eklenir (unshift): ilk yeni en büyük sırayı alır.
+      const ord = snap.maxOrd + (fresh.length - freshIdx++);
+      // Aynı kimlik bu sırada başkası tarafından eklendiyse (ör. aynı sıra numarası) birincil anahtar hatası → yeniden dene.
+      writes.push(
+        d().prepare(`INSERT INTO ws_proposal (ws,id,ord,rev,data) VALUES (?,?,?,${rev},?)`).bind(ws, p.id, ord, ws, data),
+      );
+    } else if (old.data !== data) {
+      guard("NOT EXISTS (SELECT 1 FROM ws_proposal WHERE ws=? AND id=? AND rev=?)", ws, p.id, old.rev);
+      writes.push(d().prepare(`UPDATE ws_proposal SET data=?, rev=${rev} WHERE ws=? AND id=?`).bind(data, ws, ws, p.id));
+    }
+  }
+  for (const [id, old] of snap.p)
+    if (!seen.has(id)) {
+      guard("NOT EXISTS (SELECT 1 FROM ws_proposal WHERE ws=? AND id=? AND rev=?)", ws, id, old.rev);
+      writes.push(d().prepare("DELETE FROM ws_proposal WHERE ws=? AND id=?").bind(ws, id));
+      writes.push(
+        d()
+          .prepare(`INSERT INTO ws_gone (ws,id,rev) VALUES (?,?,${rev}) ON CONFLICT(ws,id) DO UPDATE SET rev=excluded.rev`)
+          .bind(ws, id, ws),
+      );
+    }
+
+  // Öneri dışı parçalar.
+  const keys = new Set(docKeys(state));
+  for (const k of keys) {
+    const data = JSON.stringify(state[k]);
+    const old = snap.d.get(k);
+    if (old && old.data === data) continue;
+    if (old) guard("NOT EXISTS (SELECT 1 FROM ws_doc WHERE ws=? AND k=? AND rev=?)", ws, k, old.rev);
+    else guard("EXISTS (SELECT 1 FROM ws_doc WHERE ws=? AND k=?)", ws, k);
+    writes.push(
+      d()
+        .prepare(`INSERT INTO ws_doc (ws,k,rev,data) VALUES (?,?,${rev},?) ON CONFLICT(ws,k) DO UPDATE SET data=excluded.data, rev=excluded.rev`)
+        .bind(ws, k, ws, data),
+    );
+  }
+  for (const [k, old] of snap.d)
+    if (!keys.has(k)) {
+      guard("NOT EXISTS (SELECT 1 FROM ws_doc WHERE ws=? AND k=? AND rev=?)", ws, k, old.rev);
+      writes.push(d().prepare("DELETE FROM ws_doc WHERE ws=? AND k=?").bind(ws, k));
+    }
+
+  // Geçmiş yalnız başa eklenir (unshift); eklenenler yazılır, kilit gerekmez.
+  const au: any[] = state.audit || [];
+  const added = Math.max(0, au.length - snap.auditLen);
+  for (let i = 0; i < added; i++)
+    writes.push(
+      d()
+        .prepare(
+          `INSERT INTO ws_audit (ws,seq,rev,data) VALUES (?,(SELECT COALESCE(MAX(seq),0)+1 FROM ws_audit WHERE ws=?),${rev},?)`,
+        )
+        .bind(ws, ws, ws, JSON.stringify(au[added - 1 - i])),
+    );
+
+  if (!writes.length) return { ok: true as const, version: snap.version, changed: false };
+  try {
+    await d().batch([
+      ...stmts,
+      d().prepare("UPDATE workspace SET version=version+1 WHERE id=?").bind(ws),
+      ...writes,
+    ]);
+  } catch (e) {
+    if (conflictError(e)) return { ok: false as const };
+    throw e;
+  }
+  const v = await headVersion(ws);
+  return { ok: true as const, version: v ?? snap.version + 1, changed: true };
+}
+
+/** Yeni öneri için sıra numarası ayırır (atomik). Bin kişi aynı anda öneri yazarken hepsi aynı "en büyük + 1"i hesaplayıp
+ * birincil anahtarda çakışıyordu: 30 eşzamanlı öneriden 26'sı "sistem yoğun" aldı (yerel ölçüm, Aralık 2026).
+ * Sayaç kv tablosunda; mevcut en büyük numaranın gerisinde kalmışsa (aktarım, eski veri) ona yetişir.
+ * Doğrulamada reddedilen öneri numarasını harcar: numaralarda boşluk olabilir. */
+export async function reserveNumber(ws: string, nextFromData: number) {
+  const r = await d()
+    .prepare(
+      "INSERT INTO kv (k,v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = MAX(CAST(kv.v AS INTEGER), ?2 - 1) + 1 RETURNING v",
+    )
+    .bind("oneri_no:" + ws, String(nextFromData))
+    .first<any>();
+  return Number(r?.v) || nextFromData;
+}
+
+/** Bütün çalışma alanının ve onun yan tablolarının silinmesi (vitrin gece sıfırlaması). */
+export function deleteAllStatements() {
+  return ["workspace", "ws_proposal", "ws_doc", "ws_audit", "ws_gone"].map((t) => d().prepare(`DELETE FROM ${t}`));
+}
+
+/** Ziyaretçi alanı sayısı (yalnız başlık satırları). */
+export async function countWorkspaces(prefix: string) {
+  await ensureStore();
+  const r = await d().prepare("SELECT COUNT(*) AS n FROM workspace WHERE id LIKE ?").bind(prefix + "%").first<any>();
+  return Number(r?.n || 0);
+}
+
+function rows(r: any) {
+  return (r?.results || []) as any[];
+}
+
+export function conflictError(e: any) {
+  return /constraint|UNIQUE|CHECK/i.test(String(e?.message || e));
+}

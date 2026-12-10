@@ -115,7 +115,7 @@ function durum(ilk) {
     try {
       const b = r.json();
       if (typeof b.version === "number") surum = b.version;
-      const ops = ((b.state && b.state.proposals) || [])
+      const ops = ((b.state && b.state.proposals) || b.proposals || [])
         .map((x) => x.operation)
         .filter(Boolean);
       if (ops.length) bolumler = [...new Set(ops)];

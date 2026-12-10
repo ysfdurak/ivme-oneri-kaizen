@@ -1,4 +1,5 @@
 import { translate as tr } from "../../../lib/i18n";
+import { loadState } from "../../../lib/store";
 import { current, db, json, sameOrigin, showcase, users } from "../../../lib/server";
 import { migrateState } from "../../../lib/migrate";
 import { graphOturumunuUnut, providerInfo } from "../../../lib/mailer";
@@ -58,8 +59,9 @@ export async function POST(req: Request) {
     return json({ ok: true, ...(await processOutbox(30)) });
   }
   if (b.action === "run") {
-    const row = await db().prepare("SELECT data FROM workspace WHERE id=?").bind("main").first<any>();
-    const state = migrateState(JSON.parse(row.data), await users());
+    const loaded = await loadState("main");
+    if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
+    const state = migrateState(loaded.state, await users());
     return json({ ok: true, ...(await tick(state, appUrl(req), true)) });
   }
   return json({ error: "Geçersiz işlem." }, 400);
