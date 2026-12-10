@@ -1,4 +1,5 @@
 // MCP ucu (yalnız yapay zekâ paketi): POST /api/mcp, başlık "Authorization: Bearer ivme_…".
+import { loadState } from "../../../lib/store";
 // Şirket içi yapay zekâ istemcisi (MCP destekli sohbet arayüzü vb.) buraya bağlanır.
 // BT kilidinde (IVME_EDITION=surec) ve Tanımlar'dan açılmadıkça 404 döner.
 import { db, edition, json, users } from "../../../lib/server";
@@ -8,12 +9,10 @@ import { handleRpc } from "../../../lib/mcp-protocol";
 import { runTool } from "../../../lib/mcp-tools";
 
 async function workspace() {
-  const row = await db()
-    .prepare("SELECT data FROM workspace WHERE id=?")
-    .bind("main")
-    .first<any>();
+  const loaded = await loadState("main");
+  if (!loaded) throw new Error("Çalışma alanı bulunamadı.");
   const all = await users();
-  return { state: migrateState(JSON.parse(row.data), all), all };
+  return { state: migrateState(loaded.state, all), all };
 }
 
 export async function POST(req: Request) {

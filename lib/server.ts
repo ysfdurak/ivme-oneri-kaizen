@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { DEMO_USERS, initialState } from "./seed";
 import { editionFrom } from "./edition";
+import { conflictError, ensureStore, writeFullStatements } from "./store";
 /** Kurulu ürün paketi (lib/edition.ts). */
 export const edition = () => editionFrom((env as any).IVME_EDITION);
 export const db = () => {
@@ -79,6 +80,7 @@ export async function ensureBaseSchema() {
 }
 export async function seed() {
   await ensureBaseSchema();
+  await ensureStore();
   const found = await db()
     .prepare("SELECT id FROM workspace WHERE id=?")
     .bind("main")
@@ -112,7 +114,12 @@ export async function seed() {
     state.units = [];
     state.matrix = [];
   }
+  // Aynı anda iki ilk istek gelirse ikincisi bekçiye takılır: alan zaten kuruldu (eskiden INSERT OR IGNORE).
+  const guard = db()
+    .prepare("INSERT INTO ws_guard (ok) SELECT 0 WHERE EXISTS (SELECT 1 FROM workspace WHERE id='main')");
+  try {
   await db().batch([
+    guard,
     ...users.map((u) =>
       db()
         .prepare(
@@ -120,12 +127,11 @@ export async function seed() {
         )
         .bind(u.id, u.username, u.name, u.department, company ? adminUnit : "Lojistik Müdürlüğü", u.role, u.manager, pass),
     ),
-    db()
-      .prepare(
-        "INSERT OR IGNORE INTO workspace (id,data,version) VALUES (?,?,1)",
-      )
-      .bind("main", JSON.stringify(state)),
+    ...writeFullStatements("main", state, 1),
   ]);
+  } catch (e) {
+    if (!conflictError(e)) throw e;
+  }
 }
 export function publicUser(u: any) {
   return {

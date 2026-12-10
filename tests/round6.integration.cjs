@@ -26,7 +26,7 @@ for(const u of ['on.degerlendirme','admin']){
   assert.ok(!JSON.stringify(p).includes('"calisan"'),u+' yanıtında önerenin kimliği geçmez');
 }
 // Ödül kayıtları: yalnız ilgili kişi, ödül sorumlusu (İK) ve sistem yöneticisi görür.
-{const row=sqlite.prepare("SELECT data FROM workspace WHERE id='main'").get();const st=JSON.parse(row.data);st.rewards=[{id:'OD-T',proposalId:id,created:'2026-11-12',status:'Onaylandı',ruleLabel:'Başarı ödülü',kind:'amount',total:5000,recipients:[{userId:'calisan',value:5000}],basis:{score:80,net:0}}];sqlite.prepare("UPDATE workspace SET data=?, version=version+1 WHERE id='main'").run(JSON.stringify(st));
+{const rewards=[{id:'OD-T',proposalId:id,created:'2026-11-12',status:'Onaylandı',ruleLabel:'Başarı ödülü',kind:'amount',total:5000,recipients:[{userId:'calisan',value:5000}],basis:{score:80,net:0}}];/* satır bazlı depolama: ödüller ws_doc'ta (lib/store.ts) */sqlite.prepare("UPDATE workspace SET version=version+1 WHERE id='main'").run();sqlite.prepare("INSERT INTO ws_doc (ws,k,rev,data) VALUES ('main','rewards',(SELECT version FROM workspace WHERE id='main'),?) ON CONFLICT(ws,k) DO UPDATE SET data=excluded.data, rev=excluded.rev").run(JSON.stringify(rewards));
 for(const [u,n] of [['it',0],['calisan',1],['admin',1],['on.degerlendirme',0]]){await login(u);[r,b]=await req('state');assert.equal((b.state.rewards||[]).length,n,u+' ödül görünürlüğü');}}
 console.log('Round 6 integration passed: anonymous author hidden from evaluator and admin in API responses, attachment kinds.');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>sqlite.close());

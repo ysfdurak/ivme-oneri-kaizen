@@ -244,10 +244,15 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         new Date().getFullYear() +
         "-" +
         String(
-          s.proposals.reduce(
-            (n, p) => Math.max(n, Number(p.id.split("-").at(-1)) || 0),
-            0,
-          ) + 1,
+          Math.max(
+            s.proposals.reduce(
+              (n, p) => Math.max(n, Number(p.id.split("-").at(-1)) || 0),
+              0,
+            ) + 1,
+            // Sunucunun ayırdığı sıra numarası (app/api/command → reserveNumber): aynı anda öneri yazan iki kişi
+            // aynı numarayı hesaplayıp çakışmasın. İstemciden gelen _no komut yolunda silinir.
+            Number(b._no) || 0,
+          ),
         ).padStart(4, "0"),
       title: b.title.trim().slice(0, 200),
       problem: b.problem.slice(0, 6000),

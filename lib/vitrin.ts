@@ -6,6 +6,7 @@ import { env } from "cloudflare:workers";
 import { db, ensureBaseSchema } from "./server";
 import { ensureSchema } from "./outbox";
 import { ensureTokenSchema } from "./tokens";
+import { conflictError, countWorkspaces, deleteAllStatements, ensureStore, loadState, writeFullStatements } from "./store";
 import { getLocale } from "./i18n";
 import demoState from "./vitrin/state.json";
 import demoUsers from "./vitrin/users.json";
@@ -79,6 +80,7 @@ export function rebase(raw: string, from: string, now = Date.now()) {
 
 export async function resetShowcase(now = Date.now()) {
   await ensureBaseSchema();
+  await ensureStore();
   await ensureSchema();
   await ensureTokenSchema();
   const demo = showcaseData();
@@ -104,14 +106,12 @@ export async function resetShowcase(now = Date.now()) {
   await db().batch([
     db().prepare("DELETE FROM sessions"),
     db().prepare("DELETE FROM users"),
-    db().prepare("DELETE FROM workspace"),
+    ...deleteAllStatements(),
     db().prepare("DELETE FROM outbox"),
     db().prepare("DELETE FROM api_tokens"),
     db().prepare("DELETE FROM kv"),
     ...demo.users.map(ins),
-    db()
-      .prepare("INSERT INTO workspace (id,data,version) VALUES ('main',?,1)")
-      .bind(data),
+    ...writeFullStatements("main", JSON.parse(data), 1),
     db()
       .prepare("INSERT INTO kv (k,v) VALUES ('vitrin_sifirlama',?)")
       .bind(new Date(now).toISOString()),
@@ -174,9 +174,9 @@ async function ipKey(ip: string, now: number) {
 /** Ziyaretçi alanını yoksa kurar. Dönüş: "ok" ya da "full" (kötüye kullanım sınırı doldu). */
 export async function ensureVisitorWorkspace(scope: string, ip = "", now = Date.now()) {
   const id = "v:" + scope;
+  await ensureStore();
   if (await db().prepare("SELECT id FROM workspace WHERE id=?").bind(id).first()) return "ok";
-  const count = await db().prepare("SELECT COUNT(*) AS n FROM workspace WHERE id LIKE 'v:%'").first<any>();
-  if ((count?.n || 0) >= maxVisitorSpacesDay()) return "full";
+  if ((await countWorkspaces("v:")) >= maxVisitorSpacesDay()) return "full";
   if (ip) {
     const key = await ipKey(ip, now);
     const row = await db()
@@ -185,12 +185,20 @@ export async function ensureVisitorWorkspace(scope: string, ip = "", now = Date.
       .first<any>();
     if (Number(row?.v) > MAX_VISITOR_SPACES_IP_HOUR) return "full";
   }
-  let tpl = await db().prepare("SELECT data FROM workspace WHERE id='main'").first<any>();
+  let tpl = await loadState("main");
   if (!tpl) {
     await resetShowcase(now);
-    tpl = await db().prepare("SELECT data FROM workspace WHERE id='main'").first<any>();
+    tpl = await loadState("main");
   }
-  const data = JSON.stringify(trimState(JSON.parse(tpl.data)));
-  await db().prepare("INSERT OR IGNORE INTO workspace (id,data,version) VALUES (?,?,1)").bind(id, data).run();
+  const visitor = trimState(tpl!.state);
+  // Aynı ziyaretçinin iki isteği aynı anda alan açmaya kalkarsa ikincisi bekçiye takılır (alan zaten var).
+  try {
+    await db().batch([
+      db().prepare("INSERT INTO ws_guard (ok) SELECT 0 WHERE EXISTS (SELECT 1 FROM workspace WHERE id=?)").bind(id),
+      ...writeFullStatements(id, visitor, 1),
+    ]);
+  } catch (e) {
+    if (!conflictError(e)) throw e;
+  }
   return "ok";
 }

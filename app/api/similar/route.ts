@@ -1,4 +1,5 @@
 import { current, db, json, users, sameOrigin, wsId } from "../../../lib/server";
+import { loadState } from "../../../lib/store";
 import { canEndorse, canSee } from "../../../lib/model";
 import { migrateState } from "../../../lib/migrate";
 import { findSimilarSafe } from "../../../lib/similarity";
@@ -11,9 +12,10 @@ async function run(req: Request, input: any) {
   const u = await current(req);
   if (!u) return json({ error: "Oturum açın." }, 401);
   if (u.must_change) return json({ error: "Önce şifrenizi değiştirin." }, 403);
-  const row = await db().prepare("SELECT data FROM workspace WHERE id=?").bind(wsId(req)).first<any>();
+  const loaded = await loadState(wsId(req));
+  if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
   const allUsers = await users();
-  const state = migrateState(JSON.parse(row.data), allUsers);
+  const state = migrateState(loaded.state, allUsers);
   const ctx = { users: allUsers, matrix: state.matrix, org: state.settings?.org };
   let target = input;
   if (input.id) {
