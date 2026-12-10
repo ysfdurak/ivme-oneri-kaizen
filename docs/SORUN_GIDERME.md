@@ -94,14 +94,13 @@ curl -s http://127.0.0.1:8787/api/saglik          # VPS'in içinden: uygulama ce
 
 **Sürekli geliyorsa:** Arayüz eski bir sürüm numarasıyla takılı kalmış olabilir. Sayfayı tamamen yenile (`Ctrl+F5`). Yine oluyorsa hangi `action` ile olduğunu not et (F12 → Ağ → Payload) ve bir test senaryosu yaz.
 
-**"Sistem şu an yoğun. Birkaç saniye sonra tekrar deneyin."** ayrı bir durum: 3 denemede de yazma sırası alınamadı. Bu, tek JSON kaydının ([Ders 3](dersler/03-veri-modeli.md)) çok yoğun eş zamanlı yazmada verdiği belirtidir. Sık görülüyorsa ölçek sınırına gelinmiştir.
+**"Sistem şu an yoğun. Birkaç saniye sonra tekrar deneyin."** ayrı bir durum: 3 denemede de aynı satır başkası tarafından değiştirildi. 2.0.0'dan beri kilit satır başınadır (öneri, ayar, ödül …): farklı önerilere yazanlar çakışmaz, yeni öneri numarası ayrıca ayrılır. Bu mesaj yalnız aynı öneriye ya da aynı tanım parçasına (ör. ödül kayıtları) çok yoğun eşzamanlı yazmada görülür.
 
-## 6. "Aktarım sonrası veri, bu kurulumun tek kayıt sınırını (yaklaşık 2 MB) aşıyor"
+## 6. Aktarım "tek kayıt sınırı" hatası (yalnız 1.x)
 
-**Neden:** [Ders 3](dersler/03-veri-modeli.md): bütün veri tek satırda, sınır 1,9 MB.
+**Neden:** 1.x sürümlerinde bütün veri tek satırdaydı, sınır 1,9 MB ([Ders 3](dersler/03-veri-modeli.md)).
 
-**Kısa vadeli:** Daha az satırla aktar. Eski fotoğrafları aktarma.
-**Kalıcı:** Veri modelinin tablolara ayrılması (Ders 3, bölüm 5).
+**Çözüm:** 2.0.0'a yükselt (satır bazlı depolama; toplu aktarımda toplam boyut sınırı yok). Önce yedek al.
 
 ## 7. Disk doldu
 

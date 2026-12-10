@@ -36,7 +36,7 @@ Kısa mülakat kartı: [MULAKAT.md](MULAKAT.md). Bu belge onun **zor** kardeşi:
 <details><summary><b>3. "Bu projeyi bugün baştan yapsan neyi değiştirirdin?"</b></summary>
 
 Üç şey, öncelik sırasıyla:
-1. **Veriyi baştan tablolara ayırırdım** ([Ders 3](dersler/03-veri-modeli.md)). Tek JSON pilot için hızlıydı ama ≈800 öneri sınırı ve her işlemde 2 MB'a kadar okuma-yazma getirdi.
+1. **Veriyi baştan satırlara ayırırdım** ([Ders 3](dersler/03-veri-modeli.md)). Tek JSON pilot için hızlıydı ama ≈800 öneri sınırı, her işlemde 2 MB'a kadar okuma-yazma ve bin kişide toplu çakışma getirdi; 2.0.0'da sonradan ayırmak zorunda kaldım.
 2. **Arayüzü ekranlara bölerdim.** `app/page.tsx` ≈6500 satır. Okuması, gözden geçirmesi zor.
 3. **`workflow.ts`'yi komut gruplarına ayırırdım** (öneri yaşam döngüsü, tanımlar, devir, ödül). Kurallar aynı kalır, ama 1800 satırlık tek dosya yerine 5–6 dosya.
 
@@ -103,7 +103,7 @@ Somut örnekler (19 Kasım 2026 güvenlik turu):
 
 | Senaryo | Ne olur? | Nereden biliyorsun |
 |---|---|---|
-| **Veri 10 katına çıksa** (≈8000 öneri) | Kayıt sınırı (1,9 MB) aşılır; yeni öneri ve aktarım "tek kayıt sınırı" hatası verir. Bundan önce her işlem yavaşlar | [Ders 3](dersler/03-veri-modeli.md) ölçümü: öneri başına ≈2,4 KB |
+| **Veri 10 katına çıksa** (≈8000 öneri) | 2.0.0'da kayıt sınırı yok (öneri başına satır). Yenileme yalnız değişeni gönderir; ama işlem yolu bütün alanı bellekte kurduğu için her işlem ≈20 MB okur: o ölçekte işlem yolunun yalnız ilgili öneriyi okuması gerekir | [Ders 3](dersler/03-veri-modeli.md) bölüm 6, öneri başına ≈2,4 KB |
 | **Sunucu (VPS) çökse** | Demo erişilemez. Veri Docker biriminde (`ivme-veri`) durur, konteyner yeniden başlayınca kaldığı yerden devam eder (`restart: unless-stopped`). Disk bozulursa son yedeğe dönülür | `kurulum/compose.yml`, `kurulum/yedek.mjs`, duman testinde "yeniden başlatmada veri kalıcı" adımı |
 | **E-posta sağlayıcısı çökse** | İşlemler etkilenmez. E-postalar giden kutusunda bekler, 5 kez denenir | `lib/outbox.ts` (`attempts < 5`, `retry`/`failed`) |
 | **Cloudflare hesabı kapansa** | Demo (Workers'taysa) kapanır. Kurum kurulumları etkilenmez: Yol B internetsiz çalışır | `kurulum/KURULUM.md` → Yol B |

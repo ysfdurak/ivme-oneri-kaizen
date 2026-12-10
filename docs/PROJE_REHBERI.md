@@ -104,7 +104,7 @@ Cloudflare Worker (worker/index.ts)
 
 ## 3a. Veri modeli
 
-Kısaca: Kullanıcılar ve oturumlar tabloda; bütün süreç verisi `workspace` tablosunda **tek satırda tek bir JSON**. Kurum kaydı `main`, demo ziyaretçisi `v:<uuid>`. Tek kayıt sınırı 1,9 MB; fotoğrafsız ≈800 öneri (3.12.2026 ölçümü). Tablolar, alanlar, örnek veri, sınırın hesabı ve kurum ölçeğinde doğru model: [Ders 3](dersler/03-veri-modeli.md).
+Kısaca: Kullanıcılar ve oturumlar tabloda; süreç verisi 2.0.0'dan beri **satırlarda** (`lib/store.ts`): öneri başına bir satır (`ws_proposal`), öneri dışı parçalar (`ws_doc`: ayarlar, matris, ödül, devir …), yalnız eklenen işlem geçmişi (`ws_audit`) ve silinen öneri izi (`ws_gone`). `workspace` yalnız başlık: her yazmada artan sürüm. Kurum kaydı `main`, demo ziyaretçisi `v:<uuid>`. İlk tasarım (tek JSON) ve neden değişti: [Ders 3](dersler/03-veri-modeli.md).
 
 ## 4. Teknoloji seçimleri: ne, neden, alternatif
 
@@ -265,7 +265,7 @@ Mülakatta "hızlı", "güvenli" yerine rakam söyle. Ölçülmemiş olanlar aç
 | Otomatik test | 32 grup (21 birim + 11 entegrasyon), hepsi geçiyor; tam takım ≈13 sn | 3.12.2026, `bash scripts/test.sh` |
 | Süreç çekirdeği testi | 34 komutla bütün yaşam döngüsü ≈1,3 sn | 3.12.2026, `tests/workflow.test.ts` |
 | Öneri başına veri | ≈2,4 KB (fotoğraf hariç) | 3.12.2026, demo şablonu (120 öneri) |
-| Kapasite | Fotoğrafsız ≈800 öneri (1,9 MB sınırı) | Yukarıdakinden hesap |
+| Kapasite | Tek-kayıt sınırı yok (2.0.0); sınır tek öneri ~2 MB | Satır bazlı depolama, 10.12.2026 |
 | Demo ziyaretçi alanı | ≈161 KB (45 öneri) | 3.12.2026, yerel deneme |
 | Erişilebilirlik | 734 kontrast ihlali → 0 | Geliştirme sırasında, axe |
 | Fotoğraf küçültme | 11,8 MB → 407 KB | Geliştirme sırasında |
@@ -282,7 +282,7 @@ Veri 10 kat, sunucu çökerse, e-posta servisi çökerse, sorumlu işten ayrıl�
 
 ## 8. Bilinen sınırlar ve sonraki adımlar
 
-- **Ölçek:** Bütün çalışma alanı tek kayıtta; 1,9 MB kayıt sınırı yüzünden fotoğrafsız ≈800 öneri (3.12.2026 ölçümü; eski tahmin ≈600, [Ders 3](dersler/03-veri-modeli.md)). Gerçek kullanımda veri tablolara ayrılmalı (öneri, aksiyon, geçmiş, ek ayrı) ve kurum sunucusuna taşınmalı.
+- **Ölçek:** 2.0.0'da veri satırlara ayrıldı ([Ders 3](dersler/03-veri-modeli.md) bölüm 6). İşlem yolu hâlâ bütün alanı bellekte kurar (iş kuralları değişmesin diye); okuma yolu yalnız değişeni gönderir. Kurumdaki bin kişilik ölçüm: [YUK_TESTI.md](YUK_TESTI.md). Sonraki adım ölçüme göre: işlem yolunda yalnız ilgili öneriyi okumak, kurum kabında `wrangler dev` yerine üretim çalışma zamanı.
 - **`app/page.tsx` çok büyük** (≈6500 satır). Ekranlara bölünmesi bakımı kolaylaştırır. Raporlar sayfası ayrıldı; diğerleri sırada.
 - **Arama motoru görünürlüğü:** Sayfa içeriği tarayıcıda çiziliyor. Meta etiketleri var, ama ham HTML'de içerik yok.
 - **Anonimlik sınırı:** Küçük ekipte içerikten tahmin engellenemez; arayüzde bu açıkça yazıyor.
@@ -393,6 +393,7 @@ Bu proje hakkında sorulan her soru cevabıyla birlikte: [SORU_BANKASI.md](SORU_
 | 28.11.2026 | 1.0.1 kaynak paketi düzeltmesi; 1.0.2 yalnız yöneticiyle başlangıç ve İlk kurulum listesi + rehberi |
 | 03.12.2026 | Rehber eğitim dokümanına çevrildi: 3 okuma katmanı ve ilerleme tablosu, 3 derin ders (`docs/dersler/`), 5 laboratuvar (hepsi denendi), sorun giderme kitabı, zor sorular ve senaryolar, soru bankası, "şunu değiştirmek istersem" haritası, ölçülmüş sayılar, kavram sözlüğü. Kapasite tahmini ≈600 → ≈800 öneri (ölçüm). Eski kategori alıştırması kaldırıldı. Demonun yayın yeri konusundaki çelişki [doğrulanacak] olarak işaretlendi |
 | 03.12.2026 (2) | 4 yeni ders: yayın ve kurulum kiti, bildirimler, MCP, benzer öneri; 2 yeni deneme aracı (`bildirim-dene.ts`, `benzerlik-dene.ts`); sorun giderme kitabına "E-posta gitmiyor"; yayın yeri çelişkisine Workers Builds kanıtı eklendi; v1.0.2 kurulum kitinin SHA256 mührü doğrulandı |
+| 10.12.2026 | 2.0.0: satır bazlı depolama (öneri başına satır, satır kilidi, kısmi yenileme, atomik öneri numarası); 1.x verisi ilk açılışta bölünür |
 | 04.12.2026 | Yayın yeri doğrulandı: demo Cloudflare Workers'ta (DNS: Worker, turuncu bulut). `DURUM.md` ve ilgili "doğrulanacak" notları düzeltildi |
 | 04.12.2026 (2) | Tek paket: MCP kodu her pakette, Tanımlar'dan açılana kadar kapalı; `IVME_EDITION=surec` BT kilidi. Paketleme, sürüm iş akışı (boyut kontrolü deseni dahil), testler, KURULUM, MCP_REHBERI, README ve Ders 4/6 güncellendi |
 | 04.12.2026 (3) | Cloudflare PR önizlemeleri: `wrangler.jsonc`'ye `previews` bölümü (TR, EN, kurum; ayrı veritabanları, ölçüm kapalı). Dal derlemelerindeki "missing a previews block" hatası giderildi |
