@@ -258,6 +258,12 @@ export const overdueDays = (p: Proposal) => {
   return target ? Math.max(0, age(p.stageAt) - target) : 0;
 };
 
+/** Gecikme metni hedef süreyle birlikte: "6 gün gecikti (hedef 7 gün)". Kural ekranda görünsün diye. Gecikme yoksa "". */
+export const lateLabel = (p: Proposal) => {
+  const late = overdueDays(p);
+  return late > 0 ? `${late} gün gecikti (hedef ${STAGE_TARGET_DAYS[p.status]} gün)` : "";
+};
+
 /** Öneriyi bekleten açık destek işleri (IT, Teknik İşler…): birim, talep no ve kaç gündür beklediği. */
 export const supportWaits = (p: Proposal) =>
   CLOSED.includes(p.status)

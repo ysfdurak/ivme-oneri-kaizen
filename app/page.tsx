@@ -1,7 +1,7 @@
 "use client";
 import { Field } from "./field";
 import ReportsPage from "./reports-page";
-import { intlLocale, translate } from "../lib/i18n";
+import { getLocale, intlLocale, translate } from "../lib/i18n";
 import React, { useEffect, useState } from "react";
 import {
   ArrowUpRight,
@@ -57,6 +57,7 @@ import {
   MANAGER_ROLES,
   STAGE_TARGET_DAYS,
   overdueDays,
+  lateLabel,
   Proposal,
   State,
   User,
@@ -372,7 +373,7 @@ function StageAge({
   return (
     <span className={late ? "overdue" : ""}>
       {age(p.stageAt)} {suffix}
-      {late > 0 && <b> · {late} gün gecikti</b>}
+      {late > 0 && <b> · {lateLabel(p)}</b>}
     </span>
   );
 }
@@ -1414,7 +1415,11 @@ export default function App() {
             </button>
           )}
           {olcumHazir && (
-            <a className="sidebar-privacy" href="https://ysfdurak.com/tr/gizlilik/" rel="noopener">
+            <a
+              className="sidebar-privacy"
+              href={getLocale() === "en" ? "https://ysfdurak.com/en/privacy/" : "https://ysfdurak.com/tr/gizlilik/"}
+              rel="noopener"
+            >
               Gizlilik
             </a>
           )}
@@ -2608,8 +2613,8 @@ export default function App() {
                                 ).map((c) => (
                                   <p key={c.id}>
                                     <b>{c.title}</b> ·{" "}
-                                    {c.end.split("-").reverse().join(".")}{" "}
-                                    tarihine kadar
+                                    {/* Tek metin: İngilizcede tarih "until" sözcüğünden sonra gelir ("until 19/12/2026"). */}
+                                    {date(c.end) + " tarihine kadar"}
                                     {c.description && <> · {c.description}</>}
                                     {c.reward && <> · Ödül: {c.reward}</>}
                                   </p>
@@ -6200,7 +6205,7 @@ export default function App() {
                     {overdueDays(item) > 0 && (
                       <b className="overdue">
                         {" "}
-                        · {overdueDays(item)} gün gecikti
+                        · {lateLabel(item)}
                       </b>
                     )}
                   </small>

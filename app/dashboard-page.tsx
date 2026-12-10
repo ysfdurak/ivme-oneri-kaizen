@@ -22,6 +22,7 @@ import {
   STAGE_TARGET_DAYS,
   age,
   overdueDays,
+  lateLabel,
   date,
   scopeDirectorates,
 } from "../lib/model";
@@ -726,7 +727,7 @@ export default function DashboardPage(props: Props) {
                             {age(p.stageAt)} gün
                             {overdueDays(p) > 0 && (
                               <em className="late-chip">
-                                {overdueDays(p)} gün gecikti
+                                {lateLabel(p)}
                               </em>
                             )}
                           </span>

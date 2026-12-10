@@ -145,6 +145,18 @@ const OPS: Record<string, string> = {
   [L("Bakım")]: L("Üretim Müdürlüğü"),
   [L("Satın Alma")]: L("Satın Alma ve Tedarik Zinciri Müdürlüğü"),
 };
+/** Birime göre gerçekçi konumlar (örnek veri). Satın Alma ofis işi: konum boş kalır. */
+const LOCATIONS_BY_OP: Record<string, string[]> = {
+  [L("Mal Kabul")]: [L("Rampa 3")],
+  [L("Depolama")]: [L("A blok raf 12-18"), L("Şarj alanı")],
+  [L("Toplama")]: [L("A blok raf 12-18")],
+  [L("Sevkiyat")]: [L("Sevkiyat sahası"), L("Rampa 3")],
+  [L("Nakliye")]: [L("Sevkiyat sahası")],
+  [L("Montaj Hattı")]: [L("Hat 2")],
+  [L("Kalite Kontrol")]: [L("Kalite giriş masası")],
+  [L("Bakım")]: [L("Hat 2"), L("Şarj alanı")],
+  [L("Satın Alma")]: [""],
+};
 const byRole: Record<string, U[]> = {};
 const add = (r: string, u: U) => ((byRole[r] ||= []).push(u), u);
 // değerlendiriciler: her müdürlükte ön değerlendirici, operasyon sorumluları, kazanç ve puanlama
@@ -216,6 +228,16 @@ for (let i = 0; i < 26; i++) {
 }
 employees[0].id = "calisan";
 employees[0].username = "calisan";
+// Demoda girilen çalışanın adı başka kimseyle karışmasın (ör. "Michael Thompson" ile ödülü onaylayan "Michael Hughes").
+// Rastgele sıra bozulmasın diye rnd() kullanılmaz: kullanılmamış ilk ad seçilir.
+{
+  const firstOf = (x: U) => x.name.split(" ")[0];
+  const used = new Set(users.filter((x) => x !== employees[0]).map(firstOf));
+  if (used.has(firstOf(employees[0]))) {
+    const free = first.find((f) => !used.has(f));
+    if (free) employees[0].name = free + " " + employees[0].name.split(" ").slice(1).join(" ");
+  }
+}
 // kullanıcı adları sabit: admin, calisan, on.lojistik, op.lojistik1, mudur.lojistik
 byRole["pre:" + L("Lojistik Müdürlüğü")][0].username = "on.lojistik";
 byRole["operation:" + L("Lojistik Müdürlüğü")][0].username = "op.lojistik";
@@ -398,16 +420,11 @@ for (const target of targets) {
       category: L(entry.category),
       attachments:
         rnd() < 0.2 ? [{ name: L("saha-fotografi.png"), data: smallPng }] : [],
+      // Konum, önerinin birimine uyan yerlerden seçilir (Mal Kabul önerisi "Hat 2"de geçmez).
+      // pick() her durumda bir kez rnd() çağırır; rastgele sıra eskisiyle aynı kalır.
       location:
         rnd() < 0.6
-          ? pick([
-              L("Rampa 3"),
-              L("A blok raf 12-18"),
-              L("Hat 2"),
-              L("Kalite giriş masası"),
-              L("Şarj alanı"),
-              L("Sevkiyat sahası"),
-            ])
+          ? pick(LOCATIONS_BY_OP[op] ?? [""])
           : "",
       expectedBenefit: rnd() < 0.5 ? B(entry.benefit) : "",
       coAuthors:
