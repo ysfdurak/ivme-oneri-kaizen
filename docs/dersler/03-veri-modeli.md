@@ -149,7 +149,7 @@ Alan alan:
 
 **❌ Bu ölçekte uygun olmayan:** Her şeyi `workspace.data` içinde tutmak.
 
-**✅ Kurum ölçeği için doğru model** (önerilen, henüz yapılmadı):
+**✅ Kurum ölçeği için doğru model** (tam tablolu model; 2.0.0'da ilk adımı yapıldı, bkz. 5b):
 
 ```sql
 CREATE TABLE proposals (
@@ -174,6 +174,28 @@ Ne değişir:
 - Fotoğraflar JSON'dan çıkar. Kapasite sınırı pratikte kalkar.
 
 **Geçiş maliyeti:** `applyCommand` bugün bütün durumu bellekte alıp değiştiriyor. Tablolu modelde ya (a) önce ilgili öneriyi ve bağlı kayıtlarını okuyup aynı fonksiyona verirsin (fonksiyon büyük ölçüde korunur), ya da (b) her komutu SQL'e çevirirsin. (a) yolu daha güvenli: kurallar ve testler korunur. Tahmini iş: birkaç günlük yeniden yapılanma + veri taşıma betiği. **[doğrulanacak: ayrıntılı tahmin ayrı bir kapsam çalışması ister]**
+
+## 5b. Aralık 2026: yapılan (2.0.0, satır bazlı depolama)
+
+Tetikleyen ölçüm: kurum kipinde bin kişi aynı tek satıra yazınca 385 öneri kaydedilirken **2 192 sürüm çakışması**, p95 17–26 sn ve 2 GB kapta bellek aşımı ([YUK_TESTI.md](../YUK_TESTI.md)). Seçilen yol yukarıdaki **(a)**: kurallar ve testler korundu.
+
+| Tablo | Ne tutar | Kilit |
+|---|---|---|
+| `workspace` | Yalnız başlık: her yazmada bir artan `version` (`data` boş; 1.x'te bütün JSON) | — |
+| `ws_proposal` | Öneri başına bir satır: `data` (önerinin JSON'u), `ord` (sıra, yeni en üstte), `rev` (son yazan sürüm) | Satır başına `rev` |
+| `ws_doc` | Öneri dışı parçalar: `settings`, `matrix`, `units`, `operations`, `rewards`, `transfers`, `importBatches` | Parça başına `rev` |
+| `ws_audit` | İşlem geçmişi, yalnız eklenir | Yok (ekleme çakışmaz) |
+| `ws_gone` | Silinen önerinin izi | — |
+
+Bir işlemin yolu (`lib/store.ts`): satırlardan bütün durum bellekte kurulur → `applyCommand` aynen çalışır → okunan anla karşılaştırılıp **yalnız değişen satırlar** tek toplu yazmada (D1 `batch` = işlem) yazılır. Her değişen satır "okuduğum sürümde mi" diye denetlenir; değilse `ws_guard` tablosuna `CHECK (ok = 1)`'i bozan bir satır eklenmeye çalışılır, hata bütün toplu yazmayı geri alır ve işlem baştan denenir. Farklı önerilere yazan iki kişi artık birbirini hiç görmez.
+
+Okuma yolu: 30 sn'lik yoklama `?v=` ile gelir; arada yalnız öneriler değiştiyse yalnız onlar gider (yerel ölçüm: 147 KB yerine 15 KB). Görünürlüğü etkileyen bir parça (ayar, matris, ödül, devir) değiştiyse bütün durum gider, çünkü görünürlük ve anonimlik gizlemesi onlara bağlıdır.
+
+Yolda çıkan iki şey:
+- **Öneri numarası sıcak nokta oldu.** Herkes "en büyük + 1"i hesaplayınca 30 eşzamanlı öneriden 26'sı birincil anahtarda çakışıp "yoğun" aldı. Numara artık atomik bir sayaçtan ayrılıyor (`reserveNumber`): 30/30. Bedeli: doğrulamada reddedilen öneri numarasını harcar, numaralarda boşluk olabilir.
+- **Tanım işlemleri yük altında hiç kaydedilemezdi:** eskiden öneri dışı işlem tam sürüm eşleşmesi istiyordu; bin kişi yazarken sürüm her saniye değişiyor. Artık yalnız öneri dışı parçalar değiştiyse eski sayılıyor.
+
+Yukarıdaki tam modelden farkı: öneri hâlâ kendi satırında **JSON**; aksiyon, geçmiş ve ekler ayrı tablo değil. `canSee` SQL'e çevrilmedi (kural tek yerde kaldı). İşlem yolu hâlâ bütün alanı okur; ölçüm gerektirirse sıradaki adım budur.
 
 ## 6. Kendin dene
 

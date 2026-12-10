@@ -4,6 +4,22 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [2.0.0] - 2026-12-10
+
+### Güncelleme notu
+- **Veri biçimi değişti (ana sürüm).** Yükseltmeden önce mutlaka yedek alın: `docker compose exec ivme node kurulum/yedek.mjs al /veri/yedek`. Sonra `.env` → `IVME_SURUM=2.0.0`, `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`.
+- 1.x verisi ilk açılışta kendiliğinden yeni biçime bölünür; ayrı bir komut gerekmez. 2.0.0 verisini 1.x okuyamaz: geri dönüş yalnız yedekten (`yedek.mjs geri-yukle`).
+
+### Değişti
+- **Satır bazlı depolama.** Çalışma alanı tek JSON kaydı yerine öneri başına bir satırda; ayarlar, matris, ödül ve devir kayıtları kendi satırlarında, işlem geçmişi yalnız eklenen satırlarda. Yalnız değişen satırlar yazılır, her satır kendi sürümüyle kilitlenir: farklı önerilere aynı anda yazanlar artık çakışmaz. Kurum kipindeki bin kişilik yük testinde eski yapıda 385 kayıtta 2 192 çakışma ve bellek aşımı görülmüştü (docs/YUK_TESTI.md).
+- **Kısmi yenileme.** Açık sekmenin 30 sn'lik yoklaması yalnız değişen önerileri alır (yerel ölçüm: 147 KB yerine 15 KB); tanımlar değiştiyse eskisi gibi bütün durum.
+- **Yeni öneri numarası** atomik sayaçtan ayrılır: aynı anda öneri yazanlar aynı numarada çakışmaz (yerel ölçüm: 30 eşzamanlı öneride 26 "yoğun" → 0). Doğrulamada reddedilen öneri numarasını harcar; numaralarda boşluk olabilir.
+- Tanım işlemleri (para birimi, listeler, matris…) yalnız tanımlar arada değiştiyse "başka kullanıcı güncelledi" der; yoğun öneri trafiğinde de kaydedilebilir.
+- Toplu öneri aktarımında 2 MB toplam sınırı kalktı (eski ≈800 öneri sınırı).
+
+### Changed (English)
+- Row-based storage (one row per proposal, per-row optimistic locking), delta polling, atomic proposal numbering, no 2 MB workspace limit. 1.x data is split automatically on first start; back up before upgrading, 1.x cannot read 2.0.0 data.
+
 ## [1.2.1] - 2026-12-10
 
 ### Güncelleme notu
