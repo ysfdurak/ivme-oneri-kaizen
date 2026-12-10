@@ -75,7 +75,7 @@ kullanıcı aynı çalışma alanında girdi, listeyi okudu, %70'i öneri yazdı
 
 - **Bellek:** kurum kipinde bile 2 GB sınır yetmiyor (vitrin kipinde 1,4 GB'tı). Gece testi bunu 4 çekirdekli makinede
   doğrulayacak (`ivme-kurum` kaydı).
-- **Asıl sınır mimari:** bütün çalışma alanı tek bir JSON kaydında (bkz. KURULUM.md, ~800 öneri sınırı). Her liste
+- **Asıl sınır mimari (2.0.0 öncesi):** bütün çalışma alanı tek bir JSON kaydındaydı (~800 öneri sınırı). Her liste
   yenilemesi bütün kaydı okur, her yazma bütün kaydı yeniden yazar ve aynı anda yazan herkes çakışır. Bin kişinin aynı
   anda kullandığı bir kurumda bu yapı yetmez. Çözüm verinin tablolara ayrılması (öneri, yorum, aksiyon ayrı satırlar;
   yalnız değişen satır yazılır) ve kurum kurulumunda PostgreSQL. Bu bir mimari karar; kullanıcıyla konuşulacak.

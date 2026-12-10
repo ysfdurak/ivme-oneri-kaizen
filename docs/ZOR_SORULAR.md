@@ -36,7 +36,7 @@ Kısa mülakat kartı: [MULAKAT.md](MULAKAT.md). Bu belge onun **zor** kardeşi:
 <details><summary><b>3. "Bu projeyi bugün baştan yapsan neyi değiştirirdin?"</b></summary>
 
 Üç şey, öncelik sırasıyla:
-1. **Veriyi baştan satırlara ayırırdım** ([Ders 3](dersler/03-veri-modeli.md)). Tek JSON pilot için hızlıydı ama ≈800 öneri sınırı, her işlemde 2 MB'a kadar okuma-yazma ve bin kişide toplu çakışma getirdi; 2.0.0'da sonradan ayırmak zorunda kaldım.
+1. **Veriyi baştan satırlara ayırırdım** ([Ders 3](dersler/03-veri-modeli.md)). Tek JSON pilot için hızlıydı ama eski yapıda ≈800 öneri sınırı, her işlemde 2 MB'a kadar okuma-yazma ve bin kişide toplu çakışma getirdi; 2.0.0'da sonradan ayırmak zorunda kaldım.
 2. **Arayüzü ekranlara bölerdim.** `app/page.tsx` ≈6500 satır. Okuması, gözden geçirmesi zor.
 3. **`workflow.ts`'yi komut gruplarına ayırırdım** (öneri yaşam döngüsü, tanımlar, devir, ödül). Kurallar aynı kalır, ama 1800 satırlık tek dosya yerine 5–6 dosya.
 

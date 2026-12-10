@@ -24,7 +24,7 @@ Kişiler arası sıralama bilerek yok; amaç yarış değil katkıyı görünür
 Cloudflare Workers ve D1. Süreç kuralları saf bir komut işleyicide (lib/workflow.ts › applyCommand); bütün yetki ve durum geçişleri orada ve test ediliyor.
 
 **8. Ölçek sınırı?**
-İlk sürümde bütün çalışma alanı tek JSON kaydındaydı: ≈800 öneri sınırı ve bin kişilik kurum yük testinde 385 kayıtta 2 192 sürüm çakışması, 2 GB'ta bellek aşımı. 2.0.0'da veri satırlara ayrıldı (öneri başına satır, satır başına iyimser kilit, yalnız değişeni gönderen yenileme). İş kuralları hiç değişmedi: aynı fonksiyon bellekte çalışıyor, yalnız değişen satırlar yazılıyor. PostgreSQL'e geçmedim; darboğaz motor değil veri biçimiydi ([Ders 3](dersler/03-veri-modeli.md) bölüm 6).
+İlk sürümde (eski yapı) bütün çalışma alanı tek JSON kaydındaydı: ≈800 öneri sınırı ve bin kişilik kurum yük testinde 385 kayıtta 2 192 sürüm çakışması, 2 GB'ta bellek aşımı. 2.0.0'da veri satırlara ayrıldı (öneri başına satır, satır başına iyimser kilit, yalnız değişeni gönderen yenileme). İş kuralları hiç değişmedi: aynı fonksiyon bellekte çalışıyor, yalnız değişen satırlar yazılıyor. PostgreSQL'e geçmedim; darboğaz motor değil veri biçimiydi ([Ders 3](dersler/03-veri-modeli.md) bölüm 6).
 
 **9. Canlı demoda veri güvenliği?**
 Her ziyaretçiye 45 önerilik örnekle kendi alanı açılıyor ("v:<uuid>" çalışma alanı kaydı, alan çerezi); iki ziyaretçi birbirinin önerisini ve ekini göremiyor, bunu bir entegrasyon testi sınıyor. Kullanıcı tablosu ortak olduğu için kişi ekleme, aktarım ve şifre işlemleri demoda kapalı. Günde 600, IP başına saatte 20 alan sınırı; her gece silme. Fotoğrafların konum bilgisi yüklemeden önce siliniyor.
