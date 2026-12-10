@@ -81,6 +81,34 @@ assert.equal(enState.settings.lists.rejectReasons[0].name, "Mükerrer öneri", "
 assert.ok(enState.settings.lists.rejectReasons[0].locked);
 assert.equal(enState.settings.lists.gainTypes[0].name, "Parasal");
 
+// 5b) Geçmiş kayıtları Türkçe kodla saklanır; İngilizce ekranda hiçbiri Türkçe kalmaz (aşama geçişi "A → B" dahil).
+assert.equal(
+  translate("Bölüm değerlendirmesi → Aksiyon planlama · Zoe Roberts", "en"),
+  "Unit evaluation → Action planning · Zoe Roberts",
+);
+for (const p of enState.proposals)
+  for (const h of p.history || [])
+    assert.doesNotMatch(translate(h.text, "en"), TR, `İngilizce geçmişte Türkçe kaldı: ${p.id} "${h.text}"`);
+assert.equal(translate("19/12/2026 tarihine kadar", "en"), "until 19/12/2026", "tarih 'until' sözcüğünden sonra gelir");
+assert.equal(translate("6 gün gecikti (hedef 7 gün)", "en"), "6 days overdue (target 7 days)");
+assert.equal(translate("1 gün gecikti (hedef 1 gün)", "en"), "1 day overdue (target 1 day)");
+
+// 5c) Örnek veri gerçekçiliği: demoda girilen çalışanın adı tek, konum önerinin birimine uyar.
+for (const [stateFile, usersFile] of [
+  ["../lib/vitrin/state.json", "../lib/vitrin/users.json"],
+  ["../lib/vitrin/en/state.json", "../lib/vitrin/en/users.json"],
+]) {
+  const st = read(stateFile);
+  const us0 = read(usersFile);
+  const us: { id: string; name: string }[] = Array.isArray(us0) ? us0 : us0.users;
+  const me = us.find((u) => u.id === "calisan")!;
+  const firstName = (n: string) => n.split(" ")[0];
+  assert.equal(us.filter((u) => firstName(u.name) === firstName(me.name)).length, 1, "demo çalışanının adı başka biriyle aynı: " + me.name);
+  const byOp = new Map<string, Set<string>>();
+  for (const p of st.proposals) if (p.location) (byOp.get(p.operation) ?? byOp.set(p.operation, new Set()).get(p.operation)!).add(p.location);
+  for (const [, locs] of byOp) assert.ok(locs.size <= 2, "bir birimde ikiden fazla konum: örnek veri birime göre üretilmeli");
+}
+
 // 6) Kapsam: kaynak koddaki her Türkçe metnin İngilizcesi var (bilerek çevrilmeyenler scripts/i18n/kasitli.json).
 execFileSync(process.execPath, [new URL("../scripts/i18n/anahtarlar.mjs", import.meta.url).pathname, "--strict"], { stdio: "pipe" });
 

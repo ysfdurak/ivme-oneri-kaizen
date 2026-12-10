@@ -95,6 +95,12 @@ function composite(key: string, l: Locale): string | undefined {
     const next = parts.map((x) => translate(x, l));
     if (next.some((x, i) => x !== parts[i])) return next.join(" · ");
   }
+  // Geçmişteki aşama geçişi ("Bölüm değerlendirmesi → Aksiyon planlama") Türkçe kodla saklanır; iki yanı ayrı çevrilir.
+  if (key.includes(" → ")) {
+    const parts = key.split(" → ");
+    const next = parts.map((x) => translate(x, l));
+    if (next.some((x, i) => x !== parts[i])) return next.join(" → ");
+  }
   const m = /^([^:]{2,60}): (.+)$/.exec(key);
   if (m && dict[m[1]] !== undefined) return dict[m[1]] + ": " + translate(m[2], l);
   if (m && dict[m[1] + ":"] !== undefined) return dict[m[1] + ":"] + " " + translate(m[2], l);
