@@ -30,6 +30,33 @@ Asıl sınır kod değil iş kuralı: vitrin günde en çok 600 ziyaretçi alan�
 `MAX_VISITOR_SPACES_DAY`); 600'den sonraki ziyaretçi "Canlı demo şu an çok yoğun" görür. Karar (8 Aralık 2026): sınır ayara bağlandı (`IVME_DEMO_GUNLUK_ALAN`, wrangler.jsonc) ve 1500'e çıkarıldı;
 alan başına ~45 öneri tutulup gece sıfırlandığından D1'de birkaç on MB eder.
 
+## Bellek: gece ortak testinde OOM (9-10 Aralık 2026)
+
+Ortak gece testi (GitHub Actions, 768m kap) 1000 kişide kabı **OOM ile öldürdü**: istekler 20 ms'de dönüyordu, sorun hız
+değil bellekti. 8 Aralık ölçümü belleğe bakmamıştı.
+
+*İçeride ne oluyor?* Kurum kabı `wrangler dev` ile iki süreç çalıştırır: wrangler'ın Node süreci (~230-320 MB, sabit) ve
+workerd (uygulama + yerel D1). Yerelde aynı imaj derlemesi, 400 kullanıcı 4 kat hızlı senaryoyla 5 dakika:
+
+| An | workerd toplam | Not |
+|---|---|---|
+| Boşta | ~230 MB | + wrangler Node ~320 MB |
+| 1. dk | 600-775 MB | ziyaretçi alanları açılıyor |
+| 3-5. dk | 1,2-1,5 GB | yük bitince geri vermedi |
+
+- `MINIFLARE_WORKERD_V8_FLAGS="--max-old-space-size=256"` bir şey değiştirmedi: büyüyen V8 yığını değil, workerd'in
+  yerel belleği (D1/SQLite ve istek tamponları).
+- Aynı 214 MB'lık veritabanıyla yeniden açılınca workerd 137 MB'ta: büyüme veri boyutundan değil yükten geliyor.
+- Hata sayısı 0; yalnız vitrin sınırı (503 "çok yoğun", iş kuralı).
+
+Karar: kurum `compose.yml` bellek sınırı 768m → **2g**, `KURULUM.md` gereksinimi 2 GB (birkaç yüz kişide 1 GB).
+Ortak testteki `ivme` kaydı da 2g'ye çekildi; ilk gece koşusu bunu doğrular.
+
+**Bu ölçüm kurum gerçeğini tam yansıtmıyor:** senaryo vitrin derlemesiyle çalışıyor, her sanal kullanıcı kendi ziyaretçi
+alanını açıyor. Kurumda tek çalışma alanı var. Kurum kipinde ölçüm (aşağıda) bellek ihtiyacını büyük olasılıkla düşürür.
+Daha kalıcı çözüm: kurum kabında `wrangler dev` yerine workerd'i doğrudan çalıştırmak (Node süreci ve geliştirme
+araçları kalkar, ~300 MB kazanç).
+
 ## Sırada
 
 - Kurum kipinde (şifreli giriş, tek çalışma alanı, 3 aylık veri) ayrı ölçüm: bin kişinin aynı çalışma alanına yazdığı
