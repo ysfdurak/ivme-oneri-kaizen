@@ -96,7 +96,7 @@ import {
 } from "../lib/definitions";
 import RewardsPage from "./rewards-page";
 import { DemoGuide } from "./demo-guide";
-import { olc, olcumBaslat, type OlcumAyari } from "./olcum";
+import { geriBildirimBaslat, olc, olcumBaslat, type OlcumAyari } from "./olcum";
 import { pickRule, rewardText } from "../lib/rewards";
 import { REPORTS } from "../lib/dashboard";
 import { csvSafe } from "../lib/csv-cell";
@@ -428,6 +428,8 @@ export default function App() {
     // Vitrinde ortak ölçüm ve geri bildirim (app/olcum.ts); şirket kurulumunda null kalır.
     [olcum, setOlcum] = useState<OlcumAyari | null>(null),
     [olcumHazir, setOlcumHazir] = useState(false),
+    // Kurum kurulumunda ortak ölçüm yok; "Geri bildirim ver" ağ isteği göndermeyen şablonla açılır (app/olcum.ts).
+    [yerelGeriBildirim, setYerelGeriBildirim] = useState(false),
     [state, setState] = useState<State | null>(null),
     [users, setUsers] = useState<User[]>([]),
     [version, setVersion] = useState(0),
@@ -629,6 +631,7 @@ export default function App() {
           setOlcum(b.olcum);
           olcumBaslat(b.olcum, () => setOlcumHazir(true));
         }
+        if (!b.showcase) geriBildirimBaslat(b.geriBildirim, () => setYerelGeriBildirim(true));
         if (!b.demo) setLogin((l) => ({ ...l, username: "" }));
         if (b.error) setError(b.error);
       })
@@ -821,6 +824,9 @@ export default function App() {
     setDraft(data);
     setModal({ type });
   }
+  // Vitrinde ortak ölçümün penceresi, kurum kurulumunda ağ isteği göndermeyen şablonun penceresi açılır.
+  const geriBildirimAc = (yer: string) =>
+    olcumHazir ? olc("geriBildirimAc", yer) : window.geriBildirim?.ac();
   function navigate(p: string) {
     window.scrollTo({ top: 0, behavior: "instant" });
     if (p === "new") setFormStep(1);
@@ -1421,11 +1427,11 @@ export default function App() {
           <Plus size={19} /> Yeni öneri oluştur
         </button>
         <div className="sidebar-bottom">
-          {olcumHazir && (
+          {(olcumHazir || yerelGeriBildirim) && (
             <button
               type="button"
               className="sidebar-feedback"
-              onClick={() => olc("geriBildirimAc", detail ? "detay" : page)}
+              onClick={() => geriBildirimAc(detail ? "detay" : page)}
             >
               <MessageSquare size={17} /> Geri bildirim ver
             </button>
@@ -1499,13 +1505,13 @@ export default function App() {
             </span>
           </div>
           <div className="topbar-right">
-            {olcumHazir && (
+            {(olcumHazir || yerelGeriBildirim) && (
               <button
                 type="button"
                 className="icon-button topbar-feedback"
                 aria-label="Geri bildirim ver"
                 title="Geri bildirim ver"
-                onClick={() => olc("geriBildirimAc", page)}
+                onClick={() => geriBildirimAc(page)}
               >
                 <MessageSquare size={17} />
               </button>

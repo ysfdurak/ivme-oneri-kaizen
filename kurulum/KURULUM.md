@@ -126,6 +126,8 @@ Yol B'de `.env` dosyasına, Yol A'da Cloudflare paneline yazılır.
 | `EMAIL_WEBHOOK_URL`, `EMAIL_WEBHOOK_SECRET` | webhook ise | Gövde `{to, subject, html, text}`. Gizli değer `X-Ivme-Secret` başlığında gelir |
 | `NOTIFY_CRON_SECRET` | | Doluysa günlük işler (gecikme hatırlatması, günlük özet) her sabah çalışır |
 | `IVME_BILDIRIM_URL`, `IVME_SURUM_URL` | | Bölüm 7. Boş değer verilirse ilgili bölüm hiç görünmez |
+| `IVME_GERI_BILDIRIM_ADRES` | | "Geri bildirim ver" (kenar çubuğu, mobil menü) bu adrese e-posta açar; yazılınca GitHub düğmesi ve geliştirici adresi gizlenir. Boşsa geliştiriciye (iletisim@ysfdurak.com) gider. Düğme ağ isteği göndermez: kullanıcının kendi e-posta programı açılır |
+| `IVME_GERI_BILDIRIM` | | `kapali`: "Geri bildirim ver" düğmesi görünmez |
 | `IVME_SURUM`, `IVME_PORT` | | Yalnız Yol B: kullanılacak imaj sürümü ve sunucudaki port |
 
 ## 7. Haberleşme: kurulum bildirimi ve sürüm kontrolü

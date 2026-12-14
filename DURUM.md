@@ -6,7 +6,7 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 | Alan | Değer |
 |---|---|
 | **Sürüm** | 2.0.0 |
-| **Son doğrulama** | 2026-12-10 · 2.0.0 satır bazlı depolama: scripts/test.sh (yeni satir-depolama ve delta testleri dahil), tip denetimi, derleme ve yerel wrangler/D1 eşzamanlılık denemesi geçti · önceki: 2026-12-10 · Next.js 16.4.6 → 16.5.0 (15 Aralık güvenlik yaması 16.5.x hattına gelecek); lint, tip denetimi, scripts/test.sh, TR ve kurum derlemesi geçti · önceki: 2026-12-08 · vitrin günlük ziyaretçi alanı sınırı ayara bağlandı (IVME_DEMO_GUNLUK_ALAN), 600 → 1500; testler geçti · önceki: 2026-12-08 · 1000 eşzamanlı kullanıcı yük testi (k6, tek konteyner workerd): 0 sunucu hatası, giriş p95 86 ms, liste p95 336 ms; vitrinin günlük 600 alan sınırı asıl sınır (docs/YUK_TESTI.md); ortak yük testine 'ivme' olarak eklendi · önceki: 2026-12-05 · 1.0.3 dalı (boş başlangıç, e-posta ayarı, Mi |
+| **Son doğrulama** | 2026-12-15 · kurum kurulumunda "Geri bildirim ver" (ağ isteği yok; IVME_GERI_BILDIRIM_ADRES / =kapali): scripts/test.sh, kurum derlemesi ve kurulum/baslat.sh ile yerel wrangler'da gerçek Chromium (TR/EN, masaüstü ve telefon, kurum adresi, kapalı; dış istek ve sayfa hatası yok) · önceki: 2026-12-10 · 2.0.0 satır bazlı depolama: scripts/test.sh (yeni satir-depolama ve delta testleri dahil), tip denetimi, derleme ve yerel wrangler/D1 eşzamanlılık denemesi geçti |
 | **Test** | `scripts/test.sh` + kurulum duman testi |
 | **Demo** | https://ivme.ysfdurak.com/ |
 | **Yayın** | Demo: Cloudflare Workers + D1 (`ivme` TR, `ivme-en` EN); `main`'e birleşince Workers Builds ile kendiliğinden yayın. Kurum kurulumu: Docker Compose + HTTPS ters vekil, kurulum kiti GitHub Releases |
