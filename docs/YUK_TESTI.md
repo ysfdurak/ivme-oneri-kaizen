@@ -126,6 +126,39 @@ durum aynı dakikada). Yük üreticisi aynı 2 çekirdeği kullandığı için k
 ayrı süreç) `ivme-kurum` sonucunda. Sırada, gerekirse: tam durumdaki kullanıcı listesinin küçültülmesi (çalışana
 yalnız seçim listesinin gerektirdiği alanlar) ve tarayıcının listeyi sürümüyle saklaması.
 
+## Gece ajanı vitrinde girememişti (9-13 Aralık 2026)
+
+Ortak ajan (`tests/yuk/senaryo.py`) `ivme` hedefinde üç gece bütün personalarda `wait_for_selector("main h1, main h2")`
+ile 30 sn bekleyip düştü (0 geçen deneme). Yerelde yüksüz koşuda senaryo giriyordu; günlük ziyaretçi alanı sınırı
+doldurulunca (1500 alan) hata birebir tekrarlandı.
+
+- **Kök neden:** vitrin k6 senaryosu her turda bütün çerezleri siliyordu, aynı sanal ziyaretçi her turda yeni ziyaretçi
+  alanı açıyordu. 1000 sanal kişi günlük 1500 alan sınırını dakikalar içinde doldurdu (gece: 18 902 "çok yoğun" reddi;
+  konteyner günlüğünün sonu `POST /api/auth 503`). Ajan yük tepedeyken geldiğinde rol düğmesi "Canlı demo şu an çok
+  yoğun" döndü, giriş ekranında kaldı. Senaryo bunu göremedi: giriş ekranında da `main h1` var, Playwright ilk eşleşeni
+  (telefonda gizli tanıtım başlığı) bekledi ve adsız bir zaman aşımı yazdı.
+- **Düzeltme:**
+  - k6 senaryosu vitrinde ziyaretçi alanı çerezini (`ivme_alan`) turlar arasında tutar (gerçek tarayıcı gibi; yeni tur
+    yeni oturumdur). Kurum kipindeki oturum koruması (2.0.0) olduğu gibi.
+  - Ajan senaryosu girişten sonra `main.main` içindeki görünen başlığı ya da giriş uyarısını bekler, uyarı varsa onu yazar;
+    menüden önce açık ayrıntı panelini kapatır (açık panel menüyü `inert` yapıyordu, form personasında "merkez" takılıyordu);
+    telefonda ekran dışındaki çekmece bağlantısına değil önce "Menüyü aç"a basar; sabit beklemeler koşulla değişti.
+  - Ajan içeri girince bulduğu üç uygulama hatası: bozuk JSON gövdesiyle `/api/auth` 500 dönüyordu (artık 400,
+    `/api/command` da); bağlantı kopunca ekranda ham "Failed to fetch" çıkıyordu (`lib/hata-metni.ts` → Türkçe ileti);
+    veriler hiç yüklenemediyse menüye basmak hata ve "Tekrar dene"yi silip ekranı sonsuz "Veriler yükleniyor…" bırakıyordu.
+- **Doğrulama (yerel, 2.0.0 üzerinde):** vitrin derlemesi 2 GB sınırda, 1000 sanal ziyaretçi (120 sn artış + 420 sn tepe,
+  alan korunarak), ajan yük tepedeyken: 26 583 istek, 0 hata, 0 "çok yoğun", liste p95 39 ms, en çok 1604 MB; ajan 20 geçen deneme, 0 "adım tamamlanamadı", 1 düşük bulgu
+  (telefonda müdürün öneri listesinde 32 px altı dokunma alanları; açık).
+- **Koruma:** `tests/yuk-senaryo.test.ts` (k6 senaryosu sahte k6 modülleriyle çalıştırılır: ikinci tur aynı alana döner,
+  değişiklik sorusu `uv=` gönderir; düzeltmeden önce kırmızı), `tests/bozuk-govde.integration.cjs` (düzeltmeden önce
+  kırmızı), `tests/hata-metni.test.ts` ve gece ajanı.
+
+## Kurum kipi 2.0.0 üzerinde yeniden ölçüm (14 Aralık 2026)
+
+Aynı düzenek (kurum derlemesi, 2 GB cgroup, tohumla 1000 hesap, k6 senaryosunun Node eşdeğeriyle 1000 kişi, 300 sn artış
++ 300 sn tepe, gece hızı; oturum turlar arasında korunur): 22 329 istek, 0 hata, 0 OOM, liste p95 64 ms, giriş p95 52 ms,
+öneri p95 70 ms, 2 627 öneri, en çok 1357 MB / 2048 MB. 1.2.1'de aynı düzenekte 26 OOM ve %48 hata vardı.
+
 ## Sırada
 
 - Kurum kipinde (şifreli giriş, tek çalışma alanı, 3 aylık veri) ayrı ölçüm: bin kişinin aynı çalışma alanına yazdığı

@@ -10,7 +10,7 @@
 // Bir ziyaretçinin oturumu (alan gözüyle; depoda çalışan, ön değerlendirici, bölüm sorumlusu, müdür):
 //   rol düğmesiyle girer → öneri listesini okur → çalışan öneri yazar (2-4 dk düşünerek) → sekme açıkken arayüz
 //   gibi 30 sn'de bir değişiklik sorar (/api/state?v=) → bir kısmı yalnız okur (müdür, İK).
-// Ziyaretçi alanı sınırları (lib/vitrin.ts): günde 600 alan, IP başına saatte 20. Sınıra takılan 503 "çok yoğun"
+// Ziyaretçi alanı sınırları (lib/vitrin.ts): günde 1500 alan (IVME_DEMO_GUNLUK_ALAN), IP başına saatte 20. Sınıra takılan 503 "çok yoğun"
 // bilerek konmuş bir iş kuralıdır, hata değil "dolu" sayacına yazılır. Her sanal kullanıcı ayrı IP'den gelir
 // (cf-connecting-ip), çünkü gerçekte her ziyaretçi ayrı IP'dir.
 import http from "k6/http";
@@ -134,9 +134,16 @@ export default function () {
   // Kurum kipinde çalışan vardiya başında bir kez girer, oturum 12 saat sürer: her ziyarette (sekmeyi yeniden açma)
   // sayfa ve tam durum yeniden yüklenir ama şifreyle giriş tekrarlanmaz. Önceki senaryo bin kişiyi her 2 dakikada bir
   // yeniden şifreyle sokuyordu; şifre özeti (PBKDF2) tek iş parçacıklı workerd'de kuyruğu büyütüyordu (14 Aralık 2026).
-  // Vitrinde her ziyaret yeni ziyaretçidir (yeni alan), orada her seferinde girilir.
+  // Vitrinde her tur yeni oturumdur (rol düğmesiyle yeniden girilir) ama aynı ziyaretçi, aynı tarayıcı: ziyaretçi alanı
+  // çerezi (ivme_alan, 12 saat) kalır ve rol düğmesi aynı alanı yeniden açar (lib/server.ts → visitorScope). Eskiden bütün
+  // çerezler silinip her tur yeni alan açılıyordu: 1000 sanal kişi günlük 1500 alan sınırını dakikalar içinde doldurup
+  // kalan herkese (gece ajanı dahil) "Canlı demo şu an çok yoğun" (503) gösteriyordu (9-13 Aralık 2026: 18 902 ret).
   const oturumVar = KURUM && cerez;
-  if (!oturumVar) cerez = "";
+  if (!oturumVar)
+    cerez = cerez
+      .split("; ")
+      .filter((c) => !KURUM && c.startsWith("ivme_alan="))
+      .join("; ");
   uvIz = "";
   surum = 0;
   if (!oturumVar) ip = `10.${(__VU >> 8) & 255}.${__VU & 255}.${1 + (__ITER % 250)}`;

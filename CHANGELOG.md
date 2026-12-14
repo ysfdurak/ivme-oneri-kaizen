@@ -4,6 +4,16 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [Yayımlanmamış]
+
+### Düzeltildi
+- Bozuk ya da nesne olmayan JSON gövdesiyle giriş ve komut istekleri 500 yerine 400 "Geçersiz istek." döner.
+- Bağlantı kopunca (ya da sunucu yerine ara katman HTML döndürünce) ekranda ham "Failed to fetch" / "Unexpected token" yerine Türkçe ileti çıkar (`lib/hata-metni.ts`).
+- Yük testi: vitrin k6 senaryosu ziyaretçi alanı çerezini turlar arasında korur; eskiden her tur yeni alan açıp günlük 1500 alan sınırını dakikalar içinde dolduruyor, gece ajanı "Canlı demo şu an çok yoğun" görüp hiç giremiyordu (9-13 Aralık 2026). Ajan senaryosu girişten sonra görünen başlığı ya da giriş uyarısını bekler, menüden önce açık ayrıntı panelini kapatır.
+
+### Fixed (English)
+- Malformed JSON bodies return 400 instead of 500; network failures show a Turkish message instead of raw "Failed to fetch". Load test: the showcase k6 scenario keeps the visitor-space cookie between iterations so it no longer exhausts the daily demo limit; the agent scenario waits for a visible heading or the login warning.
+
 ## [2.0.0] - 2026-12-10
 
 ### Güncelleme notu

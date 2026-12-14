@@ -100,6 +100,7 @@ import { olc, olcumBaslat, type OlcumAyari } from "./olcum";
 import { pickRule, rewardText } from "../lib/rewards";
 import { REPORTS } from "../lib/dashboard";
 import { csvSafe } from "../lib/csv-cell";
+import { BAGLANTI_HATASI, hataMetni } from "../lib/hata-metni";
 const NAV = [
   ["overview", "Çalışma merkezim", LayoutDashboard],
   ["list", "Öneriler", Lightbulb],
@@ -631,7 +632,7 @@ export default function App() {
         if (!b.demo) setLogin((l) => ({ ...l, username: "" }));
         if (b.error) setError(b.error);
       })
-      .catch(() => setError("Bağlantı kurulamadı. Sayfayı yenileyin."))
+      .catch(() => setError(BAGLANTI_HATASI))
       .finally(() => setBoot(false));
   }, []);
   // Ölçüm: hangi ekranda ne kadar kalındı (yalnızca vitrin; olcum yoksa olc() hiçbir şey yapmaz).
@@ -642,7 +643,7 @@ export default function App() {
   useEffect(() => {
     versionRef.current = 0;
     if (user && !user.mustChange)
-      refresh(true).catch((e) => setError(e.message));
+      refresh(true).catch((e) => setError(hataMetni(e)));
   }, [user]);
   useEffect(() => {
     if (!user || user.mustChange) return;
@@ -766,7 +767,7 @@ export default function App() {
         setPw({ oldPassword: "", password: "", confirm: "" });
       }
     } catch (e: any) {
-      setError(e.message);
+      setError(hataMetni(e));
     } finally {
       setBusy(false);
     }
@@ -800,7 +801,7 @@ export default function App() {
       );
       return b;
     } catch (e: any) {
-      setError(e.message);
+      setError(hataMetni(e));
       return null;
     } finally {
       setBusy(false);
@@ -844,7 +845,9 @@ export default function App() {
     setToFilter("");
     setSelected([]);
     setListTab("all");
-    setError("");
+    // Veriler hiç yüklenemediyse (bağlantı koptu) hata ve "Tekrar dene" yükleme ekranında kalır; menüye basmak onu
+    // silip ekranı sonsuz "Veriler yükleniyor…" bırakıyordu (gece ajanı, baglanti personası, 14 Aralık 2026).
+    if (state) setError("");
   }
   const proposals = state?.proposals || [],
     p = proposals.find((x) => x.id === detail),
@@ -1528,7 +1531,7 @@ export default function App() {
               <>
                 <p>{error}</p>
                 <button
-                  onClick={() => refresh().catch((e) => setError(e.message))}
+                  onClick={() => refresh().catch((e) => setError(hataMetni(e)))}
                 >
                   Tekrar dene
                 </button>
@@ -6433,7 +6436,7 @@ export default function App() {
         );
       } catch (err: any) {
         await refresh();
-        setError(done + " iş devredildi. " + err.message);
+        setError(done + " iş devredildi. " + hataMetni(err));
       } finally {
         setBusy(false);
       }
