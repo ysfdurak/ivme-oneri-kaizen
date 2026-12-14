@@ -45,7 +45,8 @@
       "IVME_ALT_DEMO_URL": "",
       "IVME_PUBLIC_URL": "",
       "OLCUM_URL": "",
-      "OLCUM_PROJE": ""
+      "OLCUM_PROJE": "",
+      "IVME_DEMO_GUNLUK_ALAN": "1500"
     }
   },
   "observability": { "enabled": true },
