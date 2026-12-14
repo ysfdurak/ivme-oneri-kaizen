@@ -111,6 +111,13 @@ assert.ok(sqlite.prepare("SELECT COUNT(*) AS n FROM ws_audit WHERE ws='main'").g
  const n=sqlite.prepare("SELECT COUNT(*) n FROM ws_proposal WHERE ws='main'").get().n;
  [r,b]=await A('state');assert.equal(b.state.proposals.length,n,'diğer öneriler silinmedi');assert.equal(b.state.proposals[0].title,'Sayaçsız yeni öneri');}
 
+// Bozuk gövde 400 (500 değil); aynı anda 20 yeni öneri 409'suz (yazma sırası).
+{const r2=await auth.POST(new Request(origin+'/api/auth',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:'{bozuk'}));
+ assert.equal(r2.status,400,'bozuk giriş gövdesi 400 olmalı');
+ [r,b]=await A('state');const v0=b.version,op=b.state.operations[0];
+ const sonuc=await Promise.all(Array.from({length:20},(_,i)=>A('command',{action:'create',version:v0,title:'Eşzamanlı '+i+' öneri',problem:'Rampa önünde palet bekliyor.',solution:'Alanı ikiye ayıralım.',operation:op})));
+ assert.deepEqual(sonuc.map(([x])=>x.status),Array(20).fill(200),'20 eşzamanlı yeni öneri: hepsi 200');}
+
 // 6) Satır bazlı yazmada başlık JSON'u boş kalır; tek satırlık 2 MB sınırı yok.
 assert.equal(head().data,'');
 console.log('Satır depolama entegrasyonu geçti: eski kaydın bölünmesi (sıra, sürüm), farklı önerilere eşzamanlı yazma, aynı öneride 409, eşzamanlı yeni öneri, satır kilidi, kısmi yenileme (görünürlük, geçmiş), tanım değişince tam durum.');

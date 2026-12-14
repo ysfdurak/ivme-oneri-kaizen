@@ -27,7 +27,14 @@ export async function POST(req: Request) {
     // Karakter değil bayt: Türkçe harfler UTF-8'de 2 bayttır.
     if (new TextEncoder().encode(raw).length > 2300000)
       return json({ error: "Dosya boyutu sınırı aşıldı." }, 400);
-    const b = JSON.parse(raw);
+    let b: any;
+    try {
+      b = JSON.parse(raw);
+    } catch {
+      b = null;
+    }
+    // Bozuk gövde istemci hatasıdır (400), 500 değil (gece ajanı, 14 Aralık 2026).
+    if (!b || typeof b !== "object" || Array.isArray(b)) return json({ error: "Geçersiz istek." }, 400);
     await ensureSchema();
     const us = await users();
     const ws = wsId(req);

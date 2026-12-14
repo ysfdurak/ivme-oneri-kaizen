@@ -4,6 +4,7 @@ import { intlLocale } from "../lib/i18n";
 // Yalnız sistem yöneticisi MCP'yi açtıysa (ve BT kilidi yoksa) görünür.
 import React, { useEffect, useState } from "react";
 import { KeyRound, Trash2 } from "lucide-react";
+import { hataMetni } from "../lib/hata-metni";
 
 const day = (t?: number) => (t ? new Date(t).toLocaleDateString(intlLocale()) : "—");
 
@@ -41,7 +42,7 @@ export default function McpAccess() {
       if (b.token) setFresh(b.token);
       await load();
     } catch (e: any) {
-      setError(e.message || "İşlem yapılamadı.");
+      setError(hataMetni(e));
     } finally {
       setBusy(false);
     }

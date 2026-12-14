@@ -53,7 +53,9 @@ export async function POST(req: Request) {
   try {
     if (!sameOrigin(req)) return json({ error: "Geçersiz istek." }, 403);
     await seed();
-    const b: any = await req.json();
+    // Bozuk ya da nesne olmayan gövde istemci hatasıdır (400), sunucu hatası değil (gece ajanı, 14 Aralık 2026).
+    const b: any = await req.json().catch(() => null);
+    if (!b || typeof b !== "object" || Array.isArray(b)) return json({ error: "Geçersiz istek." }, 400);
     if (b.action === "logout") {
       const token = req.headers
         .get("cookie")

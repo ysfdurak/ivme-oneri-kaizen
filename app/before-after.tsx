@@ -3,6 +3,7 @@
 // Sonra fotoğrafı uygulama başladıktan sonra öneren, sorumlu ya da aksiyon sorumlusu tarafından eklenir.
 import React, { useState } from "react";
 import { Camera, Download, Paperclip } from "lucide-react";
+import { hataMetni } from "../lib/hata-metni";
 
 type Att = {
   index?: number;
@@ -45,7 +46,7 @@ export default function BeforeAfter({
       const data = await prepare(f);
       await onAdd({ name: f.name, data });
     } catch (e: any) {
-      setError(e?.message || "Dosya eklenemedi.");
+      setError(e instanceof TypeError ? hataMetni(e) : e?.message || "Dosya eklenemedi.");
     } finally {
       setBusy(false);
     }

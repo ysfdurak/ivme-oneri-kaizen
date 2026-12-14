@@ -5,6 +5,7 @@ import { pct } from "../lib/i18n";
 import React, { useEffect, useState } from "react";
 import { Award, Lock, Megaphone, Sparkles, Users } from "lucide-react";
 import type { Recognition } from "../lib/recognition";
+import { hataMetni } from "../lib/hata-metni";
 
 type Data =
   | (Omit<Recognition, "highlights"> & {
@@ -32,7 +33,7 @@ export default function RecognitionPage({
         if (!r.ok) throw Error(b.error);
         if (live) setData(b);
       })
-      .catch((e) => live && setError(e.message || "Yüklenemedi."));
+      .catch((e) => live && setError(hataMetni(e)));
     return () => {
       live = false;
     };
