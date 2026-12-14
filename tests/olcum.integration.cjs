@@ -25,5 +25,19 @@ const get=async()=>(await auth.GET(new Request('https://kaizen.test/api/auth')))
   ENV.OLCUM_URL='https://olcum.ysfdurak.com';ENV.OLCUM_PROJE='<script>';
   b=await get();
   assert.equal(b.olcum,null,'proje adı denetlenir');
+  // Kurum kurulumu: ölçüm yok, yerine ağ isteği göndermeyen "Geri bildirim ver" ayarı gider.
+  ENV.IVME_VITRIN='0';
+  b=await get();
+  assert.deepEqual(b.geriBildirim,{},'kurumda geri bildirim açık, adres boşsa geliştiriciye gider');
+  ENV.IVME_GERI_BILDIRIM_ADRES=' oneri@kurum.example"><script> ';
+  b=await get();
+  assert.deepEqual(b.geriBildirim,{adres:'oneri@kurum.examplescript'},'kurum adresi süzülür');
+  ENV.IVME_GERI_BILDIRIM='kapali';
+  b=await get();
+  assert.equal(b.geriBildirim,null,'kurum düğmeyi kapatabilir');
+  ENV.IVME_VITRIN='1';
+  b=await get();
+  assert.equal(b.geriBildirim,undefined,'vitrinde ortak ölçüm düğmesi kullanılır');
+  console.log('Geri bildirim: kurumda şablon (adres süzülür, kapatılabilir), vitrinde ortak ölçüm.');
   console.log('Ölçüm entegrasyonu geçti: yalnızca vitrinde, yalnızca geçerli https adresi ve proje adıyla.');
 })().catch(e=>{console.error(e);process.exit(1)});

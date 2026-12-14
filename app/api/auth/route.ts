@@ -31,6 +31,16 @@ function olcum() {
   const proje = String((env as any).OLCUM_PROJE || "").trim();
   return /^https:\/\/[a-z0-9.-]+$/i.test(url) && /^[a-z0-9-]{1,40}$/.test(proje) ? { url, proje } : null;
 }
+/**
+ * Vitrin dışında (kurum kurulumu) ağ isteği göndermeyen "Geri bildirim ver" (public/geri-bildirim.js,
+ * ysfdurak.com/sablonlar/geri-bildirim). IVME_GERI_BILDIRIM_ADRES kurumun adresine yönlendirir (GitHub ve geliştirici
+ * adresi gizlenir), IVME_GERI_BILDIRIM=kapali düğmeyi kaldırır (null). Adres yalnız [A-Za-z0-9.@_+-] karakterleriyle.
+ */
+function geriBildirim() {
+  if (String((env as any).IVME_GERI_BILDIRIM || "").trim() === "kapali") return null;
+  const adres = String((env as any).IVME_GERI_BILDIRIM_ADRES || "").trim().replace(/[^A-Za-z0-9.@_+-]/g, "");
+  return adres ? { adres } : {};
+}
 // Kullanıcı adının var olup olmadığı veya hesabın kilitli olduğu dışarıdan anlaşılmasın diye tek mesaj kullanılır.
 const LOGIN_FAILED =
   "Kullanıcı adı veya şifre yanlış. Art arda 5 hatalı denemede hesap 5 dakika kilitlenir.";
@@ -42,7 +52,7 @@ export async function GET(req: Request) {
       user: user ? publicUser(user) : null,
       demo: demoMode(),
       edition: edition(),
-      ...(showcase() ? { showcase: SHOWCASE_ROLES, altDemo: altDemo(), olcum: olcum() } : {}),
+      ...(showcase() ? { showcase: SHOWCASE_ROLES, altDemo: altDemo(), olcum: olcum() } : { geriBildirim: geriBildirim() }),
     });
   } catch (e) {
     if (e instanceof SetupError) return json({ error: e.message }, 503);

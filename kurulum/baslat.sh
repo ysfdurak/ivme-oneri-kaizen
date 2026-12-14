@@ -21,7 +21,7 @@ umask 077
 for ad in IVME_ILK_SIFRE IVME_LANG IVME_EDITION APP_URL EMAIL_PROVIDER \
   GRAPH_TENANT_ID GRAPH_CLIENT_ID GRAPH_CLIENT_SECRET GRAPH_SENDER \
   EMAIL_WEBHOOK_URL EMAIL_WEBHOOK_SECRET NOTIFY_CRON_SECRET \
-  IVME_BILDIRIM_URL IVME_SURUM_URL; do
+  IVME_BILDIRIM_URL IVME_SURUM_URL IVME_GERI_BILDIRIM_ADRES IVME_GERI_BILDIRIM; do
   eval "deger=\${$ad-__YOK__}"
   [ "$deger" = "__YOK__" ] && continue
   # Satır sonları atılır; "$" işareti kaçışlanır (wrangler .env dosyasında $AD biçimini değişken sanıp açar).
