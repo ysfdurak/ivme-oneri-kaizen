@@ -180,6 +180,36 @@ export async function current(req: Request) {
     .bind(await hash(token), Date.now())
     .first<any>();
 }
+/** Kullanıcı listesinin sürümü: görünen alanlardan biri değişince tetikleyiciyle bir artar.
+ * Değişmedi sorusu 1000 satır okumadan cevaplanır (her 30 sn'deki yenilemede bütün liste okunup gönderiliyordu;
+ * 10-14 Aralık 2026 kurum yük testi). Giriş denemesi sayacı, kilit ve şifre değişimi sürümü artırmaz. */
+let revReady = false;
+export async function usersRev(): Promise<number> {
+  if (!revReady) {
+    const cols = "username, name, department, directorate, role, manager, must_change, active, email, notify";
+    await db().batch([
+      db().prepare("CREATE TABLE IF NOT EXISTS ivme_rev (k TEXT PRIMARY KEY NOT NULL, v INTEGER NOT NULL)"),
+      db().prepare("INSERT OR IGNORE INTO ivme_rev (k, v) VALUES ('users', 1)"),
+      ...["INSERT", "DELETE", `UPDATE OF ${cols}`].map((ev) =>
+        db().prepare(
+          `CREATE TRIGGER IF NOT EXISTS ivme_rev_users_${ev.split(" ")[0].toLowerCase()} AFTER ${ev} ON users BEGIN UPDATE ivme_rev SET v = v + 1 WHERE k = 'users'; END`,
+        ),
+      ),
+    ]);
+    revReady = true;
+  }
+  const r = await db().prepare("SELECT v FROM ivme_rev WHERE k='users'").first<any>();
+  return Number(r?.v || 0);
+}
+/** Kullanıcı listesi, sürümü (usersRev) değişmedikçe bellekten verilir. Anahtar veritabanındaki sürüm olduğu için
+ * birden çok kopya (isolate) çalışsa da eski liste dönmez: liste değişince sürüm de değişir. */
+let usersCache: { rev: number; list: any[] } | null = null;
+export async function usersAt(rev: number) {
+  if (usersCache && usersCache.rev === rev) return usersCache.list;
+  const list = await users();
+  usersCache = { rev, list };
+  return list;
+}
 export async function users() {
   return (await db().prepare("SELECT * FROM users").all()).results.map(
     publicUser,

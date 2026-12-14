@@ -16,9 +16,10 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - **Yeni öneri numarası** atomik sayaçtan ayrılır: aynı anda öneri yazanlar aynı numarada çakışmaz (yerel ölçüm: 30 eşzamanlı öneride 26 "yoğun" → 0). Doğrulamada reddedilen öneri numarasını harcar; numaralarda boşluk olabilir.
 - Tanım işlemleri (para birimi, listeler, matris…) yalnız tanımlar arada değiştiyse "başka kullanıcı güncelledi" der; yoğun öneri trafiğinde de kaydedilebilir.
 - Toplu öneri aktarımında 2 MB toplam sınırı kalktı (eski ≈800 öneri sınırı).
+- **Okuma yolları hafifledi.** Yeni öneri var olan önerileri okumadan yazılır (~180 ms → ~40 ms); çalışanın listesi yalnız kendisinin geçtiği önerilerden kurulur; 30 sn yoklaması kullanıcı listesini yalnız liste değiştiyse gönderir (değişmeyen yoklama 218 KB → 100 baytın altı). Kurum kipindeki bin kişilik k6 testinde hata 3 034 → 82, öneri p95 30 sn → 0,66 sn, bellek tepesi 4,4 GB → 1,65 GB (docs/YUK_TESTI.md).
 
 ### Changed (English)
-- Row-based storage (one row per proposal, per-row optimistic locking), delta polling, atomic proposal numbering, no 2 MB workspace limit. 1.x data is split automatically on first start; back up before upgrading, 1.x cannot read 2.0.0 data.
+- Row-based storage (one row per proposal, per-row optimistic locking), delta polling, atomic proposal numbering, no 2 MB workspace limit. Lighter read paths: creating a proposal no longer reads all proposals, employees' state is built only from rows that mention them, and the user list is sent only when it changes. 1.x data is split automatically on first start; back up before upgrading, 1.x cannot read 2.0.0 data.
 
 ## [1.2.1] - 2026-12-10
 

@@ -85,6 +85,47 @@ kullanıcı aynı çalışma alanında girdi, listeyi okudu, %70'i öneri yazdı
 Gece ortak testine `ivme-kurum` kaydı eklendi: kurum derlemesi, tohum (`kurum_tohum`), k6 senaryosu kurum kipini
 kendisi anlar (vitrin girişi 403 dönünce `yk0001…` hesaplarıyla girer).
 
+## 2.0.0: satır bazlı depolama ve okuma yolları (10-14 Aralık 2026, yerel ölçüm)
+
+Aynı kurum hazırlığı (1000 hesap, ~2 900 öneri), aynı 2 çekirdekli makine, yük üreticisi de aynı makinede.
+
+**1. adım, satır bazlı depolama (10 Aralık):** çakışma bitti, süre ve bellek düzelmedi. Node üreticisiyle, 2 kat hızla, 5 dk:
+
+| Ölçü | Eski tek kayıt | Satır depolama |
+|---|---|---|
+| Sürüm çakışması (409) | 2 192 | 0 |
+| Kaydedilen öneri | 385 | 1 513 |
+| Giriş / liste / öneri p95 | 17 / 26 / 21 sn | 15,9 / 24,2 / 18,5 sn |
+
+**Neden hâlâ yavaştı (14 Aralık profili):** kurum kabı tek iş parçacıklı workerd'dir, bir istekteki her milisaniye kuyruğa
+eklenir. Tek tek ölçünce:
+
+| İstek | Önce | Sonra | Ne değişti |
+|---|---|---|---|
+| Yeni öneri | ~180 ms | ~40 ms | Bütün öneriler okunup çözümlenip yeniden karşılaştırılıyordu; yeni öneri hiçbir öneriye dokunmaz, artık hiç okunmuyor (numara yalnız kimliklerden). |
+| Çalışanın tam durumu | ~65 ms | ~36 ms | 2 900 önerinin hepsi çözümlenip 5'i gösteriliyordu; artık yalnız kimliğinin geçtiği satırlar okunuyor (`instr`), kesin karar yine `canSee`. Yönetici dışına geçmiş zaten gitmiyordu, artık okunmuyor da. |
+| 30 sn yoklaması (değişiklik yok) | ~18 ms, 218 KB | ~9 ms, <100 bayt | Kullanıcı listesi (1001 kişi) her yoklamada okunup gönderiliyordu. Artık liste sürümüyle (`uv`) gidiyor; sürüm tetikleyiciyle artar, giriş sayacı ve kilit artırmaz. Liste bellekte sürüme bağlı tutulur. |
+
+Ayrıca k6 senaryosu kurum kipinde gerçeğe yaklaştırıldı: çalışan vardiya başında bir kez girer (oturum 12 saat),
+sonraki ziyaretlerde sayfa ve durum yeniden yüklenir ama şifreyle giriş tekrarlanmaz. Önceki senaryo bin kişiyi iki
+dakikada bir yeniden şifreyle sokuyordu (PBKDF2, 100 000 tur).
+
+**k6, 1000 kişi, 60 sn artış + 180 sn (gece testinin kurum ayarı), aynı makine:**
+
+| Ölçü | Satır depolama (14 Ara sabah) | + okuma yolları |
+|---|---|---|
+| Hata (5xx, zaman aşımı) | 3 034 | 82 |
+| Başarısız istek | %18 | %0,37 |
+| Giriş p95 | 6,9 sn | 1,27 sn (eşik 1,5 sn: geçti) |
+| Öneri p95 | 30 sn (zaman aşımı) | 0,66 sn (geçti) |
+| Liste p95 | 30 sn | 16 sn (medyan 0,15 sn; eşik 1 sn: geçmedi) |
+| workerd belleği (tepe) | 4,4 GB | 1,65 GB (2g sınırın altında) |
+
+Liste p95'i hâlâ eşiğin üstünde; medyan 0,15 sn olduğu için kuyruk artış dakikasında birikiyor (bin giriş + bin tam
+durum aynı dakikada). Yük üreticisi aynı 2 çekirdeği kullandığı için kesin hüküm gece testinin (4 çekirdek, üretici
+ayrı süreç) `ivme-kurum` sonucunda. Sırada, gerekirse: tam durumdaki kullanıcı listesinin küçültülmesi (çalışana
+yalnız seçim listesinin gerektirdiği alanlar) ve tarayıcının listeyi sürümüyle saklaması.
+
 ## Sırada
 
 - Kurum kipinde (şifreli giriş, tek çalışma alanı, 3 aylık veri) ayrı ölçüm: bin kişinin aynı çalışma alanına yazdığı

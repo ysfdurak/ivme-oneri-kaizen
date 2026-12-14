@@ -138,16 +138,37 @@ export type Snapshot = {
 /** Çalışma alanını bütün olarak kurar. snap, sonradan yalnız değişen satırları yazmak için okunduğu anın izidir.
  * Her öneriye satır sürümü (rev) ve sırası (ord) eklenir: işlem yolu "bu öneri senin gördüğünden sonra değişti mi"
  * sorusunu rev ile cevaplar, istemci kısmi yenilemede sırayı ord ile korur. Kayıt yoksa null döner. */
-export async function loadState(ws: string): Promise<{ state: State; version: number; snap: Snapshot } | null> {
+/** audit: false yalnız okuyan yollar içindir (yönetici dışındakilere geçmiş gitmez). Böyle yüklenen durum kaydedilmez:
+ * yazma yolu geçmişin uzunluğunu snap.auditLen'den alır. */
+export async function loadState(
+  ws: string,
+  opts: { audit?: boolean; kisi?: string; oneriler?: boolean } = {},
+): Promise<{ state: State; version: number; snap: Snapshot } | null> {
   await ensureStore();
   await splitLegacy(ws);
   const head = await d().prepare("SELECT version FROM workspace WHERE id=?").bind(ws).first<any>();
   if (!head) return null;
   // Okumalar tek tek (.all): toplu okuma D1'de tutarlı olurdu ama başlık zaten önce okundu; arada yazılan satırın
   // rev'i başlıktan büyük olur ve yazma yolu onu kilit denetiminde yakalar.
-  const ps = await d().prepare("SELECT id,ord,rev,data FROM ws_proposal WHERE ws=? ORDER BY ord DESC").bind(ws).all();
+  // kisi: yalnız kimliği kaydın içinde geçen öneriler okunur (çalışanın görebileceği her öneride kimliği yazar:
+  // öneren, ortak, sorumlu, değerlendirici, aksiyon, destek, geçmiş). Kesin karar yine canSee'de verilir.
+  // Bin kişilik kurumda çalışan her girişte ~3 000 önerinin tamamını çözümlüyordu (14 Aralık 2026 yük testi).
+  // oneriler: false → hiç öneri okunmaz (yeni öneri yazmak var olan önerilerin hiçbirine dokunmaz). Anlık görüntü de
+  // boş kalır; kaydetme yalnız yeni satırı ekler, okunmamış satırları silinmiş saymaz.
+  const ps = opts.oneriler === false
+    ? { results: [] }
+    : opts.kisi
+    ? await d()
+        .prepare("SELECT id,ord,rev,data FROM ws_proposal WHERE ws=? AND instr(data, ?) > 0 ORDER BY ord DESC")
+        .bind(ws, JSON.stringify(opts.kisi))
+        .all()
+    : await d().prepare("SELECT id,ord,rev,data FROM ws_proposal WHERE ws=? ORDER BY ord DESC").bind(ws).all();
   const ds = await d().prepare("SELECT k,rev,data FROM ws_doc WHERE ws=?").bind(ws).all();
-  const au = await d().prepare("SELECT seq,data FROM ws_audit WHERE ws=? ORDER BY seq DESC").bind(ws).all();
+  // Geçmiş her işlemde büyür; çalışan her yenilemede onu okuyup atıyordu (14 Aralık 2026 kurum yük testi).
+  const au =
+    opts.audit === false
+      ? { results: [] }
+      : await d().prepare("SELECT seq,data FROM ws_audit WHERE ws=? ORDER BY seq DESC").bind(ws).all();
   const snap: Snapshot = { version: head.version, p: new Map(), d: new Map(), auditLen: 0, maxOrd: 0, maxSeq: 0 };
   const state: any = {};
   for (const r of rows(ds)) {
@@ -164,7 +185,32 @@ export async function loadState(ws: string): Promise<{ state: State; version: nu
     return JSON.parse(r.data);
   });
   snap.auditLen = state.audit.length;
+  if (opts.oneriler === false) {
+    const m = await d().prepare("SELECT COALESCE(MAX(ord),0) AS m FROM ws_proposal WHERE ws=?").bind(ws).first<any>();
+    snap.maxOrd = Number(m?.m || 0);
+  }
+  if (opts.audit === false) {
+    // Geçmiş okunmadıysa sayısı da yok: yeni geçmiş satırı ekleyen işlem bu yolla yüklenmemeli.
+    (snap as any).auditPartial = true;
+  }
   return { state, version: head.version, snap };
+}
+
+/** Öneri numaralarının en büyüğü (yalnız kimlikler okunur; bütün öneriler çözümlenmez). */
+export async function maxOneriNo(ws: string) {
+  const r = await d().prepare("SELECT id FROM ws_proposal WHERE ws=?").bind(ws).all();
+  return rows(r).reduce((n: number, x: any) => Math.max(n, Number(String(x.id).split("-").at(-1)) || 0), 0);
+}
+
+/** Anonim önerilerin kimliği ve önereni (ödül kayıtlarında kimliği gizlemek için; bütün öneriyi çözümlemeden). */
+export async function anonimOnerenler(ws: string) {
+  const r = await d()
+    .prepare(
+      "SELECT id, json_extract(data,'$.author') AS author FROM ws_proposal WHERE ws=? AND json_extract(data,'$.anonymous') IN (1, 'true')",
+    )
+    .bind(ws)
+    .all();
+  return rows(r).map((x: any) => ({ id: x.id, author: x.author, anonymous: true }));
 }
 
 /** Tek öneri (ek dosya indirme gibi bütün alanı gerektirmeyen yollar için). */
@@ -275,6 +321,7 @@ export async function saveChanges(ws: string, snap: Snapshot, state: any) {
   // Geçmiş yalnız başa eklenir (unshift); eklenenler yazılır, kilit gerekmez.
   const au: any[] = state.audit || [];
   const added = Math.max(0, au.length - snap.auditLen);
+  if (added && (snap as any).auditPartial) throw Error("saveChanges: audit not loaded"); // geçmiş okunmadan yüklenen durum geçmiş ekleyemez
   for (let i = 0; i < added; i++)
     writes.push(
       d()

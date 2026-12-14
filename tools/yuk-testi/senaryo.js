@@ -104,10 +104,12 @@ function istek(yontem, yol, govde, islem) {
   return r;
 }
 
+let uvIz = "";
 function durum(ilk) {
   const r = istek(
     "GET",
-    "/api/state" + (ilk || !surum ? "" : "?v=" + surum),
+    // Tarayıcı gibi: elindeki sürümü (v) ve kullanıcı listesinin izini (uv) gönderir.
+    "/api/state" + (ilk || !surum ? "" : "?v=" + surum + (uvIz ? "&uv=" + uvIz : "")),
     null,
     "durum",
   );
@@ -115,6 +117,7 @@ function durum(ilk) {
     try {
       const b = r.json();
       if (typeof b.version === "number") surum = b.version;
+      if (b.uv) uvIz = b.uv;
       const ops = ((b.state && b.state.proposals) || b.proposals || [])
         .map((x) => x.operation)
         .filter(Boolean);
@@ -122,16 +125,31 @@ function durum(ilk) {
     } catch {
       /* 204/boş */
     }
-  } else if (r.status !== 204 && r.status !== 304)
+  } else if (r.status !== 204 && r.status !== 304 && !(r.status === 401 && KURUM))
     hata.add(1, { islem: "durum", kod: String(r.status) });
+  return r.status;
 }
 
 export default function () {
-  cerez = "";
+  // Kurum kipinde çalışan vardiya başında bir kez girer, oturum 12 saat sürer: her ziyarette (sekmeyi yeniden açma)
+  // sayfa ve tam durum yeniden yüklenir ama şifreyle giriş tekrarlanmaz. Önceki senaryo bin kişiyi her 2 dakikada bir
+  // yeniden şifreyle sokuyordu; şifre özeti (PBKDF2) tek iş parçacıklı workerd'de kuyruğu büyütüyordu (14 Aralık 2026).
+  // Vitrinde her ziyaret yeni ziyaretçidir (yeni alan), orada her seferinde girilir.
+  const oturumVar = KURUM && cerez;
+  if (!oturumVar) cerez = "";
+  uvIz = "";
   surum = 0;
-  ip = `10.${(__VU >> 8) & 255}.${__VU & 255}.${1 + (__ITER % 250)}`;
+  if (!oturumVar) ip = `10.${(__VU >> 8) & 255}.${__VU & 255}.${1 + (__ITER % 250)}`;
   const rol = rolSec();
   istek("GET", "/", null, "sayfa");
+  if (oturumVar) {
+    if (durum(true) === 401) {
+      cerez = "";
+      return;
+    }
+    bekle(5, 15);
+    return gezin(rol);
+  }
   let g = KURUM
     ? null
     : istek("POST", "/api/auth", { action: "showcase", username: rol }, "giris");
@@ -158,7 +176,10 @@ export default function () {
   }
   durum(true);
   bekle(5, 15); // listeyi okur
+  gezin(rol);
+}
 
+function gezin(rol) {
   const tur = rol === "calisan" ? 3 : 4;
   for (let i = 0; i < tur; i++) {
     if (rol === "calisan" && i === 0) {

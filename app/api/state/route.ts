@@ -1,8 +1,8 @@
-import { current, json, users, wsId } from "../../../lib/server";
-import { canSee, endorseView, redactProposal, redactSideRecords, type Proposal, type User } from "../../../lib/model";
+import { current, json, usersAt, usersRev, wsId } from "../../../lib/server";
+import { MANAGER_ROLES, canSee, endorseView, redactProposal, redactSideRecords, type Proposal, type User } from "../../../lib/model";
 import { migrateState } from "../../../lib/migrate";
 import { tick } from "../../../lib/outbox";
-import { headVersion, loadChanges, loadDocs, loadState } from "../../../lib/store";
+import { anonimOnerenler, headVersion, loadChanges, loadDocs, loadState } from "../../../lib/store";
 import { env } from "cloudflare:workers";
 /** Çalışma alanını kullanıcının görme yetkisine göre süzerek döner.
  * - Ek dosyaların içeriği gönderilmez; yalnızca adı ve boyutu gider (içerik /api/attachment ile istenir).
@@ -15,7 +15,16 @@ export async function GET(req: Request) {
   if (u.must_change) return json({ error: "Önce şifrenizi değiştirin." }, 403);
   const ws = wsId(req);
   const known = Number(new URL(req.url).searchParams.get("v"));
-  const allUsers = await users();
+  // Kullanıcı listesi her yenilemede (30 sn'de bir) okunup gönderiliyordu: bin kişilik kurumda yanıt başına ~220 KB.
+  // Artık listenin sürümü (uv) gönderilir; istemcinin elindeki sürüm aynıysa liste ne okunur ne gönderilir.
+  // Görünen liste kişinin rolüne de bağlıdır; rol değişince de sürüm artar (10-14 Aralık 2026 kurum yük testi).
+  const rev = await usersRev();
+  const uv = String(rev);
+  const listeGuncel = new URL(req.url).searchParams.get("uv") === uv;
+  const head = await headVersion(ws);
+  if (head === null) return json({ error: "Çalışma alanı bulunamadı." }, 404);
+  if (known && known === head && listeGuncel) return json({ unchanged: true, version: head, uv });
+  const allUsers = await usersAt(rev);
   // Yönetici dışındaki roller kullanıcı adlarını görmez; seçim listeleri için ad ve rol yeterli.
   const visibleUsers =
     u.role === "admin"
@@ -28,13 +37,12 @@ export async function GET(req: Request) {
               ? { ...rest, username }
               : rest,
         );
-  const head = await headVersion(ws);
-  if (head === null) return json({ error: "Çalışma alanı bulunamadı." }, 404);
+  const kisiler = listeGuncel ? { uv } : { uv, users: visibleUsers };
   if (known && known === head)
     return json({
       unchanged: true,
       version: head,
-      users: visibleUsers,
+      ...kisiler,
     });
   const appUrl = String((env as any).APP_URL || new URL(req.url).origin).replace(/\/$/, "");
   const fullState = async () => migrateState((await loadState(ws))!.state, allUsers);
@@ -70,7 +78,7 @@ export async function GET(req: Request) {
       return json({
         delta: true,
         version: head,
-        users: visibleUsers,
+        ...kisiler,
         proposals: visible.map(present),
         // Silinen ya da artık görmediği öneriler istemcinin listesinden çıkar.
         removed: hidden,
@@ -79,14 +87,21 @@ export async function GET(req: Request) {
     }
   }
 
-  const loaded = await loadState(ws);
+  // Çalışan (yönetici, müdür, ödül sorumlusu değil) yalnız kimliğinin geçtiği önerileri görebilir: yalnız onlar okunur.
+  const calisan = u.role !== "admin" && u.role !== "reward" && !MANAGER_ROLES.includes(u.role);
+  const loaded = await loadState(ws, { audit: u.role === "admin", kisi: calisan ? u.id : undefined });
   if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
   const state = migrateState(loaded.state, allUsers);
   // Yan kayıtlar (ödül, devir) gizlemeden önce, tüm öneriler elimizdeyken hesaplanır (GH-009).
-  const side = redactSideRecords(state, u);
+  // Süzülerek yüklenen durumda anonim önerilerin listesi ayrıca okunur (ödül kaydındaki önereni gizlemek için).
+  const side = redactSideRecords(
+    calisan ? { ...state, proposals: (await anonimOnerenler(ws)) as any } : state,
+    u,
+  );
   // Günlük bildirim işleri (gecikme hatırlatması, özet) uygulama kullanıldıkça kendiliğinden çalışır.
+  // Süzülmüş durum bütün önerileri içermez: günlük iş çalışacaksa bütün alan ayrıca kurulur.
   try {
-    await tick(state, appUrl);
+    await tick(calisan ? fullState : state, appUrl);
   } catch (err) {
     console.error("Günlük bildirim hatası", err);
   }
@@ -107,5 +122,6 @@ export async function GET(req: Request) {
     state.rewards = (state.rewards || []).filter((r) =>
       r.recipients.some((x) => x.userId === u.id),
     );
-  return json({ state, version: loaded.version, users: visibleUsers });
+  return json({ state, version: loaded.version, ...kisiler });
 }
+

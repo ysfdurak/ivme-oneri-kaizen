@@ -78,6 +78,35 @@ assert.ok(total>0);
 // İşlem geçmişi (yalnız eklenir): tanım değişikliği geçmişe bir satır ekledi, eski satırlar yerinde.
 assert.ok(sqlite.prepare("SELECT COUNT(*) AS n FROM ws_audit WHERE ws='main'").get().n>auditN,'tanım değişikliği geçmişe yazılır');
 
+// Kullanıcı listesi parmak iziyle: iz aynıysa liste yeniden gönderilmez, değişince gönderilir (bin kişide yanıt başına ~220 KB idi).
+{[r,b]=await C('state');assert.ok(Array.isArray(b.users)&&b.uv,'ilk yüklemede liste ve iz gelir');const uv=b.uv,vv=b.version;
+ [r,b]=await C('state',null,'?v='+vv+'&uv='+uv);assert.equal(b.users,undefined,'iz aynı: liste gönderilmez');assert.equal(b.uv,uv);
+ sqlite.prepare("UPDATE users SET failures=failures+1, locked_until=0 WHERE username='admin'").run();
+ [r,b]=await C('state',null,'?v='+vv+'&uv='+uv);assert.equal(b.users,undefined,'giriş sayacı listeyi değiştirmez');
+ sqlite.prepare("UPDATE users SET name=name||' Y' WHERE username='admin'").run();
+ [r,b]=await C('state',null,'?v='+vv+'&uv='+uv);assert.ok(Array.isArray(b.users)&&b.uv!==uv,'liste değişince yeniden gönderilir');}
+
+// Çalışanın tam durumu yalnız kimliğinin geçtiği satırlardan kurulur: sonuç, bütün öneriler üzerinde canSee ile aynı olmalı.
+{const model=require(B+'lib/model.js');const users=sqlite.prepare('SELECT * FROM users').all();const me=users.find(x=>x.username==='calisan');
+ const tum=sqlite.prepare("SELECT data FROM ws_proposal WHERE ws='main'").all().map(r=>JSON.parse(r.data));
+ const docs=Object.fromEntries(sqlite.prepare("SELECT k,data FROM ws_doc WHERE ws='main'").all().map(r=>[r.k,JSON.parse(r.data)]));
+ const pu=users.map(x=>({...x}));
+ const beklenen=tum.filter(p=>model.canSee(p,me,{users:pu,matrix:docs.matrix||[],org:docs.settings&&docs.settings.org})).map(p=>p.id).sort();
+ [r,b]=await C('state');assert.equal(r.status,200);
+ assert.deepEqual(b.state.proposals.map(p=>p.id).sort(),beklenen,'süzülmüş okuma canSee ile aynı kümeyi vermeli');
+ assert.ok(beklenen.length>0&&beklenen.length<tum.length,'denemede görmediği öneri de olmalı');}
+
+// Yeni öneri önerileri okumadan yazılır: sayaç yoksa (eski veri) numara var olanların en büyüğünden devam eder, sıra en üstte.
+{sqlite.exec("DELETE FROM kv WHERE k LIKE 'oneri_no:%'");
+ const enBuyuk=Math.max(...sqlite.prepare("SELECT id FROM ws_proposal WHERE ws='main'").all().map(r=>Number(r.id.split('-').at(-1))||0));
+ const ust=sqlite.prepare("SELECT MAX(ord) m FROM ws_proposal WHERE ws='main'").get().m;
+ [r,b]=await A('state');
+ [r,b]=await A('command',{action:'create',version:b.version,title:'Sayaçsız yeni öneri',problem:'Rampa önünde palet bekliyor.',solution:'Alanı ikiye ayıralım.',operation:b.state.operations[0]});
+ assert.equal(r.status,200,JSON.stringify(b));assert.equal(Number(b.id.split('-').at(-1)),enBuyuk+1,'numara en büyükten devam');
+ const sat=sqlite.prepare("SELECT ord FROM ws_proposal WHERE ws='main' AND id=?").get(b.id);assert.equal(sat.ord,ust+1,'yeni öneri en üstte');
+ const n=sqlite.prepare("SELECT COUNT(*) n FROM ws_proposal WHERE ws='main'").get().n;
+ [r,b]=await A('state');assert.equal(b.state.proposals.length,n,'diğer öneriler silinmedi');assert.equal(b.state.proposals[0].title,'Sayaçsız yeni öneri');}
+
 // 6) Satır bazlı yazmada başlık JSON'u boş kalır; tek satırlık 2 MB sınırı yok.
 assert.equal(head().data,'');
 console.log('Satır depolama entegrasyonu geçti: eski kaydın bölünmesi (sıra, sürüm), farklı önerilere eşzamanlı yazma, aynı öneride 409, eşzamanlı yeni öneri, satır kilidi, kısmi yenileme (görünürlük, geçmiş), tanım değişince tam durum.');

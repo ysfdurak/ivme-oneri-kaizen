@@ -9,7 +9,7 @@ import {
   edition, wsId, showcase } from "../../../lib/server";
 import { applyCommand } from "../../../lib/workflow";
 import { planImport } from "../../../lib/proposal-import";
-import { loadDocs, loadState, reserveNumber, saveChanges } from "../../../lib/store";
+import { loadDocs, loadState, maxOneriNo, reserveNumber, saveChanges } from "../../../lib/store";
 import { migrateState } from "../../../lib/migrate";
 import { ROLES } from "../../../lib/model";
 import { ensureSchema, notifyEvents } from "../../../lib/outbox";
@@ -194,14 +194,14 @@ export async function POST(req: Request) {
     };
     delete b._no; // sıra numarasını yalnız sunucu verir
     for (let attempt = 0; attempt < 3; attempt++) {
-      const loaded = await loadState(ws);
+      // Yeni öneri var olan önerilerin hiçbirine dokunmaz: öneriler okunmaz, yalnız tanımlar (bölüm, sınıf, kampanya).
+      // Önceden her yeni öneri bütün önerileri okuyup çözümlüyor ve yeniden yazıp karşılaştırıyordu: 3 000 öneride
+      // ~180 ms, tek iş parçacıklı kurum kurulumunda kuyruğun asıl nedeni (14 Aralık 2026 yük testi).
+      const yeni = b.action === "create";
+      const loaded = await loadState(ws, yeni ? { oneriler: false, audit: false } : {});
       if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
       const s = migrateState(loaded.state, us);
-      if (b.action === "create" && !b._no)
-        b._no = await reserveNumber(
-          ws,
-          s.proposals.reduce((n: number, p: any) => Math.max(n, Number(String(p.id).split("-").at(-1)) || 0), 0) + 1,
-        );
+      if (yeni && !b._no) b._no = await reserveNumber(ws, (await maxOneriNo(ws)) + 1);
       if (b.version !== loaded.version) {
         const target = b.id
           ? s.proposals.find((p: any) => p.id === b.id)
