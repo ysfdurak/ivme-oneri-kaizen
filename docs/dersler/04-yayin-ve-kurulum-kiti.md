@@ -331,5 +331,10 @@ Kurum imajının yanlışlıkla demo ayarlarıyla (vitrin açık, şifresiz rol 
 Veri konteynerin içinde değil, `ivme-veri` adlı ayrı bir Docker biriminde (`/veri`). Konteyner silinse de birim kalır, yeni konteyner aynı birime bağlanır. Duman testinin son adımı konteyneri yeniden başlatıp değiştirilmiş şifrenin hâlâ geçerli olduğunu kontrol ediyor.
 </details>
 
+<details><summary>4. Next.js 15 Aralık güvenlik yamasını almak için neden önce 16.4'ten 16.5'e geçmek gerekti?</summary>
+
+Next.js güvenlik yamasını yalnız en son küçük sürüm hattına (16.5.x) çıkarır; 16.4.x için yama gelmez. Duyuru iki hafta önceden yapıldı ve 16.5.0'ın 2 Aralık'ta çıkacağını söyledi. Bu yüzden İvme 15 Aralık'tan önce 16.5.0'a geçirildi (sürüm 1.2.1, PR #56): CI'daki testler, Workers ve kurum Docker derlemesi geçti. Yama günü yalnız 16.5.x içinde küçük bir güncelleme kalır. Ders: güvenlik yaması ile özellik yükseltmesini aynı güne bırakma; küçük sürüm geçişini önceden yap ki yama günü yalnız yama alınsın.
+</details>
+
 ---
 **İlerleme:** ☐ Okudum · ☐ Kendi cümlemle anlattım · ☐ "Kendin dene A ve B"yi yaptım
