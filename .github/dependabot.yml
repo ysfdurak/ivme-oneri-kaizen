@@ -12,6 +12,12 @@ updates:
     groups:
       kucuk-guncellemeler:
         update-types: ["minor", "patch"]
+    # @cloudflare/vite-plugin 2: wrangler.jsonc yerine cloudflare.config.ts, wrangler deploy yerine cf deploy ister;
+    # kurum kabındaki "wrangler dev" v2 çıktısını çalıştıramaz. Geçiş planlı yapılacak (docs/VITE_EKLENTISI_2.md).
+    # Workers Builds desteği ve kararlı sürüm gelince bu satırları silip geçişe başla. (Aralık 2026)
+    ignore:
+      - dependency-name: "@cloudflare/vite-plugin"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
