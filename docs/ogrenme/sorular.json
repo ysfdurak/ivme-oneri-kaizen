@@ -573,6 +573,33 @@
       ]
     },
     {
+      "id": "iv-d4-4",
+      "unite": "u4",
+      "tur": "yaz",
+      "soru": "Next.js 15 Aralık güvenlik yamasını almak için neden önce 16.4'ten 16.5'e geçmek gerekti?",
+      "cevap": "Next.js güvenlik yamasını yalnız en son küçük sürüm hattına (16.5.x) çıkarır; 16.4.x için yama gelmez. Duyuru iki hafta önceden yapıldı ve 16.5.0'ın 2 Aralık'ta çıkacağını söyledi. Bu yüzden İvme 15 Aralık'tan önce 16.5.0'a geçirildi (sürüm 1.2.1, PR #56): CI'daki testler, Workers ve kurum Docker derlemesi geçti. Yama günü yalnız 16.5.x içinde küçük bir güncelleme kalır. Ders: güvenlik yaması ile özellik yükseltmesini aynı güne bırakma; küçük sürüm geçişini önceden yap ki yama günü yalnız yama alınsın.",
+      "anahtar": [
+        "16.5|son küçük sürüm|hat",
+        "önceden|iki hafta",
+        "yama günü"
+      ],
+      "ipuclari": [
+        "package.json",
+        "dersler/04-yayin-ve-kurulum-kiti.md › 7. Kontrol soruları",
+        "Next.js güvenlik yamasını yalnız…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/dersler/04-yayin-ve-kurulum-kiti.md",
+          "alinti": "Next.js 15 Aralık güvenlik yamasını almak için neden önce 16.4'ten 16.5'e geçmek gerekti?"
+        },
+        {
+          "dosya": "package.json",
+          "alinti": "\"next\": \"16.5.0\""
+        }
+      ]
+    },
+    {
       "id": "iv-d5-1",
       "unite": "u5",
       "tur": "senaryo",
