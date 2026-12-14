@@ -10,7 +10,7 @@
 // Bir ziyaretçinin oturumu (alan gözüyle; depoda çalışan, ön değerlendirici, bölüm sorumlusu, müdür):
 //   rol düğmesiyle girer → öneri listesini okur → çalışan öneri yazar (2-4 dk düşünerek) → sekme açıkken arayüz
 //   gibi 30 sn'de bir değişiklik sorar (/api/state?v=) → bir kısmı yalnız okur (müdür, İK).
-// Ziyaretçi alanı sınırları (lib/vitrin.ts): günde 600 alan, IP başına saatte 20. Sınıra takılan 503 "çok yoğun"
+// Ziyaretçi alanı sınırları (lib/vitrin.ts): günde 1500 alan (IVME_DEMO_GUNLUK_ALAN), IP başına saatte 20. Sınıra takılan 503 "çok yoğun"
 // bilerek konmuş bir iş kuralıdır, hata değil "dolu" sayacına yazılır. Her sanal kullanıcı ayrı IP'den gelir
 // (cf-connecting-ip), çünkü gerçekte her ziyaretçi ayrı IP'dir.
 import http from "k6/http";
@@ -136,7 +136,15 @@ export default function () {
   // yeniden şifreyle sokuyordu; şifre özeti (PBKDF2) tek iş parçacıklı workerd'de kuyruğu büyütüyordu (14 Aralık 2026).
   // Vitrinde her ziyaret yeni ziyaretçidir (yeni alan), orada her seferinde girilir.
   const oturumVar = KURUM && cerez;
-  if (!oturumVar) cerez = "";
+  // Vitrinde her tur yeni oturumdur ama aynı ziyaretçi (aynı tarayıcı): ziyaretçi alanı çerezi (ivme_alan, 12 saat)
+  // kalır, rol düğmesi aynı alanı yeniden açar. Eskiden bütün çerezler silindiği için her tur yeni alan açılıyor, bin
+  // sanal kişi günlük alan sınırını dakikalar içinde doldurup gece ajanı dahil herkese "çok yoğun" (503) gösteriyordu
+  // (9-13 Aralık 2026 gece testleri: 18 902 ret, ajan 0 geçen deneme).
+  if (!oturumVar)
+    cerez = cerez
+      .split("; ")
+      .filter((c) => c.startsWith("ivme_alan="))
+      .join("; ");
   uvIz = "";
   surum = 0;
   if (!oturumVar) ip = `10.${(__VU >> 8) & 255}.${__VU & 255}.${1 + (__ITER % 250)}`;

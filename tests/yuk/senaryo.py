@@ -7,6 +7,7 @@ gerçek metinle doldurur ve gönderir.
 k6 katmanı ayrıdır (tools/yuk-testi/senaryo.js); bu dosya ortak ajanın (yuk/ajan.py) ve tarayıcı katmanının girişidir.
 """
 import random
+import re
 
 ROLLER = {"calisan": 8, "ondeg": 2, "mudur": 1}
 ROL_EKRAN = {"calisan": 390, "ondeg": 1280, "mudur": 1280}
@@ -28,59 +29,83 @@ def basla(sayfa, adres, rol):
     sayfa.set_extra_http_headers({"cf-connecting-ip": f"10.{random.randrange(256)}.{random.randrange(256)}.{random.randrange(1, 255)}"})
     sayfa.goto(adres)
     sayfa.get_by_role("button", name=ROL_DUGME[rol]).click()
-    sayfa.wait_for_selector("main h1, main h2")
+    # Kullanıcı ya uygulamanın ekranını görür ya da giriş ekranında kalıp uyarıyı okur. İkisinden hangisi önce gelirse.
+    # Eskiden "main h1, main h2" bekleniyordu: giriş ekranında da eşleşir ve Playwright ilk eşleşeni (telefonda gizli
+    # tanıtım başlığı) beklediği için 30 sn sonra adsız bir zaman aşımı veriyordu. Gece yük testinde (9-13 Aralık 2026)
+    # asıl neden günlük ziyaretçi alanı sınırıydı ("Canlı demo şu an çok yoğun", lib/vitrin.ts); artık o yazılır.
+    sayfa.wait_for_selector("main.main h1:visible, main.main h2:visible, .login-wrap .error:visible")
+    uyari = sayfa.locator(".login-wrap .error:visible")
+    if uyari.count():
+        raise AssertionError(f"{ROL_DUGME[rol]} rolüyle girilemedi: {uyari.first.inner_text()}")
+
+
+def gorunur(sayfa, metin):
+    # Koşul beklenir, süre değil. Yalnız görünen öğe sayılır: aynı metin gizli bir menüde ya da arka planda da olabilir.
+    sayfa.get_by_text(metin).locator("visible=true").first.wait_for()
+
+
+def kapat(sayfa):
+    # Açık öneri ayrıntısı (gönderimden sonra açılır) menüyü kilitler (inert): kullanıcı önce "Detayı kapat"a basar.
+    x = sayfa.get_by_role("button", name="Detayı kapat").locator("visible=true")
+    if x.count():
+        x.first.click()
+        sayfa.wait_for_selector(".drawer", state="detached")
 
 
 def menu(sayfa, *adlar):
     # Masaüstünde yan menü, telefonda alt çubuk: aynı hedefin görünen ilk bağlantısına tıklanır
+    kapat(sayfa)
     sayfa.wait_for_selector("nav a:visible, nav button:visible")
-    for deneme in range(3):
-        if deneme:
-            sayfa.wait_for_timeout(700)
+    hedefler = re.compile("|".join(map(re.escape, adlar)))
+    for deneme in range(2):
         for ad in adlar:
             hedef = sayfa.locator("nav a:visible, nav button:visible").filter(has_text=ad)
             if hedef.count():
                 # force: gönderim sonrası bildirim kısa süre alt çubuğun üstünde kalır
                 hedef.first.click(force=True)
-                sayfa.wait_for_timeout(500)
                 return
-        # Telefonda tam menü çekmecededir: "Menüyü aç" ile açılır
+        # Telefonda tam menü çekmecededir: "Menüyü aç" ile açılır, hedef görünene kadar beklenir
         ac = sayfa.get_by_role("button", name="Menüyü aç").locator("visible=true")
-        if ac.count():
-            ac.first.click()
+        if not ac.count():
+            break
+        ac.first.click()
+        sayfa.locator("nav a:visible, nav button:visible").filter(has_text=hedefler).first.wait_for()
     raise AssertionError(f"menüde görünür değil: {adlar}")
 
 
 def merkez(sayfa):
     menu(sayfa, "Çalışma merkezim", "Ana sayfa")
-    sayfa.wait_for_selector("text=Önerilerin nerede?")
+    gorunur(sayfa, "Önerilerin nerede?")
 
 
 def oneriler(sayfa):
     menu(sayfa, "Öneriler")
-    sayfa.wait_for_selector("text=Tüm öneriler")
+    gorunur(sayfa, "Tüm öneriler")
 
 
 def oneri_ver(sayfa):
-    sayfa.get_by_role("button", name="Öneri ver").first.click()
-    sayfa.wait_for_selector("text=Neyi iyileştirebiliriz?")
+    kapat(sayfa)
+    sayfa.get_by_role("button", name="Öneri ver").locator("visible=true").first.click()
+    gorunur(sayfa, "Neyi iyileştirebiliriz?")
     m = sayfa.locator("main")
-    m.get_by_label("Önerine bir başlık ver").fill(random.choice(BASLIK))
+    baslik = random.choice(BASLIK)
+    m.get_by_label("Önerine bir başlık ver").fill(baslik)
     m.get_by_label("Öneri hangi bölüme?").select_option(label=random.choice(["Sevkiyat", "Toplama", "Depolama", "Mal Kabul"]))
     m.get_by_label("İyileştirme alanı").select_option(label=random.choice(["Verimlilik", "İş güvenliği", "Ergonomi"]))
     m.get_by_label("Şu anda ne oluyor?").fill(random.choice(SORUN))
     m.get_by_role("button", name="Devam et").click()
-    sayfa.wait_for_selector("text=Sence nasıl daha iyi olur?")
+    gorunur(sayfa, "Sence nasıl daha iyi olur?")
     m.get_by_label("Çözüm önerin").fill(random.choice(COZUM))
     m.get_by_role("button", name="Devam et").click()
-    sayfa.wait_for_selector("text=Göndermeye hazır mı?")
+    gorunur(sayfa, "Göndermeye hazır mı?")
     m.get_by_role("button", name="Öneriyi gönder").click()
-    sayfa.wait_for_selector("text=Tüm öneriler")
+    # Gönderilince uygulama öneri listesine geçer ve yeni önerinin ayrıntısını açar: kullanıcı önerisini orada görür.
+    sayfa.locator(".drawer h2:visible").filter(has_text=baslik).first.wait_for()
 
 
 def raporlar(sayfa):
     menu(sayfa, "Raporlar")
-    sayfa.wait_for_selector("main h1, main h2")
+    gorunur(sayfa, "Hazır tablolar")
 
 
 ADIMLAR = {

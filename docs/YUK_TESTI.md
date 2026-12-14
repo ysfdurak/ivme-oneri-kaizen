@@ -126,6 +126,14 @@ durum aynı dakikada). Yük üreticisi aynı 2 çekirdeği kullandığı için k
 ayrı süreç) `ivme-kurum` sonucunda. Sırada, gerekirse: tam durumdaki kullanıcı listesinin küçültülmesi (çalışana
 yalnız seçim listesinin gerektirdiği alanlar) ve tarayıcının listeyi sürümüyle saklaması.
 
+### #61'den alınanlar (14 Aralık 2026)
+
+Aynı gün başka bir oturum eski tek-kayıt mimarisi üzerinde aynı soruna çözüm açmıştı (#61). 2.0.0 birleştiği için o PR
+kapatıldı; mimariden bağımsız parçaları alındı: k6 vitrin turlarında ziyaretçi alanı çerezi korunur (günlük 1500 alan
+sınırı dolmaz, gece ajanı girebilir), ajan senaryosu görünen başlığı ve giriş uyarısını bekler, bozuk JSON gövdesi 400,
+bağlantı kopunca ham "Failed to fetch" yerine Türkçe ileti. #61'deki istek sırası (yazmalar tek tek, tam okuma en çok
+4) satır depolamanın üstünde denendi: bellek tepesi değişmedi (1,66 GB), öneri p95 0,66 → 4,9 sn kötüleşti; alınmadı.
+
 ## Sırada
 
 - Kurum kipinde (şifreli giriş, tek çalışma alanı, 3 aylık veri) ayrı ölçüm: bin kişinin aynı çalışma alanına yazdığı
