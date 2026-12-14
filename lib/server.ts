@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { DEMO_USERS, initialState } from "./seed";
 import { editionFrom } from "./edition";
+import { conflictError, ensureStore, writeFullStatements } from "./store";
 /** Kurulu ürün paketi (lib/edition.ts). */
 export const edition = () => editionFrom((env as any).IVME_EDITION);
 export const db = () => {
@@ -79,6 +80,7 @@ export async function ensureBaseSchema() {
 }
 export async function seed() {
   await ensureBaseSchema();
+  await ensureStore();
   const found = await db()
     .prepare("SELECT id FROM workspace WHERE id=?")
     .bind("main")
@@ -112,7 +114,12 @@ export async function seed() {
     state.units = [];
     state.matrix = [];
   }
+  // Aynı anda iki ilk istek gelirse ikincisi bekçiye takılır: alan zaten kuruldu (eskiden INSERT OR IGNORE).
+  const guard = db()
+    .prepare("INSERT INTO ws_guard (ok) SELECT 0 WHERE EXISTS (SELECT 1 FROM workspace WHERE id='main')");
+  try {
   await db().batch([
+    guard,
     ...users.map((u) =>
       db()
         .prepare(
@@ -120,12 +127,11 @@ export async function seed() {
         )
         .bind(u.id, u.username, u.name, u.department, company ? adminUnit : "Lojistik Müdürlüğü", u.role, u.manager, pass),
     ),
-    db()
-      .prepare(
-        "INSERT OR IGNORE INTO workspace (id,data,version) VALUES (?,?,1)",
-      )
-      .bind("main", JSON.stringify(state)),
+    ...writeFullStatements("main", state, 1),
   ]);
+  } catch (e) {
+    if (!conflictError(e)) throw e;
+  }
 }
 export function publicUser(u: any) {
   return {
@@ -173,6 +179,36 @@ export async function current(req: Request) {
     )
     .bind(await hash(token), Date.now())
     .first<any>();
+}
+/** Kullanıcı listesinin sürümü: görünen alanlardan biri değişince tetikleyiciyle bir artar.
+ * Değişmedi sorusu 1000 satır okumadan cevaplanır (her 30 sn'deki yenilemede bütün liste okunup gönderiliyordu;
+ * 10-14 Aralık 2026 kurum yük testi). Giriş denemesi sayacı, kilit ve şifre değişimi sürümü artırmaz. */
+let revReady = false;
+export async function usersRev(): Promise<number> {
+  if (!revReady) {
+    const cols = "username, name, department, directorate, role, manager, must_change, active, email, notify";
+    await db().batch([
+      db().prepare("CREATE TABLE IF NOT EXISTS ivme_rev (k TEXT PRIMARY KEY NOT NULL, v INTEGER NOT NULL)"),
+      db().prepare("INSERT OR IGNORE INTO ivme_rev (k, v) VALUES ('users', 1)"),
+      ...["INSERT", "DELETE", `UPDATE OF ${cols}`].map((ev) =>
+        db().prepare(
+          `CREATE TRIGGER IF NOT EXISTS ivme_rev_users_${ev.split(" ")[0].toLowerCase()} AFTER ${ev} ON users BEGIN UPDATE ivme_rev SET v = v + 1 WHERE k = 'users'; END`,
+        ),
+      ),
+    ]);
+    revReady = true;
+  }
+  const r = await db().prepare("SELECT v FROM ivme_rev WHERE k='users'").first<any>();
+  return Number(r?.v || 0);
+}
+/** Kullanıcı listesi, sürümü (usersRev) değişmedikçe bellekten verilir. Anahtar veritabanındaki sürüm olduğu için
+ * birden çok kopya (isolate) çalışsa da eski liste dönmez: liste değişince sürüm de değişir. */
+let usersCache: { rev: number; list: any[] } | null = null;
+export async function usersAt(rev: number) {
+  if (usersCache && usersCache.rev === rev) return usersCache.list;
+  const list = await users();
+  usersCache = { rev, list };
+  return list;
 }
 export async function users() {
   return (await db().prepare("SELECT * FROM users").all()).results.map(

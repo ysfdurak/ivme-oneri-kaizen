@@ -26,8 +26,13 @@ function ozet(dosya) {
   try {
     const tablolar = db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map((r) => r.name);
     if (!tablolar.includes("workspace")) throw Error("Bu dosya bir İvme veritabanı değil (workspace tablosu yok).");
+    // Satır bazlı depolama (Aralık 2026): öneriler ws_proposal'da. Eski biçimde (bölünmemiş) bütün JSON workspace.data'da.
     const ws = db.prepare("SELECT data FROM workspace WHERE id='main'").get();
-    const oneri = ws ? (JSON.parse(ws.data).proposals || []).length : 0;
+    const oneri = ws?.data
+      ? (JSON.parse(ws.data).proposals || []).length
+      : tablolar.includes("ws_proposal")
+        ? db.prepare("SELECT COUNT(*) AS n FROM ws_proposal WHERE ws='main'").get().n
+        : 0;
     const kisi = db.prepare("SELECT COUNT(*) AS n FROM users").get().n;
     return { tablolar, oneri, kisi, butunluk: db.prepare("PRAGMA integrity_check").get().integrity_check };
   } finally {

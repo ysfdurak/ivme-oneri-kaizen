@@ -1,4 +1,5 @@
 "use client";
+import { mergeDelta } from "../lib/delta";
 import { Field } from "./field";
 import ReportsPage from "./reports-page";
 import { getLocale, intlLocale, translate } from "../lib/i18n";
@@ -585,15 +586,29 @@ export default function App() {
   }, [modal, error]);
   // Elimizdeki sürüm sunucuya gönderilir; değişiklik yoksa kayıtlar yeniden indirilmez.
   const versionRef = React.useRef(0);
+  // Kullanıcı listesinin parmak izi: sunucu liste değişmediyse listeyi yeniden göndermez.
+  const usersVersionRef = React.useRef("");
   async function refresh(force = false) {
     const known = force ? 0 : versionRef.current;
-    const r = await fetch("/api/state" + (known ? "?v=" + known : ""), {
+    const q = new URLSearchParams();
+    if (known) q.set("v", String(known));
+    if (!force && usersVersionRef.current) q.set("uv", usersVersionRef.current);
+    const r = await fetch("/api/state" + (q.size ? "?" + q : ""), {
         cache: "no-store",
       }),
       b: any = await r.json();
     if (!r.ok) throw Error(b.error);
-    setUsers(b.users);
+    if (b.users) setUsers(b.users);
+    if (b.uv) usersVersionRef.current = b.uv;
     if (b.unchanged) return;
+    if (b.delta) {
+      // Kısmi yenileme: yalnız değişen öneriler geldi (satır bazlı depolama, Aralık 2026). Elimizdeki listeye işlenir;
+      // sıra sunucudaki "ord" ile korunur (yeni öneri en üstte). Gelmeyen öneri değişmemiştir.
+      setState((s: any) => (s ? mergeDelta(s, b) : s));
+      setVersion(b.version);
+      versionRef.current = b.version;
+      return;
+    }
     // Kurumun hedef süreleri gecikme hesaplarına uygulanır (Tanımlar > Hedef süreler).
     applyTargetDays(b.state);
     setState(b.state);

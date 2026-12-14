@@ -45,4 +45,4 @@ Tutarlar Türkçe yazımla okunur: `48.000` = kırk sekiz bin, `12.500,50` = on 
 - Silme kalıcıdır. Ödülü ödenmiş kayıt silinemez. İvme'de açılmış öneriler bu yolla silinmez.
 
 ## Sınır
-Bu kurulum (Cloudflare D1) tüm çalışma alanını tek kayıtta tutar; sınır 2 MB'tır. Fotoğrafsız yaklaşık 300 öneri ≈ 0,9 MB. Aktarım sonrası veri ~1,9 MB'ı aşacaksa aktarım reddedilir. Binlerce eski öneri için kurum sunucusuna (VPS) geçiş ve verinin tablolara ayrılması gerekir.
+2.0.0'dan beri her öneri kendi satırında tutulur; aktarımda toplam boyut sınırı yoktur (eskiden bütün alan 2 MB'lık tek kayıttı ve ~1,9 MB'ı aşan aktarım reddediliyordu). Sınırı tek satır belirler: bir öneri fotoğraflarıyla birlikte ~2 MB'ı geçemez. Binlerce satırlık dosyada önce önizleme (dryRun) yapın.

@@ -45,17 +45,24 @@ await req('auth',{action:'logout'});[r,b]=await req('auth',{username:'hasan.ak',
 await login('admin');
 // Aynı dosya ikinci kez aktarılamaz
 [r,b]=await req('command',{action:'importProposals',rows,dryRun:true});assert.equal(r.status,400);assert.ok(b.errors.some(e=>e.includes('daha önce aktarılmış')));
-// Boyut sınırı: tek kayıt sınırını aşacak aktarım reddedilir, veri değişmez
+// Büyük aktarım: eskiden bütün alan 2 MB'lık tek satırdı ve bu aktarım reddediliyordu. Satır bazlı depolamada
+// (lib/store.ts) her öneri kendi satırında: 400 uzun öneri (~2 MB) aktarılır, hiçbir satır büyümez.
 const big=Array.from({length:400},(_,i)=>row({legacyNo:'B-'+i,problem:'x'.repeat(2500),solution:'y'.repeat(2500)}));
 const v1=sqlite.prepare("SELECT version FROM workspace WHERE id='main'").get().version;
 [r,b]=await req('command',{action:'importProposals',rows:big});
-assert.equal(r.status,400);assert.ok(b.error.includes('2 MB'));
-assert.equal(sqlite.prepare("SELECT version FROM workspace WHERE id='main'").get().version,v1);
+assert.equal(r.status,200,JSON.stringify(b));assert.equal(b.imported,400);
+assert.ok(sqlite.prepare("SELECT version FROM workspace WHERE id='main'").get().version>v1);
+assert.ok(sqlite.prepare("SELECT COUNT(*) AS n FROM ws_proposal WHERE ws='main' AND id IN (SELECT id FROM ws_proposal)").get().n>=402);
+assert.ok(sqlite.prepare("SELECT MAX(length(data)) AS n FROM ws_proposal WHERE ws='main'").get().n<20000);
+assert.equal(sqlite.prepare("SELECT data FROM workspace WHERE id='main'").get().data,'');
 // Geri alma: paket silinir, aktarımla açılan pasif kullanıcı da silinir
-{[r,b]=await req('state');const batch=b.state.importBatches[0];assert.equal(batch.count,2);assert.deepEqual(batch.newUsers,[u.id]);
+{[r,b]=await req('state');const batch=b.state.importBatches.find(x=>x.count===2);assert.equal(batch.count,2);assert.deepEqual(batch.newUsers,[u.id]);
 [r,b]=await req('command',{action:'deleteImported',batch:batch.id,version:b.version});
 assert.equal(r.status,200,JSON.stringify(b));assert.equal(b.id.removed,2);
-[r,b]=await req('state');assert.equal(b.state.proposals.filter(p=>p.legacyNo).length,0);assert.ok(b.state.importBatches[0].undone);
+// Büyük paket de geri alınır: silinen her öneri satırı silinir ve izi (ws_gone) kalır ki açık sekmeler listeden çıkarsın.
+[r,b]=await req('state');{const big=b.state.importBatches.find(x=>x.count===400);[r,b]=await req('command',{action:'deleteImported',batch:big.id,version:b.version});assert.equal(r.status,200,JSON.stringify(b));assert.equal(b.id.removed,400);}
+assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM ws_gone WHERE ws='main'").get().n,402);
+[r,b]=await req('state');assert.equal(b.state.proposals.filter(p=>p.legacyNo).length,0);assert.ok(b.state.importBatches.every(x=>x.undone));
 assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM users WHERE username='hasan.ak'").get().n,0,'pasif kullanıcı silinir');
 // Çalışan silemez
 await login('calisan');[r,b]=await req('state');[r,b]=await req('command',{action:'deleteImported',batch:batch.id,version:b.version});assert.equal(r.status,400);
