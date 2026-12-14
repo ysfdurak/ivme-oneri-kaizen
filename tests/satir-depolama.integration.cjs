@@ -5,6 +5,8 @@ const {DatabaseSync}=require('node:sqlite');
 const fs=require('node:fs');const Module=require('node:module');
 const sqlite=new DatabaseSync(':memory:');sqlite.exec(fs.readFileSync('drizzle/0000_high_proudstar.sql','utf8'));
 const db={prepare(sql){return {params:[],bind(...params){this.params=params;return this},async first(){return sqlite.prepare(sql).get(...this.params)||null},async all(){return {results:sqlite.prepare(sql).all(...this.params)}},async run(){const r=sqlite.prepare(sql).run(...this.params);return {meta:{changes:Number(r.changes)}}}}},async batch(statements){sqlite.exec('BEGIN');try{const r=[];for(const s of statements)r.push(await s.run());sqlite.exec('COMMIT');return r}catch(e){sqlite.exec('ROLLBACK');throw e}}};
+// Okunan SQL'ler kaydedilir: yeni öneri yazılırken bütün öneriler okunmamalı (hata defteri: O(n) yazma yolu).
+const sqlLog=[];const _prep=db.prepare.bind(db);db.prepare=(sql)=>{sqlLog.push(sql);return _prep(sql)};
 const original=Module._load;Module._load=function(name,parent,...rest){if(name==='cloudflare:workers')return {env:{DB:db}};return original.call(this,name,parent,...rest)};
 const B='/tmp/kaizen-server-tests/';
 const auth=require(B+'app/api/auth/route.js'),state=require(B+'app/api/state/route.js'),command=require(B+'app/api/command/route.js');
@@ -101,8 +103,10 @@ assert.ok(sqlite.prepare("SELECT COUNT(*) AS n FROM ws_audit WHERE ws='main'").g
  const enBuyuk=Math.max(...sqlite.prepare("SELECT id FROM ws_proposal WHERE ws='main'").all().map(r=>Number(r.id.split('-').at(-1))||0));
  const ust=sqlite.prepare("SELECT MAX(ord) m FROM ws_proposal WHERE ws='main'").get().m;
  [r,b]=await A('state');
+ sqlLog.length=0;
  [r,b]=await A('command',{action:'create',version:b.version,title:'Sayaçsız yeni öneri',problem:'Rampa önünde palet bekliyor.',solution:'Alanı ikiye ayıralım.',operation:b.state.operations[0]});
  assert.equal(r.status,200,JSON.stringify(b));assert.equal(Number(b.id.split('-').at(-1)),enBuyuk+1,'numara en büyükten devam');
+ assert.ok(!sqlLog.some(q=>/SELECT[^;]*\bdata\b[^;]*FROM ws_proposal/i.test(q)),'yeni öneri önerilerin verisini okumamalı: '+sqlLog.filter(q=>/ws_proposal/.test(q)).join(' | '));
  const sat=sqlite.prepare("SELECT ord FROM ws_proposal WHERE ws='main' AND id=?").get(b.id);assert.equal(sat.ord,ust+1,'yeni öneri en üstte');
  const n=sqlite.prepare("SELECT COUNT(*) n FROM ws_proposal WHERE ws='main'").get().n;
  [r,b]=await A('state');assert.equal(b.state.proposals.length,n,'diğer öneriler silinmedi');assert.equal(b.state.proposals[0].title,'Sayaçsız yeni öneri');}
