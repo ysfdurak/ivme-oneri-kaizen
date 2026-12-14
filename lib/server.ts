@@ -75,7 +75,41 @@ export async function ensureBaseSchema() {
       "CREATE TABLE IF NOT EXISTS workspace (id TEXT PRIMARY KEY NOT NULL, data TEXT NOT NULL, version INTEGER DEFAULT 1 NOT NULL)",
     ),
   ]);
+  await ensureUsersRev();
   baseReady = true;
+}
+
+/** Kullanıcı listesinin sürümü (kv tablosunda "users_rev"). Listede görünen bir alan değişince (ekleme, silme,
+ * ad, bölüm, rol, aktiflik, e-posta, bildirim tercihi, şifre değiştirme zorunluluğu) SQLite tetikleyicisi sayacı
+ * artırır; hangi koddan yazıldığı önemli değildir. Başarılı girişte sıfırlanan hata sayacı ve şifre özeti listede
+ * görünmez, sayacı artırmaz. Başlangıç değeri zamandır: sıfırlanan bir veritabanında eski bir sürüm numarası tekrar
+ * gelip başka bir isolate'teki eski listeyi geçerli göstermesin. */
+const USERS_REV_ALANLAR = ["username", "name", "department", "directorate", "role", "manager", "must_change", "active", "email", "notify"];
+const USERS_REV_ARTIR = "UPDATE kv SET v=CAST(v AS INTEGER)+1 WHERE k='users_rev'";
+/** Yeni başlangıç sürümü: zaman (µs) + rastgele; tamsayıdır, tetikleyici bir artırarak sürdürür. */
+export const yeniUsersRev = () => String(Date.now() * 1000 + Math.floor(Math.random() * 1000));
+export async function ensureUsersRev() {
+  // Tetikleyici her alanı adıyla okur: eski kurulumda e-posta ve bildirim sütunları yoksa (lib/outbox.ts → ensureSchema
+  // sonradan ekler) kullanıcıya yazan her sorgu "no such column" ile düşerdi. Önce sütunlar tamamlanır.
+  for (const sql of [
+    "ALTER TABLE users ADD COLUMN email TEXT",
+    "ALTER TABLE users ADD COLUMN notify TEXT NOT NULL DEFAULT 'instant'",
+  ])
+    try {
+      await db().prepare(sql).run();
+    } catch {
+      /* sütun zaten var */
+    }
+  const degisti = USERS_REV_ALANLAR.map((a) => `OLD.${a} IS NOT NEW.${a}`).join(" OR ");
+  // Sürüm satırı tetikleyicilerle aynı işlemde ve en son yazılır: satır varsa tetikleyiciler de vardır
+  // (satır yoksa usersRev() null döner ve liste önbelleğe alınmaz).
+  await db().batch([
+    db().prepare("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)"),
+    db().prepare(`CREATE TRIGGER IF NOT EXISTS users_rev_ekle AFTER INSERT ON users BEGIN ${USERS_REV_ARTIR}; END`),
+    db().prepare(`CREATE TRIGGER IF NOT EXISTS users_rev_sil AFTER DELETE ON users BEGIN ${USERS_REV_ARTIR}; END`),
+    db().prepare(`CREATE TRIGGER IF NOT EXISTS users_rev_degis AFTER UPDATE ON users WHEN ${degisti} BEGIN ${USERS_REV_ARTIR}; END`),
+    db().prepare("INSERT OR IGNORE INTO kv (k,v) VALUES ('users_rev',?)").bind(yeniUsersRev()),
+  ]);
 }
 export async function seed() {
   await ensureBaseSchema();
@@ -174,10 +208,34 @@ export async function current(req: Request) {
     .bind(await hash(token), Date.now())
     .first<any>();
 }
+// Kullanıcı listesi önbelleği (bu isolate): her liste yenilemesinde bin satırı veritabanından okuyup çözmek kurum
+// kipinde işlemcinin üçte birini alıyordu (14 Aralık 2026 profili). Liste yalnız users_rev değişince yeniden okunur.
+// Nesneler dondurulur: listeyi değiştirmeye çalışan kod hata verir, önbellek sessizce bozulmaz.
+const USER_COLS = "id,username,name,department,directorate,role,manager,must_change,active,email,notify";
+let usersCache: { rev: string; list: ReturnType<typeof publicUser>[] } | null = null;
+export async function usersRev(): Promise<string | null> {
+  try {
+    const r = await db().prepare("SELECT v FROM kv WHERE k='users_rev'").first<any>();
+    return r?.v != null ? String(r.v) : null;
+  } catch {
+    return null; // kv tablosu henüz yok (eski kurulum, ilk istek)
+  }
+}
+/** Kullanıcı listesi ve sürümü. Sürüm yoksa (tetikleyici kurulmamış) önbellek kullanılmaz. */
+export async function usersWithRev(): Promise<{ rev: string | null; list: ReturnType<typeof publicUser>[] }> {
+  const rev = await usersRev();
+  if (rev && usersCache?.rev === rev) return usersCache;
+  const list = Object.freeze(
+    (await db().prepare(`SELECT ${USER_COLS} FROM users`).all()).results.map((u) => Object.freeze(publicUser(u))),
+  ) as ReturnType<typeof publicUser>[];
+  if (!rev) return { rev: null, list };
+  // Liste okunurken bir kullanıcı yazıldıysa sürüm değişmiştir: o liste önbelleğe alınmaz ve sürümsüz döner.
+  if ((await usersRev()) !== rev) return { rev: null, list };
+  usersCache = { rev, list };
+  return usersCache;
+}
 export async function users() {
-  return (await db().prepare("SELECT * FROM users").all()).results.map(
-    publicUser,
-  );
+  return (await usersWithRev()).list;
 }
 export function json(v: any, status = 200, extra: any = {}) {
   return Response.json(v, {

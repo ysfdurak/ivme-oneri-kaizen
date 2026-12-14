@@ -6,6 +6,8 @@ TSX=$(ls node_modules/.pnpm/tsx@*/node_modules/tsx/dist/cli.mjs | head -1)
 node "$TSX" tests/workflow.test.ts
 node "$TSX" tests/csv.test.ts
 node "$TSX" tests/yuk-imaji.test.ts
+node "$TSX" tests/yuk-senaryo.test.ts
+node "$TSX" tests/hata-metni.test.ts
 node "$TSX" tests/improvements.test.ts
 node "$TSX" tests/dashboard.test.ts
 node "$TSX" tests/round3.test.ts
@@ -40,3 +42,4 @@ node tests/vitrin.integration.cjs
 node tests/olcum.integration.cjs
 node tests/kurulum.integration.cjs
 node tests/kurum-ilk.integration.cjs
+node tests/yuk-kurum.integration.cjs

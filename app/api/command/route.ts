@@ -13,6 +13,8 @@ import { migrateState } from "../../../lib/migrate";
 import { ROLES } from "../../../lib/model";
 import { ensureSchema, notifyEvents } from "../../../lib/outbox";
 import { env } from "cloudflare:workers";
+import { yazmaSirasi } from "../../../lib/sira";
+import { alanHam, alanYazildi } from "../../../lib/alan";
 const appUrl = (req: Request) =>
   String((env as any).APP_URL || new URL(req.url).origin).replace(/\/$/, "");
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -26,7 +28,13 @@ export async function POST(req: Request) {
     // Karakter değil bayt: Türkçe harfler UTF-8'de 2 bayttır.
     if (new TextEncoder().encode(raw).length > 2300000)
       return json({ error: "Dosya boyutu sınırı aşıldı." }, 400);
-    const b = JSON.parse(raw);
+    let b: any;
+    try {
+      b = JSON.parse(raw);
+    } catch {
+      b = null;
+    }
+    if (!b || typeof b !== "object" || Array.isArray(b)) return json({ error: "Geçersiz istek." }, 400);
     await ensureSchema();
     const us = await users();
     const ws = wsId(req);
@@ -50,8 +58,8 @@ export async function POST(req: Request) {
         .run();
       return json({ ok: true });
     }
-    if (b.action === "importUsers") return importUsers(b, u, us);
-    if (b.action === "importProposals") return importProposals(b, u, us);
+    if (b.action === "importUsers") return yazmaSirasi.run(() => importUsers(b, u, us));
+    if (b.action === "importProposals") return yazmaSirasi.run(() => importProposals(b, u, us));
     if (b.action === "aiSettings" && edition() !== "ai")
       return json(
         {
@@ -193,79 +201,88 @@ export async function POST(req: Request) {
       error:
         "Başka bir kullanıcı bu kaydı güncelledi. Liste yenilendi; işleminizi tekrar yapın.",
     };
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const row = await db()
-        .prepare("SELECT * FROM workspace WHERE id=?")
-        .bind(ws)
-        .first<any>();
-      const s = migrateState(JSON.parse(row.data), us);
-      if (b.version !== row.version) {
-        const target = b.id
-          ? s.proposals.find((p: any) => p.id === b.id)
-          : null;
-        // Yeni öneri var olan hiçbir kaydı değiştirmez; arada başka öneriler değişmiş olması onu eskitmez.
-        const stale =
-          b.action === "create"
-            ? false
-            : !b.id || !target || (target.rev || 0) > b.version;
-        if (stale || typeof b.version !== "number") return json(conflict, 409);
-      }
-      const id = applyCommand(s, b, { ...u, mustChange: u.must_change }, us);
-      // Bildirim olayları kayda yazılmaz; yazma başarılı olursa e-postaya çevrilir.
-      const events = (s as any)._events || [];
-      delete (s as any)._events;
-      const touched = s.proposals.find((p: any) => p.id === (b.id || id));
-      if (touched) touched.rev = row.version + 1;
-      for (const p of s.proposals as any[])
-        if (p._touched) {
-          p.rev = row.version + 1;
-          delete p._touched;
+    // Yazmalar bu süreçte tek tek (lib/sira.ts): aynı anda gelen bin yazma aynı sürümü okuyup birbirini ezmez,
+    // her biri kaydın ayrı bir kopyasını bellekte tutmaz. E-posta gönderimi sıranın dışında yapılır.
+    const bildir: { events?: any[]; s?: any } = {};
+    const sonuc = await yazmaSirasi.run(async () => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        // Ham metin sürümü değişmediyse önbellekten (lib/alan.ts); kopya her yazmada yeniden ayrıştırılır.
+        const row = (await alanHam(ws))!;
+        const s = migrateState(JSON.parse(row.data), us);
+        if (b.version !== row.version) {
+          const target = b.id
+            ? s.proposals.find((p: any) => p.id === b.id)
+            : null;
+          // Yeni öneri var olan hiçbir kaydı değiştirmez; arada başka öneriler değişmiş olması onu eskitmez.
+          const stale =
+            b.action === "create"
+              ? false
+              : !b.id || !target || (target.rev || 0) > b.version;
+          if (stale || typeof b.version !== "number") return json(conflict, 409);
         }
-      const r = await db()
-        .prepare(
-          "UPDATE workspace SET data=?,version=version+1 WHERE id=? AND version=?",
-        )
-        .bind(JSON.stringify(s), ws, row.version)
-        .run();
-      if (r.meta.changes) {
-        // Departmanın bağlı olduğu müdürlük değiştiyse kullanıcı kayıtları da güncellenir.
-        // Geri alınan aktarımın açtığı pasif kullanıcılar, başka hiçbir kayıtta geçmiyorsa silinir.
-        if (b.action === "deleteImported") {
-          // Paket kaydının kendisi hariç: öneriler, ödüller, matris ve devirlerde geçiyor mu?
-          const data = JSON.stringify([
-            s.proposals,
-            s.rewards,
-            s.matrix,
-            s.transfers,
-          ]);
-          for (const uid of (id as any)?.userCandidates || [])
-            if (!data.includes('"' + uid + '"'))
+        const id = applyCommand(s, b, { ...u, mustChange: u.must_change }, us);
+        // Bildirim olayları kayda yazılmaz; yazma başarılı olursa e-postaya çevrilir.
+        const events = (s as any)._events || [];
+        delete (s as any)._events;
+        const touched = s.proposals.find((p: any) => p.id === (b.id || id));
+        if (touched) touched.rev = row.version + 1;
+        for (const p of s.proposals as any[])
+          if (p._touched) {
+            p.rev = row.version + 1;
+            delete p._touched;
+          }
+        const yeni = JSON.stringify(s);
+        const r = await db()
+          .prepare(
+            "UPDATE workspace SET data=?,version=version+1 WHERE id=? AND version=?",
+          )
+          .bind(yeni, ws, row.version)
+          .run();
+        if (r.meta.changes) {
+          alanYazildi(ws, row.version + 1, yeni);
+          // Departmanın bağlı olduğu müdürlük değiştiyse kullanıcı kayıtları da güncellenir.
+          // Geri alınan aktarımın açtığı pasif kullanıcılar, başka hiçbir kayıtta geçmiyorsa silinir.
+          if (b.action === "deleteImported") {
+            // Paket kaydının kendisi hariç: öneriler, ödüller, matris ve devirlerde geçiyor mu?
+            const data = JSON.stringify([
+              s.proposals,
+              s.rewards,
+              s.matrix,
+              s.transfers,
+            ]);
+            for (const uid of (id as any)?.userCandidates || [])
+              if (!data.includes('"' + uid + '"'))
+                await db()
+                  .prepare("DELETE FROM users WHERE id=? AND active=0")
+                  .bind(uid)
+                  .run();
+          }
+          if (b.action === "defineOrg" && !showcase())
+            for (const d of s.settings?.org?.departments || [])
               await db()
-                .prepare("DELETE FROM users WHERE id=? AND active=0")
-                .bind(uid)
+                .prepare(
+                  "UPDATE users SET directorate=? WHERE department=? AND role NOT IN ('director','gm')",
+                )
+                .bind(d.directorate, d.name)
                 .run();
+          bildir.events = events;
+          bildir.s = s;
+          return json({ ok: true, id, version: row.version + 1 });
         }
-        if (b.action === "defineOrg" && !showcase())
-          for (const d of s.settings?.org?.departments || [])
-            await db()
-              .prepare(
-                "UPDATE users SET directorate=? WHERE department=? AND role NOT IN ('director','gm')",
-              )
-              .bind(d.directorate, d.name)
-              .run();
-        try {
-          await notifyEvents(events, s, appUrl(req));
-        } catch (err) {
-          console.error("Bildirim hatası", err); // E-posta sorunu işlemi asla bozmaz.
-        }
-        return json({ ok: true, id, version: row.version + 1 });
+        // Arada başka bir yazma oldu (başka bir isolate): güncel veriyle tekrar dene.
       }
-      // Arada başka bir yazma oldu: güncel veriyle tekrar dene.
-    }
-    return json(
-      { error: "Sistem şu an yoğun. Birkaç saniye sonra tekrar deneyin." },
-      409,
-    );
+      return json(
+        { error: "Sistem şu an yoğun. Birkaç saniye sonra tekrar deneyin." },
+        409,
+      );
+    });
+    if (bildir.events)
+      try {
+        await notifyEvents(bildir.events, bildir.s, appUrl(req));
+      } catch (err) {
+        console.error("Bildirim hatası", err); // E-posta sorunu işlemi asla bozmaz.
+      }
+    return sonuc;
   } catch (e: any) {
     // Yetki hatası 403, kural ya da biçim hatası 400 (lib/workflow.ts › assert işaretler).
     return json({ error: e.message || "İşlem tamamlanamadı." }, e.status === 403 ? 403 : 400);

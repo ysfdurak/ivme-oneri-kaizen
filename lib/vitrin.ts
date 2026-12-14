@@ -3,7 +3,7 @@
 // Sıfırlamada tüm tarihler bugüne kaydırılır (veri hep "güncel" görünür), kullanıcılar ve oturumlar yeniden yazılır.
 // Vitrin kullanıcılarının şifresi yoktur: giriş yalnız rol düğmesiyle yapılır.
 import { env } from "cloudflare:workers";
-import { db, ensureBaseSchema } from "./server";
+import { db, ensureBaseSchema, yeniUsersRev } from "./server";
 import { ensureSchema } from "./outbox";
 import { ensureTokenSchema } from "./tokens";
 import { getLocale } from "./i18n";
@@ -115,6 +115,9 @@ export async function resetShowcase(now = Date.now()) {
     db()
       .prepare("INSERT INTO kv (k,v) VALUES ('vitrin_sifirlama',?)")
       .bind(new Date(now).toISOString()),
+    // Kullanıcı listesinin sürümü (lib/server.ts → usersRevSchema): kv silindi, yeni ve önceki hiçbir değere eşit
+    // olmayan bir değerle yeniden başlar; başka isolate'lerdeki liste önbelleği geçersiz olur.
+    db().prepare("INSERT OR REPLACE INTO kv (k,v) VALUES ('users_rev',?)").bind(yeniUsersRev()),
   ]);
 }
 

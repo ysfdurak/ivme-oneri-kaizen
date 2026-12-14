@@ -1,19 +1,39 @@
-import { current, db, json, users, wsId } from "../../../lib/server";
+import { current, db, json, usersRev, usersWithRev, wsId } from "../../../lib/server";
 import { canSee, endorseView, redactProposal, redactSideRecords } from "../../../lib/model";
-import { migrateState } from "../../../lib/migrate";
+import { alanDurumu } from "../../../lib/alan";
 import { tick } from "../../../lib/outbox";
 import { env } from "cloudflare:workers";
+import { okumaSirasi } from "../../../lib/sira";
 /** Çalışma alanını kullanıcının görme yetkisine göre süzerek döner.
  * - Ek dosyaların içeriği gönderilmez; yalnızca adı ve boyutu gider (içerik /api/attachment ile istenir).
- * - İstemci elindeki sürümü (?v=) gönderirse ve değişiklik yoksa kayıtlar tekrar gönderilmez. */
+ * - İstemci elindeki sürümü (?v=) gönderirse ve değişiklik yoksa kayıtlar tekrar gönderilmez.
+ * - İstemci elindeki kullanıcı listesi sürümünü (?u=, yanıttaki usersRev) gönderirse ve liste değişmediyse liste de
+ *   gönderilmez. Bin kişilik kurumda liste ~200 KB'tır ve her 30 sn'lik yenilemede gidiyordu (14 Aralık 2026). */
 export async function GET(req: Request) {
   const u = await current(req);
   if (!u) return json({ error: "Oturum açın." }, 401);
   if (u.must_change) return json({ error: "Önce şifrenizi değiştirin." }, 403);
-  const known = Number(new URL(req.url).searchParams.get("v"));
-  const allUsers = await users();
+  const q = new URL(req.url).searchParams;
+  const known = Number(q.get("v"));
+  const knownUsers = q.get("u") || "";
+  // En sık istek: "değişiklik var mı?" Kayıt ve liste aynıysa iki küçük sorguyla döner, sıraya girmez.
+  if (known && knownUsers) {
+    const head = await db().prepare("SELECT version FROM workspace WHERE id=?").bind(wsId(req)).first<any>();
+    const rev = await usersRev();
+    if (head && known === head.version && rev && rev === knownUsers)
+      return json({ unchanged: true, version: head.version, usersRev: rev });
+  }
+  // Bütün çalışma alanını belleğe alan kısım sırayla (lib/sira.ts): bin kişi aynı anda yenilese de bellekte
+  // en çok birkaç kopya olur (14 Aralık 2026, kurum kipinde 2 GB'ta OOM).
+  return okumaSirasi.run(() => durum(req, u, known, knownUsers));
+}
+
+async function durum(req: Request, u: any, known: number, knownUsers: string) {
+  const { rev, list: allUsers } = await usersWithRev();
+  // İstemcinin listesi güncelse (aynı usersRev) liste yanıta konmaz; kayıt değişmiş olsa da.
+  const listeGuncel = !!rev && rev === knownUsers;
   // Yönetici dışındaki roller kullanıcı adlarını görmez; seçim listeleri için ad ve rol yeterli.
-  const visibleUsers =
+  const visibleUsers = () =>
     u.role === "admin"
       ? allUsers
       : allUsers.map(({ username, mustChange, email, notify, ...rest }: any) =>
@@ -24,6 +44,7 @@ export async function GET(req: Request) {
               ? { ...rest, username }
               : rest,
         );
+  const usersOut = listeGuncel ? { usersRev: rev } : { users: visibleUsers(), ...(rev ? { usersRev: rev } : {}) };
   const head = await db()
     .prepare("SELECT version FROM workspace WHERE id=?")
     .bind(wsId(req))
@@ -32,13 +53,12 @@ export async function GET(req: Request) {
     return json({
       unchanged: true,
       version: head.version,
-      users: visibleUsers,
+      ...usersOut,
     });
-  const row = await db()
-    .prepare("SELECT * FROM workspace WHERE id=?")
-    .bind(wsId(req))
-    .first<any>();
-  const state = migrateState(JSON.parse(row.data), allUsers);
+  const ws = await alanDurumu(wsId(req), allUsers, rev);
+  if (!ws) return json({ error: "Veri tabanına erişilemiyor." }, 503);
+  // Önbellekteki durum paylaşılır (lib/alan.ts): burada hiçbir alanı değiştirilmez, yanıt yeni bir nesnedir.
+  const state = ws.state;
   // Yan kayıtlar (ödül, devir) gizlemeden önce, tüm öneriler elimizdeyken hesaplanır (GH-009).
   const side = redactSideRecords(state, u);
   // Günlük bildirim işleri (gecikme hatırlatması, özet) uygulama kullanıldıkça kendiliğinden çalışır.
@@ -53,7 +73,7 @@ export async function GET(req: Request) {
   } catch (err) {
     console.error("Günlük bildirim hatası", err);
   }
-  state.proposals = state.proposals
+  const proposals = state.proposals
     .filter((p: any) =>
       canSee(p, u, {
         users: allUsers,
@@ -72,13 +92,16 @@ export async function GET(req: Request) {
         type: (a.data || "").slice(5, (a.data || "").indexOf(";")),
       })),
     }));
-  if (u.role !== "admin") state.audit = [];
-  state.rewards = side.rewards;
-  state.transfers = side.transfers;
   // Ödül kayıtları: ödül sorumlusu (İK) ve sistem yöneticisi hepsini, diğerleri yalnız kendilerine ait olanları görür.
-  if (!["admin", "reward"].includes(u.role))
-    state.rewards = (state.rewards || []).filter((r) =>
-      r.recipients.some((x) => x.userId === u.id),
-    );
-  return json({ state, version: row.version, users: visibleUsers });
+  const rewards = ["admin", "reward"].includes(u.role)
+    ? side.rewards
+    : (side.rewards || []).filter((r) => r.recipients.some((x) => x.userId === u.id));
+  const out = {
+    ...state,
+    proposals,
+    audit: u.role === "admin" ? state.audit : [],
+    rewards,
+    transfers: side.transfers,
+  };
+  return json({ state: out, version: ws.version, ...usersOut });
 }

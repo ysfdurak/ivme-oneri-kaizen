@@ -4,6 +4,16 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [Yayımlanmamış]
+
+### Düzeltildi
+- **Kurum kurulumu bin kişide bellekten çöküyordu** (gece ortak yük testi, 12-13 Aralık 2026: 2 GB'ta OOM, istek hatası %52). Aynı anda gelen yazmalar artık sırayla işlenir (sürüm çakışması ve yeniden deneme yok), çalışma alanı kaydı sürüm değişmedikçe yeniden okunmaz, kullanıcı listesi yalnız değişince gönderilir. Yerel ölçüm (1000 kişi, 2 GB sınır): OOM 26 → 0, hata %48 → 0, liste yenileme p95 17,9 sn → 189 ms, en çok bellek 1330 MB. Ayrıntı: docs/YUK_TESTI.md.
+- Bozuk JSON gövdesiyle giriş isteği 500 yerine 400 döner; bağlantı kopunca ekranda ham "Failed to fetch" yerine Türkçe ileti çıkar.
+- Yük testi: k6 senaryosu ziyaretçi alanını turlar arasında korur (demo günlük alan sınırını yapay olarak doldurmaz); ajan senaryosu girişi ve ayrıntı panelini kullanıcı gibi izler.
+
+### Fixed (English)
+- Organisation install ran out of memory with 1000 concurrent users. Writes are now serialised in-process, the workspace record is cached per version, and the user list is only sent when it changes (local measurement: 0 OOM, 0 errors, p95 189 ms, peak 1330 MB of 2 GB).
+
 ## [1.2.1] - 2026-12-10
 
 ### Güncelleme notu

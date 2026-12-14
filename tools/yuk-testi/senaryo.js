@@ -10,7 +10,7 @@
 // Bir ziyaretçinin oturumu (alan gözüyle; depoda çalışan, ön değerlendirici, bölüm sorumlusu, müdür):
 //   rol düğmesiyle girer → öneri listesini okur → çalışan öneri yazar (2-4 dk düşünerek) → sekme açıkken arayüz
 //   gibi 30 sn'de bir değişiklik sorar (/api/state?v=) → bir kısmı yalnız okur (müdür, İK).
-// Ziyaretçi alanı sınırları (lib/vitrin.ts): günde 600 alan, IP başına saatte 20. Sınıra takılan 503 "çok yoğun"
+// Ziyaretçi alanı sınırları (lib/vitrin.ts): günde 1500 alan (IVME_DEMO_GUNLUK_ALAN), IP başına saatte 20. Sınıra takılan 503 "çok yoğun"
 // bilerek konmuş bir iş kuralıdır, hata değil "dolu" sayacına yazılır. Her sanal kullanıcı ayrı IP'den gelir
 // (cf-connecting-ip), çünkü gerçekte her ziyaretçi ayrı IP'dir.
 import http from "k6/http";
@@ -72,6 +72,7 @@ const rolSec = () => {
 
 let cerez = "";
 let surum = 0;
+let kullaniciSurum = ""; // kullanıcı listesinin sürümü (usersRev): arayüz gibi gönderilir, liste değişmediyse gelmez
 let ip = "";
 let bolumler = []; // öneri formundaki bölüm listesi: örnek veride geçen bölümler (arayüz de oradan doldurur)
 
@@ -107,7 +108,8 @@ function istek(yontem, yol, govde, islem) {
 function durum(ilk) {
   const r = istek(
     "GET",
-    "/api/state" + (ilk || !surum ? "" : "?v=" + surum),
+    "/api/state" +
+      (ilk || !surum ? "" : "?v=" + surum + (kullaniciSurum ? "&u=" + encodeURIComponent(kullaniciSurum) : "")),
     null,
     "durum",
   );
@@ -115,6 +117,7 @@ function durum(ilk) {
     try {
       const b = r.json();
       if (typeof b.version === "number") surum = b.version;
+      if (b.users) kullaniciSurum = typeof b.usersRev === "string" ? b.usersRev : "";
       const ops = ((b.state && b.state.proposals) || [])
         .map((x) => x.operation)
         .filter(Boolean);
@@ -127,8 +130,16 @@ function durum(ilk) {
 }
 
 export default function () {
-  cerez = "";
+  // Her tur yeni bir oturumdur ama aynı ziyaretçi (aynı tarayıcı): ziyaretçi alanı çerezi (ivme_alan, 12 saat) kalır ve
+  // rol düğmesi aynı alanı yeniden açar (lib/server.ts → visitorScope). Eskiden çerezlerin hepsi silindiği için her tur
+  // yeni alan açılıyordu: 1000 sanal kişi günlük 1500 alan sınırını dakikalar içinde doldurup kalan herkese (gece ajanı
+  // dahil) "Canlı demo şu an çok yoğun" (503) gösteriyordu (9-13 Aralık 2026 gece testleri: 18 902 ret).
+  cerez = cerez
+    .split("; ")
+    .filter((c) => c.startsWith("ivme_alan="))
+    .join("; ");
   surum = 0;
+  kullaniciSurum = "";
   ip = `10.${(__VU >> 8) & 255}.${__VU & 255}.${1 + (__ITER % 250)}`;
   const rol = rolSec();
   istek("GET", "/", null, "sayfa");

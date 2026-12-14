@@ -99,6 +99,7 @@ import { olc, olcumBaslat, type OlcumAyari } from "./olcum";
 import { pickRule, rewardText } from "../lib/rewards";
 import { REPORTS } from "../lib/dashboard";
 import { csvSafe } from "../lib/csv-cell";
+import { BAGLANTI_HATASI, hataMetni } from "../lib/hata-metni";
 const NAV = [
   ["overview", "Çalışma merkezim", LayoutDashboard],
   ["list", "Öneriler", Lightbulb],
@@ -584,15 +585,21 @@ export default function App() {
       document.querySelector(".modal .modal-body > .error")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [modal, error]);
   // Elimizdeki sürüm sunucuya gönderilir; değişiklik yoksa kayıtlar yeniden indirilmez.
+  // Kullanıcı listesi de sürümlüdür (usersRev): değişmediyse sunucu listeyi göndermez.
   const versionRef = React.useRef(0);
+  const usersRevRef = React.useRef("");
   async function refresh(force = false) {
     const known = force ? 0 : versionRef.current;
-    const r = await fetch("/api/state" + (known ? "?v=" + known : ""), {
+    const q = known ? "?v=" + known + (usersRevRef.current ? "&u=" + encodeURIComponent(usersRevRef.current) : "") : "";
+    const r = await fetch("/api/state" + q, {
         cache: "no-store",
       }),
       b: any = await r.json();
     if (!r.ok) throw Error(b.error);
-    setUsers(b.users);
+    if (b.users) {
+      setUsers(b.users);
+      usersRevRef.current = typeof b.usersRev === "string" ? b.usersRev : "";
+    }
     if (b.unchanged) return;
     // Kurumun hedef süreleri gecikme hesaplarına uygulanır (Tanımlar > Hedef süreler).
     applyTargetDays(b.state);
@@ -616,7 +623,7 @@ export default function App() {
         if (!b.demo) setLogin((l) => ({ ...l, username: "" }));
         if (b.error) setError(b.error);
       })
-      .catch(() => setError("Bağlantı kurulamadı. Sayfayı yenileyin."))
+      .catch(() => setError(BAGLANTI_HATASI))
       .finally(() => setBoot(false));
   }, []);
   // Ölçüm: hangi ekranda ne kadar kalındı (yalnızca vitrin; olcum yoksa olc() hiçbir şey yapmaz).
@@ -627,7 +634,7 @@ export default function App() {
   useEffect(() => {
     versionRef.current = 0;
     if (user && !user.mustChange)
-      refresh(true).catch((e) => setError(e.message));
+      refresh(true).catch((e) => setError(hataMetni(e)));
   }, [user]);
   useEffect(() => {
     if (!user || user.mustChange) return;
@@ -751,7 +758,7 @@ export default function App() {
         setPw({ oldPassword: "", password: "", confirm: "" });
       }
     } catch (e: any) {
-      setError(e.message);
+      setError(hataMetni(e));
     } finally {
       setBusy(false);
     }
@@ -785,7 +792,7 @@ export default function App() {
       );
       return b;
     } catch (e: any) {
-      setError(e.message);
+      setError(hataMetni(e));
       return null;
     } finally {
       setBusy(false);
@@ -1513,7 +1520,7 @@ export default function App() {
               <>
                 <p>{error}</p>
                 <button
-                  onClick={() => refresh().catch((e) => setError(e.message))}
+                  onClick={() => refresh().catch((e) => setError(hataMetni(e)))}
                 >
                   Tekrar dene
                 </button>
@@ -6418,7 +6425,7 @@ export default function App() {
         );
       } catch (err: any) {
         await refresh();
-        setError(done + " iş devredildi. " + err.message);
+        setError(done + " iş devredildi. " + hataMetni(err));
       } finally {
         setBusy(false);
       }
