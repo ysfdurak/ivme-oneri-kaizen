@@ -20,6 +20,9 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 - Bozuk istek gövdesi artık 500 değil 400 döner; bağlantı kopunca ekranda ham "Failed to fetch" yerine "Bağlantı kurulamadı. Sayfayı yenileyin." görünür.
 
+### Eklenen
+- Kurum kurulumunda kenar çubuğu ve mobil menüde **Geri bildirim ver** (15 Aralık). Ağ isteği göndermez; kullanıcının kendi e-posta programını açar. `IVME_GERI_BILDIRIM_ADRES` kurumun adresine yönlendirir (GitHub ve geliştirici adresi gizlenir), `IVME_GERI_BILDIRIM=kapali` düğmeyi kaldırır (kurulum/KURULUM.md → Ayarlar).
+
 ### Changed (English)
 - Row-based storage (one row per proposal, per-row optimistic locking), delta polling, atomic proposal numbering, no 2 MB workspace limit. Lighter read paths: creating a proposal no longer reads all proposals, employees' state is built only from rows that mention them, and the user list is sent only when it changes. 1.x data is split automatically on first start; back up before upgrading, 1.x cannot read 2.0.0 data.
 
