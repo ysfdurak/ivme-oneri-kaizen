@@ -595,7 +595,7 @@
         },
         {
           "dosya": "package.json",
-          "alinti": "\"next\": \"16.5.0\""
+          "alinti": "\"next\": \"16.5."
         }
       ]
     },
