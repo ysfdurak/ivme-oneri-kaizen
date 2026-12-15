@@ -4,14 +4,6 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
-## [2.0.1] - 2026-12-15
-
-### Eklenen
-- Kurum kurulumunda kenar çubuğu ve mobil menüde **Geri bildirim ver**. Ağ isteği göndermez; kullanıcının kendi e-posta programını açar. `IVME_GERI_BILDIRIM_ADRES` kurumun adresine yönlendirir (GitHub ve geliştirici adresi gizlenir), `IVME_GERI_BILDIRIM=kapali` düğmeyi kaldırır (kurulum/KURULUM.md → Ayarlar).
-
-### Güncelleme notu
-- Veri biçimi değişmedi. `.env` → `IVME_SURUM=2.0.1`, sonra `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`.
-
 ## [2.0.0] - 2026-12-10
 
 ### Güncelleme notu
@@ -30,6 +22,9 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ### Changed (English)
 - Row-based storage (one row per proposal, per-row optimistic locking), delta polling, atomic proposal numbering, no 2 MB workspace limit. Lighter read paths: creating a proposal no longer reads all proposals, employees' state is built only from rows that mention them, and the user list is sent only when it changes. 1.x data is split automatically on first start; back up before upgrading, 1.x cannot read 2.0.0 data.
+
+### Eklenen
+- Kurum kurulumunda kenar çubuğu ve mobil menüde **Geri bildirim ver** (15 Aralık). Ağ isteği göndermez; kullanıcının kendi e-posta programını açar. `IVME_GERI_BILDIRIM_ADRES` kurumun adresine yönlendirir (GitHub ve geliştirici adresi gizlenir), `IVME_GERI_BILDIRIM=kapali` düğmeyi kaldırır (kurulum/KURULUM.md → Ayarlar).
 
 ## [1.2.1] - 2026-12-10
 
