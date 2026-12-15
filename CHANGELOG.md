@@ -4,6 +4,17 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [2.0.1] - 2026-12-15
+
+### Güncelleme notu
+- Docker kurulumunda önce yedek, sonra `.env` → `IVME_SURUM=2.0.1` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. Veri biçimi 2.0.0 ile aynı; 1.x'ten geliyorsanız 2.0.0'ın güncelleme notunu da okuyun.
+
+### Güvenlik
+- **Next.js 16.5.1 → 16.5.2** (`next`, `eslint-config-next`): 15 Aralık 2026 güvenlik yaması. Next.js ön duyurusunda sekiz yüksek, bir orta ve bir düşük önemli açık bildirilmişti ([ön duyuru](https://nextjs.org/blog/upcoming-nextjs-security-release-december-2026)). Uygulama kodunda değişiklik gerekmedi.
+
+### Changed (English)
+- Security: Next.js upgraded to 16.5.2 (15 December 2026 security patch). Data format is unchanged from 2.0.0.
+
 ## [2.0.0] - 2026-12-10
 
 ### Güncelleme notu
