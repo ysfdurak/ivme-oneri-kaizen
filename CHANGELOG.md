@@ -4,6 +4,14 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [2.0.1] - 2026-12-15
+
+### Eklenen
+- Kurum kurulumunda kenar çubuğu ve mobil menüde **Geri bildirim ver**. Ağ isteği göndermez; kullanıcının kendi e-posta programını açar. `IVME_GERI_BILDIRIM_ADRES` kurumun adresine yönlendirir (GitHub ve geliştirici adresi gizlenir), `IVME_GERI_BILDIRIM=kapali` düğmeyi kaldırır (kurulum/KURULUM.md → Ayarlar).
+
+### Güncelleme notu
+- Veri biçimi değişmedi. `.env` → `IVME_SURUM=2.0.1`, sonra `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`.
+
 ## [2.0.0] - 2026-12-10
 
 ### Güncelleme notu

@@ -5,7 +5,7 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 
 | Alan | Değer |
 |---|---|
-| **Sürüm** | 2.0.0 |
+| **Sürüm** | 2.0.1 |
 | **Son doğrulama** | 2026-12-15 · kurum kurulumunda "Geri bildirim ver" (ağ isteği yok; IVME_GERI_BILDIRIM_ADRES / =kapali): scripts/test.sh, kurum derlemesi ve kurulum/baslat.sh ile yerel wrangler'da gerçek Chromium (TR/EN, masaüstü ve telefon, kurum adresi, kapalı; dış istek ve sayfa hatası yok) · önceki: 2026-12-10 · 2.0.0 satır bazlı depolama: scripts/test.sh (yeni satir-depolama ve delta testleri dahil), tip denetimi, derleme ve yerel wrangler/D1 eşzamanlılık denemesi geçti |
 | **Test** | `scripts/test.sh` + kurulum duman testi |
 | **Demo** | https://ivme.ysfdurak.com/ |
