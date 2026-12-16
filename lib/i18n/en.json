@@ -2316,5 +2316,6 @@
  "Microsoft 365 rehberi okunamadı: uygulama kaydına User.Read.All (Application) izni verilip yönetici onayı yapılmalı.": "Could not read the Microsoft 365 directory: the app registration needs the User.Read.All (Application) permission with admin consent.",
  "Microsoft 365 rehberi okunamadı:": "Could not read the Microsoft 365 directory:",
  "Microsoft 365 rehberi okunamadı: {0}": "Could not read the Microsoft 365 directory: {0}",
- "Rehber okunamadı.": "Could not read the directory."
+ "Rehber okunamadı.": "Could not read the directory.",
+ "Her kritere puan verince toplam ve ödül önerisi görünür.": "Score every criterion to see the total and the reward suggestion."
 }

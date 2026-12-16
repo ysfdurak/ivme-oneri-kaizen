@@ -4744,9 +4744,8 @@ export default function App() {
                     className="primary"
                     onClick={() =>
                       open("score", {
-                        values: scoringOf(state).criteria.map(() =>
-                          Math.ceil(scoringOf(state).scale / 2),
-                        ),
+                        // 0 = henüz seçilmedi: hazır orta puan, kimsenin vermediği bir değerlendirmeyi kaydettirirdi.
+                        values: scoringOf(state).criteria.map(() => 0),
                       })
                     }
                   >
@@ -5662,7 +5661,9 @@ export default function App() {
                     <div className="score-card">
                       <span>Toplam puan</span>
                       <strong>
-                        {scoreTotal(draft.values, scoringOf(state))}
+                        {draft.values.every((v: number) => v > 0)
+                          ? scoreTotal(draft.values, scoringOf(state))
+                          : "—"}
                         <small>/100</small>
                       </strong>
                     </div>
@@ -5673,6 +5674,13 @@ export default function App() {
                         (x) => x.id === detail,
                       );
                       if (!rs?.enabled || !target) return null;
+                      if (!draft.values.every((v: number) => v > 0))
+                        return (
+                          <p className="muted reward-preview">
+                            Her kritere puan verince toplam ve ödül önerisi
+                            görünür.
+                          </p>
+                        );
                       const total = scoreTotal(draft.values, scoringOf(state));
                       const { rule } = pickRule(
                         {
