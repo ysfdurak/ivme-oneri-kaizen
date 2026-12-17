@@ -44,7 +44,7 @@ assert.equal(get(id).owner, "mudur");
 assert.equal(get(id).operation, "Mal Kabul", "üst sorumluya geçerken bölüm değişmez");
 call({ action: "forward", id, toUser: "on2", reason: "sen bak" }, "mudur");
 assert.equal(get(id).owner, "on2");
-call({ action: "accept", id }, "on2");
+call({ action: "accept", id, notDuplicate: "Farklı konu" }, "on2");
 assert.equal(get(id).status, STAGES[1]);
 assert.equal(get(id).forwards, undefined, "aşama değişince sayaç sıfırlanır");
 
@@ -55,13 +55,13 @@ assert.throws(() => call({ action: "forward", id, toUser: "on", reason: "geri" }
 id = yeni("calisan", { coAuthors: ["on"] });
 assert.equal(get(id).owner, "mudur");
 id = yeni("admin");
-assert.throws(() => call({ action: "accept", id }, "admin"), /Kendi önerin/);
-call({ action: "accept", id }, "on");
+assert.throws(() => call({ action: "accept", id, notDuplicate: "Farklı konu" }, "admin"), /Kendi önerin/);
+call({ action: "accept", id, notDuplicate: "Farklı konu" }, "on");
 // Anonim: yönlendirme uyarısı ve geçmiş yazanı ele vermez, ama yazan karar veremez.
 id = yeni("on", { anonymous: true });
 assert.doesNotMatch(JSON.stringify(get(id).history), /kendi önerisini/);
 call({ action: "forward", id, toUser: "on", reason: "bak" }, "mudur");
-assert.throws(() => call({ action: "accept", id }, "on"), /Kendi önerin/);
+assert.throws(() => call({ action: "accept", id, notDuplicate: "Farklı konu" }, "on"), /Kendi önerin/);
 // Tek kişilik ilk kurulum kilitlenmez.
 {
   const tek = [{ ...by("admin"), manager: "admin" }];
@@ -69,7 +69,7 @@ assert.throws(() => call({ action: "accept", id }, "on"), /Kendi önerin/);
   s = initialState();
   for (const r of s.matrix) Object.assign(r, { pre: "admin", operationOwner: "admin", gain: "admin", score: "admin" });
   const x = call({ action: "create", title: "İlk deneme", problem: "Kurulum denemesi yapılıyor.", solution: "Akışı gör.", operation: s.operations[0] }, "admin", tek);
-  call({ action: "accept", id: x }, "admin", tek);
+  call({ action: "accept", id: x, notDuplicate: "Farklı konu" }, "admin", tek);
   assert.equal(get(x).status, STAGES[1]);
   s = eski;
 }
@@ -103,4 +103,63 @@ assert.throws(() => validateList("rejectReasons", [{ id: "x", name: "Mükerrer �
 setLocale("en");
 assert.equal(translate("Yönlendirildi: A → B · Karar verilmeden 2 kez yönlendirildiği için karar üst sorumluya geçti · x", "en"), "Routed: A → B · Routed 2 times without a decision, so it passed to the line manager · x");
 assert.equal(translate(NOT_A_PROPOSAL, "en"), "Not a proposal (complaint, fault, request)");
-console.log("Saha kuralları geçti: yetki, dolaşma, kendi önerisi, yönetici yedeği, öneri sayımı.");
+
+// 7) İşten ayrılan öneren: revizyon sahipsiz kalmaz; ortağı, o da yoksa müdürü tamamlar.
+setLocale("tr");
+s = initialState();
+s.proposals = [];
+const ayril = (kim: string) => { by(kim).active = 0; return call({ action: "releaseUser", from: kim }, "admin"); };
+const don = (kim: string) => { by(kim).active = 1; };
+const r1 = yeni("calisan", { title: "Palet yeri çizgisi" });
+const r2 = yeni("calisan", { title: "Forklift park alanı", coAuthors: ["calisan2"] });
+const r3 = yeni("calisan", { title: "Kapı perdesi değişimi", anonymous: true });
+for (const x of [r1, r2, r3]) call({ action: "revision", id: x, reason: "Ölçüm ekle" }, "on");
+const yeniden = yeni("calisan", { title: "Sarf malzeme dolabı" });
+assert.deepEqual(ayril("calisan"), { proposals: 3, actions: 0 });
+assert.equal(get(r1).owner, "mudur");
+assert.equal(get(r2).owner, "calisan2");
+assert.equal(get(r3).owner, "operasyon", "anonimde müdür değil bölüm sorumlusu");
+assert.doesNotMatch(get(r3).history[0].text, new RegExp(by("calisan").name + "|pasif"), "anonim önerenin ayrıldığı yazılmaz");
+call({ action: "resubmit", id: r1, problem: "Ölçüldü, günde 30 dakika kayıp var.", solution: "Çizgi çekilsin." }, "mudur");
+assert.equal(get(r1).status, STAGES[0]);
+call({ action: "revision", id: yeniden, reason: "Fotoğraf ekle" }, "on");
+assert.equal(get(yeniden).owner, "mudur", "ayrılandan sonra istenen revizyon da sahipli");
+assert.throws(() => call({ action: "undoTransfer", transferId: s.transfers[0].id }, "admin"), /hâlâ pasif/);
+don("calisan");
+assert.throws(() => call({ action: "releaseUser", from: "calisan" }, "admin"), /pasif değil/);
+
+// 8) İşten ayrılan değerlendirici ve uygulama sorumlusu: öneri ve aksiyon aynı anda müdüre geçer.
+const d1 = yeni("calisan", { title: "Işık sensörü koyalım" });
+const d2 = yeni("calisan", { title: "Merdiven kilidi ekleyelim" });
+call({ action: "accept", id: d2 }, "on");
+call({ action: "accept", id: d2 }, "operasyon");
+call({ action: "addAction", id: d2, title: "Kilit al", owner: "operasyon", due: "2026-12-30" }, "operasyon");
+const bekleme = get(d1).stageAt;
+ayril("on");
+assert.equal(get(d1).owner, "mudur");
+assert.equal(get(d1).stageAt, bekleme, "bekleme süresi sıfırlanmaz");
+assert.throws(() => ayril("operasyon") && call({ action: "releaseUser", from: "admin" }, "calisan"), /Yetkiniz yok/);
+assert.equal(get(d2).owner, "mudur");
+assert.equal(get(d2).actions[0].owner, "mudur");
+assert.ok(s.proposals.every((p: any) => !p.owner || by(p.owner).active), "açık iş pasif kişide kalmaz");
+don("on"); don("operasyon");
+
+// 9) Mükerrer: aynı bölümde çok benzer öneri varken gerekçesiz kabul yok; karar saklanır, yeniden sorulmaz.
+s.proposals = [];
+const m = (title: string, problem: string, solution: string, operation = "Mal Kabul") => yeni("calisan", { title, problem, solution, operation });
+const ilk = m("Raf etiketlerinin büyütülmesi", "Raf etiketleri uzaktan okunmuyor, yanlış rafa gidiliyor.", "Etiket yazısını büyütelim.");
+const ayni = m("Raf etiketi yazıları büyük olsun", "Etiketler uzaktan okunmadığı için yanlış rafa gidiyoruz.", "Büyük punto etiket basalım.");
+const farkli = m("Palet etiketlerinin yeri", "Palet etiketleri farklı yerlere yapıştırılıyor, okutmak zor.", "Etiket sağ üst köşeye yapıştırılsın.");
+const baska = m("Raf etiketlerinin büyütülmesi", "Raf etiketleri uzaktan okunmuyor, yanlış rafa gidiliyor.", "Etiket yazısını büyütelim.", "Toplama");
+assert.throws(() => call({ action: "accept", id: ayni }, "on"), new RegExp(ilk));
+assert.throws(() => call({ action: "accept", id: ayni }, "admin"), /çok benzer/, "yönetici de karar yazar");
+call({ action: "accept", id: farkli }, "on");
+call({ action: "accept", id: baska }, get(baska).owner);
+call({ action: "accept", id: ayni, notDuplicate: "Koridor etiketi için" }, "on");
+assert.deepEqual(get(ayni).notDuplicate.of, [ilk]);
+call({ action: "rollback", id: ayni, target: STAGES[0], reason: "Geri alındı" }, "mudur");
+call({ action: "accept", id: ayni }, get(ayni).owner);
+call({ action: "reject", id: ilk, reasonCode: "Kapsam dışı", reason: "Uygun değil" }, "on");
+const sonra = m("Raf etiketlerinin büyütülmesi", "Raf etiketleri uzaktan okunmuyor, yanlış rafa gidiliyor.", "Etiket yazısını büyütelim.");
+assert.throws(() => call({ action: "accept", id: sonra }, "on"), (e: any) => e.message.includes(ayni) && !e.message.includes(ilk));
+console.log("Saha kuralları geçti: yetki, dolaşma, kendi önerisi, yönetici yedeği, öneri sayımı, ayrılan kişi, mükerrer.");

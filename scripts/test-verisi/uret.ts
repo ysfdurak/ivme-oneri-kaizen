@@ -468,6 +468,7 @@ for (const target of targets) {
     call(
       {
         action: "accept",
+        notDuplicate: EN ? "Different location and scope." : "Farklı yer ve kapsam.",
         id,
         note: rnd() < 0.3 ? L("Saha ziyareti yapıldı, öneri yerinde.") : undefined,
       },

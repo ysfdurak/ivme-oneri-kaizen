@@ -11,11 +11,14 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - **Dolaşma:** Karar verilmeden 2 kez yönlendirilen öneri, üçüncüde sorumlunun müdürüne geçer. Müdür tanımlı değilse öneri de gecikme özeti de sistem yöneticisine gider.
 - **Kendi önerisi:** Öneren ya da ortak öneren kabul, kazanç onayı ve puanlama yapamaz; sistem yöneticisi de buna dahildir. Sistemde karar verecek başka yetkili yoksa (ilk kurulum) kural uygulanmaz.
 
+- **İşten ayrılan kişi:** Hesap pasife alınınca açık önerileri ve aksiyonları aynı anda müdürüne, yoksa sistem yöneticisine geçer (önceden kişide kalıyordu). Ayrılan önerenin revizyonunu ortak önereni, yoksa müdürü tamamlar; anonim öneride bölüm sorumlusu.
+- **Mükerrer:** Aynı bölümde çok benzer öneri varken ön değerlendirmede kabul için "mükerrer" kararı ya da "neden farklı" gerekçesi gerekir. Gerekçe kayıtta saklanır.
+
 ### Eklendi
 - Ret nedenlerine "Öneri değil (şikâyet, arıza, talep)" sistem maddesi. Bu nedenle reddedilen kayıt katılım sayısına, rozetlere ve rapor oluşturucudaki öneri sayısına girmez.
 
 ### Changed (English)
-- Proposals under evaluation can only be routed to people authorised for that stage; a third routing without a decision goes to the line manager (or the administrator). Nobody can accept, approve savings for, or score their own proposal. New reject reason "Not a proposal (complaint, fault, request)", excluded from proposal counts.
+- Proposals under evaluation can only be routed to people authorised for that stage; a third routing without a decision goes to the line manager (or the administrator). Nobody can accept, approve savings for, or score their own proposal. New reject reason "Not a proposal (complaint, fault, request)", excluded from proposal counts. Deactivating a user passes their open proposals and actions to their manager. A very similar proposal in the same unit must be marked as duplicate or explained before acceptance.
 
 ## [2.0.3] - 2026-12-17
 

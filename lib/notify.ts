@@ -246,6 +246,13 @@ export function buildMessages(
             "Açıklama: " + (ev.text || "—"),
             "Düzenleyip tekrar gönderebilirsin.",
           ]);
+        // Öneren ayrıldıysa düzenleme başkasındadır; o da haber alır.
+        if (!authors.includes(p.owner))
+          add(p.owner, ev, p, "Bir önerinin revizyonu sende", [
+            head,
+            "Açıklama: " + (ev.text || "—"),
+            "Düzenleyip tekrar gönderebilirsin.",
+          ]);
         break;
       case "rejected":
         for (const a of authors)

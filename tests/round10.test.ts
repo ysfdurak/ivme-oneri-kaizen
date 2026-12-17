@@ -42,8 +42,8 @@ const make = (title: string) => {
   )!;
   const p = s.proposals.find((x) => x.id === id)!;
   const step = (b: any) => call({ id, ...b }, by(p.owner));
-  step({ action: "accept", note: "Uygun" });
-  step({ action: "accept", note: "Uygun" });
+  step({ action: "accept", note: "Uygun", notDuplicate: "Farklı konu" });
+  step({ action: "accept", note: "Uygun", notDuplicate: "Farklı konu" });
   step({
     action: "addAction",
     title: "Zemin çizgisi",

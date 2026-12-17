@@ -103,6 +103,8 @@ export type Proposal = {
   rejectReason?: string;
   /** Bulunduğu aşamada karar verilmeden kaç kez yönlendirildi (aşama değişince sıfırlanır). */
   forwards?: number;
+  /** "Aynı konu değil" kararı: karşılaştırılan önerilerin numaraları ve gerekçe. */
+  notDuplicate?: { of: string[]; reason: string; by: string; at: string };
   /** Tamamlanan aşamaların süreleri: aşama ortalama süresi raporu bundan hesaplanır. */
   stageLog?: { stage: string; from: string; to: string }[];
   /** Öneriyi birlikte verenler (kullanıcı id). */

@@ -167,6 +167,8 @@ export async function POST(req: Request) {
             b.userId,
           )
           .run();
+        if (old.active && b.active === false)
+          return json({ ok: true, released: await releaseUser(ws, b.userId, u, req) });
       } else {
         // Yeni hesap: tek kullanımlık geçici şifre. Yalnız bu yanıtta yöneticiye döner, hiçbir yerde saklanmaz (yalnız özeti).
         const temp = tempPassword();
@@ -277,6 +279,27 @@ export async function POST(req: Request) {
 /** Excel/CSV'den toplu kullanıcı yükleme (yalnız yönetici).
  * Satır: ad, kullanıcı adı, e-posta, departman, rol, yönetici kullanıcı adı. Kullanıcı adı varsa güncellenir.
  * Yeni kişilere tek kullanımlık rastgele şifre verilir; ilk girişte değiştirmeleri istenir. */
+/** Pasife alınan kişinin açık işlerini üst sorumluya geçirir. Yazma çakışırsa yeniden dener; olmazsa hesap yine pasiftir ve
+ * Kullanıcılar sayfasındaki "pasif kullanıcının üzerinde açık iş var" uyarısı kalır (null döner). */
+async function releaseUser(ws: string, from: string, u: any, req: Request) {
+  for (let i = 0; i < 5; i++) {
+    const us = await users();
+    const loaded = await loadState(ws);
+    if (!loaded) return null;
+    const s = migrateState(loaded.state, us);
+    const done = applyCommand(s, { action: "releaseUser", from }, u, us);
+    const events = (s as any)._events || [];
+    delete (s as any)._events;
+    if (!(await saveChanges(ws, loaded.snap, s)).ok) continue;
+    try {
+      await notifyEvents(events, s, appUrl(req));
+    } catch (err) {
+      console.error("Bildirim hatası", err);
+    }
+    return done;
+  }
+  return null;
+}
 async function importUsers(b: any, u: any, us: any[]) {
   if (u.role !== "admin") return json({ error: "Yetkiniz yok." }, 403);
   const rows: any[] = Array.isArray(b.rows) ? b.rows.slice(0, 2000) : [];
