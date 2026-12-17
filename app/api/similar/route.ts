@@ -3,6 +3,7 @@ import { loadState } from "../../../lib/store";
 import { canEndorse, canSee } from "../../../lib/model";
 import { migrateState } from "../../../lib/migrate";
 import { findSimilarSafe } from "../../../lib/similarity";
+import { possibleDuplicates } from "../../../lib/similar";
 /** Benzer öneriler.
  * GET  /api/similar?id=KZ-...   → kayıtlı bir önerinin benzerleri (öneriyi görebilen herkes).
  * POST /api/similar {title, problem, solution, operation, category} → gönderim öncesi uyarı.
@@ -25,7 +26,16 @@ async function run(req: Request, input: any) {
   }
   if (!target?.title) return json({ items: [] });
   const { hits } = await findSimilarSafe(target, state.proposals, state.settings?.synonyms || []);
+  // Kabulü durduran çok benzer öneriler (lib/workflow.ts › accept aynı kuralı uygular).
+  const blocking = input.id
+    ? possibleDuplicates(target, state.proposals, state.settings?.synonyms || []).map((h) => ({
+        id: h.proposal.id,
+        title: h.proposal.title,
+        status: h.proposal.status,
+      }))
+    : [];
   return json({
+    blocking,
     items: hits.map((h) => ({
       id: h.proposal.id,
       title: h.proposal.title,

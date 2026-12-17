@@ -28,6 +28,7 @@ node "$TSX" tests/round16.test.ts
 node "$TSX" tests/eposta-kalibi.test.ts
 node "$TSX" tests/anonimlik.test.ts
 node "$TSX" tests/puanlama-izi.test.ts
+node "$TSX" tests/saha-kurallari.test.ts
 node "$TSX" tests/delta.test.ts
 rm -rf /tmp/kaizen-server-tests
 node_modules/.bin/tsc --ignoreConfig --ignoreDeprecations 6.0 lib/*.ts app/api/*/route.ts --outDir /tmp/kaizen-server-tests --module commonjs --target es2022 --moduleResolution node --skipLibCheck --esModuleInterop --types @cloudflare/workers-types,node >/dev/null || true

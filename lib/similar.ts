@@ -77,3 +77,24 @@ export function findSimilar(
   }
   return hits.sort((a, b) => b.score - a.score).slice(0, limit);
 }
+
+/** Bu oranın üstündeki benzerlikte, kabul etmeden önce "aynı konu mu" kararı istenir. */
+export const DUPLICATE_THRESHOLD = 0.4;
+/** Kabulü durduran çok benzer öneriler. Yalnız aynı bölüm: başka bölümdeki aynı fikir yaygınlaştırma olabilir.
+ * Reddedilenler sayılmaz; daha önce "aynı konu değil" denmiş olanlar yeniden sorulmaz. */
+export function possibleDuplicates(
+  p: Proposal,
+  proposals: Proposal[],
+  synonyms: string[][] = [],
+): SimilarHit[] {
+  const seen = new Set(p.notDuplicate?.of || []);
+  const pool = proposals.filter(
+    (x) =>
+      x.operation === p.operation &&
+      !["Reddedildi", "İptal edildi"].includes(x.status) &&
+      !seen.has(x.id),
+  );
+  return findSimilar(p, pool, synonyms).filter(
+    (h) => h.score >= DUPLICATE_THRESHOLD,
+  );
+}

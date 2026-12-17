@@ -246,6 +246,13 @@ export function buildMessages(
             "Açıklama: " + (ev.text || "—"),
             "Düzenleyip tekrar gönderebilirsin.",
           ]);
+        // Öneren ayrıldıysa düzenleme başkasındadır; o da haber alır.
+        if (!authors.includes(p.owner))
+          add(p.owner, ev, p, "Bir önerinin revizyonu sende", [
+            head,
+            "Açıklama: " + (ev.text || "—"),
+            "Düzenleyip tekrar gönderebilirsin.",
+          ]);
         break;
       case "rejected":
         for (const a of authors)
@@ -478,7 +485,13 @@ export function buildReminders(
       });
       if (late >= (opts.escalateAfterDays ?? 5)) {
         const owner = who(p.owner);
-        slot(owner?.manager)?.team.push({
+        // Müdür tanımlı değilse ya da pasifse gecikme kaybolmaz, sistem yöneticisine gider.
+        const boss = who(owner?.manager);
+        const up =
+          boss && boss.active !== 0
+            ? boss.id
+            : users.find((x) => x.role === "admin" && x.active !== 0)?.id;
+        if (up !== p.owner) slot(up)?.team.push({
           sort: late,
           cells: [
             p.id,

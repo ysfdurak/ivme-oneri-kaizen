@@ -75,13 +75,15 @@ import {
   age,
   setCurrency,
   canEndorse,
+  canEvaluate,
+  MAX_FORWARDS,
 } from "../lib/model";
 import DashboardPage from "./dashboard-page";
 import LanguageSwitch from "./language-switch";
 import PersonPicker from "./person-picker";
 import DefinitionsPage from "./definitions-page";
 import { IlkKurulumHatirlatma } from "./ilk-kurulum";
-import SimilarPanel from "./similar-panel";
+import SimilarPanel, { DuplicateGate } from "./similar-panel";
 import UserImport from "./user-import";
 import RecognitionPage from "./recognition-page";
 import BeforeAfter from "./before-after";
@@ -1129,9 +1131,10 @@ export default function App() {
     value: string,
     onChange: (v: string) => void,
     optional = false,
+    only?: (x: any) => boolean,
   ) => (
     <PersonPicker
-      users={sortedUsers}
+      users={only ? sortedUsers.filter(only) : sortedUsers}
       value={value || ""}
       onChange={onChange}
       required={!optional}
@@ -3007,6 +3010,16 @@ export default function App() {
                                   )?.pre || "",
                                 )}
                               </b>
+                              {[user.id, ...form.coAuthors].includes(
+                                state.matrix.find(
+                                  (r) => r.operation === form.operation,
+                                )?.pre || "",
+                              ) && (
+                                <small>
+                                  Öneren kişi olduğu için karar üst sorumluya
+                                  geçer.
+                                </small>
+                              )}
                             </div>
                             <ArrowRight size={18} />
                           </div>
@@ -4053,7 +4066,7 @@ export default function App() {
                     );
                   })()}
                   {p.status === "Revizyon bekliyor" &&
-                    (p.author === user.id || admin) && (
+                    (p.author === user.id || p.owner === user.id || admin) && (
                       <button
                         className="primary"
                         onClick={() =>
@@ -4967,14 +4980,27 @@ export default function App() {
                         {draft.byPerson ? (
                           <>
                             <Field label="Değerlendirecek kişi *">
-                              {userSelect(draft.toUser, (v) =>
-                                setDraft({ ...draft, toUser: v }),
+                              {userSelect(
+                                draft.toUser,
+                                (v) => setDraft({ ...draft, toUser: v }),
+                                false,
+                                (x) =>
+                                  !!p &&
+                                  canEvaluate(x, p.status, state?.matrix || []) &&
+                                  x.id !== p.owner &&
+                                  (p.anonymous ||
+                                    (x.id !== p.author &&
+                                      !(p.coAuthors || []).includes(x.id))),
                               )}
                             </Field>
                             <div className="info-strip">
                               Bölüm ({p?.operation}) aynı kalır; değerlendirme
                               seçtiğin kişiye geçer. Yönlendirme geri
                               alınabilir.
+                            </div>
+                            <div className="info-strip">
+                              Listede yalnız bu aşamada değerlendirme yetkisi
+                              olanlar var.
                             </div>
                           </>
                         ) : (
@@ -5010,6 +5036,18 @@ export default function App() {
                         )}
                       </>
                     )}
+                    {modal.type === "forward" &&
+                      (p?.forwards || 0) >= MAX_FORWARDS &&
+                      !admin &&
+                      !MANAGER_ROLES.includes(user.role) && (
+                        <div className="warning">
+                          <AlertCircle size={18} />
+                          <span>
+                            Öneri karar verilmeden 2 kez yönlendirildi. Bu kez
+                            seçimin yerine üst sorumluya gidecek.
+                          </span>
+                        </div>
+                      )}
                     {["transfer", "bulkTransfer"].includes(modal.type) && (
                       <Field label="Yeni sorumlu">
                         {userSelect(draft.owner, (v) =>
@@ -5155,7 +5193,7 @@ export default function App() {
                       Öneri{" "}
                       <b>{p.status === STAGES[0] ? STAGES[1] : STAGES[2]}</b>{" "}
                       aşamasına geçecek
-                      {p.status === STAGES[0] && (
+                      {p.status === STAGES[0] && ![p.author, ...(p.coAuthors || [])].includes(state?.matrix.find((r) => r.operation === p.operation)?.operationOwner) && (
                         <>
                           {" "}
                           · Sorumlu:{" "}
@@ -5170,6 +5208,13 @@ export default function App() {
                       )}
                       .
                     </div>
+                    {p.status === STAGES[0] && (
+                      <DuplicateGate
+                        id={p.id}
+                        value={draft.notDuplicate || ""}
+                        onChange={(v) => setDraft({ ...draft, notDuplicate: v })}
+                      />
+                    )}
                     <Field
                       label="Not (isteğe bağlı)"
                       hint="Bir sonraki sorumluya iletmek istediğin bilgi."
@@ -5988,10 +6033,10 @@ export default function App() {
                           <div className="info-strip">
                             Bu kişinin üzerinde {w.proposals} açık öneri,{" "}
                             {w.actions} aksiyon ve {w.matrix} matris görevi var.
-                            Pasife alınabilir; bu işler kişide kalır ve bölümüne
-                            gelen yeni işler müdürüne yönlenir. İstediğinde
-                            Kullanıcılar sayfasından “İşleri devret” ile
-                            aktarabilirsin.
+                            Kaydedince açık öneri ve aksiyonlar müdürüne, müdürü
+                            yoksa sistem yöneticisine geçer; bölümüne gelen yeni
+                            işler de müdürüne yönlenir. Matrise yeni sorumluyu
+                            Atama matrisi sayfasından seç.
                           </div>
                         ) : null;
                       })()}
@@ -6509,7 +6554,16 @@ export default function App() {
               " aksiyon, " +
               (b.id?.matrixSlots ?? 0) +
               " matris görevi. Devir geçmişinden geri alabilirsin."
-          : messages[modal.type],
+          : modal.type === "user"
+            ? (b: any) =>
+                b.released && b.released.proposals + b.released.actions > 0
+                  ? "Kullanıcı pasife alındı; " +
+                    b.released.proposals +
+                    " öneri ve " +
+                    b.released.actions +
+                    " aksiyon üst sorumluya geçti."
+                  : messages.user
+            : messages[modal.type],
     );
     // Yeni kullanıcı ya da şifre sıfırlama: geçici şifre yalnız bu yanıtta gelir, bir kez gösterilir.
     if (result?.temp) open("tempPass", result.temp);
