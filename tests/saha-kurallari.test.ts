@@ -298,7 +298,7 @@ for (const b of [
   { action: "forward", toUser: "on2", reason: "bak" }, { action: "safety", reason: "Risk" },
   { action: "addAction", title: "Dene", owner: "calisan", due: "2026-12-30" },
 ])
-  assert.throws(() => call({ ...b, id: v1 }, "calisan"), undefined, "öneren yapamamalı: " + b.action);
+  assert.throws(() => call({ ...b, id: v1 }, "calisan"), Error, "öneren yapamamalı: " + b.action);
 assert.equal(get(v1).support.length, 1);
 call({ action: "resubmit", id: v1, problem: "Ölçüldü, günde 30 dakika kayıp var.", solution: "Çizgi çekilsin." }, "calisan");
 assert.equal(get(v1).owner, "on");
