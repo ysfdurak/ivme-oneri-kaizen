@@ -1,7 +1,7 @@
 // Rapor oluşturucu (saf fonksiyonlar): filtre + gruplama + ölçüler → tablo.
 // Kullanıcı kendi raporunu kurar: ör. "2026 yılında tamamlanan iyileştirmelerin aylık net kazancı",
 // "bölümlere göre onaylı kazanç", "müdürlüklere göre katılım". Hesap yalnız kullanıcının görebildiği önerilerle yapılır.
-import { ANON, Proposal, User, countsAsProposal, gainFigures } from "./model";
+import { ANON, SAFETY, Proposal, User, countsAsProposal, gainFigures } from "./model";
 import { getLocale } from "./i18n";
 
 export type DateBasis = "created" | "completed" | "gainApproved";
@@ -140,7 +140,7 @@ const IMPLEMENTED = [
   "Puanlama",
   "Tamamlandı",
 ];
-const CLOSED_BAD = ["Reddedildi", "İptal edildi", "Uygulanamadı"];
+const CLOSED_BAD: string[] = ["Reddedildi", "İptal edildi", "Uygulanamadı", SAFETY];
 
 export const DEFAULT_CONFIG: ReportConfig = {
   dateBasis: "created",

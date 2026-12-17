@@ -67,6 +67,8 @@ import {
   waiting,
   supportWaits,
   NOT_IMPLEMENTED,
+  SAFETY,
+  leaveOf,
   gainFigures,
   CATEGORY_LIST,
   activeCampaigns,
@@ -128,6 +130,8 @@ const initialForm = {
   anonymous: false,
   campaign: "",
   subcategory: "",
+  onBehalfOf: "",
+  urgent: false,
 };
 const CATEGORIES = CATEGORY_LIST;
 const draftKey = (userId: string) => "ivme-taslak-" + userId;
@@ -306,7 +310,7 @@ function trackOf(p: Proposal) {
     const h = hist.find((x) => x.text.includes(key));
     return h ? h.text.slice(h.text.indexOf(key) + key.length).trim() : "";
   };
-  const closed = ["Tamamlandı", "Reddedildi", "İptal edildi", NOT_IMPLEMENTED].includes(p.status);
+  const closed = CLOSED.includes(p.status);
   const days = Math.max(0, Math.floor((Date.now() - new Date(p.stageAt || p.created).getTime()) / 86400000));
   let reason: { label: string; text: string; act: string } | null = null;
   if (p.status === "Revizyon bekliyor") reason = { label: "Düzenleme gerekçesi:", text: after("Revizyon istendi:"), act: "Düzenleme istendi" };
@@ -356,6 +360,12 @@ function progressOf(p: Proposal) {
       tone: "warn",
       label: "Sonuçlandı · uygulanamadı",
     };
+  if (p.status === SAFETY)
+    return {
+      step: STAGES.length,
+      tone: "warn",
+      label: p.safety?.done ? "İSG ilgilendi" : "İSG'de · acil risk",
+    };
   if (p.status === "Tamamlandı")
     return { step: STAGES.length, tone: "green", label: "Hayata geçti" };
   return {
@@ -390,6 +400,8 @@ function Badge({ status }: { status: string }) {
           ? "green"
           : status === "Reddedildi" || status === "İptal edildi"
             ? "red"
+            : status === SAFETY
+              ? "amber"
             : status === NOT_IMPLEMENTED
               ? "slate"
               : status.includes("Kazanç")
@@ -1597,6 +1609,30 @@ export default function App() {
                 {admin && !showcase && (
                   <IlkKurulumHatirlatma state={state} users={users} go={navigate} />
                 )}
+                {(() => {
+                  const risk = proposals.filter(
+                    (x) =>
+                      x.status === SAFETY &&
+                      x.safety &&
+                      !x.safety.done &&
+                      (admin || x.safety.to === user.id),
+                  );
+                  return risk.length > 0 ? (
+                    <button
+                      className="draft-resume stranded-alert"
+                      onClick={() => selectDetail(risk[0].id)}
+                    >
+                      <span className="metric-icon pale-orange">
+                        <AlertCircle size={20} />
+                      </span>
+                      <div>
+                        <b>{risk.length} acil güvenlik riski bekliyor</b>
+                        <small>{risk[0].title}</small>
+                      </div>
+                      <ArrowRight size={18} />
+                    </button>
+                  ) : null;
+                })()}
                 {admin && strandedUsers.length > 0 && (
                   <button
                     className="draft-resume stranded-alert"
@@ -1736,6 +1772,9 @@ export default function App() {
                                       {!tk.closed && (
                                         <span>
                                           <b>Sıradaki:</b> {item.owner === user.id ? "sen" : who(item.owner)}
+                                          {leaveOf(state, item.owner) && (
+                                            <> · {date(leaveOf(state, item.owner)!.to) + " tarihine kadar izinde"}</>
+                                          )}
                                         </span>
                                       )}
                                       {!tk.closed && (
@@ -2131,6 +2170,7 @@ export default function App() {
                             ["Tamamlandı", "Tamamlandı"],
                             ["Reddedildi", "Reddedildi"],
                             [NOT_IMPLEMENTED, NOT_IMPLEMENTED],
+                            [SAFETY, SAFETY],
                             ["__late", "Geciken"],
                           ];
                     return chips.map(([v, l]) => (
@@ -2265,6 +2305,7 @@ export default function App() {
                             "Kazanç düzeltmesi bekliyor",
                             "Reddedildi",
                             NOT_IMPLEMENTED,
+                            SAFETY,
                             "İptal edildi",
                           ].map((x) => (
                             <option key={x}>{x}</option>
@@ -2550,7 +2591,7 @@ export default function App() {
                     className="panel proposal-form"
                     onSubmit={async (e) => {
                       e.preventDefault();
-                      if (formStep < 3) {
+                      if (formStep < 3 && !form.urgent) {
                         setFormStep(formStep + 1);
                         return;
                       }
@@ -2562,7 +2603,9 @@ export default function App() {
                         { action: "create", ...form },
                         true,
                         (b) =>
-                          b.id +
+                          form.urgent
+                            ? b.id + " numaralı acil risk İSG'ye iletildi."
+                            : b.id +
                           " numaralı önerin gönderildi. Ön değerlendirme için " +
                           pre +
                           " kişisine iletildi.",
@@ -2671,6 +2714,47 @@ export default function App() {
                                   </select>
                                 </Field>
                               </div>
+                            </div>
+                          )}
+                          <label className="toggle-row">
+                            <input
+                              type="checkbox"
+                              checked={!!form.urgent}
+                              onChange={(e) =>
+                                setForm({ ...form, urgent: e.target.checked })
+                              }
+                            />
+                            <span>
+                              <b>Bu acil bir güvenlik riski</b>
+                              <small>
+                                Öneri sürecini beklemez; hemen İSG sorumlusuna
+                                iletilir ve öneri sayılmaz. Çözüm yazman
+                                gerekmez. Hayati tehlikede önce amirine haber ver.
+                              </small>
+                            </span>
+                          </label>
+                          {!form.anonymous && (
+                            <div className="field">
+                              <span>Başkası adına giriyorsan kimin önerisi?</span>
+                              <PersonPicker
+                                users={sortedUsers.filter(
+                                  (x) => x.active !== 0 && x.id !== user.id,
+                                )}
+                                value={form.onBehalfOf || ""}
+                                onChange={(v: string) =>
+                                  setForm({
+                                    ...form,
+                                    onBehalfOf: v,
+                                    coAuthors: form.coAuthors.filter(
+                                      (x) => x !== v,
+                                    ),
+                                  })
+                                }
+                              />
+                              <small>
+                                Kendi önerinse boş bırak. Öneri ve ödül o
+                                kişinin olur; girenin sen olduğun görünür.
+                              </small>
                             </div>
                           )}
                           <Field label="Önerine bir başlık ver *">
@@ -2834,6 +2918,9 @@ export default function App() {
                                 setForm({
                                   ...form,
                                   anonymous: e.target.checked,
+                                  onBehalfOf: e.target.checked
+                                    ? ""
+                                    : form.onBehalfOf,
                                   coAuthors: e.target.checked
                                     ? []
                                     : form.coAuthors,
@@ -2862,7 +2949,7 @@ export default function App() {
                                 value={form.coAuthors}
                                 multiple
                                 max={5}
-                                exclude={[user.id]}
+                                exclude={[form.onBehalfOf || user.id]}
                                 label="Birlikte öneren"
                                 placeholder="Ad yazmaya başla…"
                                 onChange={(v: string[]) =>
@@ -2969,9 +3056,12 @@ export default function App() {
                             )}
                             {(form.location ||
                               form.coAuthors.length > 0 ||
+                              form.onBehalfOf ||
                               form.anonymous) && (
                               <p className="review-extra">
                                 {[
+                                  form.onBehalfOf &&
+                                    "Öneren: " + who(form.onBehalfOf),
                                   form.anonymous &&
                                     "Anonim: adın değerlendiricilerden gizlenecek",
                                   form.location && "Lokasyon: " + form.location,
@@ -3010,7 +3100,7 @@ export default function App() {
                                   )?.pre || "",
                                 )}
                               </b>
-                              {[user.id, ...form.coAuthors].includes(
+                              {[user.id, form.onBehalfOf, ...form.coAuthors].includes(
                                 state.matrix.find(
                                   (r) => r.operation === form.operation,
                                 )?.pre || "",
@@ -3060,6 +3150,10 @@ export default function App() {
                       <button disabled={busy} className="primary">
                         {busy ? (
                           <LoaderCircle size={18} className="spin" />
+                        ) : form.urgent ? (
+                          <>
+                            İSG'ye ilet <Send size={18} />
+                          </>
                         ) : formStep < 3 ? (
                           <>
                             Devam et <ArrowRight size={18} />
@@ -3207,6 +3301,19 @@ export default function App() {
                               >
                                 Düzenle <ArrowUpRight size={15} />
                               </button>
+                              {state.operations.length > 1 && (
+                                <button
+                                  className="text-button"
+                                  onClick={() =>
+                                    open("mergeOperation", {
+                                      from: r.operation,
+                                      to: "",
+                                    })
+                                  }
+                                >
+                                  Birleştir / kapat
+                                </button>
+                              )}
                             </td>
                           </tr>
                         ))}
@@ -3434,6 +3541,24 @@ export default function App() {
                                       }
                                     >
                                       Şifre sıfırla
+                                    </button>
+                                  )}
+                                  {!!u.active && (
+                                    <button
+                                      className="text-button"
+                                      onClick={() =>
+                                        open("leave", {
+                                          userId: u.id,
+                                          from:
+                                            state.settings?.leaves?.[u.id]
+                                              ?.from || "",
+                                          to:
+                                            state.settings?.leaves?.[u.id]
+                                              ?.to || "",
+                                        })
+                                      }
+                                    >
+                                      İzin
                                     </button>
                                   )}
                                   {total > 0 && (
@@ -3898,6 +4023,12 @@ export default function App() {
                         </b>
                       </div>
                     )}
+                    {p.enteredBy && (
+                      <div>
+                        <small>Adına giren</small>
+                        <b>{who(p.enteredBy)}</b>
+                      </div>
+                    )}
                     {(p.coAuthors || []).length > 0 && (
                       <div>
                         <small>Birlikte öneren</small>
@@ -4065,8 +4196,42 @@ export default function App() {
                       </div>
                     );
                   })()}
+                  {p.status === SAFETY && p.safety && (
+                    <div className="decision-note amber" role="note">
+                      <AlertCircle size={18} />
+                      <div>
+                        <b>
+                          {p.safety.done
+                            ? "İSG ilgilendi"
+                            : "Acil risk · İSG'nin ilgilenmesi bekleniyor"}
+                        </b>
+                        {(p.safety.done?.note || p.safety.note) && (
+                          <p>{p.safety.done?.note || p.safety.note}</p>
+                        )}
+                        <small>
+                          {p.safety.done
+                            ? who(p.safety.done.by)
+                            : p.safety.to
+                              ? who(p.safety.to)
+                              : "Sistem yöneticileri"}
+                        </small>
+                      </div>
+                    </div>
+                  )}
+                  {p.status === SAFETY &&
+                    p.safety &&
+                    !p.safety.done &&
+                    (admin || p.safety.to === user.id) && (
+                      <button
+                        className="primary"
+                        onClick={() => open("safetyAck", { reason: "" })}
+                      >
+                        İlgilenildi olarak kapat <Check size={16} />
+                      </button>
+                    )}
                   {p.status === "Revizyon bekliyor" &&
-                    (p.author === user.id || p.owner === user.id || admin) && (
+                    ([p.author, p.owner, p.enteredBy].includes(user.id) ||
+                      admin) && (
                       <button
                         className="primary"
                         onClick={() =>
@@ -4642,6 +4807,12 @@ export default function App() {
                       >
                         Yönlendir
                       </button>
+                      <button
+                        className="secondary"
+                        onClick={() => open("safety", { reason: "" })}
+                      >
+                        Acil risk: İSG'ye ilet
+                      </button>
                     </>
                   )}
                 {(admin || p.owner === user.id) && p.status === STAGES[2] && (
@@ -4720,6 +4891,11 @@ export default function App() {
                   )}
                 {(admin || p.owner === user.id) && p.status === STAGES[5] && (
                   <>
+                    <span className="muted">
+                      {p.gain?.evaluatorPending
+                        ? "1. onay: değerlendirici. Sonra müdürü onaylar."
+                        : "Son onay: müdür."}
+                    </span>
                     <input
                       id={"gain-note-" + p.id}
                       className="gain-note"
@@ -4810,6 +4986,10 @@ export default function App() {
                     reject: "Öneriyi reddet",
                     revision: "Revizyon iste",
                     forward: "Öneriyi yönlendir",
+                    safety: "Acil riski İSG'ye ilet",
+                    safetyAck: "Riskle ilgilenildi",
+                    mergeOperation: "Bölümü birleştir / kapat",
+                    leave: "İzin tarihleri",
                     transfer: "İşi devret",
                     bulkTransfer: "Seçili işleri devret",
                     rollback: "Önceki aşamaya geri al",
@@ -4895,6 +5075,8 @@ export default function App() {
                   "rollback",
                   "cancel",
                   "gainReturn",
+                  "safety",
+                  "safetyAck",
                 ].includes(modal.type) && (
                   <>
                     {modal.type === "rollback" && (
@@ -5354,6 +5536,92 @@ export default function App() {
                         : "Kayıtlı e-posta adresin yok; adresini sistem yöneticisi ekler."}
                     </p>
                   </fieldset>
+                )}
+                {modal.type === "prefs" && (
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() =>
+                      open("leave", {
+                        userId: user.id,
+                        from: state?.settings?.leaves?.[user.id]?.from || "",
+                        to: state?.settings?.leaves?.[user.id]?.to || "",
+                      })
+                    }
+                  >
+                    İzin tarihlerimi gir
+                  </button>
+                )}
+                {modal.type === "leave" && (
+                  <>
+                    <p>
+                      <b>{who(draft.userId)}</b>
+                    </p>
+                    <div className="two-col">
+                      <Field label="İlk gün">
+                        <input
+                          type="date"
+                          value={draft.from}
+                          onChange={(e) =>
+                            setDraft({ ...draft, from: e.target.value })
+                          }
+                        />
+                      </Field>
+                      <Field label="Son gün">
+                        <input
+                          type="date"
+                          min={draft.from || undefined}
+                          value={draft.to}
+                          onChange={(e) =>
+                            setDraft({ ...draft, to: e.target.value })
+                          }
+                        />
+                      </Field>
+                    </div>
+                    <div className="info-strip">
+                      {state?.settings?.leaveMode === "manager"
+                        ? "İzin boyunca üzerindeki ve yeni gelen öneriler müdürüne geçer. Dönünce yeni öneriler yeniden kendisine gelir."
+                        : "Öneriler izin boyunca kendisinde bekler; öneren kişi izin tarihlerini görür."}{" "}
+                      İznin nedeni yazılmaz. Silmek için iki tarihi de boş bırak.
+                    </div>
+                  </>
+                )}
+                {modal.type === "mergeOperation" && (
+                  <>
+                    <div className="warning">
+                      <AlertCircle size={18} />
+                      <span>
+                        <b>{draft.from}</b> listeden kalkar ve{" "}
+                        {
+                          proposals.filter(
+                            (x) =>
+                              x.operation === draft.from &&
+                              !CLOSED.includes(x.status),
+                          ).length
+                        }{" "}
+                        açık öneri taşınır. Kapanmış öneriler eski bölüm adıyla
+                        kalır. Bu işlem geri alınamaz.
+                      </span>
+                    </div>
+                    <Field label="Açık öneriler hangi bölüme geçsin? *">
+                      <select
+                        required
+                        value={draft.to}
+                        onChange={(e) =>
+                          setDraft({ ...draft, to: e.target.value })
+                        }
+                      >
+                        <option value="" disabled>
+                          Bölüm seç
+                        </option>
+                        {state?.operations
+                          .filter((x) => x !== draft.from)
+                          .map((x) => (
+                            <option key={x}>{x}</option>
+                          ))}
+                      </select>
+                    </Field>
+                  </>
                 )}
                 {modal.type === "prefs" && edition === "ai" && <McpAccess />}
                 {modal.type === "duplicate" && (
@@ -6175,6 +6443,9 @@ export default function App() {
                         reject: "Reddet",
                         revision: "Revizyon iste",
                         forward: "Yönlendir",
+                        safety: "İSG'ye ilet",
+                        safetyAck: "Kapat",
+                        mergeOperation: "Birleştir",
                         transfer: "Devret",
                         bulkTransfer: "Devret",
                         rollback: "Geri al",
@@ -6515,6 +6786,9 @@ export default function App() {
       reject: "Öneri reddedildi. Öneren kişi gerekçeni görebilir.",
       revision: "Revizyon istendi. Öneri sahibine iletildi.",
       forward: "Öneri yönlendirildi.",
+      safety: "Acil risk İSG'ye iletildi.",
+      safetyAck: "Risk kapatıldı; bildiren kişiye haber verildi.",
+      leave: "İzin tarihleri kaydedildi.",
       resubmit: "Önerin güncellendi ve tekrar değerlendirmeye gönderildi.",
     };
     const settingsAction: Record<string, string> = {
@@ -6522,6 +6796,8 @@ export default function App() {
       reports: "reportSettings",
       org: "orgSettings",
       reassign: "reassignUser",
+      mergeOperation: "mergeOperation",
+      leave: "leave",
       undoTransfer: "undoTransfer",
       prefs: "myPrefs",
       resetPass: "resetPassword",
@@ -6554,6 +6830,11 @@ export default function App() {
               " aksiyon, " +
               (b.id?.matrixSlots ?? 0) +
               " matris görevi. Devir geçmişinden geri alabilirsin."
+          : modal.type === "mergeOperation"
+            ? (b: any) =>
+                "Bölüm birleştirildi; " +
+                (b.id?.moved ?? 0) +
+                " açık öneri taşındı."
           : modal.type === "user"
             ? (b: any) =>
                 b.released && b.released.proposals + b.released.actions > 0

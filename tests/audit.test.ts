@@ -18,6 +18,7 @@ call({ action: 'start', id }, operation);
 call({ action: 'actionUpdate', id, itemId: p.actions[0].id, status: 'Tamamlandı' }, operation);
 call({ action: 'finish', id, outcome: 'implemented' }, operation);
 call({ action: 'gain', id, amount: 2000, cost: 3000, period: 'Aylık', type: 'Parasal', before: '2 sayım', after: '1 sayım', explanation: 'Ayda 40 saat × 50 ₺ işçilik.' }, by('kazanc'));
+call({ action: 'gainApprove', id }, operation);
 call({ action: 'gainApprove', id, note: 'Ekim puantajıyla doğrulandı.' }, manager);
 assert.equal(p.status, STAGES[6]);
 const snapshot = JSON.parse(JSON.stringify(p.gain));

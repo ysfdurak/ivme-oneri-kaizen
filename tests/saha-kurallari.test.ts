@@ -3,11 +3,12 @@
 import assert from "node:assert/strict";
 import { applyCommand } from "../lib/workflow";
 import { initialState, DEMO_USERS } from "../lib/seed";
-import { NOT_A_PROPOSAL, STAGES, countsAsProposal } from "../lib/model";
+import { NOT_A_PROPOSAL, SAFETY, STAGES, canSee, countsAsProposal, leaveOf, todayTR } from "../lib/model";
 import { activeNames, listOf, validateList } from "../lib/definitions";
 import { participation } from "../lib/dashboard";
 import { buildRecognition } from "../lib/recognition";
-import { buildReminders } from "../lib/notify";
+import { findSimilar } from "../lib/similar";
+import { buildMessages, buildReminders } from "../lib/notify";
 import { setLocale, translate } from "../lib/i18n";
 
 const base = DEMO_USERS.map((u: any) => ({ ...u, directorate: "Lojistik Müdürlüğü", active: 1, manager: "mudur" }));
@@ -55,13 +56,13 @@ assert.throws(() => call({ action: "forward", id, toUser: "on", reason: "geri" }
 id = yeni("calisan", { coAuthors: ["on"] });
 assert.equal(get(id).owner, "mudur");
 id = yeni("admin");
-assert.throws(() => call({ action: "accept", id, notDuplicate: "Farklı konu" }, "admin"), /Kendi önerin/);
+assert.throws(() => call({ action: "accept", id, notDuplicate: "Farklı konu" }, "admin"), /Kendi verdiğin/);
 call({ action: "accept", id, notDuplicate: "Farklı konu" }, "on");
 // Anonim: yönlendirme uyarısı ve geçmiş yazanı ele vermez, ama yazan karar veremez.
 id = yeni("on", { anonymous: true });
-assert.doesNotMatch(JSON.stringify(get(id).history), /kendi önerisini/);
+assert.doesNotMatch(JSON.stringify(get(id).history), /öneriyi verdiği/);
 call({ action: "forward", id, toUser: "on", reason: "bak" }, "mudur");
-assert.throws(() => call({ action: "accept", id, notDuplicate: "Farklı konu" }, "on"), /Kendi önerin/);
+assert.throws(() => call({ action: "accept", id, notDuplicate: "Farklı konu" }, "on"), /Kendi verdiğin/);
 // Tek kişilik ilk kurulum kilitlenmez.
 {
   const tek = [{ ...by("admin"), manager: "admin" }];
@@ -162,4 +163,122 @@ call({ action: "accept", id: ayni }, get(ayni).owner);
 call({ action: "reject", id: ilk, reasonCode: "Kapsam dışı", reason: "Uygun değil" }, "on");
 const sonra = m("Raf etiketlerinin büyütülmesi", "Raf etiketleri uzaktan okunmuyor, yanlış rafa gidiliyor.", "Etiket yazısını büyütelim.");
 assert.throws(() => call({ action: "accept", id: sonra }, "on"), (e: any) => e.message.includes(ayni) && !e.message.includes(ilk));
-console.log("Saha kuralları geçti: yetki, dolaşma, kendi önerisi, yönetici yedeği, öneri sayımı, ayrılan kişi, mükerrer.");
+
+// 10) Kazanç: önce değerlendirici, sonra müdürü. Değerlendirici kendisi girdiyse yalnız müdürü.
+s = initialState();
+s.proposals = [];
+const uygula = (title: string) => {
+  const x = yeni("calisan", { title });
+  for (const [b, k] of [
+    [{ action: "accept", notDuplicate: "Farklı konu" }, "on"], [{ action: "accept" }, "operasyon"],
+    [{ action: "addAction", title: "Dene", owner: "operasyon", due: "2026-12-30" }, "operasyon"], [{ action: "start" }, "operasyon"],
+  ] as any) call({ ...b, id: x }, k);
+  call({ action: "actionUpdate", id: x, itemId: get(x).actions[0].id, status: "Tamamlandı" }, "operasyon");
+  call({ action: "finish", id: x, outcome: "implemented" }, "operasyon");
+  return x;
+};
+const kazanc = { action: "gain", amount: 12000, cost: 0, period: "Yıllık", type: "Parasal", before: "100 dk", after: "60 dk", explanation: "Yıllık işlem sayısıyla hesaplandı." };
+const k1 = uygula("Kazanç iki onaylı");
+call({ ...kazanc, id: k1 }, "kazanc");
+assert.equal(get(k1).owner, "operasyon", "ilk onay değerlendiricide");
+assert.throws(() => call({ action: "gainApprove", id: k1 }, "mudur"), /Yetkiniz yok/);
+call({ action: "gainApprove", id: k1 }, "operasyon");
+assert.equal(get(k1).status, STAGES[5]);
+assert.equal(get(k1).gain.approved, false, "tek onayla kazanç sayılmaz");
+assert.equal(get(k1).owner, "mudur");
+call({ action: "gainApprove", id: k1 }, "mudur");
+assert.equal(get(k1).status, STAGES[6]);
+assert.equal(get(k1).gain.evaluatorApproval.by, "operasyon");
+const k2 = uygula("Kazancı değerlendiren girdi");
+get(k2).owner = "operasyon";
+call({ ...kazanc, id: k2 }, "operasyon");
+assert.equal(get(k2).owner, "mudur");
+const k3 = uygula("Değerlendiren ayrıldı");
+call({ ...kazanc, id: k3 }, "kazanc");
+ayril("operasyon");
+assert.equal(get(k3).owner, "mudur");
+call({ action: "gainApprove", id: k3 }, "mudur");
+assert.equal(get(k3).status, STAGES[6], "aynı kişiden ikinci onay istenmez");
+don("operasyon");
+
+// 11) Acil risk: öneri sayılmaz, İSG'ye hemen gider, kapatılana kadar her gün hatırlatılır.
+const posta = (id: string) => {
+  const ev = s._events || [];
+  s._events = [];
+  return buildMessages(ev.filter((e: any) => e.proposalId === id), s.proposals, users.map((u) => ({ ...u, email: u.id + "@x.y", notify: u.id === "it" ? "off" : "instant" })) as any, { appUrl: "http://x", disabled: ["created", "stage"] });
+};
+s._events = [];
+const a0 = yeni("calisan", { title: "Raf devrilecek", solution: "", urgent: true });
+assert.equal(get(a0).status, SAFETY);
+assert.equal(get(a0).owner, "");
+assert.equal(countsAsProposal(get(a0)), false);
+assert.ok(posta(a0).some((m) => m.userId === "admin"), "sorumlu seçilmediyse yöneticilere");
+call({ action: "safetySettings", userId: "it" }, "admin");
+const a1 = yeni("calisan", { title: "Korkuluk kırık" });
+assert.throws(() => call({ action: "safety", id: a1, reason: "Düşme riski" }, "calisan2"), /değerlendirme aşamasında/);
+call({ action: "safety", id: a1, reason: "Düşme riski" }, "on");
+assert.ok(posta(a1).some((m) => m.userId === "it"), "e-posta tercihi kapalı olsa da gider");
+assert.ok(canSee(get(a1), by("it") as any));
+const hat = () => buildReminders([get(a1)], users.map((u) => ({ ...u, email: u.id + "@x.y" })) as any, { appUrl: "http://x", disabled: ["overdue", "actionDue"] }).map((x) => x.userId);
+assert.deepEqual(hat(), ["it"]);
+assert.throws(() => call({ action: "safetyAck", id: a1, reason: "Tamam oldu" }, "on"), /Yetkiniz yok/);
+call({ action: "safetyAck", id: a1, reason: "Korkuluk değişti" }, "it");
+assert.deepEqual(hat(), []);
+assert.ok(posta(a1).some((m) => m.userId === "calisan"), "bildiren sonucu öğrenir");
+call({ action: "rollback", id: a0, target: STAGES[0], reason: "Acil değilmiş" }, "mudur");
+assert.equal(get(a0).status, STAGES[0]);
+assert.equal(get(a0).safety, undefined);
+
+// 12) Başkası adına: öneri çalışanın, giren kişi karar veremez.
+const b1 = yeni("on", { title: "Bilgisayarı olmayan çalışan", onBehalfOf: "calisan2" });
+assert.equal(get(b1).author, "calisan2");
+assert.equal(get(b1).enteredBy, "on");
+assert.equal(get(b1).owner, "mudur", "giren kişi ön değerlendiriciyse karar üstüne gider");
+assert.ok(canSee(get(b1), by("on") as any));
+assert.throws(() => yeni("on", { onBehalfOf: "calisan2", anonymous: true }), /anonim olamaz/);
+assert.throws(() => yeni("on", { onBehalfOf: "yok" }), /aktif kullanıcılardan/);
+
+// 13) İşten ayrılanın ödenmemiş ödülü: İK'ya haber gider, ödül değişmez.
+users.push({ ...by("it"), id: "ik", username: "ik", name: "İK Kişisi", role: "reward" });
+s.rewards = [{ id: "OD1", proposalId: k1, status: "Onaylandı", recipients: [{ userId: "calisan", value: 500 }], total: 500 }];
+s._events = [];
+ayril("calisan");
+assert.deepEqual(posta(k1).filter((m) => m.eventKey === "reward").map((m) => m.userId), ["ik"]);
+assert.equal(s.rewards[0].status, "Onaylandı");
+don("calisan");
+s.rewards = [];
+
+// 14) İzin: varsayılan bekler; ayar açılınca müdüre geçer.
+const bugun = todayTR();
+const i1 = yeni("calisan", { title: "İzinde bekleyen öneri" });
+call({ action: "leave", from: bugun, to: bugun }, "on");
+assert.equal(get(i1).owner, "on");
+assert.ok(leaveOf(s, "on"));
+assert.equal(get(yeni("calisan", { title: "İzinde gelen yeni öneri" })).owner, "on", "varsayılan: bekler");
+assert.throws(() => call({ action: "leave", userId: "on", from: bugun, to: bugun }, "calisan"), /Yetkiniz yok/);
+assert.throws(() => call({ action: "leave", from: "2020-01-05", to: "2020-01-06" }, "on"), /geçerli tarihlerle/);
+call({ action: "leaveSettings", mode: "manager" }, "admin");
+assert.equal(get(i1).owner, "mudur");
+assert.equal(get(yeni("calisan", { title: "Ayardan sonra gelen" })).owner, "mudur");
+assert.equal(call({ action: "applyLeaves" }, "admin").moved, 0, "ikinci çalıştırma bir şey değiştirmez");
+call({ action: "leave", from: "", to: "" }, "on");
+assert.equal(get(yeni("calisan", { title: "İzin silindi" })).owner, "on");
+
+// 15) Bölüm birleşti: açık öneriler taşınır, kapalı olan eski adla kalır ve geri alınabilir.
+s.matrix.find((r: any) => r.operation === "Toplama").pre = "on2";
+const m1 = yeni("calisan", { title: "Taşınacak açık öneri" });
+const m2 = yeni("calisan", { title: "Kapanmış eski öneri" });
+call({ action: "reject", id: m2, reasonCode: "Diğer", reason: "Uygun değil" }, "on");
+assert.throws(() => call({ action: "mergeOperation", from: "Mal Kabul", to: "Mal Kabul" }, "admin"), /devralan bölümü/);
+call({ action: "mergeOperation", from: "Mal Kabul", to: "Toplama" }, "admin");
+assert.equal(get(m1).operation, "Toplama");
+assert.equal(get(m1).owner, "on2");
+assert.equal(get(m2).operation, "Mal Kabul");
+assert.ok(!s.operations.includes("Mal Kabul") && !s.matrix.some((r: any) => r.operation === "Mal Kabul"));
+call({ action: "rollback", id: m2, target: STAGES[0], reason: "Yeniden bakılacak" }, "admin");
+assert.equal(get(m2).owner, "on2");
+assert.ok(s.proposals.every((p: any) => !p.owner || by(p.owner).active));
+
+// 16) Benzerlik oranı %100'ü geçmez.
+assert.ok(findSimilar(get(m1), [{ ...get(m1), id: "kopya" }])[0].score <= 1);
+console.log("Saha kuralları geçti: yetki, dolaşma, kendi önerisi, sayım, ayrılan kişi, mükerrer, kazanç onayı, acil risk, adına giriş, izin, bölüm birleşmesi.");
