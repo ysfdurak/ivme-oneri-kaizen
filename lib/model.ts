@@ -20,11 +20,14 @@ export const CATEGORY_LIST = [
 ];
 /** Aksiyon aşamasında bir nedenle hayata geçirilemeyen önerinin kapanış durumu (kazanç adımına gitmez). */
 export const NOT_IMPLEMENTED = "Uygulanamadı";
+/** Acil güvenlik riski: öneri süreci işlemez, İSG sorumlusuna iletilir ve öneri sayılmaz. */
+export const SAFETY = "İSG'ye iletildi";
 export const CLOSED = [
   "Tamamlandı",
   "Reddedildi",
   "İptal edildi",
   NOT_IMPLEMENTED,
+  SAFETY,
 ];
 /** Uygulaması süren öneri: aksiyonları devam ediyor, sonradan "Uygulanamadı" ile de kapanabilir. */
 export const IN_IMPLEMENTATION = ["Uygulamada"];
@@ -44,6 +47,7 @@ export const CLOSED_UNSUCCESSFUL = [
   "Reddedildi",
   "İptal edildi",
   NOT_IMPLEMENTED,
+  SAFETY,
 ];
 /** Uygulanamama nedenleri (raporlama için standart liste). */
 export const NOT_IMPLEMENTED_REASONS = [
@@ -114,6 +118,20 @@ export type Proposal = {
   duplicates?: string[];
   /** Standart ret nedeni (raporlama için). */
   rejectReason?: string;
+  /** Bulunduğu aşamada karar verilmeden kaç kez yönlendirildi (aşama değişince sıfırlanır). */
+  forwards?: number;
+  /** Öneriyi çalışan adına giren kişi (bilgisayarı olmayan çalışan için). Öneri ve ödül çalışanındır. */
+  enteredBy?: string;
+  /** Acil risk: kime iletildi, kim iletti, ilgilenildi mi. */
+  safety?: {
+    to: string;
+    by: string;
+    at: string;
+    note?: string;
+    done?: { by: string; at: string; note: string };
+  };
+  /** "Aynı konu değil" kararı: karşılaştırılan önerilerin numaraları ve gerekçe. */
+  notDuplicate?: { of: string[]; reason: string; by: string; at: string };
   /** Tamamlanan aşamaların süreleri: aşama ortalama süresi raporu bundan hesaplanır. */
   stageLog?: { stage: string; from: string; to: string }[];
   /** Öneriyi birlikte verenler (kullanıcı id). */
@@ -158,6 +176,14 @@ export type State = {
     orgName?: string;
     /** Para birimi simgesi (CURRENCIES); yoksa ₺. */
     currency?: string;
+    /** Acil güvenlik riskinin iletileceği kişi (yoksa sistem yöneticileri). */
+    safetyOfficer?: string;
+    /** İzindeki sorumlunun işi: "wait" bekler (varsayılan), "manager" müdürüne geçer. */
+    leaveMode?: "wait" | "manager";
+    /** Kişi → izin tarihleri (YYYY-AA-GG). Nedeni tutulmaz. */
+    leaves?: Record<string, { from: string; to: string }>;
+    /** Birleştirilen bölüm → yeni bölüm (kapalı önerilerde eski ad kalır). */
+    mergedOperations?: Record<string, string>;
     /** Öneri lokasyonları (Tanımlar sayfasından yönetilir). */
     locations?: string[];
     /** Benzer öneri aramasında kullanılan eş anlamlı grupları (ör. ["palet", "yük"]). */
@@ -243,8 +269,11 @@ export const age = (v: string) =>
   Math.max(0, Math.floor((Date.now() - new Date(v).getTime()) / 86400000));
 
 /** Standart ret nedenleri: serbest metin gerekçeye ek olarak seçilir ve raporlanır. */
+/** Ön değerlendiricinin "bu bir öneri değil" kararı: kayıt durur ama öneri sayısına, katılıma ve rozete girmez. */
+export const NOT_A_PROPOSAL = "Öneri değil (şikâyet, arıza, talep)";
 export const REJECT_REASONS = [
   "Mükerrer öneri",
+  NOT_A_PROPOSAL,
   "Zaten uygulanıyor",
   "Kapsam dışı",
   "Maliyeti faydasından yüksek",
@@ -365,6 +394,45 @@ export const operationDirectorate = (
   return row?.directorate || dirOf(ctx, row?.operationOwner);
 };
 export const MANAGER_ROLES = ["manager", "director", "gm"];
+/** Karar verilmeden en çok bu kadar yönlendirilir; sonrakinde karar sorumlunun üstüne geçer. */
+export const MAX_FORWARDS = 2;
+/** Değerlendirme aşamalarında karar verebilecek kişi: rolü uygun olan ya da atama matrisinde bu göreve yazılan.
+ * Sunucu (yönlendirme, devir) ve kişi seçim listesi aynı kuralı kullanır. */
+export const canEvaluate = (
+  u: { id: string; role: string; active?: number } | undefined,
+  status: string,
+  matrix: any[],
+) => {
+  if (!u || u.active === 0) return false;
+  if (u.role === "admin" || MANAGER_ROLES.includes(u.role)) return true;
+  if (status === STAGES[0])
+    return u.role === "pre" || matrix.some((r) => r.pre === u.id);
+  if (status === STAGES[1])
+    return (
+      u.role === "operation" || matrix.some((r) => r.operationOwner === u.id)
+    );
+  return false;
+};
+/** Türkiye saatiyle bugünün tarihi (YYYY-AA-GG). */
+export const todayTR = () =>
+  new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+/** Kişi o gün izinde mi; izindeyse tarihleri döner. */
+export const leaveOf = (
+  s: { settings?: State["settings"] } | null | undefined,
+  id: string,
+  day = todayTR(),
+) => {
+  const l = s?.settings?.leaves?.[id];
+  return l && l.from <= day && day <= l.to ? l : undefined;
+};
+/** Öneri sayısına giren kayıt: iptal edilen ve "öneri değil" diye reddedilen girmez. */
+export const countsAsProposal = (p: {
+  status: string;
+  rejectReason?: string;
+}) =>
+  p.status !== "İptal edildi" &&
+  p.status !== SAFETY &&
+  !(p.status === "Reddedildi" && p.rejectReason === NOT_A_PROPOSAL);
 /** Yöneticinin kapsadığı müdürlükler: müdür → kendi müdürlüğü; direktör → direktörlüğüne bağlı müdürlükler;
  * genel müdür → genel müdürlüğe bağlı direktörlüklerin müdürlükleri. Direktör ve genel müdürde unvan birimi
  * kullanıcının "directorate" alanında tutulur. */
@@ -421,6 +489,8 @@ export const canSee = (
   (p.coAuthors || []).includes(u.id) ||
   p.owner === u.id ||
   p.evaluator === u.id ||
+  p.enteredBy === u.id ||
+  p.safety?.to === u.id ||
   p.actions.some((a: any) => a.owner === u.id) ||
   p.support.some((a: any) => a.owner === u.id) ||
   p.history.some((h: any) => h.actor === u.id) ||

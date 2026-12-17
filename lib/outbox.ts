@@ -44,7 +44,7 @@ export async function enqueue(messages: Message[]) {
           "INSERT INTO outbox (id,created_at,user_id,email,subject,html,text,event_key,proposal_id,status,attempts) VALUES (?,?,?,?,?,?,?,?,?,?,0)",
         )
         .bind(crypto.randomUUID(), Date.now(), m.userId, m.email, m.subject, m.html, m.text, m.eventKey, m.proposalId || null,
-          prefs.get(m.userId) === "digest" && !["test", "account", "daily"].includes(m.eventKey) ? "digest" : "pending"),
+          prefs.get(m.userId) === "digest" && !["test", "account", "daily", "safety"].includes(m.eventKey) ? "digest" : "pending"),
     ),
   );
 }
@@ -104,7 +104,7 @@ export async function tick(source: State | (() => Promise<State>), appUrl: strin
   const last = await db().prepare("SELECT v FROM kv WHERE k='daily'").first<any>();
   if (!force && (last?.v === today || trHour() < 7)) {
     await processOutbox(10);
-    return { ran: false };
+    return { ran: false, reminders: 0 };
   }
   await db().prepare("INSERT INTO kv (k,v) VALUES ('daily',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(today).run();
   // Bütün çalışma alanı yalnız günlük iş gerçekten çalışacaksa kurulur (kısmi yenilemede her istekte değil).

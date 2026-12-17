@@ -1,7 +1,7 @@
 // Tanınma ekranı hesapları (saf fonksiyon; sunucu ve testler kullanır).
 // İlke: kişiler arasında sıralama yok. Herkese açık olan yalnızca tamamlanmış iyileştirmeler ve
 // bölüm/departman düzeyindeki katılım; kişisel sayılar ve rozetler yalnızca kişinin kendisine gösterilir.
-import { IMPLEMENTATION_DONE, IN_IMPLEMENTATION, Proposal, State } from "./model";
+import { CLOSED, IMPLEMENTATION_DONE, IN_IMPLEMENTATION, Proposal, State, countsAsProposal } from "./model";
 import { gradeRank, isLegacyScore, scoreGrade, scoringOf } from "./definitions";
 
 export const RECOGNITION_WINDOWS = [30, 90, 365];
@@ -59,7 +59,7 @@ export function buildRecognition(
   const days = RECOGNITION_WINDOWS.includes(windowDays) ? windowDays : 90;
   const from = new Date(today.getTime() - days * DAY).toISOString();
   const name = (id: string) => users.find((x) => x.id === id)?.name || "—";
-  const live = state.proposals.filter((p) => p.status !== "İptal edildi");
+  const live = state.proposals.filter(countsAsProposal);
   const inWindow = live.filter((p) => p.created >= from);
   const completed = live
     .filter(
@@ -195,7 +195,7 @@ export function buildRecognition(
       inProgress: mine.filter((p) => IN_IMPLEMENTATION.includes(p.status)).length,
       completed: mine.filter((p) => p.status === "Tamamlandı").length,
       open: mine.filter(
-        (p) => !["Tamamlandı", "Reddedildi", "Uygulanamadı"].includes(p.status),
+        (p) => !CLOSED.includes(p.status),
       ).length,
       badges: BADGES.map((b) => ({
         ...b,

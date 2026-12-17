@@ -8,6 +8,7 @@ import {
   sameOrigin,
   edition, wsId, showcase } from "../../../lib/server";
 import { applyCommand } from "../../../lib/workflow";
+import { runSystem } from "../../../lib/system-command";
 import { planImport } from "../../../lib/proposal-import";
 import { loadDocs, loadState, maxOneriNo, reserveNumber, saveChanges } from "../../../lib/store";
 import { migrateState } from "../../../lib/migrate";
@@ -167,6 +168,12 @@ export async function POST(req: Request) {
             b.userId,
           )
           .run();
+        if (old.active && b.active === false)
+          return json({
+            ok: true,
+            // Yazılamazsa null: hesap yine pasiftir, Kullanıcılar sayfasındaki "açık iş var" uyarısı kalır.
+            released: await runSystem(ws, { action: "releaseUser", from: b.userId }, u, appUrl(req)),
+          });
       } else {
         // Yeni hesap: tek kullanımlık geçici şifre. Yalnız bu yanıtta yöneticiye döner, hiçbir yerde saklanmaz (yalnız özeti).
         const temp = tempPassword();

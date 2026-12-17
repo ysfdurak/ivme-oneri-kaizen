@@ -15,7 +15,13 @@ let [r,b]=await req('auth');assert.equal(r.status,200);assert.equal(b.user,null)
 const nextPassword=crypto.randomUUID();
 [r,b]=await req('auth',{action:'password',oldPassword:'Kaizen123!',password:nextPassword});assert.equal(r.status,200);assert.equal(b.user.mustChange,0);
 [r,b]=await req('state');assert.equal(r.status,200);assert.equal(b.state.proposals.length,12);let version=b.version;
+// Yönetici bile kendi önerisini kabul edemez (saha kuralı, 17 Aralık 2026); bu yüzden asıl öneriyi başka biri yazar.
+[r,b]=await req('command',{action:'create',version,title:'Yöneticinin kendi önerisi',problem:'Kendi önerisini kabul etme denemesi.',solution:'Engellenmeli.',operation:'Mal Kabul'});assert.equal(r.status,200);version++;
+[r,b]=await req('command',{action:'accept',id:b.id,version});assert.equal(r.status,403);
+const adminCookie=cookie;cookie='';[r,b]=await req('auth',{username:'puanlama',password:'Kaizen123!'});assert.equal(r.status,200);
+[r,b]=await req('auth',{action:'password',oldPassword:'Kaizen123!',password:crypto.randomUUID()});assert.equal(r.status,200);
 [r,b]=await req('command',{action:'create',version,title:'Entegrasyon testi önerisi',problem:'Mal kabulde tekrarlanan kontrol nedeniyle zaman kaybı var.',solution:'Barkod doğrulama adımı ekle.',operation:'Mal Kabul'});assert.equal(r.status,200);const id=b.id;version++;
+cookie=adminCookie;
 [r,b]=await req('command',{action:'accept',id,version:version-1});assert.equal(r.status,409);
 [r,b]=await req('command',{action:'accept',id,version});assert.equal(r.status,200);version++;
 [r,b]=await req('state');assert.equal(b.state.proposals.find(p=>p.id===id).status,'Bölüm değerlendirmesi');
@@ -31,6 +37,14 @@ await req('auth',{action:'logout'});[r,b]=await req('auth',{username:'calisan',p
 await req('auth',{action:'password',oldPassword:'Kaizen123!',password:crypto.randomUUID()});
 [r,b]=await req('state');assert.equal(r.status,200);assert.ok(b.state.proposals.every(p=>p.author==='calisan'||p.owner==='calisan'||p.actions.some(a=>a.owner==='calisan')||p.support.some(a=>a.owner==='calisan')||p.evaluator==='calisan'||p.history.some(h=>h.actor==='calisan')));
 [r,b]=await req('command',{action:'cancel',id,reason:'Yetkisiz deneme',version:b.version});assert.equal(r.status,403,'yetki hatası 403');
+// Pasife alma (17 Aralık 2026): açık işler aynı istekte müdüre geçer, açık öneri pasif kişide kalmaz
+{const calisanCookie=cookie;cookie='';await req('auth',{username:'admin',password:nextPassword});[r,b]=await req('state');
+const k=b.users.find(x=>x.id==='on');const acik=b.state.proposals.filter(p=>p.owner==='on').length;assert.ok(acik>0);
+const tam=sqlite.prepare("SELECT * FROM users WHERE id='on'").get();
+[r,b]=await req('command',{action:'user',userId:'on',username:tam.username,name:tam.name,department:tam.department,directorate:tam.directorate,role:tam.role,manager:tam.manager,email:tam.email||'',active:false,version:b.version});
+assert.equal(r.status,200,JSON.stringify(b));assert.equal(b.released.proposals,acik);
+[r,b]=await req('state');assert.equal(b.state.proposals.filter(p=>p.owner==='on').length,0);
+sqlite.prepare("UPDATE users SET active=1 WHERE id='on'").run();cookie=calisanCookie;[r,b]=await req('state');}
 // Yeni öneri, arada başka kayıtlar değişti diye 409 almaz (eski sürümle gönderilse de)
 {const ops=b.state?.operations;[r,b]=await req('state');const v=b.version;[r,b]=await req('command',{action:'create',title:'Eski sürümle öneri',problem:'Sorun metni.',solution:'Çözüm metni.',operation:b.state.operations[0],version:v-1});assert.equal(r.status,200,JSON.stringify(b));}
 // Aynı anda gönderilen denemeler tek tek sayılır: kilit yarışla aşılamaz, en sondaki doğru şifre de geçmez (17 Aralık 2026)

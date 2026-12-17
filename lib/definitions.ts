@@ -11,6 +11,7 @@ import {
   DAY_COUNT,
   DEFAULT_TARGET_DAYS,
   NOT_IMPLEMENTED_REASONS,
+  NOT_A_PROPOSAL,
   REJECT_REASONS,
   STAGE_TARGET_DAYS,
   type Proposal,
@@ -103,7 +104,10 @@ const fromNames = (names: string[], locked: string[] = []): ListItem[] =>
 
 export const DEFAULT_LISTS: Record<ListKey, ListItem[]> = {
   categories: fromNames(CATEGORY_LIST),
-  rejectReasons: fromNames(REJECT_REASONS, ["Mükerrer öneri"]),
+  rejectReasons: fromNames(REJECT_REASONS, [
+    "Mükerrer öneri",
+    NOT_A_PROPOSAL,
+  ]),
   notImplementedReasons: fromNames(NOT_IMPLEMENTED_REASONS),
   gainTypes: fromNames(
     ["Parasal", "Zaman", "Kalite", "İş güvenliği", "Ergonomi"],
@@ -191,9 +195,13 @@ export function listOf(
   state: Pick<State, "settings"> | null | undefined,
   key: ListKey,
 ): ListItem[] {
-  return (
-    ((state?.settings as any)?.lists?.[key] as ListItem[]) || DEFAULT_LISTS[key]
+  const own = (state?.settings as any)?.lists?.[key] as ListItem[] | undefined;
+  if (!own) return DEFAULT_LISTS[key];
+  // Listesini daha önce düzenlemiş kurumda sonradan eklenen sistem maddesi de görünür.
+  const missing = DEFAULT_LISTS[key].filter(
+    (d) => d.name === NOT_A_PROPOSAL && !own.some((x) => x.name === d.name),
   );
+  return missing.length ? [...own, ...missing] : own;
 }
 /** Yeni kayıtta seçilebilecek (aktif) adlar. */
 export function activeNames(

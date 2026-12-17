@@ -2,6 +2,7 @@
 // arayüzden bağımsız test edilir ve ileride MCP aracı olarak da aynen kullanılabilir.
 import {
   CLOSED,
+  countsAsProposal,
   STAGES,
   OrgDefinitions,
   Proposal,
@@ -298,7 +299,7 @@ const IMPLEMENTED_STATUSES = IMPLEMENTATION_DONE;
 /** Katılım: kişi başına öneri sayısı (öneren ya da birlikte öneren), dağılım ve en çok öneri verenler.
  * people = raporun kapsadığı aktif çalışanlar. Anonim öneriler kimseye yazılmaz, ayrıca sayılır
  * (yoksa "1 önerisi var ama hiçbiri görünmüyor" çıkarımıyla anonimlik bozulurdu).
- * İptal edilen öneriler sayılmaz. from: ISO tarih, bu tarihten sonra verilen öneriler. */
+ * İptal edilen ve "öneri değil" diye reddedilen kayıtlar sayılmaz. from: ISO tarih, bu tarihten sonra verilen öneriler. */
 export function participation(
   ps: Proposal[],
   people: User[],
@@ -325,7 +326,7 @@ export function participation(
     { key: "many", label: t + " ve üzeri öneri", min: t, max: Infinity },
   ];
   const inPeriod = ps.filter(
-    (p) => p.status !== "İptal edildi" && (!from || p.created >= from),
+    (p) => countsAsProposal(p) && (!from || p.created >= from),
   );
   const named = inPeriod.filter((p) => !p.anonymous);
   const stats = new Map(

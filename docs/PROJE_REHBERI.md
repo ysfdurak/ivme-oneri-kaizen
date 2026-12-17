@@ -447,3 +447,23 @@ Bu proje hakkında sorulan her soru cevabıyla birlikte: [SORU_BANKASI.md](SORU_
 | 17.12.2026 | 2.2.0 kullanıcı kararları: puan tablosu (tavanlar, basamaklar, A–E sınıfı, sınıfa bağlı ödül ve rozet, eski puanlar "eski tablo"), hızlı kaizen, ödülde kazanç dönemi şartı, iş günü ve tatil listesi, MCP kazanç özetinde ilk yıl tutarı (bölüm 5c) |
 | 17.12.2026 | 2.1.0 yöntem uygunluğu: ödül kuralı en yüksek kademe ve editör uyarısı, ana sayfada ilk yıl onaylı kazanç (aylık dahil), uygulaması süren / biten ayrımı, net kazançta parasal olmayan maliyet, gecikmede takvim günü (bölüm 5b) |
 | 05.12.2026 | 1.2.0: tamamen boş başlangıç (bölüm/birim/atama yok), e-posta ayarı uygulamadan, liste 10 adım, kişileri Microsoft 365'ten getirme, e-posta kalıbı, aktarımda eksik departman ekleme (1.0.3 dalı, 1.1.0'dan sonra birleşti) |
+
+## Saha kuralları (2.1.0, 17 Aralık 2026)
+
+**Nereden çıktı:** Kural listesi koddan değil, "bir öneri sisteminde asla olmaması gereken ne?" sorusundan ve sahada olabilecek sekiz duruma verilen cevaplardan çıktı. Her cevap önce çalışan koda karşı denendi, açık bulunanlar düzeltildi. Hepsi `tests/saha-kurallari.test.ts` içindedir.
+
+| Kural | Neden | Kodda nerede |
+|---|---|---|
+| Değerlendirme yalnız yetkili kişide; üçüncü yönlendirme üst sorumluya | Öneri yanlış kişide dolaşıp beklemesin | `lib/model.ts` › `canEvaluate`, `lib/workflow.ts` › `forward` |
+| Öneren, ortağı ve giren kişi karar veremez | Görevler ayrılığı | `isMine`, `notOwnProposal` |
+| Pasife alınanın açık işi aynı istekte müdürüne | Sahipsiz iş kalmasın, yerine kişi seçmek gerekmesin | `releaseUser`, `lib/system-command.ts` |
+| Çok benzer öneri gerekçesiz kabul edilmez | Mükerrer ödül | `lib/similar.ts` › `possibleDuplicates` |
+| Kazançta iki onay | Uygulayan kendi kazancını tek başına geçirmesin | `gain`, `gainApprove` |
+| Acil risk öneri değildir | Güvenlik riski sırada beklemez | `SAFETY` durumu, `safety` olayı |
+| İzinde iş bekler ya da müdüre geçer | Kurum kararı; varsayılan bekler | `leaveMode`, `applyLeaves` |
+
+**Neden böyle, başka türlü değil:** Anonim öneride yazanı ele verecek hiçbir uyarı ya da yönlendirme kullanılmaz (ör. ayrılan anonim önerenin müdürüne değil bölüm sorumlusuna gidilir). Kuruma göre değişen kural (izin) ayar, değişmemesi gereken kural (kendi önerisine karar verememek) sabittir.
+
+**Bir test daha:** Benzerlik kelimeye bakar; aynı fikrin bambaşka sözlerle yazıldığı gerçek örnekler toplanınca 0,40 eşiği yeniden ölçülmeli.
+
+**Mülakat sorusu:** "Testlerin yeşilken neden hâlâ ciddi hata çıktı?" Çünkü iki eski test, yöneticinin kendi önerisini kabul etmesini doğru davranış sayıyordu. Test, kuralı bilmeyenin yazdığı beklentiyi de korur; kural sahadan gelmelidir.

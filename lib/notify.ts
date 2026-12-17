@@ -6,6 +6,7 @@ import {
   CLOSED,
   Proposal,
   STAGE_TARGET_DAYS,
+  age,
   dayUnit,
   stageDays,
   overdueDays,
@@ -24,6 +25,9 @@ export type NotifyEvent = {
     | "transfer"
     | "action"
     | "reward"
+    | "gainSecond"
+    | "safety"
+    | "safetyDone"
     | "notImplemented";
   proposalId: string;
   actor: string;
@@ -173,13 +177,15 @@ export function buildMessages(
     title: string,
     lines: string[],
     self = false,
+    // Acil güvenlik riski: kişinin "kapalı" tercihi uygulanmaz.
+    urgent = false,
   ) => {
     const u = who(userId);
     if (
       !u ||
       !u.email ||
       u.active === 0 ||
-      u.notify === "off" ||
+      (u.notify === "off" && !urgent) ||
       (userId === ev.actor && !self)
     )
       return;
@@ -201,7 +207,8 @@ export function buildMessages(
     });
   };
   for (const ev of events) {
-    if (opts.disabled?.includes(ev.type)) continue;
+    if (opts.disabled?.includes(ev.type === "gainSecond" ? "stage" : ev.type))
+      continue;
     const p = proposals.find((x) => x.id === ev.proposalId);
     if (!p) continue;
     const authors = [p.author, ...(p.coAuthors || [])];
@@ -217,6 +224,7 @@ export function buildMessages(
             head,
             "Numaran: " + p.id,
             "Ön değerlendirme için " + name(p.owner) + " kişisine iletildi.",
+            ...(p.enteredBy ? ["Senin adına giren: " + name(p.enteredBy)] : []),
           ],
           true,
         );
@@ -240,9 +248,55 @@ export function buildMessages(
             "Hedef süre: " + (STAGE_TARGET_DAYS[p.status] || "—") + " " + dayUnit() + ".",
           ]);
         break;
+      case "gainSecond":
+        add(p.owner, ev, p, "Sende bekleyen öneri: " + p.status, [
+          head,
+          "Değerlendirici kazancı onayladı; sıra sende.",
+        ]);
+        break;
+      case "safety": {
+        const to = p.safety?.to && who(p.safety.to)?.active !== 0 ? [p.safety.to] : [];
+        for (const id of to.length
+          ? to
+          : users.filter((x) => x.role === "admin").map((x) => x.id))
+          add(
+            id,
+            ev,
+            p,
+            "ACİL: güvenlik riski bildirildi",
+            [
+              head,
+              "Durum: " + p.problem.slice(0, 500),
+              "Yer: " + (p.location || p.operation),
+              "İlgilendiğinde uygulamada kapat; kapatılana kadar her gün hatırlatılır.",
+            ],
+            true,
+            true,
+          );
+        for (const a of authors)
+          add(a, ev, p, "Bildirdiğin risk İSG'ye iletildi", [
+            head,
+            "Öneri süreci beklenmeden İSG sorumlusuna gönderildi.",
+          ]);
+        break;
+      }
+      case "safetyDone":
+        for (const a of authors)
+          add(a, ev, p, "Bildirdiğin riskle ilgilenildi", [
+            head,
+            "Açıklama: " + (ev.text || "—"),
+          ]);
+        break;
       case "revision":
         for (const a of authors)
           add(a, ev, p, "Önerin için revizyon istendi", [
+            head,
+            "Açıklama: " + (ev.text || "—"),
+            "Düzenleyip tekrar gönderebilirsin.",
+          ]);
+        // Öneren ayrıldıysa düzenleme başkasındadır; o da haber alır.
+        if (!authors.includes(p.owner))
+          add(p.owner, ev, p, "Bir önerinin revizyonu sende", [
             head,
             "Açıklama: " + (ev.text || "—"),
             "Düzenleyip tekrar gönderebilirsin.",
@@ -318,7 +372,14 @@ export function buildMessages(
         break;
       case "reward": {
         // Ödül: değer bilgisi e-postaya yazılmaz (maaşla ilgili); kişi uygulamada görür.
-        if (ev.text === "created")
+        if (ev.text === "left") {
+          const ik = users.filter((x) => x.role === "reward" && x.active !== 0);
+          for (const r of ik.length ? ik : users.filter((x) => x.role === "admin"))
+            add(r.id, ev, p, "Ödül alıcılarından biri işten ayrıldı", [
+              head,
+              "Ödülü henüz ödenmedi. Karar İK'nındır; ayrıntı Ödüller sayfasında.",
+            ], true);
+        } else if (ev.text === "created")
           for (const r of users.filter((x) => x.role === "reward"))
             add(r.id, ev, p, "Ödül onayı bekliyor", [
               head,
@@ -469,6 +530,19 @@ export function buildReminders(
     if (!box.has(u.id)) box.set(u.id, { own: [], team: [], actions: [] });
     return box.get(u.id)!;
   };
+  // Acil risk: İSG "ilgilendim" diyene kadar her gün (kural kapatılamaz).
+  for (const p of proposals.filter((x) => x.safety && !x.safety.done)) {
+    const to = who(p.safety!.to);
+    const ids =
+      to && to.active !== 0
+        ? [to.id]
+        : users.filter((x) => x.role === "admin").map((x) => x.id);
+    for (const id of ids)
+      slot(id)?.own.push({
+        sort: 9999,
+        cells: [p.id, p.title, p.status, String(age(p.safety!.at)), "ACİL", "—"],
+      });
+  }
   if (!opts.disabled?.includes("overdue"))
     for (const p of proposals) {
       const late = overdueDays(p);
@@ -486,7 +560,13 @@ export function buildReminders(
       });
       if (late >= (opts.escalateAfterDays ?? 5)) {
         const owner = who(p.owner);
-        slot(owner?.manager)?.team.push({
+        // Müdür tanımlı değilse ya da pasifse gecikme kaybolmaz, sistem yöneticisine gider.
+        const boss = who(owner?.manager);
+        const up =
+          boss && boss.active !== 0
+            ? boss.id
+            : users.find((x) => x.role === "admin" && x.active !== 0)?.id;
+        if (up !== p.owner) slot(up)?.team.push({
           sort: late,
           cells: [
             p.id,

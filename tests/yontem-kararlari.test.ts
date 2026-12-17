@@ -127,7 +127,8 @@ const kazanc = (amount: number, period: string, type = "Parasal") => ({
     call({ action: "actionUpdate", id, itemId: p.actions[0].id, status: "Tamamlandı" }, by("teknik"));
     step({ action: "finish", outcome: "implemented" });
     step({ action: "gain", amount: 150000, cost: 0, period: "Yıllık", type: "Parasal", before: "a", after: "b", explanation: "ölçüm açıklaması" });
-    step({ action: "gainApprove" });
+    // 2.1.0 saha kuralları: kazanç önce değerlendirici, sonra müdür onayıyla (iki adım).
+    for (let i = 0; i < 3 && p.status === "Kazanç onayı"; i++) step({ action: "gainApprove" });
     step({ action: "score", values: [5, 5, 3] });
     assert.equal(p.score.total, 90);
     assert.equal(p.score.grade, "A");
@@ -158,13 +159,14 @@ const kazanc = (amount: number, period: string, type = "Parasal") => ({
     assert.throws(() => step({ action: "gainApprove" }), /yetki/i, "kazanç girmeden onay yok");
     step({ action: "gain", amount: 0, cost: 0, period: "Tek seferlik", type: "Kalite", before: "okunmuyor", after: "okunuyor", explanation: "Sayım hatası ölçümü" });
     assert.equal(p.status, "Kazanç onayı", "müdür onayı atlanmaz");
-    step({ action: "gainApprove" });
+    for (let i = 0; i < 3 && p.status === "Kazanç onayı"; i++) step({ action: "gainApprove" });
+    assert.ok(p.gain.approved, "kazanç onaylı");
     step({ action: "score", values: [3, 3, 2] });
     assert.equal(p.status, "Tamamlandı");
-    const gecis = [p.stageLog.map((l: any) => l.stage), p.status].flat();
+    const gecis = [...new Set([...p.stageLog.map((l: any) => l.stage), p.status])];
     assert.equal(gecis.length, 6, "Ön değ. → Bölüm → Kazanç girişi → Kazanç onayı → Puanlama → Tamamlandı");
     // Doğrulanmayan hızlı kaizen normal akışla ilerler.
-    const id2 = yeni({ alreadyImplemented: true });
+    const id2 = yeni({ alreadyImplemented: true, title: "Forklift şarj kablosu askısı", problem: "Şarj kabloları yerde sürünüyor, takılma riski var.", solution: "Duvara askı taktım." });
     const p2: any = s.proposals.find((x) => x.id === id2)!;
     call({ id: id2, action: "accept" }, by(p2.owner));
     call({ id: id2, action: "accept", implemented: false }, by(p2.owner));

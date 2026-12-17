@@ -594,6 +594,61 @@ export default function DefinitionsPage({
         </label>
       </section>
 
+      <section className="panel def-panel" aria-labelledby="safety-setting">
+        <div className="section-heading">
+          <h2 id="safety-setting">Acil risk ve izin</h2>
+        </div>
+        <label className="toggle-row">
+          <select
+            aria-label="İSG sorumlusu"
+            value={state.settings?.safetyOfficer || ""}
+            disabled={busy}
+            onChange={(e) =>
+              command(
+                { action: "safetySettings", userId: e.target.value },
+                false,
+                "İSG sorumlusu güncellendi.",
+              )
+            }
+          >
+            <option value="">Sistem yöneticileri</option>
+            {users
+              .filter((x) => x.active !== 0)
+              .sort((a, b) => a.name.localeCompare(b.name, "tr"))
+              .map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+          </select>
+          <span>
+            <b>İSG sorumlusu.</b> Acil güvenlik riski bu kişiye hemen e-postayla
+            gider; kapatılana kadar her gün hatırlatılır. Bu bildirim kapatılamaz.
+          </span>
+        </label>
+        <label className="toggle-row">
+          <select
+            aria-label="İzindeki sorumlunun önerileri"
+            value={state.settings?.leaveMode || "wait"}
+            disabled={busy}
+            onChange={(e) =>
+              command(
+                { action: "leaveSettings", mode: e.target.value },
+                false,
+                "İzin kuralı güncellendi.",
+              )
+            }
+          >
+            <option value="wait">Beklesin</option>
+            <option value="manager">Müdürüne geçsin</option>
+          </select>
+          <span>
+            <b>İzindeki sorumlunun önerileri.</b> İzin tarihleri Kullanıcılar
+            sayfasından ya da kişinin kendi bildirim menüsünden girilir.
+          </span>
+        </label>
+      </section>
+
       <section className="panel def-panel" aria-labelledby="rec-setting">
         <div className="section-heading">
           <h2 id="rec-setting">Tanınma ekranı</h2>

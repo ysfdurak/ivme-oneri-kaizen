@@ -22,11 +22,11 @@ call({action:'actionUpdate',id,itemId:p.actions[0].id,status:'Tamamlandı'},oper
 assert.throws(()=>call({action:'finish',id,outcome:'implemented'},operation));assert.deepEqual(waiting(p),['IT']);
 call({action:'supportFlag',id,unit:'IT',selected:false},operation);assert.deepEqual(waiting(p),[]);
 call({action:'finish',id,outcome:'implemented'},operation);assert.equal(p.owner,'kazanc');
-call({action:'gain',id,amount:12000,cost:500,period:'Yıllık',type:'Parasal',before:'100 dakika',after:'60 dakika',explanation:'Yıllık işlem sayısı üzerinden hesaplandı.'},users.find(u=>u.id==='kazanc'));assert.equal(p.owner,'mudur');assert.equal(p.status,STAGES[5]);
+call({action:'gain',id,amount:12000,cost:500,period:'Yıllık',type:'Parasal',before:'100 dakika',after:'60 dakika',explanation:'Yıllık işlem sayısı üzerinden hesaplandı.'},users.find(u=>u.id==='kazanc'));assert.equal(p.owner,'operasyon','önce değerlendirici');assert.equal(p.status,STAGES[5]);
 assert.throws(()=>call({action:'score',id,values:[5,5,5]},employee));
-call({action:'gainReturn',id,reason:'Hesaplama detayını ekleyin'},manager);assert.equal(p.status,'Kazanç düzeltmesi bekliyor');
+call({action:'gainReturn',id,reason:'Hesaplama detayını ekleyin'},operation);assert.equal(p.status,'Kazanç düzeltmesi bekliyor');
 call({action:'gain',id,amount:13000,cost:500,period:'Yıllık',type:'Parasal',before:'100 dakika',after:'60 dakika',explanation:'Düzeltilen yıllık hesaplama açıklaması.'});
-call({action:'gainApprove',id},manager);assert.equal(p.owner,'puan');
+call({action:'gainApprove',id},operation);assert.equal(p.owner,'mudur','sonra müdürü');call({action:'gainApprove',id},manager);assert.equal(p.owner,'puan');
 call({action:'score',id,values:[4,5,3]},users.find(u=>u.id==='puan'));assert.equal(p.status,'Tamamlandı');assert.equal(p.score.total,80);
 call({action:'rollback',id,target:STAGES[4],reason:'Kazanç tekrar ölçülecek'},manager);assert.equal(p.status,STAGES[4]);assert.equal(p.gain.approved,false);assert.equal(p.gain.valid,false);assert.equal(p.score.valid,false);
 const before=p.stageAt;call({action:'matrix',operation:'Toplama',pre:'on',operationOwner:'operasyon',gain:'admin',score:'puan',transfer:true});assert.equal(p.owner,'admin');assert.equal(p.stageAt,before);
@@ -34,7 +34,7 @@ call({action:'cancel',id,reason:'Uygulama kaldırıldı'},manager);assert.equal(
 assert.throws(()=>call({action:'accept',id},operation));
 s=initialState();const a=s.proposals[0];const old=a.owner;call({action:'matrix',operation:a.operation,pre:'admin',operationOwner:'operasyon',gain:'kazanc',score:'puan',transfer:false});assert.equal(a.owner,old);
 call({action:'revision',id:a.id,reason:'Ölçüm bilgisi gerekli'},users.find(u=>u.id==='on'));assert.equal(a.owner,a.author);
-call({action:'resubmit',id:a.id,problem:'Ölçüm sonucu günlük 30 dakika kayıp var.',solution:'Sıra ekranını kullan.'});assert.equal(a.owner,'admin');
+call({action:'resubmit',id:a.id,problem:'Ölçüm sonucu günlük 30 dakika kayıp var.',solution:'Sıra ekranını kullan.'});assert.equal(a.author,'admin');assert.equal(a.owner,'mudur','matristeki sorumlu öneriyi yazan kişiyse karar üstüne geçer');
 assert.throws(()=>call({action:'rollback',id:a.id,target:STAGES[3],reason:'Geçersiz ileri atlama'}));
 const rejected=s.proposals.find(p=>p.status==='Reddedildi')!;assert.throws(()=>call({action:'rollback',id:rejected.id,target:STAGES[6],reason:'İleri atlama deneniyor'}));call({action:'rollback',id:rejected.id,target:STAGES[0],reason:'Yeniden inceleme yapılacak'});assert.equal(rejected.status,STAGES[0]);
 console.log('Workflow checks passed:',count,'commands; full lifecycle, permissions, blocking work, matrix transfer, rollback, revisions and cancellation.');

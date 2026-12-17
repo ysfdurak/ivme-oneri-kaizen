@@ -139,3 +139,51 @@ export default function SimilarPanel({ id, draft, onOpen, onDuplicate, onEndorse
     </section>
   );
 }
+
+/** Kabul penceresinde: aynı bölümde çok benzer öneri varsa "neden farklı" yazılmadan kabul edilmez (sunucu da denetler). */
+export function DuplicateGate({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+  const [items, setItems] = useState<{ id: string; title: string; status: string }[]>([]);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/similar?id=" + encodeURIComponent(id), { cache: "no-store" })
+      .then((r) => r.json())
+      .then((b: any) => alive && setItems(b.blocking || []))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+  if (!items.length) return null;
+  return (
+    <div className="duplicate-gate">
+      <div className="warning">
+        <Copy size={18} aria-hidden="true" />
+        <span>
+          <b>Aynı bölümde çok benzer öneri var.</b> Aynı konuysa bu pencereyi kapatıp “Mükerrer işaretle” ile bağla.
+        </span>
+      </div>
+      <ul>
+        {items.map((x) => (
+          <li key={x.id}>
+            <small>
+              {x.id} · {x.status}
+            </small>{" "}
+            <b>{x.title}</b>
+          </li>
+        ))}
+      </ul>
+      <label className="field">
+        <span>Farklıysa nedeni *</span>
+        <textarea
+          rows={2}
+          required
+          minLength={5}
+          maxLength={500}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Örn. O öneri raf etiketi içindi, bu palet etiketi için."
+        />
+      </label>
+    </div>
+  );
+}

@@ -269,8 +269,8 @@ assert.equal(scoreTotal([3, 2], scoringOf(s)), 70 + 10);
 const c = create({ category: "Kalite" });
 const pc = s.proposals.find((x) => x.id === c)!;
 const step = (x: any) => call({ id: c, ...x }, by(pc.owner));
-step({ action: "accept", note: "Uygun" });
-step({ action: "accept", note: "Uygun" });
+step({ action: "accept", note: "Uygun", notDuplicate: "Farklı konu" });
+step({ action: "accept", note: "Uygun", notDuplicate: "Farklı konu" });
 step({
   action: "addAction",
   title: "Zemin çizgisi",
@@ -336,7 +336,8 @@ step({
   after: "Günde 31 kWh",
   explanation: "Sayaç ölçümü bir hafta",
 });
-step({ action: "gainApprove" });
+step({ action: "gainApprove" }); // değerlendirici
+step({ action: "gainApprove" }); // müdürü
 assert.throws(
   () => step({ action: "score", values: [5, 5, 5] }),
   /basamak/,

@@ -5,8 +5,10 @@ import {
   ANON,
   IMPLEMENTATION_DONE,
   IN_IMPLEMENTATION,
+  SAFETY,
   Proposal,
   User,
+  countsAsProposal,
   gainFigures,
   hasApprovedGain,
 } from "./model";
@@ -177,7 +179,7 @@ export const monthNames = () => (getLocale() === "en" ? MONTHS_EN : MONTHS_TR);
 /** Geriye dönük uyumluluk: Türkçe kısa ay adları. */
 export const MONTHS = MONTHS_TR;
 const IMPLEMENTED = IMPLEMENTATION_DONE;
-const CLOSED_BAD = ["Reddedildi", "İptal edildi", "Uygulanamadı"];
+const CLOSED_BAD: string[] = ["Reddedildi", "İptal edildi", "Uygulanamadı", SAFETY];
 
 export const DEFAULT_CONFIG: ReportConfig = {
   dateBasis: "created",
@@ -291,7 +293,7 @@ function matches(p: Proposal, c: ReportConfig) {
   if (c.status === "rejected" && p.status !== "Reddedildi") return false;
   if (c.status === "notImplemented" && p.status !== "Uygulanamadı")
     return false;
-  if (c.status === "all" && p.status === "İptal edildi") return false;
+  if (c.status === "all" && !countsAsProposal(p)) return false;
   if (c.operation && p.operation !== c.operation) return false;
   if (c.directorate && p.directorate !== c.directorate) return false;
   if (c.department && p.department !== c.department) return false;

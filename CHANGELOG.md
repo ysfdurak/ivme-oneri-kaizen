@@ -28,7 +28,32 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 ## [2.1.0] - 2026-12-17
 
 ### Güncelleme notu
-- Önce yedek, sonra `.env` → `IVME_SURUM=2.1.0` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. Veri biçimi 2.0.0 ile aynı. Verilmiş ödül kayıtları değişmez; yeni kural seçimi bundan sonra tamamlanan önerilere uygulanır. Kendi ödül kurallarınızı yazdıysanız Tanımlar › Ödül kuralları'nı bir kez açın: kural seçiminin değiştiği durumlar orada uyarı olarak görünür.
+- Önce yedek, sonra `.env` → `IVME_SURUM=2.1.0` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. Veri biçimi 2.0.0 ile aynı; 1.x'ten geliyorsanız 2.0.0'ın güncelleme notunu da okuyun.
+- Güncellemeden sonra Tanımlar → "Acil risk ve izin" bölümünden **İSG sorumlusunu** seçin; seçilmezse acil riskler sistem yöneticilerine gider.
+- Kazanç onayı artık iki adımdır. Güncelleme anında onay bekleyen kazançlar eskisi gibi tek onayla tamamlanır.
+- Güncellemeden önce pasife alınmış kişilerin üzerindeki açık işler kendiliğinden geçmez; Kullanıcılar sayfasındaki "İşleri devret" ile aktarın.
+
+### Değişti
+- **Yetki:** Değerlendirme aşamasındaki öneri yalnız o aşamada yetkili birine yönlendirilir ya da devredilir (rolü uygun olan, atama matrisinde bu göreve yazılan, müdür ve üstü, sistem yöneticisi). Seçim listesinde yalnız bu kişiler görünür.
+- **Dolaşma:** Karar verilmeden 2 kez yönlendirilen öneri, üçüncüde sorumlunun müdürüne geçer. Müdür tanımlı değilse öneri de gecikme özeti de sistem yöneticisine gider.
+- **Kendi önerisi:** Öneren ya da ortak öneren kabul, kazanç onayı ve puanlama yapamaz; sistem yöneticisi de buna dahildir. Sistemde karar verecek başka yetkili yoksa (ilk kurulum) kural uygulanmaz.
+
+- **İşten ayrılan kişi:** Hesap pasife alınınca açık önerileri ve aksiyonları aynı anda müdürüne, yoksa sistem yöneticisine geçer (önceden kişide kalıyordu). Ayrılan önerenin revizyonunu ortak önereni, yoksa müdürü tamamlar; anonim öneride bölüm sorumlusu.
+- **Mükerrer:** Aynı bölümde çok benzer öneri varken ön değerlendirmede kabul için "mükerrer" kararı ya da "neden farklı" gerekçesi gerekir. Gerekçe kayıtta saklanır.
+
+- **Kazanç onayı:** Önce değerlendiren, sonra müdürü onaylar. Kazancı değerlendirenin kendisi girdiyse girişi onayı sayılır.
+- Benzerlik oranı %100'ü geçmez (önceden %108 görünebiliyordu).
+
+### Eklendi
+- **Acil güvenlik riski:** Öneren formda ya da değerlendiren sonradan işaretler. Öneri süreci beklenmez, İSG sorumlusuna hemen e-posta gider, kapatılana kadar her gün hatırlatılır; öneri sayılmaz.
+- **Başkası adına giriş:** Öneri ve ödül çalışanın olur, giren kişi kayıtta görünür ve o öneri için karar veremez.
+- **İzin:** Kişinin izin tarihleri girilir (nedeni yazılmaz). Önerileri varsayılan olarak bekler; Tanımlar'dan "müdürüne geçsin" seçilebilir.
+- **Bölüm birleştirme:** Atama matrisinden; açık öneriler yeni bölüme taşınır, kapananlar eski adla kalır.
+- **Ayrılana ödül:** Ödenmemiş ödülü olan kişi pasife alınınca ödül sorumlusuna (İK) e-posta gider.
+- Ret nedenlerine "Öneri değil (şikâyet, arıza, talep)" sistem maddesi. Bu nedenle reddedilen kayıt katılım sayısına, rozetlere ve rapor oluşturucudaki öneri sayısına girmez.
+
+### Changed (English)
+- Proposals under evaluation can only be routed to people authorised for that stage; a third routing without a decision goes to the line manager (or the administrator). Nobody can accept, approve savings for, or score their own proposal. New reject reason "Not a proposal (complaint, fault, request)", excluded from proposal counts. Deactivating a user passes their open proposals and actions to their manager. A very similar proposal in the same unit must be marked as duplicate or explained before acceptance. Savings need two approvals (evaluator, then manager). New: urgent safety risks go straight to the safety officer, entering a proposal on behalf of a colleague, leave dates with an optional hand-over to the manager, merging units, and an e-mail to HR when a person with an unpaid reward leaves.
 
 ### Değişti (yöntem uygunluğu denetimi, 17 Aralık 2026)
 - **Ödül kuralı:** uyan kurallardan en yüksek kademeyi (maaş katı > tutar > hediye/belge, sonra değer) veren uygulanır; kuralların yazılış sırası sonucu değiştirmez. Eskiden (60 puan + 500.000 ₺ → 1 maaş) ile (85 puan → 5.000 ₺) yazılınca 90 puanlık öneri 5.000 ₺, 80 puanlık öneri 1 maaş alıyordu; şimdi ikisi de 1 maaş. Kural editörü hiç uygulanamayacak kuralı ve maaş katı / tutar karşılaştırmasını uyarır.
@@ -38,7 +63,7 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - **Gecikme** ekranda ve e-postada "takvim günü" olarak yazılır; Tanımlar'da hedef sürelerin takvim günü ve uygulamanın başlangıç önerisi olduğu yazar.
 - Kurulum belgesinde kaynaksız "yaygın kullanılan" ifadesi kaynaklarla değiştirildi.
 
-### Changed (English)
+### Changed (English, yöntem uygunluğu)
 - Reward rules: among the matching rules the highest tier (salary multiple > amount > gift, then value) applies, whatever order the rules were written in; the rule editor warns about rules that can never apply. Home page box is now "First-year approved gain" (monthly × 12 + yearly + one-off), equal to the report builder. "Implementation finished" and "In implementation" are counted separately (badge and reports). First-year net gain uses monetary gains only. Delays are labelled as calendar days.
 
 ## [2.0.3] - 2026-12-17

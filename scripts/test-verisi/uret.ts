@@ -468,6 +468,7 @@ for (const target of targets) {
     call(
       {
         action: "accept",
+        notDuplicate: EN ? "Different location and scope." : "Farklı yer ve kapsam.",
         id,
         note: rnd() < 0.3 ? L("Saha ziyareti yapıldı, öneri yerinde.") : undefined,
       },
@@ -646,6 +647,8 @@ for (const target of targets) {
       continue;
     }
     call({ action: "gainApprove", id }, as(p.owner));
+    if (p.status === STAGES[5])
+      call({ action: "gainApprove", id }, as(p.owner)); // değerlendiriciden sonra müdürü
     if (target === STAGES[6]) continue;
     call(
       { action: "score", id, values: [int(2, 5), int(2, 5), int(1, 5)] },
