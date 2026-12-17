@@ -4,7 +4,13 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
-## [Yayınlanmadı]
+## [2.1.0] - 2026-12-17
+
+### Güncelleme notu
+- Önce yedek, sonra `.env` → `IVME_SURUM=2.1.0` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. Veri biçimi 2.0.0 ile aynı; 1.x'ten geliyorsanız 2.0.0'ın güncelleme notunu da okuyun.
+- Güncellemeden sonra Tanımlar → "Acil risk ve izin" bölümünden **İSG sorumlusunu** seçin; seçilmezse acil riskler sistem yöneticilerine gider.
+- Kazanç onayı artık iki adımdır. Güncelleme anında onay bekleyen kazançlar eskisi gibi tek onayla tamamlanır.
+- Güncellemeden önce pasife alınmış kişilerin üzerindeki açık işler kendiliğinden geçmez; Kullanıcılar sayfasındaki "İşleri devret" ile aktarın.
 
 ### Değişti
 - **Yetki:** Değerlendirme aşamasındaki öneri yalnız o aşamada yetkili birine yönlendirilir ya da devredilir (rolü uygun olan, atama matrisinde bu göreve yazılan, müdür ve üstü, sistem yöneticisi). Seçim listesinde yalnız bu kişiler görünür.
@@ -14,11 +20,19 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - **İşten ayrılan kişi:** Hesap pasife alınınca açık önerileri ve aksiyonları aynı anda müdürüne, yoksa sistem yöneticisine geçer (önceden kişide kalıyordu). Ayrılan önerenin revizyonunu ortak önereni, yoksa müdürü tamamlar; anonim öneride bölüm sorumlusu.
 - **Mükerrer:** Aynı bölümde çok benzer öneri varken ön değerlendirmede kabul için "mükerrer" kararı ya da "neden farklı" gerekçesi gerekir. Gerekçe kayıtta saklanır.
 
+- **Kazanç onayı:** Önce değerlendiren, sonra müdürü onaylar. Kazancı değerlendirenin kendisi girdiyse girişi onayı sayılır.
+- Benzerlik oranı %100'ü geçmez (önceden %108 görünebiliyordu).
+
 ### Eklendi
+- **Acil güvenlik riski:** Öneren formda ya da değerlendiren sonradan işaretler. Öneri süreci beklenmez, İSG sorumlusuna hemen e-posta gider, kapatılana kadar her gün hatırlatılır; öneri sayılmaz.
+- **Başkası adına giriş:** Öneri ve ödül çalışanın olur, giren kişi kayıtta görünür ve o öneri için karar veremez.
+- **İzin:** Kişinin izin tarihleri girilir (nedeni yazılmaz). Önerileri varsayılan olarak bekler; Tanımlar'dan "müdürüne geçsin" seçilebilir.
+- **Bölüm birleştirme:** Atama matrisinden; açık öneriler yeni bölüme taşınır, kapananlar eski adla kalır.
+- **Ayrılana ödül:** Ödenmemiş ödülü olan kişi pasife alınınca ödül sorumlusuna (İK) e-posta gider.
 - Ret nedenlerine "Öneri değil (şikâyet, arıza, talep)" sistem maddesi. Bu nedenle reddedilen kayıt katılım sayısına, rozetlere ve rapor oluşturucudaki öneri sayısına girmez.
 
 ### Changed (English)
-- Proposals under evaluation can only be routed to people authorised for that stage; a third routing without a decision goes to the line manager (or the administrator). Nobody can accept, approve savings for, or score their own proposal. New reject reason "Not a proposal (complaint, fault, request)", excluded from proposal counts. Deactivating a user passes their open proposals and actions to their manager. A very similar proposal in the same unit must be marked as duplicate or explained before acceptance.
+- Proposals under evaluation can only be routed to people authorised for that stage; a third routing without a decision goes to the line manager (or the administrator). Nobody can accept, approve savings for, or score their own proposal. New reject reason "Not a proposal (complaint, fault, request)", excluded from proposal counts. Deactivating a user passes their open proposals and actions to their manager. A very similar proposal in the same unit must be marked as duplicate or explained before acceptance. Savings need two approvals (evaluator, then manager). New: urgent safety risks go straight to the safety officer, entering a proposal on behalf of a colleague, leave dates with an optional hand-over to the manager, merging units, and an e-mail to HR when a person with an unpaid reward leaves.
 
 ## [2.0.3] - 2026-12-17
 

@@ -2449,5 +2449,6 @@
  "İSG ilgilendi: {0}": "Handled by safety: {0}",
  "İSG ilgilendi:": "Handled by safety:",
  "Kazanç değerlendirici onayı verildi{0}": "Evaluator approval of savings given{0}",
- "Kazanç değerlendirici onayı verildi": "Evaluator approval of savings given"
+ "Kazanç değerlendirici onayı verildi": "Evaluator approval of savings given",
+ "Önce bölüm değerlendirmesini kabul eden kişi, sonra onun müdürü onaylar.": "The person who accepted the unit evaluation approves first, then their manager."
 }

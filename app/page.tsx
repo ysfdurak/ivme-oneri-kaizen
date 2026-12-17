@@ -2734,7 +2734,7 @@ export default function App() {
                             </span>
                           </label>
                           {!form.anonymous && (
-                            <div className="field">
+                            <div className="field" style={{ marginTop: 16 }}>
                               <span>Başkası adına giriyorsan kimin önerisi?</span>
                               <PersonPicker
                                 users={sortedUsers.filter(
@@ -3234,8 +3234,7 @@ export default function App() {
                   <div>
                     <b>Kazanç onayı otomatik yönlenir.</b>
                     <span>
-                      Bölüm değerlendirmesini kabul eden kişinin tanımlı
-                      müdürüne atanır.
+                      Önce bölüm değerlendirmesini kabul eden kişi, sonra onun müdürü onaylar.
                     </span>
                   </div>
                 </div>
