@@ -173,8 +173,10 @@ export default function ReportsPage({
               <h2>Katılım ve sonuç tablosu</h2>
               <p>
                 Kazanç yalnızca geçerli ve müdür onaylı kayıtlardan
-                hesaplanır. Ort. puan: 100 üzerinden, parantez içinde
-                puanlanan öneri sayısı.
+                hesaplanır. İlk yıl net: parasal kazanç − o önerilerin
+                maliyeti; parasal olmayan iyileştirmelerin maliyeti Maliyet
+                sütununda görünür, nete girmez. Ort. puan: 100 üzerinden,
+                parantez içinde puanlanan öneri sayısı.
               </p>
             </div>
             <select
@@ -332,7 +334,14 @@ export default function ReportsPage({
                                 {fmt(f.reduce((a, x) => a + x.cost, 0))}
                               </td>
                               <td>
-                                {fmt(f.reduce((a, x) => a + x.net, 0))}
+                                {fmt(
+                                  approved
+                                    .filter((p) => p.gain.type === "Parasal")
+                                    .reduce(
+                                      (a, p) => a + gainFigures(p.gain).net,
+                                      0,
+                                    ),
+                                )}
                               </td>
                             </>
                           );
@@ -416,7 +425,7 @@ export default function ReportsPage({
                 <thead>
                   <tr>
                     <th>Aşama</th>
-                    <th>Hedef</th>
+                    <th>Hedef (takvim günü)</th>
                     <th>Ort. süre</th>
                     <th>Açık</th>
                     <th>Geciken</th>

@@ -8,6 +8,8 @@ import {
   User,
   age,
   overdueDays,
+  IMPLEMENTATION_DONE,
+  IN_IMPLEMENTATION,
 } from "./model";
 
 /** Panodaki raporlar. Yönetici bunları tek tek pasife çekebilir. */
@@ -291,15 +293,8 @@ export function actionSummary(ps: Proposal[], users: User[]) {
   };
 }
 
-/** Uygulamaya alınmış sayılan aşamalar (katılım ve tanınma raporlarında). */
-const IMPLEMENTED_STATUSES = [
-  "Uygulamada",
-  "Kazanç girişi",
-  "Kazanç düzeltmesi bekliyor",
-  "Kazanç onayı",
-  "Puanlama",
-  "Tamamlandı",
-];
+/** Uygulaması biten ve süren ayrı sayılır (yöntem denetimi B7; tanım lib/model.ts IMPLEMENTATION_DONE). */
+const IMPLEMENTED_STATUSES = IMPLEMENTATION_DONE;
 /** Katılım: kişi başına öneri sayısı (öneren ya da birlikte öneren), dağılım ve en çok öneri verenler.
  * people = raporun kapsadığı aktif çalışanlar. Anonim öneriler kimseye yazılmaz, ayrıca sayılır
  * (yoksa "1 önerisi var ama hiçbiri görünmüyor" çıkarımıyla anonimlik bozulurdu).
@@ -336,7 +331,7 @@ export function participation(
   const stats = new Map(
     people.map((u) => [
       u.id,
-      { user: u, count: 0, implemented: 0, completed: 0 },
+      { user: u, count: 0, implemented: 0, inProgress: 0, completed: 0 },
     ]),
   );
   for (const p of named)
@@ -345,6 +340,7 @@ export function participation(
       if (!r) continue;
       r.count++;
       if (IMPLEMENTED_STATUSES.includes(p.status)) r.implemented++;
+      if (IN_IMPLEMENTATION.includes(p.status)) r.inProgress++;
       if (p.status === "Tamamlandı") r.completed++;
     }
   const rows = [...stats.values()];

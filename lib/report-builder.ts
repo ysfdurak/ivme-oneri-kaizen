@@ -1,7 +1,15 @@
 // Rapor oluşturucu (saf fonksiyonlar): filtre + gruplama + ölçüler → tablo.
 // Kullanıcı kendi raporunu kurar: ör. "2026 yılında tamamlanan iyileştirmelerin aylık net kazancı",
 // "bölümlere göre onaylı kazanç", "müdürlüklere göre katılım". Hesap yalnız kullanıcının görebildiği önerilerle yapılır.
-import { ANON, Proposal, User, gainFigures } from "./model";
+import {
+  ANON,
+  IMPLEMENTATION_DONE,
+  IN_IMPLEMENTATION,
+  Proposal,
+  User,
+  gainFigures,
+  hasApprovedGain,
+} from "./model";
 import { getLocale } from "./i18n";
 
 export type DateBasis = "created" | "completed" | "gainApproved";
@@ -23,6 +31,7 @@ export type MeasureId =
   | "count"
   | "open"
   | "implemented"
+  | "inImplementation"
   | "completed"
   | "rejected"
   | "notImplemented"
@@ -88,7 +97,16 @@ export const MEASURES: {
 }[] = [
   { id: "count", label: "Öneri" },
   { id: "open", label: "Açık" },
-  { id: "implemented", label: "Uygulamaya alınan" },
+  {
+    id: "implemented",
+    label: "Uygulaması biten",
+    hint: "Aksiyonları bitip kazanç girişine ve sonraki aşamalara geçen öneri",
+  },
+  {
+    id: "inImplementation",
+    label: "Uygulaması süren",
+    hint: "“Uygulamada” aşamasındaki öneri; bitmiş sayılmaz",
+  },
   { id: "completed", label: "Tamamlanan" },
   { id: "rejected", label: "Reddedilen" },
   {
@@ -107,12 +125,17 @@ export const MEASURES: {
     money: true,
     hint: "Onaylı parasal kazanç: aylık × 12, yıllık, tek seferlik",
   },
-  { id: "cost", label: "Uygulama maliyeti ₺", money: true },
+  {
+    id: "cost",
+    label: "Uygulama maliyeti ₺",
+    money: true,
+    hint: "Onaylı bütün kayıtların maliyeti (parasal olmayan iyileştirmeler dahil)",
+  },
   {
     id: "net",
     label: "İlk yıl net kazanç ₺",
     money: true,
-    hint: "Kazanç − maliyet",
+    hint: "Parasal kazanç − o önerilerin maliyeti; parasal olmayan iyileştirmelerin maliyeti nete girmez",
   },
   { id: "avgScore", label: "Ortalama puan" },
   {
@@ -132,14 +155,7 @@ const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep"
 export const monthNames = () => (getLocale() === "en" ? MONTHS_EN : MONTHS_TR);
 /** Geriye dönük uyumluluk: Türkçe kısa ay adları. */
 export const MONTHS = MONTHS_TR;
-const IMPLEMENTED = [
-  "Uygulamada",
-  "Kazanç girişi",
-  "Kazanç düzeltmesi bekliyor",
-  "Kazanç onayı",
-  "Puanlama",
-  "Tamamlandı",
-];
+const IMPLEMENTED = IMPLEMENTATION_DONE;
 const CLOSED_BAD = ["Reddedildi", "İptal edildi", "Uygulanamadı"];
 
 export const DEFAULT_CONFIG: ReportConfig = {
@@ -223,12 +239,7 @@ export function dateOf(p: Proposal, basis: DateBasis): string | null {
   return g?.approved && g.valid !== false ? g.approvedAt || null : null;
 }
 
-const approvedGain = (p: Proposal) => {
-  const g: any = p.gain;
-  return g && g.approved && g.valid !== false && !CLOSED_BAD.includes(p.status)
-    ? g
-    : null;
-};
+const approvedGain = (p: Proposal) => (hasApprovedGain(p) ? (p.gain as any) : null);
 
 function matches(p: Proposal, c: ReportConfig) {
   const d = dateOf(p, c.dateBasis);
@@ -326,6 +337,8 @@ function measure(id: MeasureId, ps: Proposal[]): number {
       ).length;
     case "implemented":
       return ps.filter((p) => IMPLEMENTED.includes(p.status)).length;
+    case "inImplementation":
+      return ps.filter((p) => IN_IMPLEMENTATION.includes(p.status)).length;
     case "completed":
       return ps.filter((p) => p.status === "Tamamlandı").length;
     case "rejected":
@@ -341,10 +354,13 @@ function measure(id: MeasureId, ps: Proposal[]): number {
     case "gross":
     case "cost":
     case "net": {
-      const f = ps
-        .map(approvedGain)
-        .filter(Boolean)
-        .map((g) => gainFigures(g));
+      // Net yalnız parasal kazançlardan: parasal olmayan iyileştirmenin tutarı 0'dır, maliyeti nete eksi
+      // olarak girerse (ör. 20.000 ₺ maliyetli iş güvenliği önlemi −20.000) toplam net kazanç gerçek
+      // tasarruftan düşük görünür. CalHR (Employee Suggestion Program Evaluator's Handbook, Mart 2019)
+      // ölçülemeyen ve güvenlik önerilerini tasarruf hesabının dışında, ayrı ölçekle değerlendirir.
+      // Maliyet sütunu bütün maliyeti gösterir (yöntem denetimi B9).
+      const gs = ps.map(approvedGain).filter(Boolean) as any[];
+      const f = (id === "net" ? gs.filter((g) => g.type === "Parasal") : gs).map((g) => gainFigures(g));
       const key = id === "gross" ? "annual" : id;
       return Math.round(f.reduce((a, x: any) => a + x[key], 0));
     }
@@ -450,7 +466,7 @@ export function describe(c: ReportConfig) {
     c.status !== "all" &&
       {
         open: "açık",
-        implemented: "uygulamaya alınan",
+        implemented: "uygulaması biten",
         completed: "tamamlanan",
         rejected: "reddedilen",
         notImplemented: "uygulanamayan",

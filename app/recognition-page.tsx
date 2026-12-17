@@ -171,8 +171,9 @@ export default function RecognitionPage({
           </h2>
           <p className="rec-me-line">
             <b>{data.me.submitted}</b> öneri · <b>{data.me.coAuthored}</b> ortak
-            öneri · <b>{data.me.implemented}</b> uygulamaya alındı ·{" "}
-            <b>{data.me.completed}</b> tamamlandı
+            öneri · <b>{data.me.inProgress}</b> uygulamada ·{" "}
+            <b>{data.me.implemented}</b> uygulandı · <b>{data.me.completed}</b>{" "}
+            tamamlandı
           </p>
           <ul className="badges">
             {data.me.badges.map((b) => (

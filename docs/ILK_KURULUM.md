@@ -13,7 +13,7 @@ Toplam süre: kişi listesi hazırsa yaklaşık **1-2 saat**.
 | Kişiler | Yalnız siz: `admin`, adı "Sistem Yöneticisi", departmanı "Yönetim" |
 | Öneriler | Yok |
 | Bölümler, destek birimleri, lokasyonlar, atama matrisi | **Boş.** Kurumunuza göre siz eklersiniz |
-| Öneri sınıfları, ret nedenleri, kazanç türleri, puan kriterleri | Yaygın kullanılan başlangıç listeleri (yöntem tanımları). Değiştirebilir, pasife alabilirsiniz |
+| Öneri sınıfları, ret nedenleri, kazanç türleri, puan kriterleri, aşama hedef süreleri | Uygulamanın önerdiği başlangıç listeleri; kurumunuza göre değiştirir ya da pasife alırsınız. Puan kriterleri (etki, kalıcılık, yaygınlaştırılabilirlik) kaynaklardaki ölçütlere karşılık gelir: JHRA örnek değerlendirme tablosu (effectiveness / sustainability, thorough implementation, savings; *Kaizen Teian 2*, JHRA, s. 47, aktaran Obara, Lean Construction Institute 2018) ve ABD kamu ölçeği "extent of application" (USAID ADS 491mab, 2002). Kaynaklarda her ölçütün 1–5 seviyesi somut aralıklarla tanımlıdır; İvme seviye tanımı koymaz, kendi tanımınızı ölçüt açıklamasına yazmanız önerilir. Aşama hedef süreleri (ör. ön değerlendirme 3 gün) yayımlanmış bir normdan gelmez, takvim günüdür |
 | E-posta | Kapalı: e-postalar giden kutusunda bekler. Tanımlar → E-posta bildirimleri → **E-posta ayarları**'ndan açılır |
 
 Bu yüzden ilk iş bölümleri, kişileri ve sorumluları tanımlamaktır. Eklediğiniz her bölümün sorumlusu önce siz olursunuz. Siz tek başınızayken bir öneri verilebilir, ama bölüm sorumlusunun (şu an sizin) müdürü tanımlı olmadığı için kabul adımında "Değerlendiricinin müdürü tanımlı değil" uyarısı çıkar. Bu beklenen bir durumdur.

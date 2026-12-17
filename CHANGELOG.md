@@ -4,6 +4,22 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [2.1.0] - 2026-12-17
+
+### Güncelleme notu
+- Önce yedek, sonra `.env` → `IVME_SURUM=2.1.0` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. Veri biçimi 2.0.0 ile aynı. Verilmiş ödül kayıtları değişmez; yeni kural seçimi bundan sonra tamamlanan önerilere uygulanır. Kendi ödül kurallarınızı yazdıysanız Tanımlar › Ödül kuralları'nı bir kez açın: kural seçiminin değiştiği durumlar orada uyarı olarak görünür.
+
+### Değişti (yöntem uygunluğu denetimi, 17 Aralık 2026)
+- **Ödül kuralı:** uyan kurallardan en yüksek kademeyi (maaş katı > tutar > hediye/belge, sonra değer) veren uygulanır; kuralların yazılış sırası sonucu değiştirmez. Eskiden (60 puan + 500.000 ₺ → 1 maaş) ile (85 puan → 5.000 ₺) yazılınca 90 puanlık öneri 5.000 ₺, 80 puanlık öneri 1 maaş alıyordu; şimdi ikisi de 1 maaş. Kural editörü hiç uygulanamayacak kuralı ve maaş katı / tutar karşılaştırmasını uyarır.
+- **Ana sayfa kazanç kutusu** "İlk yıl onaylı kazanç" oldu: aylık × 12, yıllık ve tek seferlik kazancı sayar, rapor oluşturucuyla aynı sayıyı gösterir (eskiden yalnız yıllık dönemi topluyordu: 120.000 yerine 360.000). Demo verisine aylık bir kazanç kaydı eklendi.
+- **Uygulaması süren ve biten ayrı sayılır:** rapor oluşturucuda "Uygulaması biten" (eski "Uygulamaya alınan") ve yeni "Uygulaması süren" ölçüsü; katılım tablosunda ve Tanınma ekranında iki ayrı sayı. "Hayata geçti" rozeti uygulama bitince verilir. Demoda 61/117 yerine 39/117.
+- **İlk yıl net kazanç** yalnız parasal kazançlardan hesaplanır; parasal olmayan iyileştirmenin maliyeti "Uygulama maliyeti"nde görünür, nete eksi girmez.
+- **Gecikme** ekranda ve e-postada "takvim günü" olarak yazılır; Tanımlar'da hedef sürelerin takvim günü ve uygulamanın başlangıç önerisi olduğu yazar.
+- Kurulum belgesinde kaynaksız "yaygın kullanılan" ifadesi kaynaklarla değiştirildi.
+
+### Changed (English)
+- Reward rules: among the matching rules the highest tier (salary multiple > amount > gift, then value) applies, whatever order the rules were written in; the rule editor warns about rules that can never apply. Home page box is now "First-year approved gain" (monthly × 12 + yearly + one-off), equal to the report builder. "Implementation finished" and "In implementation" are counted separately (badge and reports). First-year net gain uses monetary gains only. Delays are labelled as calendar days.
+
 ## [2.0.3] - 2026-12-17
 
 ### Güncelleme notu

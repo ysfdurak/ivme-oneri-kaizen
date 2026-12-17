@@ -5,7 +5,18 @@
 // döneminde ek ödeme olarak verilip "Ödendi" işaretlenir.
 //
 // Maaş bilgisi İvme'de TUTULMAZ: "0,5 brüt maaş" bir talimattır, tutarı İK kendi sisteminde hesaplar.
-// Kurallar yukarıdan aşağı denenir; puanı ve (varsa) yıllık net kazanç şartını karşılayan ilk kural uygulanır.
+//
+// Kural seçimi (yöntem uygunluğu denetimi B1, 17.12.2026): puanı ve (varsa) ilk yıl net kazanç şartını
+// karşılayan kurallar arasından EN YÜKSEK KADEMEYİ veren kural uygulanır; kuralların yazılış sırası sonucu
+// değiştirmez. Kademe: önce ödül türü (maaş katı > tutar > hediye/belge), sonra değeri. Gerekçe: kaynaklardaki
+// iki modelde de ödül, puan ya da tasarruf arttıkça azalmaz. JHRA örneğinde ödül puan seviyesine bağlıdır
+// (A=300 $ … E=5 $; Kaizen Teian 2, JHRA, s. 47, aktaran Obara / Lean Construction Institute 2018); CalHR'de
+// net tasarrufun %20'sidir (CalHR, Employee Suggestion Program Evaluator's Handbook, Mart 2019). "Uyan en
+// yüksek kademe" seçilince puan ya da net arttıkça uyan kural kümesi yalnız büyür, seçilen kademe düşemez.
+// Eski sürüm kuralları puan eşiğine göre sıralayıp ilk uyanı alıyordu: (60 puan + 500.000 ₺ → 1 maaş) ile
+// (85 puan → 5.000 ₺) yazılınca 90 puanlık öneri 5.000 ₺, 80 puanlık öneri 1 maaş alıyordu.
+// Maaş katı ile tutar İvme'de karşılaştırılamaz (maaş tutulmaz); bu yüzden maaş katı her zaman üst kademe
+// sayılır ve iki tür birlikte kullanılıp sıra şaşırtıcı olabilecekse kural editörü uyarır (rewardRuleWarnings).
 import { intlLocale } from "./i18n";
 import { Proposal, gainFigures, currency } from "./model";
 
@@ -148,10 +159,8 @@ export function validateRewardSettings(x: any): RewardSettings {
       label,
     };
   });
-  // Yüksek eşik önce denenir; aynı puanda net kazanç şartı olan önce.
-  clean.sort(
-    (a, b) => b.minScore - a.minScore || (b.minNet ?? -1) - (a.minNet ?? -1),
-  );
+  // Kademeye göre büyükten küçüğe: listede ilk uyan kural = uyan en yüksek kademe (pickRule ayrıca kademeye bakar).
+  clean.sort(byTier);
   return {
     enabled: !!x?.enabled,
     split: x?.split === "each" ? "each" : "equal",
@@ -159,7 +168,19 @@ export function validateRewardSettings(x: any): RewardSettings {
   };
 }
 
-/** Öneriye uyan ilk kural (yoksa null). */
+const KIND_RANK: Record<RewardKind, number> = { gift: 0, amount: 1, salary: 2 };
+/** Ödülün kademesi (büyük = daha yüksek ödül): önce tür (maaş katı > tutar > hediye/belge), sonra değer.
+ * Tutar en çok 10.000.000, maaş katı en çok 12 olduğundan tür basamağı değeri hiç geçmez. */
+export const rewardRank = (r: Pick<RewardRule, "kind" | "value">) =>
+  KIND_RANK[r.kind] * 1e8 + (r.kind === "gift" ? 0 : Number(r.value) || 0);
+/** Kademe sırası: yüksek ödül önce; aynı ödülde daha zor şartlı kural önce (açıklaması daha belirgin). */
+const byTier = (a: RewardRule, b: RewardRule) =>
+  rewardRank(b) - rewardRank(a) ||
+  b.minScore - a.minScore ||
+  (b.minNet ?? -1) - (a.minNet ?? -1);
+
+/** Öneriye uyan kurallar arasından en yüksek kademeyi veren kural (yoksa null).
+ * Kayıtlı listenin sırası (eski sürümde puana göre dizilmiş olabilir) sonucu etkilemez. */
 export function pickRule(
   p: Pick<Proposal, "score" | "gain">,
   settings: RewardSettings,
@@ -168,10 +189,37 @@ export function pickRule(
   const net =
     p.gain?.approved && p.gain?.valid !== false ? gainFigures(p.gain).net : 0;
   const rule =
-    settings.rules.find(
-      (r) => score >= r.minScore && (r.minNet == null || net >= r.minNet),
-    ) || null;
+    settings.rules
+      .filter((r) => score >= r.minScore && (r.minNet == null || net >= r.minNet))
+      .sort(byTier)[0] || null;
   return { rule, score, net };
+}
+
+/** Kural editörü uyarıları: hiç uygulanamayacak kural (üst kademedeki bir kural aynı ya da daha kolay şartla
+ * onu her zaman geçer) ve maaş katı ile tutarın birlikte kullanıldığı, sıranın şaşırtıcı olabileceği durum. */
+export function rewardRuleWarnings(rules: RewardRule[]) {
+  const out: string[] = [];
+  const net = (r: RewardRule) => r.minNet ?? 0;
+  const sorted = [...rules].sort(byTier);
+  sorted.forEach((low, i) => {
+    const over = sorted
+      .slice(0, i)
+      .find((h) => h.minScore <= low.minScore && net(h) <= net(low));
+    if (over)
+      out.push(
+        `"${low.label}" hiç uygulanmaz: "${over.label}" aynı ya da daha kolay şartla daha yüksek ya da aynı ödülü veriyor.`,
+      );
+  });
+  for (const s of rules.filter((r) => r.kind === "salary"))
+    for (const a of rules.filter((r) => r.kind === "amount"))
+      if (
+        (s.minScore < a.minScore || net(s) < net(a)) &&
+        !out.some((x) => x.startsWith(`"${s.label}"`) || x.startsWith(`"${a.label}"`))
+      )
+        out.push(
+          `"${s.label}" (maaş katı) şartı "${a.label}" (tutar) kuralından kolay olduğu halde üst kademe sayılır: ikisine de uyan öneri maaş katı ödülü alır. Amaç bu değilse maaş katı kuralın şartlarını yükseltin.`,
+        );
+  return out;
 }
 
 /**

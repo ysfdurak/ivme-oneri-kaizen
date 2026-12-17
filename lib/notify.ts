@@ -222,7 +222,7 @@ export function buildMessages(
         add(p.owner, ev, p, "Değerlendirmeni bekleyen yeni öneri", [
           head,
           "Öneren: " + (p.anonymous ? "Anonim (adı gizli)" : name(p.author)),
-          "Hedef süre: " + (STAGE_TARGET_DAYS[p.status] || "—") + " gün.",
+          "Hedef süre: " + (STAGE_TARGET_DAYS[p.status] || "—") + " takvim günü.",
         ]);
         break;
       case "stage":
@@ -236,7 +236,7 @@ export function buildMessages(
           add(p.owner, ev, p, "Sende bekleyen öneri: " + ev.to, [
             head,
             "Önceki aşama: " + (ev.from || "—"),
-            "Hedef süre: " + (STAGE_TARGET_DAYS[p.status] || "—") + " gün.",
+            "Hedef süre: " + (STAGE_TARGET_DAYS[p.status] || "—") + " takvim günü.",
           ]);
         break;
       case "revision":

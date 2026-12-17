@@ -175,7 +175,9 @@ assert.equal(mar.completed, 3); // A, B, G
 assert.equal(mar.gross, 12000 + 50000, "aylık × 12 + yıllık; onaysız G hariç");
 assert.equal(mar.cost, 3000 + 10000);
 assert.equal(mar.net, 49000);
-assert.equal(r.total.net, 49000 + 20000 - 500);
+// Parasal olmayan H'nin 500 ₺ maliyeti maliyet toplamında görünür ama nete girmez (yöntem denetimi B9).
+assert.equal(r.total.net, 49000 + 20000);
+assert.equal(r.total.cost, 3000 + 10000 + 500);
 assert.equal(r.matched, 5);
 
 // Ay filtresi.

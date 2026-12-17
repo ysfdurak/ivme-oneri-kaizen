@@ -90,8 +90,8 @@ for (const p of enState.proposals)
   for (const h of p.history || [])
     assert.doesNotMatch(translate(h.text, "en"), TR, `İngilizce geçmişte Türkçe kaldı: ${p.id} "${h.text}"`);
 assert.equal(translate("19/12/2026 tarihine kadar", "en"), "until 19/12/2026", "tarih 'until' sözcüğünden sonra gelir");
-assert.equal(translate("6 gün gecikti (hedef 7 gün)", "en"), "6 days overdue (target 7 days)");
-assert.equal(translate("1 gün gecikti (hedef 1 gün)", "en"), "1 day overdue (target 1 day)");
+assert.equal(translate("6 gün gecikti (hedef 7 takvim günü)", "en"), "6 days overdue (target 7 calendar days)");
+assert.equal(translate("1 gün gecikti (hedef 1 takvim günü)", "en"), "1 day overdue (target 1 calendar day)");
 
 // 5c) Örnek veri gerçekçiliği: demoda girilen çalışanın adı tek, konum önerinin birimine uyar.
 for (const [stateFile, usersFile] of [

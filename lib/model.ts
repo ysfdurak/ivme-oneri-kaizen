@@ -26,6 +26,19 @@ export const CLOSED = [
   "İptal edildi",
   NOT_IMPLEMENTED,
 ];
+/** Uygulaması süren öneri: aksiyonları devam ediyor, sonradan "Uygulanamadı" ile de kapanabilir. */
+export const IN_IMPLEMENTATION = ["Uygulamada"];
+/** Uygulaması biten öneri: aksiyonlar bitti, öneri kazanç girişine ya da sonraki aşamalara geçti.
+ * "Uygulandı" / "Hayata geçti" sayımları bunu kullanır (yöntem uygunluğu denetimi B7, 17.12.2026). Kaynak:
+ * JHRA örneğinde "No rewards for: partial implementation; ideas not implemented" (Kaizen Teian 2, JHRA, s. 47,
+ * aktaran Obara / Lean Construction Institute 2018): uygulandı sayımı bitmiş uygulamaya bağlıdır. */
+export const IMPLEMENTATION_DONE = [
+  "Kazanç girişi",
+  "Kazanç düzeltmesi bekliyor",
+  "Kazanç onayı",
+  "Puanlama",
+  "Tamamlandı",
+];
 /** Sonuçsuz kapanan durumlar (kazanç ve ödül hesaplarına girmez). */
 export const CLOSED_UNSUCCESSFUL = [
   "Reddedildi",
@@ -234,8 +247,8 @@ export const REJECT_REASONS = [
   "Diğer",
 ];
 
-/** Aşama hedef süreleri (gün). Pilot varsayılanları; şirket kurallarıyla güncellenecek. */
-/** Varsayılan aşama hedef süreleri (gün); kurum Tanımlar'dan değiştirir (lib/definitions.ts applyTargetDays). */
+/** Varsayılan aşama hedef süreleri (takvim günü). Yayımlanmış bir normdan değil, uygulamanın başlangıç
+ * değerleridir; kurum Tanımlar'dan değiştirir (lib/definitions.ts applyTargetDays). */
 export const DEFAULT_TARGET_DAYS: Record<string, number> = {
   "Ön değerlendirme": 3,
   "Bölüm değerlendirmesi": 5,
@@ -258,10 +271,11 @@ export const overdueDays = (p: Proposal) => {
   return target ? Math.max(0, age(p.stageAt) - target) : 0;
 };
 
-/** Gecikme metni hedef süreyle birlikte: "6 gün gecikti (hedef 7 gün)". Kural ekranda görünsün diye. Gecikme yoksa "". */
+/** Gecikme metni hedef süreyle birlikte: "6 gün gecikti (hedef 7 takvim günü)". Kural ekranda görünsün diye.
+ * Süreler takvim günüdür (hafta sonu ve tatil dahil); iş günü seçeneği kurum kararı (yöntem denetimi B6). Gecikme yoksa "". */
 export const lateLabel = (p: Proposal) => {
   const late = overdueDays(p);
-  return late > 0 ? `${late} gün gecikti (hedef ${STAGE_TARGET_DAYS[p.status]} gün)` : "";
+  return late > 0 ? `${late} gün gecikti (hedef ${STAGE_TARGET_DAYS[p.status]} takvim günü)` : "";
 };
 
 /** Öneriyi bekleten açık destek işleri (IT, Teknik İşler…): birim, talep no ve kaç gündür beklediği. */
@@ -496,6 +510,24 @@ export const activeCampaigns = (
   campaigns: Campaign[] = [],
   today = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10),
 ) => campaigns.filter((c) => c.start <= today && today <= c.end);
+
+/** Onaylı kazancın sayıldığı kayıt mı? Geçerli, müdür onaylı ve sonuçsuz kapanmamış. Ana sayfa kutusu ve
+ * rapor oluşturucu aynı süzgeci kullanır (yöntem denetimi B3). */
+export const hasApprovedGain = (p: Pick<Proposal, "status" | "gain">) =>
+  !!p.gain && !!p.gain.approved && p.gain.valid !== false && !CLOSED_UNSUCCESSFUL.includes(p.status);
+/** Ana sayfadaki kazanç kutusu: onaylı ve onay bekleyen ilk yıl brüt kazanç (aylık × 12, yıllık, tek seferlik).
+ * Rapor oluşturucunun "İlk yıl kazanç" ölçüsüyle aynı sayıdır. Eski kutu yalnız "Yıllık" dönemi topluyordu:
+ * aylık 10.000 + tek seferlik 120.000 + yıllık 120.000 için kutu 120.000, rapor 360.000 gösteriyordu. */
+export function approvedGainTotals(ps: Pick<Proposal, "status" | "gain">[]) {
+  let firstYear = 0,
+    pending = 0;
+  for (const p of ps) {
+    if (hasApprovedGain(p)) firstYear += gainFigures(p.gain).annual;
+    else if (p.gain && !p.gain.approved && p.gain.valid !== false && !CLOSED_UNSUCCESSFUL.includes(p.status))
+      pending += gainFigures(p.gain).annual;
+  }
+  return { firstYear: Math.round(firstYear), pending: Math.round(pending) };
+}
 
 /** Kazanç rakamları: ilk yıl brüt kazanç (aylık × 12, yıllık, tek seferlik olduğu gibi), uygulama maliyeti,
  * ilk yıl net kazanç (brüt − maliyet) ve maliyetin kaç ayda geri döndüğü (tekrarlayan kazançlarda). */

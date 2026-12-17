@@ -68,6 +68,7 @@ import {
   supportWaits,
   NOT_IMPLEMENTED,
   gainFigures,
+  approvedGainTotals,
   CATEGORY_LIST,
   activeCampaigns,
   ANON,
@@ -975,25 +976,10 @@ export default function App() {
           Number(a.status === "Revizyon bekliyor") ||
         b.created.localeCompare(a.created),
     );
-  const gainProposals = proposals.filter(
-      (p) =>
-        !["Reddedildi", "İptal edildi"].includes(p.status) &&
-        p.gain?.valid &&
-        p.gain?.approved,
-    ),
-    annual = gainProposals
-      .filter((p) => p.gain.period === "Yıllık")
-      .reduce((a, p) => a + p.gain.amount, 0);
-  // Girilmiş ama henüz müdür onayı almamış yıllık kazanç (raporda onaylıdan ayrı gösterilir)
-  const pendingAnnual = proposals
-    .filter(
-      (p) =>
-        !["Reddedildi", "İptal edildi"].includes(p.status) &&
-        p.gain?.valid &&
-        !p.gain?.approved &&
-        p.gain?.period === "Yıllık",
-    )
-    .reduce((a, p) => a + (p.gain.amount || 0), 0);
+  // İlk yıl brüt kazanç: aylık × 12, yıllık, tek seferlik; rapor oluşturucunun "İlk yıl kazanç" ölçüsüyle aynı
+  // sayı (lib/model.ts approvedGainTotals). Onay bekleyen kazanç ayrıca yazılır.
+  const { firstYear: annual, pending: pendingAnnual } =
+    approvedGainTotals(proposals);
   function openWork(item: Proposal) {
     setCommentText("");
     setDetail(item.id);
@@ -1815,13 +1801,13 @@ export default function App() {
                       <TrendingUp size={20} />
                     </span>
                     <div>
-                      <span>Yıllık onaylı kazanç</span>
+                      <span>İlk yıl onaylı kazanç</span>
                       <strong>{money(annual)}</strong>
                     </div>
                     <footer>
                       {pendingAnnual > 0
-                        ? `Brüt · yıllık · ayrıca ${money(pendingAnnual)} onay bekliyor`
-                        : "Brüt tutar · yıllık dönem"}{" "}
+                        ? `Brüt · aylık × 12, yıllık, tek seferlik · ayrıca ${money(pendingAnnual)} onay bekliyor`
+                        : "Brüt · aylık × 12, yıllık, tek seferlik"}{" "}
                       <ArrowUpRight size={16} />
                     </footer>
                   </button>

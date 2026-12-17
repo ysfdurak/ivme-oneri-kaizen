@@ -132,7 +132,7 @@ Bu tablo bir **harita**: hangi dosya ne iş görüyor. Asıl öğrenme derslerde
 | `lib/vitrin.ts` | Canlı demo: ziyaretçiye özel alan (`v:<uuid>`), 45 öneri, günde 600 / IP başına saatte 20 alan sınırı, gece sıfırlama | Ziyaretçiler birbirinin verisini göremez; kullanıcı tablosu ortak olduğu için kişi ekleme demoda kapalı |
 | `lib/similar.ts` | Benzer öneri: küçük harf → dolgu kelimeleri at → ilk 5 harfle kök → eş anlamlılar → Jaccard; başlık 2 kat ağırlıklı | Türkçe ekler sonda olduğu için "ilk 5 harf" basit ama işe yarar bir kökleme |
 | `lib/outbox.ts`, `lib/notify.ts`, `lib/mailer.ts` | Bildirimler önce giden kutusuna yazılır, sonra gönderilir (Microsoft Graph ya da webhook) | Günlük tek gecikme e-postası; kişi "anında / günlük / kapalı" seçer |
-| `lib/rewards.ts` | Puandan ve kazançtan ödül önerisi; İK onayı | Maaş bilgisi tutulmaz ("0,5 maaş" gibi kural yazılır). Paylar tam kuruşa yuvarlanır, toplam onaylanan tutara eşit |
+| `lib/rewards.ts` | Puandan ve kazançtan ödül önerisi; İK onayı | Uyan kurallardan **en yüksek kademe** seçilir, yazılış sırası sonucu değiştirmez (`pickRule`); editör çakışan kuralı uyarır (`rewardRuleWarnings`). Maaş bilgisi tutulmaz ("0,5 maaş" gibi kural yazılır). Paylar tam kuruşa yuvarlanır, toplam onaylanan tutara eşit |
 | `lib/proposal-import.ts` | Eski önerileri Excel/CSV ile aktarma: önce kontrol, sonra onay, sonradan geri alma | CSV formül enjeksiyonuna karşı `csvSafe` |
 | `lib/mcp-tools.ts`, `app/api/mcp/route.ts` | 5 salt okuma MCP aracı: bekleyen_islerim, oneri_detayi, benzer_oneriler, gecikenler, kazanc_ozeti | Kişisel erişim anahtarı (özetli saklanır, iptal edilebilir). Model, anahtar sahibinin web'de gördüğünden fazlasını göremez |
 | `lib/i18n.ts`, `lib/i18n/en.json` | TR/EN metinler | Yeni metin ekleme kuralı: [DIL_DESTEGI.md](DIL_DESTEGI.md) |
@@ -153,6 +153,22 @@ Yaygın değişiklikler için hangi dosyalara, hangi sırayla dokunulur. Sıra h
 | **Güvenlik başlığı / CSP** | `worker/index.ts → GUVENLIK_BASLIKLARI` ve statik dosyalar için `public/_headers` | İkisi aynı kalmalı |
 | **Demo ayarı** (alan sınırı, öneri sayısı) | `lib/vitrin.ts` → `MAX_VISITOR_SPACES_DAY`, `VISITOR_PROPOSALS` | `tests/vitrin.integration.cjs` |
 | **Sürüm çıkarmak** | `package.json` + `lib/surum.ts` + `CHANGELOG.md` (üçü aynı) → `git tag vX.Y.Z` | `surum.yml` ve `tests/kurulum.integration.cjs` uyumsuzluğu yakalar |
+
+## 5b. Hesap kuralları ve kaynakları (2.1.0, yöntem uygunluğu denetimi)
+
+17 Aralık 2026'daki yöntem uygunluğu denetimi, ekranda yazanla hesaplananın ayrıldığı ya da sonucun kural sırasına bağlı kaldığı dört yer buldu. Her birinde "neydi, neden yanlıştı, şimdi ne" aşağıda. Testleri: `tests/yontem-uygunlugu.test.ts`.
+
+| Konu | Eskiden | Şimdi | Dayanak |
+|---|---|---|---|
+| **Ödül kuralı seçimi** (`lib/rewards.ts`) | Kurallar puan eşiğine göre dizilip ilk uyan alınıyordu. (60 puan + 500.000 ₺ → 1 maaş) ile (85 puan → 5.000 ₺) yazılınca 90 puanlık öneri 5.000 ₺, 80 puanlık öneri 1 maaş alıyordu | Uyan kurallar arasından en yüksek kademe: önce tür (maaş katı > tutar > hediye/belge), sonra değer. 90 ve 80 puan, ikisi de 1 maaş. Hiç uygulanamayacak kural ve maaş/tutar karşılaştırması editörde uyarı olarak çıkar | Kaynaklardaki iki modelde de ödül puan ya da tasarruf arttıkça azalmaz: JHRA örneğinde ödül puan seviyesine bağlı (*Kaizen Teian 2*, JHRA, s. 47, aktaran Obara, Lean Construction Institute 2018), CalHR'de net tasarrufun %20'si (CalHR, *Employee Suggestion Program Evaluator's Handbook*, Mart 2019) |
+| **Ana sayfa kazanç kutusu** (`approvedGainTotals`) | "Yıllık onaylı kazanç" yalnız "Yıllık" dönemle girilen tutarı topluyordu: aylık 10.000 + tek seferlik 120.000 + yıllık 120.000 için kutu 120.000, rapor oluşturucu 360.000 | "İlk yıl onaylı kazanç": aylık × 12 + yıllık + tek seferlik, rapor oluşturucunun "İlk yıl kazanç" ölçüsüyle aynı fonksiyon (`gainFigures`) ve aynı süzgeç (`hasApprovedGain`) | Tasarruf uygulamadan sonraki 12 ay üzerinden hesaplanır (CalHR 2019) |
+| **"Uygulandı" sayımı** (`IN_IMPLEMENTATION`, `IMPLEMENTATION_DONE`) | "Uygulamaya alınan" ve "Hayata geçti" rozeti "Uygulamada" bekleyen öneriyi de sayıyordu; demoda 61/117 (%52) | "Uygulaması süren" (Uygulamada) ve "Uygulaması biten" (kazanç girişi ve sonrası) ayrı. Demoda biten 39/117 (%33), süren 22. Rozet uygulama bitince verilir | "No rewards for: partial implementation" (JHRA örneği, aynı kaynak) |
+| **Net kazanç toplamı** (rapor oluşturucu, Raporlar tablosu) | Parasal olmayan iyileştirmenin tutarı 0, maliyeti nete eksi giriyordu: 20.000 ₺'lik iş güvenliği önlemi toplam neti 20.000 düşürüyordu | Net yalnız parasal kazançlardan; parasal olmayanın maliyeti "Uygulama maliyeti" sütununda görünür. Öneri detayı zaten neti yalnız parasal kazançta gösteriyordu | CalHR (2019) ölçülemeyen ve güvenlik önerilerini tasarruf hesabının dışında, ayrı puan ölçeğiyle değerlendirir |
+| **Gecikme** (`lateLabel`, Tanımlar) | "3 gün" yazıyordu, takvim günü olduğu yazmıyordu | "hedef 3 takvim günü"; Tanımlar'da "hafta sonu ve tatil de sayılır, varsayılanlar uygulamanın başlangıç önerisi" | Hedef süreler için yayımlanmış norm bulunamadı; iş günü seçeneği kurum kararı |
+
+**Neden "en yüksek kademe" de "eşiğe göre sırala" değil?** Eşiğe göre sıralamak iki boyutlu şartta (puan ve net) tanımsız kalır: (60 + 500.000) ile (85 + şart yok) kuralından hangisinin "daha yüksek eşik" olduğu söylenemez. Ödülün büyüklüğü ise tek boyutludur; uyan kurallar kümesi puan ve net arttıkça yalnız büyüdüğü için, kümenin en büyüğü de hiç küçülmez. Bunun bedeli: maaş katı ile tutar İvme'de karşılaştırılamaz (maaş tutulmaz), o yüzden maaş katı her zaman üst kademe sayılır ve editör bunu yazar.
+
+**Kayıtlı veriye etkisi:** Verilmiş ödül kayıtları (kural kopyasıyla birlikte, GH-010) değişmez. Yeni kural seçimi yalnız bundan sonra tamamlanan önerilere uygulanır; varsayılan kurallarla sonuç eskisiyle aynıdır. Rozetler ve sayılar saklanmaz, her açılışta hesaplanır; "Uygulamada" bekleyen önerisi olan çalışanın "Hayata geçti" rozeti uygulama bitene kadar görünmez.
 
 ## 6. Yayın: GitHub → Cloudflare
 
@@ -397,4 +413,5 @@ Bu proje hakkında sorulan her soru cevabıyla birlikte: [SORU_BANKASI.md](SORU_
 | 04.12.2026 | Yayın yeri doğrulandı: demo Cloudflare Workers'ta (DNS: Worker, turuncu bulut). `DURUM.md` ve ilgili "doğrulanacak" notları düzeltildi |
 | 04.12.2026 (2) | Tek paket: MCP kodu her pakette, Tanımlar'dan açılana kadar kapalı; `IVME_EDITION=surec` BT kilidi. Paketleme, sürüm iş akışı (boyut kontrolü deseni dahil), testler, KURULUM, MCP_REHBERI, README ve Ders 4/6 güncellendi |
 | 04.12.2026 (3) | Cloudflare PR önizlemeleri: `wrangler.jsonc`'ye `previews` bölümü (TR, EN, kurum; ayrı veritabanları, ölçüm kapalı). Dal derlemelerindeki "missing a previews block" hatası giderildi |
+| 17.12.2026 | 2.1.0 yöntem uygunluğu: ödül kuralı en yüksek kademe ve editör uyarısı, ana sayfada ilk yıl onaylı kazanç (aylık dahil), uygulaması süren / biten ayrımı, net kazançta parasal olmayan maliyet, gecikmede takvim günü (bölüm 5b) |
 | 05.12.2026 | 1.2.0: tamamen boş başlangıç (bölüm/birim/atama yok), e-posta ayarı uygulamadan, liste 10 adım, kişileri Microsoft 365'ten getirme, e-posta kalıbı, aktarımda eksik departman ekleme (1.0.3 dalı, 1.1.0'dan sonra birleşti) |

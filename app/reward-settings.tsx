@@ -1,13 +1,16 @@
 "use client";
-// Ödül kuralları (yalnız sistem yöneticisi). Kurallar yukarıdan aşağı denenir: puanı ve net kazanç şartını
-// karşılayan ilk kural uygulanır. Kayıt puanlamada otomatik oluşur ve ödül sorumlusuna (İK) düşer.
+// Ödül kuralları (yalnız sistem yöneticisi). Puanı ve net kazanç şartını karşılayan kurallardan en yüksek
+// kademeyi veren uygulanır (lib/rewards.ts pickRule); yazılış sırası sonucu değiştirmez. Çakışan ya da
+// hiç uygulanamayacak kural girilirse kaydetmeden önce uyarı görünür (rewardRuleWarnings).
+// Kayıt puanlamada otomatik oluşur ve ödül sorumlusuna (İK) düşer.
 import React, { useEffect, useState } from "react";
-import { Gift, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Gift, Plus, Trash2 } from "lucide-react";
 import type { State } from "../lib/model";
 import {
   DEFAULT_REWARD_SETTINGS,
   RewardRule,
   RewardSettings as RS,
+  rewardRuleWarnings,
   rewardText,
 } from "../lib/rewards";
 
@@ -33,6 +36,15 @@ export default function RewardSettings({
       rules: rs.rules.map((r, j) => (j === i ? { ...r, ...patch } : r)),
     });
   const hasReviewer = users.some((u) => u.role === "reward" && u.active !== 0);
+  const warnings = rewardRuleWarnings(
+    rs.rules.map((r) => ({
+      ...r,
+      minScore: Number(r.minScore) || 0,
+      minNet: r.minNet == null ? null : Number(r.minNet) || 0,
+      value: Number(r.value) || 0,
+      label: String(r.label || "").trim() || "?",
+    })),
+  );
 
   return (
     <section className="panel def-panel" aria-labelledby="reward-title">
@@ -42,10 +54,14 @@ export default function RewardSettings({
             <Gift size={18} aria-hidden /> Ödül kuralları
           </h2>
           <p className="muted">
-            Öneri puanlanınca uyan ilk kurala göre ödül kaydı oluşur ve "Ödül
+            Öneri puanlanınca, puanı ve net kazanç şartını karşılayan kurallardan
+            en yüksek ödülü veren uygulanır; kuralların yazılış sırası sonucu
+            değiştirmez. Kademe önce ödül türüne (maaş katı, sonra tutar, sonra
+            hediye / belge), sonra değere göre belirlenir. Ödül kaydı "Ödül
             sorumlusu (İK)" rolündeki kişilere düşer; İK onaylar, değiştirir ya
             da reddeder. Maaş bilgisi tutulmaz: "0,5 brüt maaş" bir talimattır.
-            Net kazanç = ilk yıl kazancı − uygulama maliyeti.
+            Net kazanç = ilk yıl kazancı − uygulama maliyeti; tek seferlik kazanç
+            da ilk yıl kazancı sayılır.
           </p>
         </div>
       </div>
@@ -171,6 +187,19 @@ export default function RewardSettings({
             </tbody>
           </table>
         </div>
+        {warnings.length > 0 && (
+          <div className="warning" role="status">
+            <AlertTriangle size={20} aria-hidden />
+            <div>
+              <b>Kurallarda dikkat edilecekler</b>
+              <ul>
+                {warnings.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
         {!hasReviewer && (
           <p className="muted">
             Ödül sorumlusu (İK) rolünde kimse yok; kayıtları sistem yöneticisi
@@ -218,8 +247,8 @@ export default function RewardSettings({
         </button>
         {dirty && (
           <span className="muted">
-            Kaydedilmemiş değişiklikler var. Kurallar kayıtta puana göre
-            sıralanır.
+            Kaydedilmemiş değişiklikler var. Kurallar kayıtta ödül kademesine
+            göre (en yüksek ödül üstte) sıralanır.
           </span>
         )}
       </div>

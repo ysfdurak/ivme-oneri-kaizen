@@ -527,7 +527,7 @@ export default function DashboardPage(props: Props) {
                     <th>Açık</th>
                     <th>Ort. bekleme</th>
                     <th>En uzun</th>
-                    <th>Hedef</th>
+                    <th>Hedef (takvim günü)</th>
                     <th>Hedefi aşan</th>
                   </tr>
                 </thead>
@@ -817,7 +817,8 @@ export default function DashboardPage(props: Props) {
                 "Ad",
                 "Departman",
                 "Öneri",
-                "Uygulamaya alınan",
+                "Uygulaması süren",
+                "Uygulaması biten",
                 "Tamamlanan",
               ],
               ...part.top.map((r, i) => [
@@ -825,6 +826,7 @@ export default function DashboardPage(props: Props) {
                 r.user.name,
                 r.user.department,
                 r.count,
+                r.inProgress,
                 r.implemented,
                 r.completed,
               ]),
@@ -908,8 +910,8 @@ export default function DashboardPage(props: Props) {
                                 <small>{r.user.department}</small>
                               </span>
                               <span className="hbar-value">
-                                {r.count} öneri · {r.implemented}{" "}
-                                uygulamada/tamam
+                                {r.count} öneri · {r.inProgress}{" "}
+                                uygulamada · {r.implemented} uygulandı
                               </span>
                             </span>
                             <span className="hbar-track" aria-hidden="true">
@@ -938,7 +940,8 @@ export default function DashboardPage(props: Props) {
                       <th>Ad</th>
                       <th>Departman</th>
                       <th>Öneri</th>
-                      <th>Uygulamaya alınan</th>
+                      <th>Uygulaması süren</th>
+                      <th>Uygulaması biten</th>
                       <th>Tamamlanan</th>
                     </tr>
                   </thead>
@@ -949,6 +952,7 @@ export default function DashboardPage(props: Props) {
                         <td>{r.user.name}</td>
                         <td>{r.user.department}</td>
                         <td>{r.count}</td>
+                        <td>{r.inProgress}</td>
                         <td>{r.implemented}</td>
                         <td>{r.completed}</td>
                       </tr>
@@ -1119,8 +1123,9 @@ export default function DashboardPage(props: Props) {
       )}
       <div className="bottom-note">
         Ortalama sıralamalarında 3'ten az önerisi olan gruplar sona alınır ve
-        “az kayıt” ile işaretlenir. Bekleme süresi, önerinin bulunduğu aşamaya
-        geldiği günden bugüne sayılır. Müdürlük ve departman, öneri şu an kimde
+        “az kayıt” ile işaretlenir. Bekleme süresi ve gecikme, önerinin
+        bulunduğu aşamaya geldiği günden bugüne takvim günüyle sayılır (hafta
+        sonu ve tatil dahil). Müdürlük ve departman, öneri şu an kimde
         bekliyorsa o kişinin birimine göre hesaplanır.
       </div>
       <details className="bottom-note calc-help">
@@ -1133,13 +1138,16 @@ export default function DashboardPage(props: Props) {
             <b>İlk yıl brüt kazanç:</b> Aylık kazanç × 12; yıllık ve tek seferlik kazanç olduğu gibi alınır.
           </li>
           <li>
-            <b>İlk yıl net kazanç:</b> İlk yıl brüt kazanç − uygulama maliyeti.
+            <b>İlk yıl net kazanç:</b> İlk yıl brüt kazanç − uygulama maliyeti; yalnız parasal kazançlarda. Parasal olmayan iyileştirmelerin (iş güvenliği, kalite, ergonomi…) maliyeti “Uygulama maliyeti” toplamında görünür ama net kazanca eksi olarak girmez.
           </li>
           <li>
             <b>Geri dönüş süresi:</b> Uygulama maliyeti ÷ aylık kazanç (yalnız tekrarlayan kazançta); ay olarak, bir ondalıkla.
           </li>
           <li>
-            <b>Ödül:</b> Ödül açıksa, öneri tamamlanınca kurallar yukarıdan aşağı denenir; puanı ve varsa en az net kazanç şartını karşılayan ilk kural uygulanır, İK onaylar. Maaş bilgisi İvme'de tutulmaz.
+            <b>Ödül:</b> Ödül açıksa, öneri tamamlanınca puanı ve varsa en az net kazanç şartını karşılayan kurallardan en yüksek ödülü veren uygulanır (maaş katı, sonra tutar, sonra hediye / belge; aynı türde büyük değer), İK onaylar. Kuralların yazılış sırası sonucu değiştirmez. Maaş bilgisi İvme'de tutulmaz.
+          </li>
+          <li>
+            <b>Uygulaması biten / süren:</b> “Uygulamada” aşamasındaki öneri uygulaması süren sayılır; aksiyonları bitip kazanç girişine geçen (ve sonraki aşamalardaki) öneri uygulaması biten sayılır. “Uygulamada”dan “Uygulanamadı” ile kapanan öneri hiçbirine girmez.
           </li>
         </ul>
       </details>

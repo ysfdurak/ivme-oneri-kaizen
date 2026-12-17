@@ -1,7 +1,7 @@
 // Tanınma ekranı hesapları (saf fonksiyon; sunucu ve testler kullanır).
 // İlke: kişiler arasında sıralama yok. Herkese açık olan yalnızca tamamlanmış iyileştirmeler ve
 // bölüm/departman düzeyindeki katılım; kişisel sayılar ve rozetler yalnızca kişinin kendisine gösterilir.
-import { Proposal, State } from "./model";
+import { IMPLEMENTATION_DONE, IN_IMPLEMENTATION, Proposal, State } from "./model";
 
 export const RECOGNITION_WINDOWS = [30, 90, 365];
 /** Katılım oranı bu sayının altındaki departmanlarda gösterilmez (oran tek kişiyi ele verebilir). */
@@ -22,7 +22,7 @@ export const BADGES = [
   {
     key: "implemented",
     label: "Hayata geçti",
-    desc: "Bir önerin uygulamaya alındı.",
+    desc: "Önerilerinden birinin uygulaması bitti.",
   },
   { key: "completed", label: "Sonuca ulaştı", desc: "Bir önerin tamamlandı." },
   {
@@ -43,14 +43,9 @@ export const BADGES = [
 ] as const;
 
 const DAY = 86400000;
-const IMPLEMENTED = [
-  "Uygulamada",
-  "Kazanç girişi",
-  "Kazanç düzeltmesi bekliyor",
-  "Kazanç onayı",
-  "Puanlama",
-  "Tamamlandı",
-];
+// "Hayata geçti" rozeti ve "uygulandı" sayısı uygulaması biten öneriyle verilir; "Uygulamada" bekleyen öneri
+// sonradan "Uygulanamadı" ile kapanabilir (yöntem denetimi B7; tanım lib/model.ts IMPLEMENTATION_DONE).
+const IMPLEMENTED = IMPLEMENTATION_DONE;
 const people = (p: Proposal) => [p.author, ...(p.coAuthors || [])];
 
 export function buildRecognition(
@@ -181,6 +176,7 @@ export function buildRecognition(
       submitted: authored.length,
       coAuthored: mine.length - authored.length,
       implemented: mine.filter((p) => IMPLEMENTED.includes(p.status)).length,
+      inProgress: mine.filter((p) => IN_IMPLEMENTATION.includes(p.status)).length,
       completed: mine.filter((p) => p.status === "Tamamlandı").length,
       open: mine.filter(
         (p) => !["Tamamlandı", "Reddedildi", "Uygulanamadı"].includes(p.status),

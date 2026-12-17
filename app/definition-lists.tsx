@@ -483,7 +483,9 @@ function TargetDaysSettings({
           </h2>
           <p className="muted">
             Gecikme, öneri bu süreden uzun aynı aşamada kalınca başlar; günlük
-            gecikme e-postası ve panolar buna göre çalışır.
+            gecikme e-postası ve panolar buna göre çalışır. Süreler takvim
+            günüdür: hafta sonu ve tatil de sayılır. Varsayılan değerler
+            uygulamanın başlangıç önerisidir, kurum kendi hedefini yazar.
           </p>
         </div>
       </div>
@@ -492,7 +494,7 @@ function TargetDaysSettings({
           <label key={st} className="field compact-field">
             <span>{st}</span>
             <input
-              aria-label={st + " hedef gün"}
+              aria-label={st + " hedef takvim günü"}
               type="number"
               min={1}
               max={365}

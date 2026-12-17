@@ -18,7 +18,7 @@ Sentetik bir kayıtla devir ve yönlendirme senaryosu: öneren adı geçmiş met
 Kişiler arası sıralama bilerek yok; amaç yarış değil katkıyı görünür kılmak. Ödül modülü varsayılan kapalı, tanınma ekranı kapatılabilir.
 
 **6. Kazanç nasıl hesaplanıyor?**
-Öneri tamamlanınca yıllık net kazanç girilir; ödül kuralları puan ve kazanç eşiklerine göre çalışır, İK onaylar. Hesap tanımlarının kullanıcıya açık bir açıklama sayfası henüz yok.
+Öneri tamamlanınca ilk yıl net kazanç girilir; ödül kuralları puan ve kazanç eşiklerine göre çalışır, uyan kurallardan en yüksek kademe seçilir, İK onaylar. Hesap tanımlarının kullanıcıya açık bir açıklama sayfası henüz yok.
 
 **7. Teknik yapı?**
 Cloudflare Workers ve D1. Süreç kuralları saf bir komut işleyicide (lib/workflow.ts › applyCommand); bütün yetki ve durum geçişleri orada ve test ediliyor.
