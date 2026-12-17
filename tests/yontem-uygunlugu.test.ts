@@ -138,7 +138,7 @@ assert.equal(r9.net, 360000, "net yalnız parasal kazançtan: 360.000 (eskisi 34
 assert.match(MEASURES.find((m) => m.id === "net")!.hint!, /parasal olmayan/i);
 
 // ---------------------------------------------------------------------------------------------
-// 4) Uygulaması süren ile biten ayrı sayılır (B7). Demo: biten 39/117 (%33), süren 22.
+// 4) Uygulaması süren ile biten ayrı sayılır (B7). Demo: biten 39/117 (%33), süren 25.
 assert.deepEqual(IN_IMPLEMENTATION, ["Uygulamada"]);
 assert.ok(!IMPLEMENTATION_DONE.includes("Uygulamada"));
 {
@@ -146,7 +146,7 @@ assert.ok(!IMPLEMENTATION_DONE.includes("Uygulamada"));
   const t = runReport(ps, { ...tumu, measures: ["count", "implemented", "inImplementation"] }, []).total;
   assert.equal(t.count, 117);
   assert.equal(t.implemented, 39, "uygulaması biten 39 (eskisi 61)");
-  assert.equal(t.inImplementation, 22, "uygulaması süren 22");
+  assert.equal(t.inImplementation, 25, "uygulaması süren 25");
   assert.equal(Math.round((t.implemented / t.count) * 100), 33);
   assert.equal(MEASURES.find((m) => m.id === "implemented")!.label, "Uygulaması biten");
   assert.equal(MEASURES.find((m) => m.id === "inImplementation")!.label, "Uygulaması süren");

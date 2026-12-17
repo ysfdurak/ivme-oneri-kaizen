@@ -1630,6 +1630,12 @@ tbody tr:last-child td {
   padding: 7px;
   font-size: 13px;
 }
+.action-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
 .task-check {
   width: 26px;
   height: 26px;
@@ -2776,7 +2782,9 @@ summary {
   .task-card > div {
     min-width: 210px;
   }
-  .task-card select {
+  .task-card select,
+  .task-card > .action-state,
+  .task-card > .secondary {
     margin-left: 37px;
   }
   .task-card small {

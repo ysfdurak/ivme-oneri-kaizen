@@ -52,6 +52,8 @@ import {
   Trash2,
 } from "lucide-react";
 import {
+  actionClosed,
+  implementationState,
   STAGES,
   CLOSED,
   ROLES,
@@ -4348,11 +4350,14 @@ export default function App() {
                             ["Tamamlandı", "Yapılamadı"].includes(a.status),
                           ).length
                         }{" "}
-                        / {p.actions.length} iş sonuçlandı
+                        / {p.actions.length} aksiyon kapandı
                       </p>
                     </div>
-                    {(admin || p.owner === user.id) &&
-                      [STAGES[2], STAGES[3]].includes(p.status) && (
+                    {(admin ||
+                      p.owner === user.id ||
+                      (p.status === STAGES[4] && p.evaluator === user.id)) &&
+                      ([STAGES[2], STAGES[3]].includes(p.status) ||
+                        (p.status === STAGES[4] && !p.quickKaizen)) && (
                         <button
                           className="secondary"
                           onClick={() =>
@@ -4399,45 +4404,58 @@ export default function App() {
                         {!CLOSED.includes(p.status) &&
                         (admin ||
                           p.owner === user.id ||
+                          (p.status === STAGES[4] &&
+                            p.evaluator === user.id) ||
                           a.owner === user.id) ? (
-                          <select
-                            aria-label="Aksiyon durumu"
-                            disabled={busy}
-                            value={a.status}
-                            onChange={(e) =>
-                              e.target.value === "__close"
-                                ? open("actionDone", {
-                                    itemId: a.id,
-                                    title: a.title,
-                                    status: "",
-                                    evidence: "",
-                                    reason: "",
-                                  })
-                                : command({
-                                    action: "actionUpdate",
-                                    id: p.id,
-                                    itemId: a.id,
-                                    status: e.target.value,
-                                  })
-                            }
-                          >
-                            {[
-                              "Başlamadı",
-                              "Devam ediyor",
-                              ...(["Tamamlandı", "Yapılamadı"].includes(
-                                a.status,
-                              )
-                                ? [a.status]
-                                : []),
-                            ].map((x) => (
-                              <option key={x}>{x}</option>
-                            ))}
-                            <option value="__close">
-                              Sonuçlandır (yapıldı / yapılamadı)…
-                            </option>
-                          </select>
+                          actionClosed(a) ? (
+                            <span className="action-state">
+                              {a.status === "Tamamlandı" ? "Yapıldı" : a.status}
+                              {[STAGES[3], STAGES[4]].includes(p.status) && (
+                                <button
+                                  className="text-button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    command(
+                                      {
+                                        action: "actionUpdate",
+                                        id: p.id,
+                                        itemId: a.id,
+                                        status: "Başlamadı",
+                                      },
+                                      true,
+                                      "Aksiyon yeniden açıldı.",
+                                    )
+                                  }
+                                >
+                                  Yeniden aç
+                                </button>
+                              )}
+                            </span>
+                          ) : (
+                            <button
+                              className="secondary"
+                              disabled={busy}
+                              onClick={() =>
+                                open("actionDone", {
+                                  itemId: a.id,
+                                  title: a.title,
+                                  status: "",
+                                  evidence: "",
+                                  reason: "",
+                                })
+                              }
+                            >
+                              <Check size={15} /> Kapat
+                            </button>
+                          )
                         ) : (
-                          <span>{a.status}</span>
+                          <span>
+                            {!actionClosed(a)
+                              ? "Açık"
+                              : a.status === "Tamamlandı"
+                                ? "Yapıldı"
+                                : a.status}
+                          </span>
                         )}
                         {!CLOSED.includes(p.status) &&
                           (admin || manager || p.owner === user.id) && (
@@ -4465,7 +4483,7 @@ export default function App() {
                       <p>
                         {(admin || p.owner === user.id) &&
                         p.status === STAGES[2]
-                          ? "Uygulamayı başlatmak için önce “Aksiyon” ile yapılacak işleri, sorumlusunu ve hedef tarihini ekle."
+                          ? "“Aksiyon” ile yapılacak işi, sorumlusunu ve hedef tarihini ekle. Son aksiyon kapanınca öneri kazanç girişine geçer."
                           : "Aksiyon planı, bölüm değerlendirmesi kabul edildikten sonra oluşturulur."}
                       </p>
                     </div>
@@ -4817,42 +4835,25 @@ export default function App() {
                       </button>
                     </>
                   )}
-                {(admin || p.owner === user.id) && p.status === STAGES[2] && (
-                  <button
-                    className="primary"
-                    disabled={busy || !p.actions.length}
-                    title={
-                      p.actions.length
-                        ? undefined
-                        : "Önce en az bir aksiyon ekleyin."
-                    }
-                    onClick={() =>
-                      command(
-                        { action: "start", id: p.id },
-                        true,
-                        "Uygulama başladı.",
-                      )
-                    }
-                  >
-                    Uygulamayı başlat <ArrowRight size={16} />
-                  </button>
-                )}
-                {(admin || p.owner === user.id) && p.status === STAGES[3] && (
-                  <button
-                    className="primary"
-                    disabled={busy}
-                    onClick={() =>
-                      open("finish", {
-                        outcome: "",
-                        reasonCode: "",
-                        reason: "",
-                      })
-                    }
-                  >
-                    Uygulamayı sonuçlandır <Check size={16} />
-                  </button>
-                )}
-                {(admin || p.owner === user.id) && p.status === STAGES[2] && (
+                {(admin || p.owner === user.id) &&
+                  [STAGES[2], STAGES[3]].includes(p.status) &&
+                  implementationState(p) === "ready" && (
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      onClick={() =>
+                        command(
+                          { action: "finish", id: p.id, outcome: "implemented" },
+                          true,
+                          "Öneri kazanç girişine geçti.",
+                        )
+                      }
+                    >
+                      Kazanç girişine geç <ArrowRight size={16} />
+                    </button>
+                  )}
+                {(admin || p.owner === user.id) &&
+                  [STAGES[2], STAGES[3]].includes(p.status) && (
                   <button
                     className="secondary"
                     disabled={busy}
@@ -4975,7 +4976,7 @@ export default function App() {
                     reports: "Durum panosu raporları",
                     org: "Kurum / birim adı",
                     reassign: "Kullanıcının işlerini devret",
-                    actionDone: "Aksiyonu sonuçlandır",
+                    actionDone: "Aksiyonu kapat",
                     finish: "Uygulama sonucu",
                     undoTransfer: "Devri geri al",
                     deleteImported: draft.batch
@@ -5759,40 +5760,18 @@ export default function App() {
                         />
                       </Field>
                     )}
+                    <p className="task-note">
+                      Son açık aksiyon kapanınca öneri kendiliğinden kazanç
+                      girişine geçer.
+                    </p>
                   </>
                 )}
                 {modal.type === "finish" && (
                   <>
-                    <fieldset className="choice-list">
-                      <legend>Öneri uygulandı mı? *</legend>
-                      {[
-                        [
-                          "implemented",
-                          "Uygulandı",
-                          "Kazanç girişine geçer. Tüm aksiyonlar yapıldı ya da yapılamadı olarak sonuçlanmış, en az biri yapılmış olmalı.",
-                        ],
-                        [
-                          "notImplemented",
-                          "Uygulanamadı",
-                          'Kazanç adımına gitmez; nedeniyle "Uygulanamadı" olarak kapanır. Öneren bilgilendirilir.',
-                        ],
-                      ].map(([v, t, d]) => (
-                        <label key={v} className="choice">
-                          <input
-                            type="radio"
-                            name="finish-outcome"
-                            required
-                            value={v}
-                            checked={draft.outcome === v}
-                            onChange={() => setDraft({ ...draft, outcome: v })}
-                          />
-                          <span>
-                            <b>{t}</b>
-                            <small>{d}</small>
-                          </span>
-                        </label>
-                      ))}
-                    </fieldset>
+                    <div className="info-strip">
+                      Öneri kazanç adımına gitmez; nedeniyle “Uygulanamadı”
+                      olarak kapanır. Öneren bilgilendirilir.
+                    </div>
                     {draft.outcome === "notImplemented" && (
                       <>
                         <Field label="Uygulanamama nedeni *">
@@ -6911,8 +6890,8 @@ export default function App() {
       reports: "Pano rapor ayarları kaydedildi.",
       org: "Kurum adı güncellendi.",
       reassign: "İşler devredildi.",
-      actionDone: "Aksiyon sonucu kaydedildi.",
-      finish: "Uygulama sonucu kaydedildi.",
+      actionDone: "Aksiyon kapatıldı.",
+      finish: "Öneri uygulanamadı olarak kapatıldı.",
       undoTransfer: "Devir geri alındı.",
       duplicate:
         "Öneri mükerrer olarak işaretlendi ve önceki öneriye bağlandı.",

@@ -277,7 +277,6 @@ call(
   },
   by(pa.owner),
 );
-call({ action: "start", id: a }, by(pa.owner));
 assert.equal(pa.status, STAGES[3]);
 assert.throws(
   () =>

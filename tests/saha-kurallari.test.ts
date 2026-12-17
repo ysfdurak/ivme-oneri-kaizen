@@ -172,10 +172,9 @@ const uygula = (title: string) => {
   const x = yeni("calisan", { title });
   for (const [b, k] of [
     [{ action: "accept", notDuplicate: "Farklı konu" }, "on"], [{ action: "accept" }, "operasyon"],
-    [{ action: "addAction", title: "Dene", owner: "operasyon", due: "2026-12-30" }, "operasyon"], [{ action: "start" }, "operasyon"],
+    [{ action: "addAction", title: "Dene", owner: "operasyon", due: "2026-12-30" }, "operasyon"],
   ] as any) call({ ...b, id: x }, k);
   call({ action: "actionUpdate", id: x, itemId: get(x).actions[0].id, status: "Tamamlandı" }, "operasyon");
-  call({ action: "finish", id: x, outcome: "implemented" }, "operasyon");
   return x;
 };
 const kazanc = { action: "gain", amount: 12000, cost: 0, period: "Yıllık", type: "Parasal", before: "100 dk", after: "60 dk", explanation: "Yıllık işlem sayısıyla hesaplandı." };
@@ -327,11 +326,50 @@ call({ action: "accept", id: n1, notDuplicate: "Farklı konu" }, "on");
 call({ action: "accept", id: n1 }, "operasyon");
 assert.equal(nextStep(get(n1), "calisan").title, "Aksiyon planı bekleniyor");
 call({ action: "addAction", id: n1, title: "Dene", owner: "operasyon", due: "2026-12-30" }, "operasyon");
-assert.equal(nextStep(get(n1), "calisan").title, "Plan hazır · uygulamanın başlatılması bekleniyor");
-assert.equal(nextStep(get(n1), "operasyon").title, "Uygulamayı başlat");
-call({ action: "start", id: n1 }, "operasyon");
+// 20) Başlat / bitir düğmesi ve ara durum yok: aksiyon yazılır, kapatılır, öneri sonraki aşamaya geçer (saha kuralı).
+const kapat = (id: string, n: number, kim: string, ek: any = {}) =>
+  call({ action: "actionUpdate", id, itemId: get(id).actions[n].id, status: "Tamamlandı", ...ek }, kim);
+assert.equal(get(n1).status, "Uygulamada", "ilk aksiyonla uygulama başlar");
 assert.equal(nextStep(get(n1), "calisan").title, "Uygulama sürüyor");
-call({ action: "actionUpdate", id: n1, itemId: get(n1).actions[0].id, status: "Tamamlandı" }, "operasyon");
-assert.equal(nextStep(get(n1), "calisan").title, "Aksiyonlar bitti · uygulama sonucu bekleniyor");
-assert.equal(nextStep(get(n1), "operasyon").title, "Uygulama sonucunu yaz");
+assert.equal(nextStep(get(n1), "operasyon").title, "Aksiyonları kapat");
+assert.throws(() => kapat(n1, 0, "operasyon", { status: "Devam ediyor" }), /Geçersiz durum/);
+call({ action: "addAction", id: n1, title: "İkinci iş", owner: "teknik", due: "2026-12-30" }, "operasyon");
+kapat(n1, 0, "operasyon");
+assert.equal(get(n1).status, "Uygulamada", "açık aksiyon varken ilerlemez");
+(s as any)._events = [];
+kapat(n1, 1, "teknik");
+assert.equal(get(n1).status, "Kazanç girişi", "son aksiyon kapanınca ilerler");
+assert.equal(get(n1).owner, "kazanc", "aksiyonu kim kapatırsa kapatsın iş kazanç sorumlusuna gider");
+assert.ok((s as any)._events.some((e: any) => e.type === "stage" && e.to === "Kazanç girişi"), "sorumluya haber gider");
+// Yanlış kapatılan aksiyon yeniden açılır, unutulan iş sonradan eklenir: ikisi de uygulamaya döndürür.
+assert.throws(() => kapat(n1, 1, "calisan", { status: "Başlamadı" }), /yetkiniz yok/);
+kapat(n1, 1, "operasyon", { status: "Başlamadı" });
+assert.equal(get(n1).status, "Uygulamada");
+kapat(n1, 1, "teknik");
+call({ action: "addAction", id: n1, title: "Unutulan iş", owner: "teknik", due: "2026-12-30" }, "operasyon");
+assert.equal(get(n1).status, "Uygulamada");
+// Beklenen birim varken ilerlemez; işaret kalkınca kendiliğinden geçer.
+call({ action: "supportFlag", id: n1, unit: "IT", selected: true }, "operasyon");
+kapat(n1, 2, "teknik");
+assert.equal(get(n1).status, "Uygulamada");
+assert.equal(nextStep(get(n1), "calisan").title, "Aksiyonlar bitti · destek birimi bekleniyor");
+call({ action: "supportFlag", id: n1, unit: "IT", selected: false }, "operasyon");
+assert.equal(get(n1).status, "Kazanç girişi");
+call({ action: "gain", id: n1, amount: 1000, cost: 0, period: "Yıllık", type: "Parasal", before: "a", after: "b", explanation: "ölçüm açıklaması" }, "kazanc");
+assert.throws(() => kapat(n1, 0, "operasyon", { status: "Başlamadı" }), /değiştirilemez/, "kazanç girildikten sonra aksiyon açılmaz");
+// Hiçbiri yapılamadıysa kendiliğinden ilerlemez; karar sorumlunundur.
+const n2 = yeni("calisan", { title: "Yapılamayan iş" });
+call({ action: "accept", id: n2, notDuplicate: "Farklı konu" }, "on");
+call({ action: "accept", id: n2 }, "operasyon");
+call({ action: "addAction", id: n2, title: "Dene", owner: "operasyon", due: "2026-12-30" }, "operasyon");
+kapat(n2, 0, "operasyon", { status: "Yapılamadı", reason: "Malzeme yok" });
+assert.equal(get(n2).status, "Uygulamada");
+assert.equal(nextStep(get(n2), "operasyon").title, "Yeni aksiyon ekle ya da uygulanamadı olarak kapat");
+// Aksiyonları kapalıyken uygulamaya geri alınan öneri takılı kalmaz.
+const n3 = uygula("Geri alınan öneri");
+assert.equal(get(n3).status, "Kazanç girişi");
+call({ action: "rollback", id: n3, target: "Uygulamada", reason: "Yeniden bakılacak" }, "admin");
+assert.equal(nextStep(get(n3), get(n3).owner).title, "Kazanç girişine geç");
+call({ action: "finish", id: n3, outcome: "implemented" }, get(n3).owner);
+assert.equal(get(n3).status, "Kazanç girişi");
 console.log("Saha kuralları geçti: yetki, dolaşma, kendi önerisi, sayım, ayrılan kişi, mükerrer, kazanç onayı, acil risk, adına giriş, izin, bölüm birleşmesi.");

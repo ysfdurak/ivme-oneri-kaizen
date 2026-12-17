@@ -255,6 +255,23 @@ export const withCurrency = (s: string) => (CURRENCY === "₺" || !s.includes("�
 export const money = (v: number) => CURRENCY + fmt(v);
 export const date = (v: string) =>
   v ? new Date(v).toLocaleDateString(intlLocale()) : "—";
+/** Kapanmış aksiyon: yapıldı, yapılamadı ya da iptal edildi. Kalan her durum "açık"tır. */
+export const actionClosed = (a: { status: string }) =>
+  ["Tamamlandı", "Yapılamadı", "İptal edildi"].includes(a.status);
+/** Uygulamanın durumu aksiyonlardan okunur: plan yok, açık iş var, hiçbiri yapılamadı, destek bekliyor, hazır. */
+export const implementationState = (p: Proposal) =>
+  !p.actions.length
+    ? "empty"
+    : p.actions.some((a) => !actionClosed(a))
+      ? "open"
+      : !p.actions.some((a) => a.status === "Tamamlandı")
+        ? "noneDone"
+        : p.support.some(
+              (a) =>
+                a.blocking && !["Tamamlandı", "İptal edildi"].includes(a.status),
+            )
+          ? "blocked"
+          : "ready";
 export const waiting = (p: Proposal) =>
   CLOSED.includes(p.status)
     ? []

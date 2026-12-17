@@ -1,4 +1,4 @@
-import type { Proposal } from "./model";
+import { implementationState, type Proposal } from "./model";
 /** Kaydın sıradaki adımı. Sıra kullanıcıdaysa emir kipinde ("Öneriyi değerlendir"),
  * başkasındaysa durum bildiren ifadeyle ("Bölüm değerlendirmesi bekleniyor") gösterilir. */
 export function nextStep(p: Proposal, id: string) {
@@ -19,7 +19,7 @@ export function nextStep(p: Proposal, id: string) {
         !["Tamamlandı", "İptal edildi", "Yapılamadı"].includes(a.status),
     )
   )
-    return { title: "Aksiyonunu güncelle", tab: "actions", mine: true };
+    return { title: "Aksiyonunu kapat", tab: "actions", mine: true };
   const steps: Record<string, [string, string, string]> = {
     "Ön değerlendirme": [
       "Ön değerlendirme yap",
@@ -36,7 +36,7 @@ export function nextStep(p: Proposal, id: string) {
       "Aksiyon planı bekleniyor",
       "actions",
     ],
-    Uygulamada: ["Aksiyonları tamamla", "Uygulama sürüyor", "actions"],
+    Uygulamada: ["Aksiyonları kapat", "Uygulama sürüyor", "actions"],
     "Kazanç girişi": [
       "Kazanç bilgisini gir",
       "Kazanç girişi bekleniyor",
@@ -59,22 +59,29 @@ export function nextStep(p: Proposal, id: string) {
       "summary",
     ],
   };
-  // Aşama adı tek başına yetmez: plan hazırsa sıradaki iş başlatmak, aksiyonlar bittiyse sonucu yazmaktır.
-  const left = p.actions.filter(
-    (a) => !["Tamamlandı", "İptal edildi", "Yapılamadı"].includes(a.status),
-  );
-  if (p.status === "Aksiyon planlama" && p.actions.length)
-    steps[p.status] = [
-      "Uygulamayı başlat",
-      "Plan hazır · uygulamanın başlatılması bekleniyor",
-      "actions",
-    ];
-  if (p.status === "Uygulamada" && p.actions.length && !left.length)
-    steps[p.status] = [
-      "Uygulama sonucunu yaz",
-      "Aksiyonlar bitti · uygulama sonucu bekleniyor",
-      "actions",
-    ];
+  // Aşama adı tek başına yetmez: sıradaki iş aksiyonların durumuna bağlı.
+  if (["Aksiyon planlama", "Uygulamada"].includes(p.status)) {
+    const impl = implementationState(p);
+    if (impl === "open") steps[p.status] = steps.Uygulamada;
+    if (impl === "noneDone")
+      steps[p.status] = [
+        "Yeni aksiyon ekle ya da uygulanamadı olarak kapat",
+        "Hiçbir aksiyon yapılamadı · sorumlunun kararı bekleniyor",
+        "actions",
+      ];
+    if (impl === "blocked")
+      steps[p.status] = [
+        "Aksiyonlar bitti · destek birimi bekleniyor",
+        "Aksiyonlar bitti · destek birimi bekleniyor",
+        "support",
+      ];
+    if (impl === "ready")
+      steps[p.status] = [
+        "Kazanç girişine geç",
+        "Kazanç girişine geçmesi bekleniyor",
+        "actions",
+      ];
+  }
   const st = steps[p.status];
   if (!st) return { title: "Sonucu incele", tab: "summary", mine: false };
   const mine = p.owner === id;

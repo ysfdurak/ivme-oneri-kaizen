@@ -507,17 +507,6 @@ for (const target of targets) {
       );
     call({ action: "accept", id }, as(p.owner));
     if (target === STAGES[2]) {
-      if (rnd() < 0.4)
-        call(
-          {
-            action: "addAction",
-            id,
-            title: L("Mevcut durumu ölç"),
-            owner: p.owner,
-            due: "2026-11-20",
-          },
-          as(p.owner),
-        );
       continue;
     }
     const nAct = int(1, entry.actions.length);
@@ -540,20 +529,20 @@ for (const target of targets) {
         },
         as(p.owner),
       );
-    call({ action: "start", id }, as(p.owner));
     if (target === "İptal edildi") {
       call({ action: "cancel", id, reason: L("Proje kapsamı değişti.") }, admin);
       continue;
     }
     if (target === STAGES[3]) {
-      for (const a of p.actions)
+      // İlk aksiyon açık kalır; hepsi kapanırsa öneri kazanç girişine geçer.
+      for (const a of p.actions.slice(1))
         if (rnd() < 0.5)
           call(
             {
               action: "actionUpdate",
               id,
               itemId: a.id,
-              status: pick(["Devam ediyor", "Tamamlandı"]),
+              status: "Tamamlandı",
             },
             as(p.owner),
           );
@@ -621,7 +610,6 @@ for (const target of targets) {
         { action: "actionUpdate", id, itemId: a.id, status: "Tamamlandı" },
         as(p.owner),
       );
-    call({ action: "finish", id, outcome: "implemented" }, as(p.owner));
     if (target === STAGES[4]) continue;
     const g = gainOf(entry);
     call(

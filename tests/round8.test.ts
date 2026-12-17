@@ -199,12 +199,10 @@ step({
   owner: "teknik",
   due: today,
 });
-step({ action: "start" });
 call(
   { action: "actionUpdate", id, itemId: p.actions[0].id, status: "Tamamlandı" },
   by("teknik"),
 );
-step({ action: "finish", outcome: "implemented" });
 assert.equal(
   p.status,
   STAGES[4],
@@ -349,7 +347,6 @@ const step2 = (b: any) => call({ id: id2, ...b }, by(p2.owner));
 step2({ action: "accept", note: "Uygun" });
 step2({ action: "accept", note: "Uygun" });
 step2({ action: "addAction", title: "Taşı", owner: "teknik", due: today });
-step2({ action: "start" });
 call(
   {
     action: "actionUpdate",
@@ -359,7 +356,6 @@ call(
   },
   by("teknik"),
 );
-step2({ action: "finish", outcome: "implemented" });
 step2({
   action: "gain",
   amount: 0,

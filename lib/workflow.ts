@@ -1,6 +1,7 @@
 import { applyImport } from "./proposal-import";
 import { possibleDuplicates } from "./similar";
 import {
+  implementationState,
   STAGES,
   CLOSED,
   REJECT_REASONS,
@@ -264,6 +265,13 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
           ? " · " + (us.find((x) => x.id === p.owner)?.name || p.owner)
           : ""),
     );
+  };
+  // Uygulamanın ayrı "başlat / bitir" adımı yok (saha kuralı, 17.12.2026): ilk aksiyon yazılınca uygulama başlar,
+  // son açık aksiyon kapanınca (en az biri yapıldıysa ve beklenen birim yoksa) öneri kazanç girişine geçer.
+  const advance = (p: Proposal) => {
+    if (p.status === STAGES[2] && p.actions.length) setStage(p, STAGES[3]);
+    if (p.status === STAGES[3] && implementationState(p) === "ready")
+      setStage(p, STAGES[4]);
   };
   // Öneri geri alınır ya da iptal edilirse ödenmemiş ödülleri de iptal edilir.
   const cancelRewards = (p: Proposal, why: string) => {
@@ -1925,9 +1933,13 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       log(p, "Kabul notu: " + b.note.trim().slice(0, 1000));
     return;
   }
+  // Kazanç girişinde iş başka birine geçmiş olabilir; aksiyonları yine değerlendiren düzeltir.
+  const actionLead =
+    responsible || (p.status === STAGES[4] && p.evaluator === u.id);
   if (b.action === "addAction") {
     assert(
-      responsible && [STAGES[2], STAGES[3]].includes(p.status),
+      (responsible && [STAGES[2], STAGES[3]].includes(p.status)) ||
+        (actionLead && p.status === STAGES[4] && !p.quickKaizen),
       "Aksiyon ekleme yetkiniz yok.",
     );
     assert(
@@ -1952,6 +1964,9 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       proposalId: p.id,
       actionId: p.actions[p.actions.length - 1].id,
     });
+    // Unutulan iş kazanç girişindeyken eklenirse öneri uygulamaya döner.
+    if (p.status === STAGES[4]) setStage(p, STAGES[3]);
+    else advance(p);
     return;
   }
   if (b.action === "editWork") {
@@ -1994,13 +2009,25 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
   }
   if (b.action === "actionUpdate") {
     const a = p.actions.find((a) => a.id === b.itemId);
-    assert(a && (responsible || a.owner === u.id), "Aksiyon yetkiniz yok.");
+    assert(a && (actionLead || a.owner === u.id), "Aksiyon yetkiniz yok.");
+    // Aksiyonun ara durumu yok: açıktır ya da kapanmıştır. "Başlamadı" = açık (yanlış kapatılan yeniden açılır).
     assert(
-      ["Başlamadı", "Devam ediyor", "Tamamlandı", "Yapılamadı"].includes(
-        b.status,
-      ),
+      ["Başlamadı", "Tamamlandı", "Yapılamadı"].includes(b.status),
       "Geçersiz durum.",
     );
+    assert(
+      [STAGES[2], STAGES[3], STAGES[4]].includes(p.status),
+      "Bu aşamada aksiyon değiştirilemez.",
+    );
+    if (b.status === "Başlamadı") {
+      a.status = b.status;
+      a.evidence = undefined;
+      a.doneAt = undefined;
+      log(p, "Aksiyon yeniden açıldı: " + a.title);
+      if (p.status === STAGES[4]) setStage(p, STAGES[3]);
+      else advance(p);
+      return;
+    }
     if (b.status === "Yapılamadı") {
       // Aksiyon kapanışı zorunlu seçimdir: yapıldı ya da yapılamadı; yapılamadıysa nedeni yazılır.
       reason();
@@ -2008,6 +2035,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       a.evidence = String(b.reason).trim().slice(0, 1000);
       a.doneAt = now;
       log(p, "Aksiyon: " + a.title + " · Yapılamadı · Neden: " + a.evidence);
+      advance(p);
       return;
     }
     a.status = b.status;
@@ -2029,18 +2057,12 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
           ? " · Sonuç: " + a.evidence
           : ""),
     );
-    return;
-  }
-  if (b.action === "start") {
-    assert(
-      responsible && p.status === STAGES[2] && p.actions.length,
-      "Önce aksiyon planı ekleyin.",
-    );
-    setStage(p, STAGES[3]);
+    advance(p);
     return;
   }
   if (b.action === "finish") {
-    // Uygulama sonucu zorunlu seçim: "implemented" (uygulandı) ya da "notImplemented" (uygulanamadı).
+    // "notImplemented": uygulanamadı olarak kapatır. "implemented": normalde gerekmez, aşama kendiliğinden ilerler;
+    // aksiyonları kapalıyken bu aşamaya geri alınan (ya da eski sürümden kalan) öneri için durur.
     // Uygulanamayan öneri kazanç adımına gitmez; nedeniyle "Uygulanamadı" durumunda kapanır.
     assert(
       ["implemented", "notImplemented"].includes(b.outcome),
@@ -2086,7 +2108,10 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       });
       return;
     }
-    assert(responsible && p.status === STAGES[3], "Yetkiniz yok.");
+    assert(
+      responsible && [STAGES[2], STAGES[3]].includes(p.status),
+      "Yetkiniz yok.",
+    );
     assert(
       p.actions.length &&
         p.actions.every((a) =>
@@ -2132,6 +2157,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     } else if (open.length) {
       for (const a of open) a.status = "Tamamlandı";
       log(p, b.unit + " bekleme işareti kaldırıldı.");
+      advance(p);
     }
     return;
   }
@@ -2204,6 +2230,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     );
     a.status = b.status;
     log(p, a.unit + " · " + a.title + " · " + b.status);
+    advance(p);
     return;
   }
   if (b.action === "gain") {

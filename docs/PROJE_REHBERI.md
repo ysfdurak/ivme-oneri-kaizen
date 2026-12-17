@@ -69,7 +69,7 @@ Bu rehber bir **eğitim dokümanı**: Okuyup geçmek için değil, sonunda proje
 - Devir geri alınabilir olmalı. Kullanıcıyı pasife almak için yerine birini göstermek zorunlu olmamalı.
 - Vardiya alanı yok; yerine Lokasyon (panolarda da).
 - Organizasyon: müdürlük → direktörlük → genel müdürlük; üst seviyeler isteğe bağlı açılır.
-- Aksiyon aşamasında "uygulandı / uygulanmadı" seçimi zorunlu. Uygulanamayan öneri kazanç adımına gitmez, ayrı durumda kapanır.
+- Uygulamanın ayrı "başlat / bitir" düğmesi ve aksiyonun ara durumu yok (17.12.2026): aksiyon yazılır, yapıldı / yapılamadı diye kapatılır, son açık aksiyon kapanınca öneri kazanç girişine geçer. Uygulanamayan öneri kazanç adımına gitmez, ayrı durumda kapanır.
 - Öneri içeriği hiçbir dış yapay zekâya gitmez, maskeli bile. MCP yalnız kurumun kendi yapay zekâsına bağlanır.
 - Tek paket (Aralık 2026 standardı, 4.12.2026'da uygulandı): MCP ayarla açılır, kurumda varsayılan kapalı; isteyen kurum için BT kilidi (`IVME_EDITION=surec`). Kasım'daki "iki sürüm" kararının yerini aldı.
 - Mağaza uygulaması yok; telefonda web yeterli.
@@ -394,7 +394,7 @@ Aşağıdaki konuları **koda bakmadan**, birine anlatır gibi yaz ya da sesli k
 1. Giriş: "Rol seçerek giriyoruz; her ziyaretçiye kendi örnek alanı açılıyor." (30 sn)
 2. Çalışan rolü, telefon görünümü: öneri ver, gönderim mesajında numarayı ve değerlendiriciyi göster. (1 dk)
 3. Değerlendirici: çalışma merkezi, gecikme işareti, kabul penceresi ve not. (1 dk)
-4. Aksiyon ve destek beklemesi: IT talep numarası, "uygulandı/uygulanmadı" zorunluluğu. (1 dk)
+4. Aksiyon ve destek beklemesi: IT talep numarası, son aksiyon kapanınca aşamanın kendiliğinden ilerlemesi. (1 dk)
 5. Kazanç → puan → ödül önerisi, İK onayı. (1 dk)
 6. Durum panosu ve rapor oluşturucu; "Bu sayılar nasıl hesaplanır?" (30 sn)
 

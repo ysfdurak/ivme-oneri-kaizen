@@ -50,7 +50,7 @@ const TIPS: Record<string, { title: string; tips: Tip[] }> = {
         cta: "İşlerim",
       },
       {
-        text: "Uygulama aşamasında her aksiyonu “yapıldı / yapılamadı” diye sonuçlandır; uygulanamayan öneri kazanç adımına geçmeden kapanır.",
+        text: "Her aksiyonu “yapıldı / yapılamadı” diye kapat; sonuncusu kapanınca öneri kendiliğinden kazanç girişine geçer.",
       },
       {
         text: "“Hangi birimi bekliyoruz?” kartında IT veya Satın Alma desteği bekleyen önerileri gör.",

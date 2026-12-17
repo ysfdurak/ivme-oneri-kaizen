@@ -58,7 +58,7 @@ assert.ok(CLOSED.includes(NOT_IMPLEMENTED));
 
 // 1) Uygulandı: seçim zorunlu; aksiyonlar yapıldı/yapılamadı olarak sonuçlanmalı, en az biri yapılmış olmalı.
 const A = make("Uygulanan öneri");
-A.step({ action: "start" });
+assert.equal(A.p.status, STAGES[3], "aksiyon yazılınca uygulama başlar");
 assert.throws(
   () => A.step({ action: "finish" }),
   /uygulandı mı/,
@@ -106,12 +106,10 @@ call(
   },
   by("teknik"),
 );
-A.step({ action: "finish", outcome: "implemented" });
 assert.equal(A.p.status, STAGES[4], "uygulanan öneri kazanç girişine geçer");
 
 // 2) Uygulanamadı: neden ve açıklama zorunlu; kazanca gitmez, kapalı sayılır, öneren bilgilendirilir.
 const B = make("Uygulanamayan öneri");
-B.step({ action: "start" });
 assert.throws(
   () =>
     B.step({
@@ -193,7 +191,7 @@ assert.throws(
 const C = make("Planlamada kalan öneri");
 assert.throws(
   () => C.step({ action: "finish", outcome: "implemented" }),
-  /Yetkiniz/,
+  /sonuçlanmalı/,
 );
 C.step({
   action: "finish",
