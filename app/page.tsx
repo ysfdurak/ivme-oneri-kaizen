@@ -584,6 +584,10 @@ export default function App() {
       ).length,
     };
   };
+  /** Destek birimini sorumlu seçer; revizyondaki öneri önerende olsa da o seçemez (sunucu aynı kuralı uygular). */
+  const canPickUnits = (p: Proposal) =>
+    user?.role === "admin" ||
+    (p.owner === user?.id && p.status !== "Revizyon bekliyor");
   const strandedUsers = users
     .filter((u) => u.active === 0)
     .map((u) => ({ u, w: workload(u.id) }))
@@ -4535,8 +4539,9 @@ export default function App() {
                     <div>
                       <h3>Beklenen destek birimleri</h3>
                       <p>
-                        Yalnızca ilgili birimleri işaretle. Bekleme bittiğinde
-                        işareti kaldır.
+                        {canPickUnits(p)
+                          ? "Yalnızca ilgili birimleri işaretle. Bekleme bittiğinde işareti kaldır."
+                          : "Birimleri yalnız değerlendirici seçer; burada neyin beklendiğini görürsün."}
                       </p>
                     </div>
                   </div>
@@ -4557,7 +4562,7 @@ export default function App() {
                             disabled={
                               busy ||
                               CLOSED.includes(p.status) ||
-                              !(admin || p.owner === user.id)
+                              !canPickUnits(p)
                             }
                             onChange={(e) =>
                               command({
@@ -4591,7 +4596,7 @@ export default function App() {
                         <TicketRow
                           key={w.id}
                           wait={w}
-                          disabled={busy || !(admin || p.owner === user.id)}
+                          disabled={busy || !canPickUnits(p)}
                           onSave={(ticket) =>
                             command(
                               {
@@ -4610,12 +4615,14 @@ export default function App() {
                       ))}
                     </div>
                   )}
-                  <p className="support-selection-note">
-                    Seçimler otomatik kaydedilir ve bekleme raporlarına yansır.
-                    Destek biriminin kendi sistemindeki talep / iş emri
-                    numarasını yazarsan takip oradan yapılır; gecikme
-                    e-postaları bu numarayla gider.
-                  </p>
+                  {canPickUnits(p) && (
+                    <p className="support-selection-note">
+                      Seçimler otomatik kaydedilir ve bekleme raporlarına
+                      yansır. Destek biriminin kendi sistemindeki talep / iş
+                      emri numarasını yazarsan takip oradan yapılır; gecikme
+                      e-postaları bu numarayla gider.
+                    </p>
+                  )}
                   {CLOSED.includes(p.status) && (
                     <p className="support-selection-note">
                       Kapalı önerilerde destek seçimi değiştirilemez.

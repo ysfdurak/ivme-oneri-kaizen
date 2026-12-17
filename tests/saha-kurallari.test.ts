@@ -281,4 +281,26 @@ assert.ok(s.proposals.every((p: any) => !p.owner || by(p.owner).active));
 
 // 16) Benzerlik oranı %100'ü geçmez.
 assert.ok(findSimilar(get(m1), [{ ...get(m1), id: "kopya" }])[0].score <= 1);
+// 17) Revizyonda öneren yalnız metni düzeltir: destek birimi, talep no ve değerlendirme işlemleri yapamaz (kör test).
+s = initialState();
+s.proposals = [];
+const v1 = yeni("calisan", { title: "Revizyona dönen öneri" });
+call({ action: "supportFlag", id: v1, unit: "IT", selected: true }, "on");
+const birim = get(v1).support[0].id;
+call({ action: "revision", id: v1, reason: "Ölçüm ekle" }, "on");
+assert.equal(get(v1).owner, "calisan");
+for (const b of [
+  { action: "supportFlag", unit: "Teknik İşler", selected: true },
+  { action: "supportFlag", unit: "IT", selected: false },
+  { action: "supportTicket", itemId: birim, ticket: "INC-1" },
+  { action: "supportUpdate", itemId: birim, status: "Tamamlandı" },
+  { action: "accept" }, { action: "reject", reason: "Olmaz", reasonCode: "Diğer" },
+  { action: "forward", toUser: "on2", reason: "bak" }, { action: "safety", reason: "Risk" },
+  { action: "addAction", title: "Dene", owner: "calisan", due: "2026-12-30" },
+])
+  assert.throws(() => call({ ...b, id: v1 }, "calisan"), undefined, "öneren yapamamalı: " + b.action);
+assert.equal(get(v1).support.length, 1);
+call({ action: "resubmit", id: v1, problem: "Ölçüldü, günde 30 dakika kayıp var.", solution: "Çizgi çekilsin." }, "calisan");
+assert.equal(get(v1).owner, "on");
+call({ action: "supportFlag", id: v1, unit: "Teknik İşler", selected: true }, "on");
 console.log("Saha kuralları geçti: yetki, dolaşma, kendi önerisi, sayım, ayrılan kişi, mükerrer, kazanç onayı, acil risk, adına giriş, izin, bölüm birleşmesi.");

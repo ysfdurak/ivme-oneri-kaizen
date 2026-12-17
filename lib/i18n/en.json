@@ -2705,5 +2705,6 @@
  "Öneri {0} adına gönderildi{1}": "Proposal submitted on behalf of {0}{1}",
  "Öneri {0} adına gönderildi (zaten uygulanmış).": "Proposal submitted on behalf of {0} (already done).",
  "adına gönderildi": "submitted on behalf of",
- "(zaten uygulanmış).": "(already done)."
+ "(zaten uygulanmış).": "(already done).",
+ "Birimleri yalnız değerlendirici seçer; burada neyin beklendiğini görürsün.": "Only the evaluator selects units; here you see what is being waited for."
 }

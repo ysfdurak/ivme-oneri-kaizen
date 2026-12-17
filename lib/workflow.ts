@@ -1481,7 +1481,10 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
   const ctx = { users: us, matrix: s.matrix, org: s.settings?.org };
   const admin = u.role === "admin",
     manager = managesProposal(p, u, ctx);
-  const responsible = admin || p.owner === u.id;
+  // Revizyonda öneri öneren kişidedir ama o yalnız metni düzeltip geri gönderir (resubmit); destek birimi seçmek,
+  // talep numarası girmek gibi sorumlu işlemleri değerlendiricinindir.
+  const responsible =
+    admin || (p.owner === u.id && p.status !== "Revizyon bekliyor");
   if (b.action === "cancel") {
     assert(admin || manager, "İptal yetkiniz yok.");
     assert(

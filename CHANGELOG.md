@@ -4,6 +4,14 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [Yayınlanmadı]
+
+### Düzeltildi
+- Revizyon için önerene dönen öneride öneren, destek birimi (IT, Teknik İşler) seçebiliyor ve talep numarası girebiliyordu. Artık yalnız metni düzeltip geri gönderir; birimleri değerlendirici seçer.
+
+### Changed (English)
+- While a proposal is back with its author for revision, the author can no longer select support units or enter ticket numbers; only the evaluator can.
+
 ## [2.2.0] - 2026-12-17
 
 ### Güncelleme notu
