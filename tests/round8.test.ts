@@ -219,7 +219,8 @@ step({
   after: "Bekleme 8 dk",
   explanation: "Günde 12 dk × 22 gün × saat ücreti",
 });
-step({ action: "gainApprove" });
+step({ action: "gainApprove" }); // değerlendirici
+step({ action: "gainApprove" }); // müdürü
 assert.equal(
   canSee(p, by("ik"), { users, matrix: s.matrix }),
   false,
@@ -368,6 +369,7 @@ step2({
   after: "Yürüme yok",
   explanation: "Ölçüm adımsayarla yapıldı",
 });
+step2({ action: "gainApprove" });
 step2({ action: "gainApprove" });
 step2({ action: "score", values: [3, 3, 3] }); // 60 puan → Hediye çeki
 const r2 = s.rewards!.find((x) => x.proposalId === id2)!;

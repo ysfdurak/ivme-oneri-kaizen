@@ -2,6 +2,7 @@ import { current, json, usersAt, usersRev, wsId } from "../../../lib/server";
 import { MANAGER_ROLES, canSee, endorseView, redactProposal, redactSideRecords, type Proposal, type User } from "../../../lib/model";
 import { migrateState } from "../../../lib/migrate";
 import { tick } from "../../../lib/outbox";
+import { runSystem } from "../../../lib/system-command";
 import { anonimOnerenler, headVersion, loadChanges, loadDocs, loadState } from "../../../lib/store";
 import { env } from "cloudflare:workers";
 /** Çalışma alanını kullanıcının görme yetkisine göre süzerek döner.
@@ -71,7 +72,7 @@ export async function GET(req: Request) {
         if (canSee(p, u as User, ctx)) visible.push(p);
         else hidden.push(p.id);
       try {
-        await tick(fullState, appUrl);
+        if ((await tick(fullState, appUrl)).ran) await runSystem(ws, { action: "applyLeaves" }, null, appUrl);
       } catch (err) {
         console.error("Günlük bildirim hatası", err);
       }
@@ -101,7 +102,8 @@ export async function GET(req: Request) {
   // Günlük bildirim işleri (gecikme hatırlatması, özet) uygulama kullanıldıkça kendiliğinden çalışır.
   // Süzülmüş durum bütün önerileri içermez: günlük iş çalışacaksa bütün alan ayrıca kurulur.
   try {
-    await tick(calisan ? fullState : state, appUrl);
+    // İzni bugün başlayanların işleri (kurum "müdürüne geçsin" dediyse) günde bir kez, aynı anda taşınır.
+    if ((await tick(calisan ? fullState : state, appUrl)).ran) await runSystem(ws, { action: "applyLeaves" }, null, appUrl);
   } catch (err) {
     console.error("Günlük bildirim hatası", err);
   }

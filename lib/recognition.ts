@@ -1,7 +1,7 @@
 // Tanınma ekranı hesapları (saf fonksiyon; sunucu ve testler kullanır).
 // İlke: kişiler arasında sıralama yok. Herkese açık olan yalnızca tamamlanmış iyileştirmeler ve
 // bölüm/departman düzeyindeki katılım; kişisel sayılar ve rozetler yalnızca kişinin kendisine gösterilir.
-import { Proposal, State, countsAsProposal } from "./model";
+import { CLOSED, Proposal, State, countsAsProposal } from "./model";
 
 export const RECOGNITION_WINDOWS = [30, 90, 365];
 /** Katılım oranı bu sayının altındaki departmanlarda gösterilmez (oran tek kişiyi ele verebilir). */
@@ -183,7 +183,7 @@ export function buildRecognition(
       implemented: mine.filter((p) => IMPLEMENTED.includes(p.status)).length,
       completed: mine.filter((p) => p.status === "Tamamlandı").length,
       open: mine.filter(
-        (p) => !["Tamamlandı", "Reddedildi", "Uygulanamadı"].includes(p.status),
+        (p) => !CLOSED.includes(p.status),
       ).length,
       badges: BADGES.map((b) => ({ ...b, earned: earned.has(b.key) })),
     },

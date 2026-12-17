@@ -312,7 +312,8 @@ step({
   after: "Günde 31 kWh",
   explanation: "Sayaç ölçümü bir hafta",
 });
-step({ action: "gainApprove" });
+step({ action: "gainApprove" }); // değerlendirici
+step({ action: "gainApprove" }); // müdürü
 assert.throws(
   () => step({ action: "score", values: [5, 5, 5] }),
   /1–10/,

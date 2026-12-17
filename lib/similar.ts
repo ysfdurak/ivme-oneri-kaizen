@@ -2,7 +2,7 @@
 // Yöntem: Türkçe küçük harfe çevir → noktalama ve dolgu kelimeleri at → kelimeleri köküne yaklaştır
 // (ilk 5 harf) → eş anlamlıları tek köke indir → başlık (2 kat ağırlık), sorun ve çözüm kelime kümelerini
 // karşılaştır (Jaccard benzerliği) → aynı bölüm ve aynı alan için küçük bonus ekle.
-import { Proposal } from "./model";
+import { Proposal, SAFETY } from "./model";
 
 const STOP = new Set(
   (
@@ -73,7 +73,7 @@ export function findSimilar(
     const shared = sharedStems
       .map((st) => words.find((w) => stem(w.toLocaleLowerCase("tr")) === st) || st)
       .slice(0, 6);
-    hits.push({ proposal: p, score: Math.round(score * 100) / 100, shared, sameOperation, sameCategory });
+    hits.push({ proposal: p, score: Math.min(1, Math.round(score * 100) / 100), shared, sameOperation, sameCategory });
   }
   return hits.sort((a, b) => b.score - a.score).slice(0, limit);
 }
@@ -91,7 +91,7 @@ export function possibleDuplicates(
   const pool = proposals.filter(
     (x) =>
       x.operation === p.operation &&
-      !["Reddedildi", "İptal edildi"].includes(x.status) &&
+      !["Reddedildi", "İptal edildi", SAFETY].includes(x.status) &&
       !seen.has(x.id),
   );
   return findSimilar(p, pool, synonyms).filter(
