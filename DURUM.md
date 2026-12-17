@@ -5,12 +5,12 @@ Her sürümde ya da doğrulamada güncellenir; `tools/durum-kontrol.mjs` CI'da t
 
 | Alan | Değer |
 |---|---|
-| **Sürüm** | 2.0.1 |
-| **Son doğrulama** | 2026-12-15 · 2.0.1 Next.js 16.5.2 güvenlik yaması: scripts/test.sh, lint, tip denetimi ve derleme geçti · önceki: 2026-12-15 · kurum kurulumunda "Geri bildirim ver" (ağ isteği yok; IVME_GERI_BILDIRIM_ADRES / =kapali): scripts/test.sh, kurum derlemesi ve kurulum/baslat.sh ile yerel wrangler'da gerçek Chromium (TR/EN, masaüstü ve telefon, kurum adresi, kapalı; dış istek ve sayfa hatası yok) · önceki: 2026-12-10 · 2.0.0 satır bazlı depolama: scripts/test.sh (yeni satir-depolama ve delta testleri dahil), tip denetimi, derleme ve yerel wrangler/D1 eşzamanlılık denemesi geçti |
+| **Sürüm** | 2.0.2 |
+| **Son doğrulama** | 2026-12-17 · 2.0.2 giriş kilidi: scripts/test.sh geçti (yeni test eski kodda kırmızı) · önceki: 2026-12-15 · 2.0.1 Next.js 16.5.2 güvenlik yaması: scripts/test.sh, lint, tip denetimi ve derleme geçti · önceki: 2026-12-15 · kurum kurulumunda "Geri bildirim ver" (ağ isteği yok; IVME_GERI_BILDIRIM_ADRES / =kapali): scripts/test.sh, kurum derlemesi ve kurulum/baslat.sh ile yerel wrangler'da gerçek Chromium (TR/EN, masaüstü ve telefon, kurum adresi, kapalı; dış istek ve sayfa hatası yok) · önceki: 2026-12-10 · 2.0.0 satır bazlı depolama: scripts/test.sh (yeni satir-depolama ve delta testleri dahil), tip denetimi, derleme ve yerel wrangler/D1 eşzamanlılık denemesi geçti |
 | **Test** | `scripts/test.sh` + kurulum duman testi |
 | **Demo** | https://ivme.ysfdurak.com/ |
 | **Yayın** | Demo: Cloudflare Workers + D1 (`ivme` TR, `ivme-en` EN); `main`'e birleşince Workers Builds ile kendiliğinden yayın. Kurum kurulumu: Docker Compose + HTTPS ters vekil, kurulum kiti GitHub Releases |
 | **Bilinen sınır** | Gerçek kurumda pilot yok; ödül kuralları örnek. |
-| **Sonraki adım** | ivme-kurum gece yük testinin 2.0.0 sonucu (docs/YUK_TESTI.md); `v2.0.1` Release'i (Actions → Sürüm paketi) ve VPS'te kabın yeniden derlenmesi. |
+| **Sonraki adım** | ivme-kurum gece yük testinin 2.0.0 sonucu (docs/YUK_TESTI.md); gerçek kurum pilotu. |
 
 Commit bilgisi bilerek bu tabloda yok: belge kendi commit'ini yazamaz; doğrulanan commit, CI çalıştırmasının özetinde görünür.
