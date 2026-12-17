@@ -4,6 +4,21 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [2.0.2] - 2026-12-17
+
+### Güncelleme notu
+- **Güvenlik sürümü, güncellemeniz önerilir.** Önce yedek, sonra `.env` → `IVME_SURUM=2.0.2` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. Veri biçimi 2.0.0 ile aynı; 1.x'ten geliyorsanız 2.0.0'ın güncelleme notunu da okuyun. 2.0.1 ayrı paket olarak yayınlanmadı, Next.js güvenlik yaması bu sürümün içindedir.
+
+### Güvenlik
+- **Giriş kilidi** aynı anda gönderilen denemeleri de tek tek sayar; hesap kilitliyken doğru şifre de geçmez.
+- Giriş yanıtının süresi hesabın var olup olmadığını ele vermez.
+
+### Değişti
+- Kaizen puanları boş başlar; değerlendiren seçmeden değerlendirme tamamlanmaz.
+
+### Changed (English)
+- Security: the sign-in lockout now counts simultaneous attempts one by one, and response time no longer reveals whether an account exists. Includes the Next.js 16.5.2 patch (2.0.1 was not packaged separately). Kaizen scores start empty. Data format is unchanged from 2.0.0.
+
 ## [2.0.1] - 2026-12-15
 
 ### Güncelleme notu
