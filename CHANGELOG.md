@@ -4,6 +4,27 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [2.2.0] - 2026-12-17
+
+### Güncelleme notu
+- Önce yedek, sonra `.env` → `IVME_SURUM=2.2.0` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. Veri biçimi 2.0.0 ile aynı (yeni alanlar isteğe bağlı). **Saklanan puanlar değişmez:** bu sürümden önce verilen puanlar "eski tablo" diye ayrı görünür, puan sınıfına girmez. Kendi puan kriterlerinizi (ölçek + ağırlık) tanımladıysanız Tanımlar › Puan tablosu'nu bir kez açın: tanımınız tabloya çevrilmiş olarak gelir, gözden geçirip kaydedin. Kendi ödül kurallarınız puan eşiğiyle çalışmaya devam eder. Gecikme sayımı varsayılan olarak takvim günü kalır.
+
+### Değişti (yöntem uygunluğu: kullanıcı kararları, 17 Aralık 2026)
+- **Puan tablosu:** her ölçütün tavan puanı (varsayılan etki 40, kalıcılık 40, yaygınlaştırılabilirlik 20; toplam 100 olmak zorunda) ve basamakları var, en düşük basamak 0. Toplam puan A–E sınıfını belirler (A ≥ 85, B ≥ 70, C ≥ 50, D ≥ 30). En kötü öneri artık 0 (eskiden 20); 4-4-4 = 75 / B (eskiden 80), 3-3-3 = 50 / C (eskiden 60). Kaynaklar Tanımlar ekranında ve PROJE_REHBERI 5c'de.
+- **Ödül ve rozet sınıfa bağlı:** varsayılan ödül kuralları A / B / C sınıfına bağlı (sınırlar eski 85 / 70 / 50 eşikleriyle aynı); "Örnek iyileştirme" rozeti Tanımlar'da seçilen sınıf ve üstü (varsayılan B). Ödül kuralının kullandığı sınıf tablodan silinemez.
+- **Eski puanlar** ekranda "Eski tablo · sınıfsız", raporda "Puan sınıfı" kırılımında ayrı satır, "Ortalama puan (eski tablo)" ayrı sütun.
+
+### Eklendi
+- **Hızlı kaizen:** öneri formunda "Zaten uyguladım". Bölüm sorumlusu uygulamayı yerinde gördüğünü seçerse aksiyon planlama ve uygulama atlanır (8 yerine 6 aşama); kazanç girişi, müdür onayı ve puanlama yine zorunlu. Rapor oluşturucuda "Hızlı kaizen" ölçüsü ve "Akış" kırılımı.
+- **Ödül kuralında kazanç dönemi şartı:** "Hepsi" (varsayılan, eski davranış) ya da "Yalnız yinelenen". Örnek: 90 puan, net 120.000 ₺; "yalnız yinelenen" yarım maaş kuralı yıllık kazanca uygulanır, tek seferliğe uygulanmaz.
+- **İş günü sayımı:** Tanımlar › Aşama hedef süreleri'nde takvim günü / iş günü seçimi ve tatil listesi (sabit resmî tatiller düğmeyle; dini bayramlar kurumca girilir, `kurulum/TATILLER.md`). Cuma 17:00 → Salı 17:00: takvim gününde 4 gün (hedef 3 → 1 gün gecikti), iş gününde 2 gün.
+
+### Düzeltildi
+- **MCP `kazanc_ozeti`:** bölüm ve tür kırılımları aylık, yıllık ve tek seferlik ham tutarları topluyordu (10.000 + 120.000 + 120.000 = 250.000). Artık `ilk_yil_tl` (aylık × 12 + yıllık + tek seferlik = 360.000) ile toplanır; dönem kırılımı ham tutarı korur, `toplam_ilk_yil_tl` eklendi.
+
+### Changed (English)
+- Score table: each criterion has a maximum score (default 40 / 40 / 20, must add up to 100) and levels starting at 0; the total sets a grade A–E; default reward rules and the "Model improvement" badge are tied to grades. Scores given before 2.2.0 are kept and shown separately as "old table" (no grade). Quick kaizen ("I have already done it") skips action planning and implementation after the area owner confirms on site. Reward rules can require recurring savings. Stage delays can be counted in working days with a holiday list. MCP `kazanc_ozeti` totals the type and area breakdowns as first-year savings.
+
 ## [2.1.0] - 2026-12-17
 
 ### Güncelleme notu
@@ -33,6 +54,17 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ### Changed (English)
 - Proposals under evaluation can only be routed to people authorised for that stage; a third routing without a decision goes to the line manager (or the administrator). Nobody can accept, approve savings for, or score their own proposal. New reject reason "Not a proposal (complaint, fault, request)", excluded from proposal counts. Deactivating a user passes their open proposals and actions to their manager. A very similar proposal in the same unit must be marked as duplicate or explained before acceptance. Savings need two approvals (evaluator, then manager). New: urgent safety risks go straight to the safety officer, entering a proposal on behalf of a colleague, leave dates with an optional hand-over to the manager, merging units, and an e-mail to HR when a person with an unpaid reward leaves.
+
+### Değişti (yöntem uygunluğu denetimi, 17 Aralık 2026)
+- **Ödül kuralı:** uyan kurallardan en yüksek kademeyi (maaş katı > tutar > hediye/belge, sonra değer) veren uygulanır; kuralların yazılış sırası sonucu değiştirmez. Eskiden (60 puan + 500.000 ₺ → 1 maaş) ile (85 puan → 5.000 ₺) yazılınca 90 puanlık öneri 5.000 ₺, 80 puanlık öneri 1 maaş alıyordu; şimdi ikisi de 1 maaş. Kural editörü hiç uygulanamayacak kuralı ve maaş katı / tutar karşılaştırmasını uyarır.
+- **Ana sayfa kazanç kutusu** "İlk yıl onaylı kazanç" oldu: aylık × 12, yıllık ve tek seferlik kazancı sayar, rapor oluşturucuyla aynı sayıyı gösterir (eskiden yalnız yıllık dönemi topluyordu: 120.000 yerine 360.000). Demo verisine aylık bir kazanç kaydı eklendi.
+- **Uygulaması süren ve biten ayrı sayılır:** rapor oluşturucuda "Uygulaması biten" (eski "Uygulamaya alınan") ve yeni "Uygulaması süren" ölçüsü; katılım tablosunda ve Tanınma ekranında iki ayrı sayı. "Hayata geçti" rozeti uygulama bitince verilir. Demoda 61/117 yerine 39/117.
+- **İlk yıl net kazanç** yalnız parasal kazançlardan hesaplanır; parasal olmayan iyileştirmenin maliyeti "Uygulama maliyeti"nde görünür, nete eksi girmez.
+- **Gecikme** ekranda ve e-postada "takvim günü" olarak yazılır; Tanımlar'da hedef sürelerin takvim günü ve uygulamanın başlangıç önerisi olduğu yazar.
+- Kurulum belgesinde kaynaksız "yaygın kullanılan" ifadesi kaynaklarla değiştirildi.
+
+### Changed (English, yöntem uygunluğu)
+- Reward rules: among the matching rules the highest tier (salary multiple > amount > gift, then value) applies, whatever order the rules were written in; the rule editor warns about rules that can never apply. Home page box is now "First-year approved gain" (monthly × 12 + yearly + one-off), equal to the report builder. "Implementation finished" and "In implementation" are counted separately (badge and reports). First-year net gain uses monetary gains only. Delays are labelled as calendar days.
 
 ## [2.0.3] - 2026-12-17
 

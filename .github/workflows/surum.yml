@@ -63,7 +63,7 @@ jobs:
           docker save "$IMAJ:$S" | gzip -9 > "$C/ivme-$S-docker-imaji.tar.gz"
           # Tek paket: MCP kodu içinde, Tanımlar'dan açılana kadar kapalı (BT kilidi: IVME_EDITION=surec).
           node scripts/paketle.mjs && mv paket/ivme-kaynak.zip "$C/ivme-$S-kaynak.zip"
-          mkdir -p "$K/ivme-$S-kurulum-kiti" && cp kurulum/compose.yml kurulum/.env.ornek kurulum/Caddyfile.ornek kurulum/KURULUM.md kurulum/yedek.mjs LICENSE.md "$K/ivme-$S-kurulum-kiti/"
+          mkdir -p "$K/ivme-$S-kurulum-kiti" && cp kurulum/compose.yml kurulum/.env.ornek kurulum/Caddyfile.ornek kurulum/KURULUM.md kurulum/TATILLER.md kurulum/yedek.mjs LICENSE.md "$K/ivme-$S-kurulum-kiti/"
           sed -i "s/IVME_SURUM=.*/IVME_SURUM=$S/" "$K/ivme-$S-kurulum-kiti/.env.ornek"
           (cd "$K" && zip -qr "$C/ivme-$S-kurulum-kiti.zip" "ivme-$S-kurulum-kiti")
           # Kaynak paketleri yalnız kaynak kod: 50 MB'ı aşarsa bir şey yanlışlıkla girmiştir, yayımlama.

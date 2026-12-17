@@ -202,7 +202,8 @@ export function initialState(): State {
                 valid: true,
               }
             : undefined,
-        score: n === 7 ? { values: [4, 4, 5], total: 87, valid: true } : undefined,
+        // Puan tablosu (2.2.0) varsayılanıyla: 30 + 30 + 20 = 80, sınıf B.
+        score: n === 7 ? { table: 2, values: [4, 4, 5], total: 80, grade: "B", valid: true } : undefined,
         attachments: [],
         history: [
           { at: created, actor: i % 3 === 0 ? "admin" : "calisan", text: "Öneri oluşturuldu." },

@@ -188,11 +188,13 @@ call(
 );
 assert.equal(pb.rejectReason, "Bütçe dönemi dışında");
 
-// --- Puanlama kriterleri: ağırlık ve ölçek; puan anlık kriterlerle saklanır ---
+// --- Puan tablosu (2.2.0): ölçüt tavanları toplamı 100, basamak puanları, sınıflar; puan anlık tabloyla saklanır ---
+// (Eski "ağırlık ve ölçek" testleri kullanıcı kararıyla, 17.12.2026, puan tablosuna çevrildi; eski formül
+// tests/puanlama-izi.test.ts ve tests/puan-tablosu.test.ts'te eski kayıtlar için korunuyor.)
 assert.equal(
   scoreTotal([5, 5, 4], scoringOf(s)),
-  93,
-  "varsayılan eşit ağırlık eski formülle aynı",
+  95,
+  "varsayılan tablo: 40 + 40 + 15",
 );
 assert.throws(
   () =>
@@ -203,14 +205,23 @@ assert.throws(
       },
       admin,
     ),
-  /ölçeği/,
+  /puan tablosu/,
 );
+const tablo = (criteria: any[], extra: any = {}) => ({
+  version: 2,
+  criteria,
+  grades: [
+    { name: "A", min: 85 },
+    { name: "B", min: 70 },
+    { name: "C", min: 50 },
+    { name: "D", min: 30 },
+    { name: "E", min: 0 },
+  ],
+  badgeGrade: "B",
+  ...extra,
+});
 assert.throws(
-  () =>
-    call(
-      { action: "defineScoring", scoring: { scale: 5, criteria: [] } },
-      admin,
-    ),
+  () => call({ action: "defineScoring", scoring: tablo([]) }, admin),
   /1 ile 6/,
 );
 assert.throws(
@@ -218,29 +229,42 @@ assert.throws(
     call(
       {
         action: "defineScoring",
-        scoring: { scale: 5, criteria: [{ name: "Etki", weight: 0 }] },
+        scoring: tablo([
+          { name: "Etki", max: 95, levels: [{ label: "Az", points: 0 }, { label: "Çok", points: 95 }] },
+        ]),
       },
       admin,
     ),
-  /ağırlık/,
+  /toplamı 100/,
 );
 call(
   {
     action: "defineScoring",
-    scoring: {
-      scale: 10,
-      criteria: [
-        { name: "Kazanç büyüklüğü", weight: 3 },
-        { name: "Kalıcılık", weight: 1 },
-      ],
-    },
+    scoring: tablo([
+      {
+        name: "Kazanç büyüklüğü",
+        max: 70,
+        levels: [
+          { label: "Küçük", points: 0 },
+          { label: "Orta", points: 35 },
+          { label: "Büyük", points: 70 },
+        ],
+      },
+      {
+        name: "Kalıcılık",
+        max: 30,
+        levels: [
+          { label: "1", points: 0 },
+          { label: "2", points: 10 },
+          { label: "3", points: 20 },
+          { label: "4", points: 30 },
+        ],
+      },
+    ]),
   },
   admin,
 );
-assert.equal(
-  scoreTotal([10, 2], scoringOf(s)),
-  Math.round(((1 * 3 + 0.2 * 1) / 4) * 100),
-);
+assert.equal(scoreTotal([3, 2], scoringOf(s)), 70 + 10);
 // Uçtan uca puanlama.
 const c = create({ category: "Kalite" });
 const pc = s.proposals.find((x) => x.id === c)!;
@@ -316,24 +340,34 @@ step({ action: "gainApprove" }); // değerlendirici
 step({ action: "gainApprove" }); // müdürü
 assert.throws(
   () => step({ action: "score", values: [5, 5, 5] }),
-  /1–10/,
-  "kriter sayısı ve ölçek tanıma uyar",
+  /basamak/,
+  "ölçüt sayısı ve basamak sayısı tabloya uyar",
 );
-step({ action: "score", values: [8, 6] });
-assert.equal(pc.score.total, scoreTotal([8, 6], scoringOf(s)));
+assert.throws(
+  () => step({ action: "score", values: [4, 2] }),
+  /basamak/,
+  "ilk ölçütte 3 basamak var",
+);
+step({ action: "score", values: [3, 3] });
+assert.equal(pc.score.total, 90);
+assert.equal(pc.score.grade, "A");
+assert.equal(pc.score.table, 2);
 assert.deepEqual(pc.score.criteria, [
-  { name: "Kazanç büyüklüğü", weight: 3, value: 8 },
-  { name: "Kalıcılık", weight: 1, value: 6 },
+  { name: "Kazanç büyüklüğü", max: 70, value: 3, label: "Büyük", points: 70 },
+  { name: "Kalıcılık", max: 30, value: 3, label: "3", points: 20 },
 ]);
 const saved = pc.score.total;
 call(
   {
     action: "defineScoring",
-    scoring: { scale: 5, criteria: [{ name: "Tek kriter", weight: 1 }] },
+    scoring: tablo([
+      { name: "Tek ölçüt", max: 100, levels: [{ label: "Var", points: 0 }, { label: "Yok", points: 100 }] },
+    ]),
   },
   admin,
 );
-assert.equal(pc.score.total, saved, "kriter değişince eski puan değişmez");
+assert.equal(pc.score.total, saved, "tablo değişince eski puan değişmez");
+assert.equal(pc.score.grade, "A", "sınıfı da değişmez");
 // Kazanç türü yeniden adlandırılınca kayıt da güncellenir.
 const gt2 = listOf(s, "gainTypes").map((x) =>
   x.name === "Çevre / enerji" ? { ...x, name: "Enerji" } : { ...x },

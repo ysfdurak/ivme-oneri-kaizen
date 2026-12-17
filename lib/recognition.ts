@@ -1,7 +1,8 @@
 // Tanınma ekranı hesapları (saf fonksiyon; sunucu ve testler kullanır).
 // İlke: kişiler arasında sıralama yok. Herkese açık olan yalnızca tamamlanmış iyileştirmeler ve
 // bölüm/departman düzeyindeki katılım; kişisel sayılar ve rozetler yalnızca kişinin kendisine gösterilir.
-import { CLOSED, Proposal, State, countsAsProposal } from "./model";
+import { CLOSED, IMPLEMENTATION_DONE, IN_IMPLEMENTATION, Proposal, State, countsAsProposal } from "./model";
+import { gradeRank, isLegacyScore, scoreGrade, scoringOf } from "./definitions";
 
 export const RECOGNITION_WINDOWS = [30, 90, 365];
 /** Katılım oranı bu sayının altındaki departmanlarda gösterilmez (oran tek kişiyi ele verebilir). */
@@ -22,7 +23,7 @@ export const BADGES = [
   {
     key: "implemented",
     label: "Hayata geçti",
-    desc: "Bir önerin uygulamaya alındı.",
+    desc: "Önerilerinden birinin uygulaması bitti.",
   },
   { key: "completed", label: "Sonuca ulaştı", desc: "Bir önerin tamamlandı." },
   {
@@ -38,19 +39,14 @@ export const BADGES = [
   {
     key: "high",
     label: "Örnek iyileştirme",
-    desc: "Bir önerin 80 ve üzeri puan aldı.",
+    desc: "Bir önerin puan tablosunda rozet sınıfı ya da üstünü aldı.",
   },
 ] as const;
 
 const DAY = 86400000;
-const IMPLEMENTED = [
-  "Uygulamada",
-  "Kazanç girişi",
-  "Kazanç düzeltmesi bekliyor",
-  "Kazanç onayı",
-  "Puanlama",
-  "Tamamlandı",
-];
+// "Hayata geçti" rozeti ve "uygulandı" sayısı uygulaması biten öneriyle verilir; "Uygulamada" bekleyen öneri
+// sonradan "Uygulanamadı" ile kapanabilir (yöntem denetimi B7; tanım lib/model.ts IMPLEMENTATION_DONE).
+const IMPLEMENTED = IMPLEMENTATION_DONE;
 const people = (p: Proposal) => [p.author, ...(p.coAuthors || [])];
 
 export function buildRecognition(
@@ -126,8 +122,17 @@ export function buildRecognition(
   if (mine.some((p) => p.gain?.approved && p.gain?.valid !== false))
     earned.add("gain");
   if (mine.some((p) => (p.coAuthors || []).length > 0)) earned.add("team");
-  if (mine.some((p) => (p.score?.total || 0) >= 80 && p.score?.valid !== false))
-    earned.add("high");
+  // "Örnek iyileştirme": güncel puan tablosunda rozet sınıfı (Tanımlar, varsayılan B) ya da üstü. Eski tablo
+  // puanları sınıfsızdır; onlarda önceki kural (80 ve üzeri) geçerli kalır, böylece verilmiş rozet geri alınmaz.
+  const scoring = scoringOf(state);
+  const badgeRank = gradeRank(scoring.badgeGrade, scoring.grades);
+  const highScore = (p: Proposal) => {
+    if (!p.score || p.score.valid === false) return false;
+    if (isLegacyScore(p.score)) return (p.score.total || 0) >= 80;
+    const r = gradeRank(scoreGrade(p.score, scoring.grades), scoring.grades);
+    return r >= 0 && badgeRank >= 0 && r <= badgeRank;
+  };
+  if (mine.some(highScore)) earned.add("high");
 
   const staffSet = new Set(staff.map((x) => x.id));
   const participants = [...contributors].filter((x) => staffSet.has(x)).length;
@@ -151,6 +156,12 @@ export function buildRecognition(
           ? ["Anonim çalışan"]
           : people(p).map(name),
       score: p.score?.valid !== false ? p.score?.total : undefined,
+      grade:
+        p.score?.valid !== false && p.score
+          ? isLegacyScore(p.score)
+            ? "eski tablo"
+            : scoreGrade(p.score, scoring.grades)
+          : undefined,
       gainType: p.gain?.approved ? p.gain.type : undefined,
       completedAt: p.stageAt,
       benefit: p.gain?.approved ? p.gain.after : undefined,
@@ -181,11 +192,18 @@ export function buildRecognition(
       submitted: authored.length,
       coAuthored: mine.length - authored.length,
       implemented: mine.filter((p) => IMPLEMENTED.includes(p.status)).length,
+      inProgress: mine.filter((p) => IN_IMPLEMENTATION.includes(p.status)).length,
       completed: mine.filter((p) => p.status === "Tamamlandı").length,
       open: mine.filter(
         (p) => !CLOSED.includes(p.status),
       ).length,
-      badges: BADGES.map((b) => ({ ...b, earned: earned.has(b.key) })),
+      badges: BADGES.map((b) => ({
+        ...b,
+        ...(b.key === "high"
+          ? { desc: "Bir önerin " + scoring.badgeGrade + " ya da üstü sınıf aldı." }
+          : {}),
+        earned: earned.has(b.key),
+      })),
     },
   };
 }

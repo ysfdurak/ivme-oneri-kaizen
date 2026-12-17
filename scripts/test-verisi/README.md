@@ -17,3 +17,10 @@ Giriş: tüm hesaplarda şifre `Kaizen123!`. Örnek kullanıcı adları: `admin`
 
 Öneri içerikleri `katalog.ts` dosyasından gelir: her başlığın sınıfı, sorunu, çözümü, beklenen faydası, aksiyonları ve kazanç ölçümü birbiriyle uyumludur. Parasal kazanç tutarı ölçümden hesaplanır (zaman: vardiya başına dakika × 2 vardiya × 250 gün × dakika maliyeti; hata: aylık azalma × 12 × hata maliyeti; malzeme: aylık azalma × 12 × birim fiyat) ve açıklama aynı hesabı anlatır. İngilizce demo aynı ölçümleri dolarla (yaklaşık 1/20) kullanır.
 
+
+## Vitrin verisinde puan tablosu geçişi (2.2.0)
+
+`lib/vitrin` verisi 2.2.0'da `puan-tablosu-gecisi.ts` ile puan tablosuna geçirildi: en eski 4 tamamlanan önerinin puanı
+"eski tablo" olarak kaldı, diğerleri aynı basamak seçimleriyle yeni tabloya taşındı, ödül kuralları sınıfa bağlandı,
+iki öneri hızlı kaizen oldu, iki öneride "zaten uyguladım" kararı bölüm sorumlusunu bekliyor. Betik öneri numaralarını
+sabit kullanır; vitrin verisi `uret.ts` ile yeniden üretilirse numaralar betikte güncellenmeli.

@@ -70,11 +70,13 @@ import {
   SAFETY,
   leaveOf,
   gainFigures,
+  approvedGainTotals,
   CATEGORY_LIST,
   activeCampaigns,
   ANON,
   supportWaitText,
-  age,
+  dayUnit,
+  stageDays,
   setCurrency,
   canEndorse,
   canEvaluate,
@@ -95,6 +97,9 @@ import {
   activeSubs,
   applyTargetDays,
   listOf,
+  gradeOf,
+  isLegacyScore,
+  scoreGrade,
   scoreTotal,
   scoringOf,
 } from "../lib/definitions";
@@ -132,6 +137,7 @@ const initialForm = {
   subcategory: "",
   onBehalfOf: "",
   urgent: false,
+  alreadyImplemented: false,
 };
 const CATEGORIES = CATEGORY_LIST;
 const draftKey = (userId: string) => "ivme-taslak-" + userId;
@@ -386,7 +392,7 @@ function StageAge({
   const late = overdueDays(p);
   return (
     <span className={late ? "overdue" : ""}>
-      {age(p.stageAt)} {suffix}
+      {stageDays(p.stageAt)} {suffix}
       {late > 0 && <b> · {lateLabel(p)}</b>}
     </span>
   );
@@ -989,25 +995,10 @@ export default function App() {
           Number(a.status === "Revizyon bekliyor") ||
         b.created.localeCompare(a.created),
     );
-  const gainProposals = proposals.filter(
-      (p) =>
-        !["Reddedildi", "İptal edildi"].includes(p.status) &&
-        p.gain?.valid &&
-        p.gain?.approved,
-    ),
-    annual = gainProposals
-      .filter((p) => p.gain.period === "Yıllık")
-      .reduce((a, p) => a + p.gain.amount, 0);
-  // Girilmiş ama henüz müdür onayı almamış yıllık kazanç (raporda onaylıdan ayrı gösterilir)
-  const pendingAnnual = proposals
-    .filter(
-      (p) =>
-        !["Reddedildi", "İptal edildi"].includes(p.status) &&
-        p.gain?.valid &&
-        !p.gain?.approved &&
-        p.gain?.period === "Yıllık",
-    )
-    .reduce((a, p) => a + (p.gain.amount || 0), 0);
+  // İlk yıl brüt kazanç: aylık × 12, yıllık, tek seferlik; rapor oluşturucunun "İlk yıl kazanç" ölçüsüyle aynı
+  // sayı (lib/model.ts approvedGainTotals). Onay bekleyen kazanç ayrıca yazılır.
+  const { firstYear: annual, pending: pendingAnnual } =
+    approvedGainTotals(proposals);
   function openWork(item: Proposal) {
     setCommentText("");
     setDetail(item.id);
@@ -1044,6 +1035,8 @@ export default function App() {
         "Dönem",
         "Onay",
         "Puan",
+        "Puan sınıfı",
+        "Hızlı kaizen",
         "Ret nedeni",
         "Aşamada geçen gün",
         "Gecikme (gün)",
@@ -1069,8 +1062,14 @@ export default function App() {
         p.gain?.period || "",
         p.gain?.approved ? "Onaylı" : "",
         p.score?.valid ? p.score.total : "",
+        p.score?.valid
+          ? isLegacyScore(p.score)
+            ? "Eski tablo"
+            : scoreGrade(p.score, scoringOf(state).grades)
+          : "",
+        p.quickKaizen ? "Evet" : "",
         p.rejectReason || "",
-        CLOSED.includes(p.status) ? "" : age(p.stageAt),
+        CLOSED.includes(p.status) ? "" : stageDays(p.stageAt),
         overdueDays(p) || "",
       ]),
     ];
@@ -1857,13 +1856,13 @@ export default function App() {
                       <TrendingUp size={20} />
                     </span>
                     <div>
-                      <span>Yıllık onaylı kazanç</span>
+                      <span>İlk yıl onaylı kazanç</span>
                       <strong>{money(annual)}</strong>
                     </div>
                     <footer>
                       {pendingAnnual > 0
-                        ? `Brüt · yıllık · ayrıca ${money(pendingAnnual)} onay bekliyor`
-                        : "Brüt tutar · yıllık dönem"}{" "}
+                        ? `Brüt · aylık × 12, yıllık, tek seferlik · ayrıca ${money(pendingAnnual)} onay bekliyor`
+                        : "Brüt · aylık × 12, yıllık, tek seferlik"}{" "}
                       <ArrowUpRight size={16} />
                     </footer>
                   </button>
@@ -2913,6 +2912,27 @@ export default function App() {
                           <label className="toggle-row anon-toggle">
                             <input
                               type="checkbox"
+                              checked={!!form.alreadyImplemented}
+                              onChange={(e) =>
+                                setForm({
+                                  ...form,
+                                  alreadyImplemented: e.target.checked,
+                                })
+                              }
+                            />
+                            <span>
+                              <b>Zaten uyguladım (hızlı kaizen)</b>
+                              <small>
+                                İyileştirmeyi kendin hayata geçirdiysen işaretle.
+                                Bölüm sorumlusu yerinde görürse aksiyon planlama
+                                ve uygulama aşamaları atlanır; kazanç girişi,
+                                müdür onayı ve puanlama yine yapılır.
+                              </small>
+                            </span>
+                          </label>
+                          <label className="toggle-row anon-toggle">
+                            <input
+                              type="checkbox"
                               checked={!!form.anonymous}
                               onChange={(e) =>
                                 setForm({
@@ -3057,11 +3077,14 @@ export default function App() {
                             {(form.location ||
                               form.coAuthors.length > 0 ||
                               form.onBehalfOf ||
-                              form.anonymous) && (
+                              form.anonymous ||
+                              form.alreadyImplemented) && (
                               <p className="review-extra">
                                 {[
                                   form.onBehalfOf &&
                                     "Öneren: " + who(form.onBehalfOf),
+                                  form.alreadyImplemented &&
+                                    "Zaten uyguladım: bölüm sorumlusu yerinde doğrulayacak",
                                   form.anonymous &&
                                     "Anonim: adın değerlendiricilerden gizlenecek",
                                   form.location && "Lokasyon: " + form.location,
@@ -3867,7 +3890,7 @@ export default function App() {
                 <Clock size={16} /> <StageAge p={p} />
                 {!CLOSED.includes(p.status) && STAGE_TARGET_DAYS[p.status] && (
                   <small className="target-note">
-                    Hedef: {STAGE_TARGET_DAYS[p.status]} gün
+                    Hedef: {STAGE_TARGET_DAYS[p.status]} {dayUnit()}
                   </small>
                 )}
               </span>
@@ -4010,6 +4033,18 @@ export default function App() {
                             <Trash2 size={14} /> Aktarılan kaydı sil
                           </button>
                         )}
+                      </div>
+                    )}
+                    {(p.alreadyImplemented || p.quickKaizen) && (
+                      <div>
+                        <small>Hızlı kaizen</small>
+                        <b>
+                          {p.quickKaizen
+                            ? "Uygulama yerinde doğrulandı; aksiyon planlama ve uygulama atlandı"
+                            : p.status === STAGES[1] || p.status === STAGES[0]
+                              ? "Öneren zaten uyguladığını söylüyor; bölüm sorumlusu doğrulayacak"
+                              : "Öneren zaten uyguladığını söyledi; normal akışla ilerliyor"}
+                        </b>
                       </div>
                     )}
                     {p.anonymous && (
@@ -4722,6 +4757,18 @@ export default function App() {
                               ? "Geçerli puanlama"
                               : "Geçmiş puanlama · geçerli değil"}
                         </p>
+                        {isLegacyScore(p.score) ? (
+                          <span
+                            className="status-chip legacy-score"
+                            title="Bu puan 2.2.0 öncesi formülle (ölçek ve ağırlık) verildi; puan sınıfına girmez."
+                          >
+                            Eski tablo · sınıfsız
+                          </span>
+                        ) : (
+                          <span className="status-chip grade-chip">
+                            Sınıf {scoreGrade(p.score, scoringOf(state).grades)}
+                          </span>
+                        )}
                       </div>
                       <strong>
                         {p.score.total}
@@ -4731,17 +4778,27 @@ export default function App() {
                   )}
                   {p.score?.criteria?.length > 0 && (
                     <ul className="score-breakdown" aria-label="Puan kırılımı">
-                      {p.score.criteria.map((c: any) => (
-                        <li key={c.name}>
-                          <span>{c.name}</span>
-                          <b>
-                            {c.value}/{p.score.scale}
-                          </b>
-                          {p.score.criteria.some(
-                            (x: any) => x.weight !== c.weight,
-                          ) && <small>ağırlık {c.weight}</small>}
-                        </li>
-                      ))}
+                      {p.score.criteria.map((c: any) =>
+                        isLegacyScore(p.score) ? (
+                          <li key={c.name}>
+                            <span>{c.name}</span>
+                            <b>
+                              {c.value}/{p.score.scale}
+                            </b>
+                            {p.score.criteria.some(
+                              (x: any) => x.weight !== c.weight,
+                            ) && <small>ağırlık {c.weight}</small>}
+                          </li>
+                        ) : (
+                          <li key={c.name}>
+                            <span>{c.name}</span>
+                            <b>
+                              {c.points}/{c.max}
+                            </b>
+                            <small>{c.label}</small>
+                          </li>
+                        ),
+                      )}
                     </ul>
                   )}
                 </>
@@ -5368,11 +5425,53 @@ export default function App() {
                     </p>
                   </fieldset>
                 )}
+                {modal.type === "accept" &&
+                  p &&
+                  p.status === STAGES[1] &&
+                  p.alreadyImplemented && (
+                    <fieldset className="radio-group quick-kaizen-choice">
+                      <legend>
+                        Öneren zaten uyguladığını söylüyor. Uygulamayı yerinde
+                        gördünüz mü?
+                      </legend>
+                      <label className="checkbox-line">
+                        <input
+                          type="radio"
+                          name="implemented"
+                          required
+                          checked={draft.implemented === true}
+                          onChange={() =>
+                            setDraft({ ...draft, implemented: true })
+                          }
+                        />
+                        Evet, uygulanmış: aksiyon planlama ve uygulamayı atla,
+                        kazanç girişine geç
+                      </label>
+                      <label className="checkbox-line">
+                        <input
+                          type="radio"
+                          name="implemented"
+                          required
+                          checked={draft.implemented === false}
+                          onChange={() =>
+                            setDraft({ ...draft, implemented: false })
+                          }
+                        />
+                        Hayır ya da eksik: normal akışla aksiyon planlamaya geç
+                      </label>
+                    </fieldset>
+                  )}
                 {modal.type === "accept" && p && (
                   <>
                     <div className="info-strip">
                       Öneri{" "}
-                      <b>{p.status === STAGES[0] ? STAGES[1] : STAGES[2]}</b>{" "}
+                      <b>
+                        {p.status === STAGES[0]
+                          ? STAGES[1]
+                          : p.alreadyImplemented && draft.implemented === true
+                            ? STAGES[4]
+                            : STAGES[2]}
+                      </b>{" "}
                       aşamasına geçecek
                       {p.status === STAGES[0] && ![p.author, ...(p.coAuthors || [])].includes(state?.matrix.find((r) => r.operation === p.operation)?.operationOwner) && (
                         <>
@@ -5921,57 +6020,61 @@ export default function App() {
                 {modal.type === "score" && (
                   <>
                     <div className="info-strip">
-                      {scoringOf(state).criteria.length} kriter, 1–
-                      {scoringOf(state).scale} arası; ağırlıklı toplam 100
-                      üzerinden. Kriterler Tanımlar'dan değiştirilir; verilen
-                      puan o anki kriterlerle saklanır.
+                      {scoringOf(state).criteria.length} ölçüt; her ölçütte bir
+                      basamak seçin. Toplam puan basamak puanlarının toplamıdır
+                      (en çok 100) ve puan sınıfını belirler. Tablo
+                      Tanımlar'dan değiştirilir; verilen puan o anki
+                      tabloyla saklanır.
                     </div>
                     {scoringOf(state).criteria.map((c, i) => (
                       <Field
-                        label={
-                          c.name +
-                          (scoringOf(state).criteria.some(
-                            (x) => x.weight !== c.weight,
-                          )
-                            ? " · ağırlık " + c.weight
-                            : "")
-                        }
+                        label={c.name + " · en çok " + c.max + " puan"}
                         hint={c.description}
                         key={c.id}
                       >
                         <div
-                          className="score-options"
+                          className="score-options score-levels-pick"
                           role="group"
                           aria-label={c.name}
                         >
-                          {Array.from(
-                            { length: scoringOf(state).scale },
-                            (_, k) => k + 1,
-                          ).map((n) => (
+                          {c.levels.map((l, k) => (
                             <button
                               type="button"
-                              key={n}
-                              aria-pressed={draft.values[i] === n}
+                              key={k}
+                              aria-pressed={draft.values[i] === k + 1}
                               className={
-                                draft.values[i] === n ? "selected" : ""
+                                draft.values[i] === k + 1 ? "selected" : ""
                               }
                               onClick={() =>
                                 setDraft({
                                   ...draft,
                                   values: draft.values.map(
-                                    (v: number, j: number) => (j === i ? n : v),
+                                    (v: number, j: number) =>
+                                      j === i ? k + 1 : v,
                                   ),
                                 })
                               }
                             >
-                              {n}
+                              <b>{l.points}</b>
+                              <small>{l.label}</small>
                             </button>
                           ))}
                         </div>
                       </Field>
                     ))}
                     <div className="score-card">
-                      <span>Toplam puan</span>
+                      <span>
+                        Toplam puan
+                        {draft.values.every((v: number) => v > 0) && (
+                          <span className="status-chip grade-chip">
+                            Sınıf{" "}
+                            {gradeOf(
+                              scoreTotal(draft.values, scoringOf(state)),
+                              scoringOf(state).grades,
+                            )}
+                          </span>
+                        )}
+                      </span>
                       <strong>
                         {draft.values.every((v: number) => v > 0)
                           ? scoreTotal(draft.values, scoringOf(state))
@@ -5989,17 +6092,18 @@ export default function App() {
                       if (!draft.values.every((v: number) => v > 0))
                         return (
                           <p className="muted reward-preview">
-                            Her kritere puan verince toplam ve ödül önerisi
-                            görünür.
+                            Her ölçütte basamak seçince toplam, sınıf ve ödül
+                            önerisi görünür.
                           </p>
                         );
                       const total = scoreTotal(draft.values, scoringOf(state));
                       const { rule } = pickRule(
                         {
-                          score: { total, valid: true },
+                          score: { total, valid: true, table: 2 },
                           gain: target.gain,
                         } as any,
                         rs,
+                        scoringOf(state).grades,
                       );
                       return (
                         <p className="muted reward-preview">
@@ -6546,7 +6650,7 @@ export default function App() {
                   <small>
                     {CLOSED.includes(item.status)
                       ? "Süreç kapalı"
-                      : who(item.owner) + " · " + age(item.stageAt) + " gün"}
+                      : who(item.owner) + " · " + stageDays(item.stageAt) + " " + dayUnit()}
                     {overdueDays(item) > 0 && (
                       <b className="overdue">
                         {" "}

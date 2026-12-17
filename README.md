@@ -28,11 +28,11 @@ Kâğıt formlarda ya da e-posta zincirlerinde yürüyen öneri sistemlerinde ö
 - **Sorumluluk ve süre:** bölüm bazlı atama tablosu, aşama hedef süreleri, gecikme göstergeleri. Değerlendiricilere gecikmelerini listeleyen günlük tek e-posta gider.
 - **Destek beklemesi:** IT ve Teknik İşler gibi birimlerde bekleyen işler talep numarasıyla izlenir.
 - **Devir ve geri alma:** işler kişiden kişiye tek tek ya da toplu devredilir. Devir geri alınabilir. Pasif kullanıcının işleri ortada kalmaz.
-- **Kazanç ve puan:** parasal ve parasal olmayan kazanç, uygulama maliyeti ve net kazanç tutulur. Puanlama kriterleri ağırlıklı ve kuruma göre tanımlanır.
+- **Kazanç ve puan:** parasal ve parasal olmayan kazanç, uygulama maliyeti ve net kazanç tutulur. Puanlama Japon öneri sistemlerindeki gibi puan tablosuyla yapılır: her ölçütün tavan puanı ve basamakları vardır, tavanlar toplamı 100, toplam puan A–E sınıfını belirler, ödül sınıfa bağlanır. Çalışanın zaten uyguladığı iyileştirme "hızlı kaizen" olarak aksiyon ve uygulama aşamalarını atlar.
 - **Ödül:** puanlamadan sonra kurallara göre ödül önerisi otomatik oluşur (ör. 0,5 maaş ya da sabit tutar). İK onaylar ve ödendi olarak işaretler. Maaş bilgisi tutulmaz.
 - **Raporlar:** durum panosu, katılım istatistikleri (hiç öneri vermeyen, 5 ve üzeri öneri veren, en çok öneri veren ilk N kişi) ve yıl/ay filtreli, istenen ölçüyle rapor oluşturucu.
 - **Katılımı artıranlar:** anonim öneri, kampanyalar, önce/sonra fotoğrafı, benzer öneri uyarısı ve fikre destek (gizli oy gibi: yalnızca sayı görünür), tanınma ekranı, QR ile doğrudan öneri.
-- **Kuruma uyarlama:** öneri sınıfları, ret ve uygulanamama nedenleri, kazanç türleri, puan kriterleri, hedef süreler, bildirim kuralları ve para birimi (varsayılan Türk lirası; avro, dolar, sterlin) Tanımlar ekranından yönetilir.
+- **Kuruma uyarlama:** öneri sınıfları, ret ve uygulanamama nedenleri, kazanç türleri, puan tablosu, hedef süreler (takvim ya da iş günü, tatil listesi), bildirim kuralları ve para birimi (varsayılan Türk lirası; avro, dolar, sterlin) Tanımlar ekranından yönetilir.
 - **Geçiş:** kullanıcılar ve eski öneriler Excel ile aktarılır. Aktarım önce kontrol edilir; sonradan geri alınabilir.
 - **Erişilebilirlik:** klavye ile kullanım ve ekran okuyucu etiketleri. Ekranlar axe ile taranmıştır.
 - **Türkçe / English:** arayüz, e-postalar, raporlar ve dışa aktarımlar iki dilde. Kişi dilini TR/EN düğmesiyle seçer; kurulumun varsayılanı `IVME_LANG`. Ayrıntı: [docs/DIL_DESTEGI.md](docs/DIL_DESTEGI.md).

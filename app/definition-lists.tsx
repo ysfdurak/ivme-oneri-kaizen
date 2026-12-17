@@ -4,6 +4,7 @@ import { t, translate } from "../lib/i18n";
 // puanlama kriterleri ve aşama hedef süreleri. Kurallar lib/definitions.ts içinde; burası yalnız düzenleme ekranı.
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   ListChecks,
@@ -16,20 +17,29 @@ import {
 import {
   CLOSED,
   DEFAULT_TARGET_DAYS,
+  type DayCountMode,
   Proposal,
   State,
-  age,
+  daysBetween,
 } from "../lib/model";
+import { fixedHolidays } from "../lib/tatiller";
 import {
+  type Criterion,
+  DEFAULT_SCORING,
   LIST_META,
+  type Level,
   ListItem,
   ListKey,
+  SCORING_LIMITS,
   Scoring,
   TARGET_STAGES,
   listOf,
   scoreTotal,
   scoringOf,
+  sortedGrades,
   usageCount,
+  validateDayCount,
+  validateScoring,
 } from "../lib/definitions";
 
 type Cmd = (data: any, close?: boolean, success?: string) => Promise<any>;
@@ -280,6 +290,22 @@ function ListSettings({
   );
 }
 
+/** Tavan değişince basamak puanlarını orantılı yeniden dağıtır (en yüksek basamak = tavan). */
+const rescale = (levels: Level[], oldMax: number, max: number): Level[] =>
+  levels.map((l, k) => ({
+    ...l,
+    points:
+      k === levels.length - 1
+        ? max
+        : Math.max(0, Math.round(((Number(l.points) || 0) / (oldMax || 1)) * max)),
+  }));
+/** Basamak puanlarını 0'dan tavana eşit aralıkla dağıtır. */
+const evenly = (levels: Level[], max: number): Level[] =>
+  levels.map((l, k) => ({
+    ...l,
+    points: Math.round((max * k) / Math.max(1, levels.length - 1)),
+  }));
+
 function ScoringSettings({
   state,
   busy,
@@ -293,148 +319,442 @@ function ScoringSettings({
   const [sc, setSc] = useState<Scoring>(saved);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- sunucudaki kayıt içerik olarak değişince yansıt (dizi kimliği her çizimde yeni)
   useEffect(() => setSc(saved), [JSON.stringify(saved)]);
-  const dirty = !same(sc, saved);
-  const set = (i: number, patch: any) =>
+  // Eski biçimden çevrilmiş tablo, aynen kaydedilmek üzere de "değişmiş" sayılır (yönetici onaylasın).
+  const dirty = !same(sc, saved) || !!saved.converted;
+  const setC = (i: number, patch: Partial<Criterion>) =>
     setSc({
       ...sc,
       criteria: sc.criteria.map((c, j) => (j === i ? { ...c, ...patch } : c)),
     });
-  const wsum =
-    sc.criteria.reduce((a, c) => a + (Number(c.weight) || 0), 0) || 1;
-  const example = sc.criteria.map(() => Math.ceil(sc.scale * 0.8));
+  const setLevel = (i: number, k: number, patch: Partial<Level>) =>
+    setC(i, {
+      levels: sc.criteria[i].levels.map((l, j) =>
+        j === k ? { ...l, ...patch } : l,
+      ),
+    });
+  const L = SCORING_LIMITS;
+  const sum = sc.criteria.reduce((a, c) => a + (Number(c.max) || 0), 0);
+  // Kaydetmeden önce sunucuyla aynı doğrulama: hata varsa düğme kapalı, iletisi görünür.
+  let error = "";
+  try {
+    validateScoring({ ...sc, converted: undefined });
+  } catch (e: any) {
+    error = e.message;
+  }
+  const grades = sortedGrades(sc.grades);
+  const usedGrades = new Set(
+    (state.settings?.rewards?.rules || [])
+      .map((r) => r.minGrade)
+      .filter(Boolean) as string[],
+  );
+  const best = sc.criteria.map((c) => c.levels.length);
   return (
     <section className="panel def-panel" aria-labelledby="def-scoring">
       <div className="section-heading">
         <div>
           <h2 id="def-scoring">
-            <Trophy size={18} aria-hidden /> Puanlama kriterleri
+            <Trophy size={18} aria-hidden /> Puan tablosu
           </h2>
           <p className="muted">
-            Puan = her kriterde (verilen puan / ölçek) × ağırlık, toplam
-            ağırlığa bölünür, 100 üzerinden. Kriterler değişirse önceki puanlar
-            değişmez; verildiği andaki kriterlerle saklanır. Ödül kuralları bu
-            puanı kullanır.
+            Her ölçütün bir tavan puanı vardır; tavanların toplamı 100'dür.
+            Puanlayan her ölçütte bir basamak seçer, toplam puan seçilen
+            basamakların puanlarının toplamıdır ve puan sınıfını belirler. Ödül
+            kuralları sınıfa ya da puana bağlanır. Tablo değişirse önceki
+            puanlar değişmez; verildiği andaki tabloyla saklanır. Bu tablodan
+            önceki formülle verilmiş puanlar "eski tablo" diye ayrı
+            görünür ve sınıfa girmez.
           </p>
+          <details className="import-help">
+            <summary>Varsayılan tablo nereden geliyor?</summary>
+            <p>
+              Tavanlar 40 / 40 / 20: Kaizen Teian değerlendirme tablosunda
+              tasarruf ve etkinlik iki kat, yaygınlaştırma bir kat ağırlıklıdır
+              (Obara, Lean Construction Institute 2018; kaynak: Kaizen Teian 2,
+              JHRA). Etkinin tavanı 40 puan Neagoe ve Klein (2009, s. 364)
+              tablosuyla aynıdır. Sınıf sınırları A 85 ve B 70: KalDer Kalite
+              Çemberi ve Kaizen Ödülleri (2025) 100 üzerinden puanlar, 70 ve
+              üstü saha ziyaretine, 85 ve üstü ödüle hak kazanır. Basamak
+              puanları (en düşük 0, eşit aralık) İvme'nin başlangıç
+              önerisidir; kurum kendi tablosunu yazar.
+            </p>
+          </details>
         </div>
       </div>
+      {saved.converted && (
+        <div className="warning" role="status">
+          <AlertTriangle size={20} aria-hidden />
+          <div>
+            <b>Eski ölçek ve ağırlık tanımınız puan tablosuna çevrildi</b>
+            <p>
+              Tavan = ağırlık payı, basamaklar 0'dan tavana eşit aralıklı,
+              sınıflar varsayılan. Gözden geçirip kaydedin. Bu sürümden önce
+              verilen puanlar eski tabloyla kalır.
+            </p>
+          </div>
+        </div>
+      )}
       <div className="def-body">
-        <label className="field compact-field">
-          <span>Ölçek</span>
-          <select
-            aria-label="Ölçek"
-            value={sc.scale}
-            onChange={(e) => setSc({ ...sc, scale: Number(e.target.value) })}
-          >
-            {[3, 4, 5, 10].map((n) => (
-              <option key={n} value={n}>
-                1–{n}
-              </option>
-            ))}
-          </select>
-        </label>
+        {sc.criteria.map((c, i) => (
+          <fieldset key={c.id || "yeni-" + i} className="score-criterion">
+            <legend>
+              Ölçüt {i + 1}
+              {c.name ? ": " + c.name : ""}
+            </legend>
+            <div className="score-criterion-head">
+              <label className="field compact-field">
+                <span>Ölçüt adı</span>
+                <input
+                  aria-label={"Ölçüt " + (i + 1) + " adı"}
+                  value={c.name}
+                  maxLength={L.name}
+                  onChange={(e) => setC(i, { name: e.target.value })}
+                />
+              </label>
+              <label className="field compact-field">
+                <span>Açıklama (puanlayana yardım)</span>
+                <input
+                  aria-label={"Ölçüt " + (i + 1) + " açıklaması"}
+                  value={c.description || ""}
+                  maxLength={L.description}
+                  onChange={(e) => setC(i, { description: e.target.value })}
+                />
+              </label>
+              <label className="field compact-field score-max">
+                <span>Tavan puanı</span>
+                <input
+                  aria-label={"Ölçüt " + (i + 1) + " tavan puanı"}
+                  type="number"
+                  min={1}
+                  max={100}
+                  step={1}
+                  value={Number.isFinite(c.max) ? c.max : ""}
+                  onChange={(e) => {
+                    const max = e.target.value === "" ? NaN : Number(e.target.value);
+                    setC(i, {
+                      max,
+                      levels: Number.isFinite(max) && max > 0
+                        ? rescale(c.levels, Number(c.max) || 1, max)
+                        : c.levels,
+                    });
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={"Ölçüt " + (i + 1) + " sil"}
+                disabled={sc.criteria.length <= 1}
+                onClick={() =>
+                  setSc({
+                    ...sc,
+                    criteria: sc.criteria.filter((_, j) => j !== i),
+                  })
+                }
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+            <div className="table-scroll">
+              <table className="mini-table rule-table score-levels">
+                <caption className="sr-only">
+                  {"Ölçüt " + (i + 1) + " basamakları"}
+                </caption>
+                <thead>
+                  <tr>
+                    <th>Basamak</th>
+                    <th>Tanım</th>
+                    <th>Puan</th>
+                    <th>
+                      <span className="sr-only">Sil</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {c.levels.map((l, k) => (
+                    <tr key={k}>
+                      <td className="muted">{k + 1}</td>
+                      <td>
+                        <input
+                          aria-label={
+                            "Ölçüt " + (i + 1) + " basamak " + (k + 1) + " tanımı"
+                          }
+                          value={l.label}
+                          maxLength={L.level}
+                          onChange={(e) =>
+                            setLevel(i, k, { label: e.target.value })
+                          }
+                        />
+                      </td>
+                      <td>
+                        <input
+                          aria-label={
+                            "Ölçüt " + (i + 1) + " basamak " + (k + 1) + " puanı"
+                          }
+                          type="number"
+                          min={0}
+                          max={c.max}
+                          step={1}
+                          // En yüksek basamak tavana eşittir; tavandan değiştirilir.
+                          readOnly={k === c.levels.length - 1}
+                          value={Number.isFinite(l.points) ? l.points : ""}
+                          onChange={(e) =>
+                            setLevel(i, k, {
+                              points:
+                                e.target.value === ""
+                                  ? NaN
+                                  : Number(e.target.value),
+                            })
+                          }
+                        />
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="icon-button"
+                          aria-label={
+                            "Ölçüt " + (i + 1) + " basamak " + (k + 1) + " sil"
+                          }
+                          disabled={c.levels.length <= 2}
+                          onClick={() =>
+                            setC(i, {
+                              levels: evenly(
+                                c.levels.filter((_, j) => j !== k),
+                                Number(c.max) || 0,
+                              ),
+                            })
+                          }
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="buttons">
+              <button
+                type="button"
+                className="text-button"
+                disabled={c.levels.length >= L.levels}
+                onClick={() =>
+                  setC(i, {
+                    levels: evenly(
+                      [...c.levels, { label: String(c.levels.length + 1), points: 0 }],
+                      Number(c.max) || 0,
+                    ),
+                  })
+                }
+              >
+                <Plus size={14} /> Basamak ekle
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() =>
+                  setC(i, { levels: evenly(c.levels, Number(c.max) || 0) })
+                }
+              >
+                Puanları eşit dağıt
+              </button>
+            </div>
+          </fieldset>
+        ))}
+        <p className={sum === 100 ? "muted" : "warn-text"} role="status">
+          Tavan puanlarının toplamı: {sum} / 100
+          {sum === 100 ? "" : " · kaydetmek için toplam 100 olmalı"}
+        </p>
+        <h3 className="score-subhead">Puan sınıfları</h3>
         <div className="table-scroll">
-          <table className="mini-table rule-table">
-            <caption className="sr-only">Puanlama kriterleri</caption>
+          <table className="mini-table rule-table score-grades">
+            <caption className="sr-only">Puan sınıfları</caption>
             <thead>
               <tr>
-                <th>Kriter</th>
-                <th>Açıklama (puanlayana yardım)</th>
-                <th>Ağırlık</th>
-                <th>Pay</th>
+                <th>Sınıf</th>
+                <th>Alt sınır (puan)</th>
+                <th>Aralık</th>
                 <th>
                   <span className="sr-only">Sil</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {sc.criteria.map((c, i) => (
-                <tr key={c.id || i}>
-                  <td>
-                    <input
-                      aria-label={"Kriter " + (i + 1) + " adı"}
-                      value={c.name}
-                      maxLength={60}
-                      onChange={(e) => set(i, { name: e.target.value })}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      aria-label={"Kriter " + (i + 1) + " açıklaması"}
-                      value={c.description || ""}
-                      maxLength={160}
-                      onChange={(e) => set(i, { description: e.target.value })}
-                    />
-                  </td>
-                  <td>
-                    <input
-                      aria-label={"Kriter " + (i + 1) + " ağırlığı"}
-                      type="number"
-                      min={1}
-                      max={100}
-                      value={c.weight}
-                      onChange={(e) =>
-                        set(i, { weight: Number(e.target.value) })
-                      }
-                    />
-                  </td>
-                  <td className="muted">
-                    %{Math.round(((Number(c.weight) || 0) / wsum) * 100)}
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={"Kriter " + (i + 1) + " sil"}
-                      disabled={sc.criteria.length <= 1}
-                      onClick={() =>
-                        setSc({
-                          ...sc,
-                          criteria: sc.criteria.filter((_, j) => j !== i),
-                        })
-                      }
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {sc.grades.map((g, i) => {
+                const pos = grades.indexOf(g);
+                const upper = pos > 0 ? grades[pos - 1].min - 1 : 100;
+                return (
+                  <tr key={i}>
+                    <td>
+                      <input
+                        aria-label={"Sınıf " + (i + 1) + " adı"}
+                        value={g.name}
+                        maxLength={L.grade}
+                        onChange={(e) =>
+                          setSc({
+                            ...sc,
+                            grades: sc.grades.map((x, j) =>
+                              j === i ? { ...x, name: e.target.value } : x,
+                            ),
+                            badgeGrade:
+                              sc.badgeGrade === g.name
+                                ? e.target.value
+                                : sc.badgeGrade,
+                          })
+                        }
+                      />
+                    </td>
+                    <td>
+                      <input
+                        aria-label={"Sınıf " + (i + 1) + " alt sınırı"}
+                        type="number"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={Number.isFinite(g.min) ? g.min : ""}
+                        onChange={(e) =>
+                          setSc({
+                            ...sc,
+                            grades: sc.grades.map((x, j) =>
+                              j === i
+                                ? {
+                                    ...x,
+                                    min:
+                                      e.target.value === ""
+                                        ? NaN
+                                        : Number(e.target.value),
+                                  }
+                                : x,
+                            ),
+                          })
+                        }
+                      />
+                    </td>
+                    <td className="muted">
+                      {Number.isFinite(g.min) && upper >= g.min
+                        ? g.min + "–" + upper
+                        : "—"}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label={"Sınıf " + (i + 1) + " sil"}
+                        disabled={sc.grades.length <= 2 || usedGrades.has(g.name)}
+                        title={
+                          usedGrades.has(g.name)
+                            ? "Bir ödül kuralı bu sınıfı kullanıyor"
+                            : undefined
+                        }
+                        onClick={() =>
+                          setSc({
+                            ...sc,
+                            grades: sc.grades.filter((_, j) => j !== i),
+                          })
+                        }
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
+        <label className="field compact-field">
+          <span>"Örnek iyileştirme" rozeti</span>
+          <select
+            aria-label="Örnek iyileştirme rozeti için en düşük sınıf"
+            value={sc.badgeGrade}
+            onChange={(e) => setSc({ ...sc, badgeGrade: e.target.value })}
+          >
+            {grades.map((g) => (
+              <option key={g.name} value={g.name}>
+                {g.name} ve üstü
+              </option>
+            ))}
+          </select>
+        </label>
         <p className="muted">
-          Örnek: her kriterde {Math.ceil(sc.scale * 0.8)}/{sc.scale} verilirse
-          puan {scoreTotal(example, sc)}/100 olur.
+          Örnek: her ölçütte en yüksek basamak seçilirse puan{" "}
+          {scoreTotal(best, sc)}/100 olur. Eski tablo puanlarında rozet için
+          önceki kural (80 ve üzeri) geçerlidir.
         </p>
+        {error && (
+          <p className="warn-text" role="alert">
+            {error}
+          </p>
+        )}
       </div>
       <div className="buttons">
         <button
           type="button"
           className="secondary"
-          disabled={sc.criteria.length >= 6}
+          disabled={sc.criteria.length >= L.criteria}
           onClick={() =>
             setSc({
               ...sc,
-              criteria: [...sc.criteria, { id: "", name: "", weight: 1 }],
+              criteria: [
+                ...sc.criteria,
+                {
+                  id: "",
+                  name: "",
+                  max: 10,
+                  levels: evenly(
+                    [1, 2, 3].map((n) => ({ label: String(n), points: 0 })),
+                    10,
+                  ),
+                },
+              ],
             })
           }
         >
-          <Plus size={16} /> Kriter ekle
+          <Plus size={16} /> Ölçüt ekle
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          disabled={sc.grades.length >= L.grades}
+          onClick={() =>
+            setSc({
+              ...sc,
+              grades: [
+                ...sc.grades,
+                {
+                  name: String.fromCharCode(65 + sc.grades.length),
+                  min: NaN,
+                },
+              ],
+            })
+          }
+        >
+          <Plus size={16} /> Sınıf ekle
         </button>
         <button
           type="button"
           className="primary"
-          disabled={busy || !dirty}
+          disabled={busy || !dirty || !!error}
           onClick={() =>
             command(
-              { action: "defineScoring", scoring: sc },
+              {
+                action: "defineScoring",
+                scoring: { ...sc, converted: undefined },
+              },
               false,
-              "Puanlama kriterleri kaydedildi.",
+              "Puan tablosu kaydedildi.",
             )
           }
         >
           Kaydet
         </button>
-        {dirty && (
+        <button
+          type="button"
+          className="text-button"
+          onClick={() => setSc(DEFAULT_SCORING)}
+        >
+          Varsayılana dön
+        </button>
+        {dirty && !error && (
           <span className="muted">Kaydedilmemiş değişiklikler var.</span>
         )}
       </div>
@@ -463,17 +783,58 @@ function TargetDaysSettings({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız hedef günler içerik olarak değişince
     [JSON.stringify((state.settings as any)?.targetDays)],
   );
+  const savedDc = useMemo(
+    () => ({
+      mode: (state.settings?.dayCount?.mode === "is" ? "is" : "takvim") as DayCountMode,
+      holidays: (state.settings?.dayCount?.holidays || []).join("\n"),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız gün sayımı içerik olarak değişince
+    [JSON.stringify(state.settings?.dayCount)],
+  );
   const [days, setDays] = useState<Record<string, number>>(saved);
+  const [dc, setDc] = useState(savedDc);
   useEffect(() => setDays(saved), [saved]);
-  const dirty = !same(days, saved);
+  useEffect(() => setDc(savedDc), [savedDc]);
+  const holidayList = dc.holidays
+    .split(/[\s,;]+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+  let dcError = "";
+  let cleanDc: { mode: DayCountMode; holidays: string[] } = {
+    mode: dc.mode,
+    holidays: [],
+  };
+  try {
+    cleanDc = validateDayCount({ mode: dc.mode, holidays: holidayList });
+  } catch (e: any) {
+    dcError = e.message;
+  }
+  const dirty =
+    !same(days, saved) ||
+    dc.mode !== savedDc.mode ||
+    cleanDc.holidays.join("\n") !== savedDc.holidays;
   // Değişikliğin etkisi: kaç açık öneri gecikmiş sayılacak (şimdi ve kaydedince).
   const open = (state.proposals as Proposal[]).filter(
     (p) => !CLOSED.includes(p.status),
   );
-  const lateWith = (m: Record<string, number>) =>
-    open.filter((p) => m[p.status] && age(p.stageAt) > m[p.status]).length;
-  const now = lateWith(saved),
-    after = lateWith(days);
+  const lateWith = (
+    m: Record<string, number>,
+    mode: DayCountMode,
+    holidays: string[],
+  ) => {
+    const h = new Set(holidays);
+    return open.filter(
+      (p) => m[p.status] && daysBetween(p.stageAt, Date.now(), mode, h) > m[p.status],
+    ).length;
+  };
+  const now = lateWith(
+      saved,
+      savedDc.mode,
+      savedDc.holidays ? savedDc.holidays.split("\n") : [],
+    ),
+    after = lateWith(days, cleanDc.mode, cleanDc.holidays);
+  const unit = dc.mode === "is" ? "iş günü" : "takvim günü";
+  const year = new Date().getFullYear();
   return (
     <section className="panel def-panel" aria-labelledby="def-target">
       <div className="section-heading">
@@ -483,16 +844,88 @@ function TargetDaysSettings({
           </h2>
           <p className="muted">
             Gecikme, öneri bu süreden uzun aynı aşamada kalınca başlar; günlük
-            gecikme e-postası ve panolar buna göre çalışır.
+            gecikme e-postası ve panolar buna göre çalışır. Takvim gününde
+            hafta sonu ve tatil de sayılır; iş gününde Cumartesi, Pazar ve
+            aşağıdaki tatil günleri sayılmaz. Varsayılan değerler uygulamanın
+            başlangıç önerisidir, kurum kendi hedefini yazar.
           </p>
         </div>
+      </div>
+      <div className="def-body">
+        <fieldset className="radio-group day-count">
+          <legend>Gün sayımı</legend>
+          <label className="checkbox-line">
+            <input
+              type="radio"
+              name="day-count"
+              checked={dc.mode === "takvim"}
+              onChange={() => setDc({ ...dc, mode: "takvim" })}
+            />
+            Takvim günü (hafta sonu ve tatil dahil)
+          </label>
+          <label className="checkbox-line">
+            <input
+              type="radio"
+              name="day-count"
+              checked={dc.mode === "is"}
+              onChange={() => setDc({ ...dc, mode: "is" })}
+            />
+            İş günü (Cumartesi, Pazar ve tatiller sayılmaz)
+          </label>
+        </fieldset>
+        {dc.mode === "is" && (
+          <label className="field">
+            <span>Tatil günleri (YYYY-AA-GG, her satıra bir gün)</span>
+            <textarea
+              aria-label="Tatil günleri"
+              rows={5}
+              maxLength={8000}
+              value={dc.holidays}
+              placeholder={year + "-01-01\n" + year + "-04-23"}
+              onChange={(e) => setDc({ ...dc, holidays: e.target.value })}
+            />
+            <small className="muted">
+              Sabit resmî tatiller düğmeyle eklenir. Ramazan ve Kurban Bayramı
+              her yıl değişir: günlerini Diyanet İşleri Başkanlığı'nın dini
+              günler takviminden ekleyin. Arife (yarım gün) iş günü sayılır.
+            </small>
+          </label>
+        )}
+        {dc.mode === "is" && (
+          <div className="buttons">
+            {[year, year + 1].map((y) => (
+              <button
+                key={y}
+                type="button"
+                className="text-button"
+                onClick={() =>
+                  setDc({
+                    ...dc,
+                    holidays: [
+                      ...new Set([...holidayList, ...fixedHolidays(y)]),
+                    ]
+                      .sort()
+                      .join("\n"),
+                  })
+                }
+              >
+                <Plus size={14} /> {y} sabit resmî tatilleri ekle
+              </button>
+            ))}
+          </div>
+        )}
+        {dcError && (
+          <p className="warn-text" role="alert">
+            {dcError}
+          </p>
+        )}
       </div>
       <div className="def-body target-grid">
         {TARGET_STAGES.map((st) => (
           <label key={st} className="field compact-field">
             <span>{st}</span>
             <input
-              aria-label={st + " hedef gün"}
+              aria-label={st + " hedef " + unit}
               type="number"
               min={1}
               max={365}
@@ -511,10 +944,10 @@ function TargetDaysSettings({
         <button
           type="button"
           className="primary"
-          disabled={busy || !dirty}
+          disabled={busy || !dirty || !!dcError}
           onClick={() =>
             command(
-              { action: "defineTargetDays", targetDays: days },
+              { action: "defineTargetDays", targetDays: days, dayCount: cleanDc },
               false,
               "Hedef süreler kaydedildi.",
             )
@@ -529,7 +962,7 @@ function TargetDaysSettings({
         >
           Varsayılana dön
         </button>
-        {dirty && (
+        {dirty && !dcError && (
           <span className={after > now ? "warn-text" : "muted"} role="status">
             Bu değişiklikle gecikmiş açık öneri {now} → {after}
             {after > now

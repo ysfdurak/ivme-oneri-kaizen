@@ -21,11 +21,11 @@
 ## Araçlar (hepsi salt okuma)
 | Araç | Ne döner |
 |---|---|
-| `bekleyen_islerim` | Kişinin üzerindeki açık öneriler ve aksiyonlar; gün, hedef, gecikme, destek talep no |
-| `oneri_detayi` `{id}` | Tek öneri: sorun, çözüm, aşama, aksiyonlar, kazanç, son 10 hareket ve yorum |
+| `bekleyen_islerim` | Kişinin üzerindeki açık öneriler ve aksiyonlar; gün, hedef, gecikme (`gun_sayimi`: takvim ya da iş günü), destek talep no |
+| `oneri_detayi` `{id}` | Tek öneri: sorun, çözüm, aşama, aksiyonlar, kazanç, puan, `puan_sinifi` (eski tabloda null), `puan_tablosu` (güncel / eski), `hizli_kaizen`, son 10 hareket ve yorum |
 | `benzer_oneriler` `{id}` ya da `{baslik, sorun, cozum, bolum}` | Benzer öneriler: numara, başlık, durum, puan, ortak kelimeler, açabilir mi |
 | `gecikenler` `{en_az_gun?, mudurluk?}` | Hedef süreyi aşanlar; sorumlu ve müdürlük kırılımı |
-| `kazanc_ozeti` `{baslangic?, bitis?, bolum?}` | Onaylı kazanç; dönem, tür, bölüm kırılımı (onay tarihine göre) |
+| `kazanc_ozeti` `{baslangic?, bitis?, bolum?}` | Onaylı kazanç (onay tarihine göre). `doneme_gore`: dönemin ham tutarı `tutar_tl` ve `ilk_yil_tl`; `ture_gore`, `bolume_gore`: yalnız `ilk_yil_tl` (aylık × 12 + yıllık + tek seferlik; farklı dönemler ham tutarla toplanmaz); `toplam_ilk_yil_tl` ana sayfadaki "İlk yıl onaylı kazanç" ile aynı |
 
 Örnek sorular: "Bende bekleyen ne var, hangisi gecikti?", "Lojistik Müdürlüğü'nde 10 günden fazla geciken öneriler kimde?",
 "KZ-2026-0073'e benzeyen öneri var mı?", "Bu ay onaylanan yıllık kazanç ne kadar?"

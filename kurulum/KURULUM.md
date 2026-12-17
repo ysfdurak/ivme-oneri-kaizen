@@ -111,6 +111,8 @@ Kurulum **yalnız sizinle** başlar: başka kişi, öneri, bölüm, destek birim
 
 Kısaca: kurum adı → kendi bilginiz → bölümler ve destek birimleri → kişileri Excel'den aktarın → atama matrisinde bölüm sorumluları → sorumluların müdürü → lokasyonlar ve listeler → e-posta (uygulamadan) → çalışan duyurusu (KVKK: [docs/KVKK_VE_CALISAN_BILGILENDIRME.md](../docs/KVKK_VE_CALISAN_BILGILENDIRME.md)) → deneme önerisi.
 
+Gecikmeleri iş günüyle saymak isterseniz (Tanımlar → Aşama hedef süreleri → Gün sayımı) tatil listesini her yıl güncelleyin: **[TATILLER.md](TATILLER.md)**.
+
 ## 6. Ayarlar
 
 Yol B'de `.env` dosyasına, Yol A'da Cloudflare paneline yazılır.

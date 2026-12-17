@@ -142,7 +142,14 @@ export default function RecognitionPage({
                 </p>
                 <div className="rec-tags">
                   {h.score !== undefined && (
-                    <span className="rec-tag">Puan {h.score}</span>
+                    <span className="rec-tag">
+                      Puan {h.score}
+                      {h.grade === "eski tablo"
+                        ? " · eski tablo"
+                        : h.grade
+                          ? " · Sınıf " + h.grade
+                          : ""}
+                    </span>
                   )}
                   {h.gainType && (
                     <span className="rec-tag">{h.gainType} kazanç</span>
@@ -171,8 +178,9 @@ export default function RecognitionPage({
           </h2>
           <p className="rec-me-line">
             <b>{data.me.submitted}</b> öneri · <b>{data.me.coAuthored}</b> ortak
-            öneri · <b>{data.me.implemented}</b> uygulamaya alındı ·{" "}
-            <b>{data.me.completed}</b> tamamlandı
+            öneri · <b>{data.me.inProgress}</b> uygulamada ·{" "}
+            <b>{data.me.implemented}</b> uygulandı · <b>{data.me.completed}</b>{" "}
+            tamamlandı
           </p>
           <ul className="badges">
             {data.me.badges.map((b) => (

@@ -1,8 +1,19 @@
 // Rapor oluşturucu (saf fonksiyonlar): filtre + gruplama + ölçüler → tablo.
 // Kullanıcı kendi raporunu kurar: ör. "2026 yılında tamamlanan iyileştirmelerin aylık net kazancı",
 // "bölümlere göre onaylı kazanç", "müdürlüklere göre katılım". Hesap yalnız kullanıcının görebildiği önerilerle yapılır.
-import { ANON, SAFETY, Proposal, User, countsAsProposal, gainFigures } from "./model";
+import {
+  ANON,
+  IMPLEMENTATION_DONE,
+  IN_IMPLEMENTATION,
+  SAFETY,
+  Proposal,
+  User,
+  countsAsProposal,
+  gainFigures,
+  hasApprovedGain,
+} from "./model";
 import { getLocale } from "./i18n";
+import { isLegacyScore } from "./definitions";
 
 export type DateBasis = "created" | "completed" | "gainApproved";
 export type GroupBy =
@@ -18,11 +29,14 @@ export type GroupBy =
   | "campaign"
   | "author"
   | "status"
-  | "notImplementedReason";
+  | "notImplementedReason"
+  | "grade"
+  | "track";
 export type MeasureId =
   | "count"
   | "open"
   | "implemented"
+  | "inImplementation"
   | "completed"
   | "rejected"
   | "notImplemented"
@@ -31,6 +45,8 @@ export type MeasureId =
   | "cost"
   | "net"
   | "avgScore"
+  | "avgScoreLegacy"
+  | "quickKaizen"
   | "avgDays"
   | "nonMonetary";
 export type StatusFilter =
@@ -78,6 +94,8 @@ export const GROUPS: { id: GroupBy; label: string }[] = [
   { id: "author", label: "Öneren kişi" },
   { id: "status", label: "Durum" },
   { id: "notImplementedReason", label: "Uygulanamama nedeni" },
+  { id: "grade", label: "Puan sınıfı" },
+  { id: "track", label: "Akış (hızlı kaizen / normal)" },
   { id: "none", label: "Gruplama yok (toplam)" },
 ];
 export const MEASURES: {
@@ -88,7 +106,16 @@ export const MEASURES: {
 }[] = [
   { id: "count", label: "Öneri" },
   { id: "open", label: "Açık" },
-  { id: "implemented", label: "Uygulamaya alınan" },
+  {
+    id: "implemented",
+    label: "Uygulaması biten",
+    hint: "Aksiyonları bitip kazanç girişine ve sonraki aşamalara geçen öneri",
+  },
+  {
+    id: "inImplementation",
+    label: "Uygulaması süren",
+    hint: "“Uygulamada” aşamasındaki öneri; bitmiş sayılmaz",
+  },
   { id: "completed", label: "Tamamlanan" },
   { id: "rejected", label: "Reddedilen" },
   {
@@ -107,14 +134,33 @@ export const MEASURES: {
     money: true,
     hint: "Onaylı parasal kazanç: aylık × 12, yıllık, tek seferlik",
   },
-  { id: "cost", label: "Uygulama maliyeti ₺", money: true },
+  {
+    id: "cost",
+    label: "Uygulama maliyeti ₺",
+    money: true,
+    hint: "Onaylı bütün kayıtların maliyeti (parasal olmayan iyileştirmeler dahil)",
+  },
   {
     id: "net",
     label: "İlk yıl net kazanç ₺",
     money: true,
-    hint: "Kazanç − maliyet",
+    hint: "Parasal kazanç − o önerilerin maliyeti; parasal olmayan iyileştirmelerin maliyeti nete girmez",
   },
-  { id: "avgScore", label: "Ortalama puan" },
+  {
+    id: "avgScore",
+    label: "Ortalama puan",
+    hint: "Güncel puan tablosuyla verilen geçerli puanlar; eski tablo puanları ayrı sütunda",
+  },
+  {
+    id: "avgScoreLegacy",
+    label: "Ortalama puan (eski tablo)",
+    hint: "2.2.0 öncesi formülle (ölçek ve ağırlık) ya da eski sistemden aktarımla verilen puanlar",
+  },
+  {
+    id: "quickKaizen",
+    label: "Hızlı kaizen",
+    hint: "Öneren zaten uygulamıştı; bölüm sorumlusu doğruladı, aksiyon planlama ve uygulama atlandı",
+  },
   {
     id: "avgDays",
     label: "Ort. sonuçlanma (gün)",
@@ -132,14 +178,7 @@ const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep"
 export const monthNames = () => (getLocale() === "en" ? MONTHS_EN : MONTHS_TR);
 /** Geriye dönük uyumluluk: Türkçe kısa ay adları. */
 export const MONTHS = MONTHS_TR;
-const IMPLEMENTED = [
-  "Uygulamada",
-  "Kazanç girişi",
-  "Kazanç düzeltmesi bekliyor",
-  "Kazanç onayı",
-  "Puanlama",
-  "Tamamlandı",
-];
+const IMPLEMENTED = IMPLEMENTATION_DONE;
 const CLOSED_BAD: string[] = ["Reddedildi", "İptal edildi", "Uygulanamadı", SAFETY];
 
 export const DEFAULT_CONFIG: ReportConfig = {
@@ -201,6 +240,19 @@ export function presets(
       },
     },
     {
+      id: "grade",
+      title: "Puan sınıfı dağılımı",
+      config: {
+        ...DEFAULT_CONFIG,
+        dateBasis: "completed",
+        status: "completed",
+        year,
+        groupBy: "grade",
+        measures: ["completed", "quickKaizen", "avgScore", "net"],
+        sortBy: "label",
+      },
+    },
+    {
       id: "category",
       title: "İyileştirme alanına göre sonuç",
       config: {
@@ -223,12 +275,7 @@ export function dateOf(p: Proposal, basis: DateBasis): string | null {
   return g?.approved && g.valid !== false ? g.approvedAt || null : null;
 }
 
-const approvedGain = (p: Proposal) => {
-  const g: any = p.gain;
-  return g && g.approved && g.valid !== false && !CLOSED_BAD.includes(p.status)
-    ? g
-    : null;
-};
+const approvedGain = (p: Proposal) => (hasApprovedGain(p) ? (p.gain as any) : null);
 
 function matches(p: Proposal, c: ReportConfig) {
   const d = dateOf(p, c.dateBasis);
@@ -299,6 +346,18 @@ function groupKey(
     }
     case "location":
       return { key: p.location || "", label: p.location || "Lokasyon yok" };
+    case "grade": {
+      // Eski tablo puanları sınıfa girmez, kendi satırında görünür (yeni puanlarla aynı sınıfa karışmaz).
+      const sc: any = p.score;
+      if (!sc || sc.valid === false || typeof sc.total !== "number")
+        return { key: "~", label: "Puanlanmadı" };
+      if (isLegacyScore(sc)) return { key: "~eski", label: "Eski tablo (sınıfsız)" };
+      return { key: String(sc.grade || ""), label: "Sınıf " + (sc.grade || "—") };
+    }
+    case "track":
+      return p.quickKaizen
+        ? { key: "hizli", label: "Hızlı kaizen" }
+        : { key: "normal", label: "Normal akış" };
     case "notImplementedReason":
       return p.notImplemented
         ? { key: p.notImplemented.reason, label: p.notImplemented.reason }
@@ -326,6 +385,8 @@ function measure(id: MeasureId, ps: Proposal[]): number {
       ).length;
     case "implemented":
       return ps.filter((p) => IMPLEMENTED.includes(p.status)).length;
+    case "inImplementation":
+      return ps.filter((p) => IN_IMPLEMENTATION.includes(p.status)).length;
     case "completed":
       return ps.filter((p) => p.status === "Tamamlandı").length;
     case "rejected":
@@ -341,19 +402,26 @@ function measure(id: MeasureId, ps: Proposal[]): number {
     case "gross":
     case "cost":
     case "net": {
-      const f = ps
-        .map(approvedGain)
-        .filter(Boolean)
-        .map((g) => gainFigures(g));
+      // Net yalnız parasal kazançlardan: parasal olmayan iyileştirmenin tutarı 0'dır, maliyeti nete eksi
+      // olarak girerse (ör. 20.000 ₺ maliyetli iş güvenliği önlemi −20.000) toplam net kazanç gerçek
+      // tasarruftan düşük görünür. CalHR (Employee Suggestion Program Evaluator's Handbook, Mart 2019)
+      // ölçülemeyen ve güvenlik önerilerini tasarruf hesabının dışında, ayrı ölçekle değerlendirir.
+      // Maliyet sütunu bütün maliyeti gösterir (yöntem denetimi B9).
+      const gs = ps.map(approvedGain).filter(Boolean) as any[];
+      const f = (id === "net" ? gs.filter((g) => g.type === "Parasal") : gs).map((g) => gainFigures(g));
       const key = id === "gross" ? "annual" : id;
       return Math.round(f.reduce((a, x: any) => a + x[key], 0));
     }
-    case "avgScore": {
+    case "avgScore":
+    case "avgScoreLegacy": {
+      // Puan 100 üzerindendir ama eski formülle (taban 20) verilen puan güncel tabloyla (taban 0) aynı ölçekte
+      // değildir; iki ortalama ayrı tutulur.
       const s = ps.filter(
         (p) =>
           p.score &&
           p.score.valid !== false &&
-          typeof p.score.total === "number",
+          typeof p.score.total === "number" &&
+          isLegacyScore(p.score) === (id === "avgScoreLegacy"),
       );
       return s.length
         ? Math.round(
@@ -361,6 +429,8 @@ function measure(id: MeasureId, ps: Proposal[]): number {
           ) / 10
         : 0;
     }
+    case "quickKaizen":
+      return ps.filter((p) => !!p.quickKaizen).length;
     case "avgDays": {
       const s = ps.filter(
         (p) => p.status === "Tamamlandı" && p.stageAt && p.created,
@@ -450,7 +520,7 @@ export function describe(c: ReportConfig) {
     c.status !== "all" &&
       {
         open: "açık",
-        implemented: "uygulamaya alınan",
+        implemented: "uygulaması biten",
         completed: "tamamlanan",
         rejected: "reddedilen",
         notImplemented: "uygulanamayan",

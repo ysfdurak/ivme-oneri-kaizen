@@ -38,7 +38,7 @@ Tutarlar Türkçe yazımla okunur: `48.000` = kırk sekiz bin, `12.500,50` = on 
 - Her öneriye yeni İvme numarası verilir; eski numara detayda "Aktarım" satırında görünür ve listede aranabilir.
 - **E-posta gitmez, ödül kaydı oluşmaz.** Açık öneriler sorumlularının iş listesine düşer; bunu ekibe önceden haber verin.
 - Aktarılan kazanç onaylı sayılır ve raporlara girer. Rapor oluşturucudaki **Aktarılan öneriler** süzgeciyle dahil/hariç/yalnız aktarılanlar seçilir.
-- Eski puan kriter kırılımı olmadan saklanır.
+- Eski puan kriter kırılımı olmadan saklanır; puan tablosunun sınıfına girmez, ekranda ve raporlarda "eski tablo" diye ayrı görünür.
 - **Aktarılanları bulmak:** Öneriler → Filtre → Durum: "Eski sistemden aktarılanlar".
 - **Silmek:** bu süzgeçte kayıtları işaretleyip **Seçilenleri sil**, ya da detayda **Aktarılan kaydı sil**.
 - **Geri almak:** Tanımlar → Eski önerileri aktar → **Aktarım geçmişi** → ilgili aktarımda **Geri al**. Paketin kalan tüm kayıtları silinir; o aktarımla açılan pasif kullanıcılar başka kayıtta geçmiyorsa onlar da silinir. Ardından düzeltilmiş dosya yeniden aktarılabilir.

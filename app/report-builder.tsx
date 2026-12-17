@@ -288,7 +288,7 @@ export default function ReportBuilder({
               >
                 <option value="all">Hepsi (iptal hariç)</option>
                 <option value="open">Açık</option>
-                <option value="implemented">Uygulamaya alınan</option>
+                <option value="implemented">Uygulaması biten</option>
                 <option value="completed">Tamamlanan</option>
                 <option value="rejected">Reddedilen</option>
                 <option value="notImplemented">Uygulanamayan</option>

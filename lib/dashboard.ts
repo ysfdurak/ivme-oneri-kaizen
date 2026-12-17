@@ -7,8 +7,10 @@ import {
   OrgDefinitions,
   Proposal,
   User,
-  age,
+  stageDays,
   overdueDays,
+  IMPLEMENTATION_DONE,
+  IN_IMPLEMENTATION,
 } from "./model";
 
 /** Panodaki raporlar. Yönetici bunları tek tek pasife çekebilir. */
@@ -90,7 +92,7 @@ export function groupOpen(
   for (const p of openOf(ps)) {
     const k = keyOf(p);
     if (!k) continue;
-    const days = age(p.stageAt);
+    const days = stageDays(p.stageAt);
     const row = map.get(k.key) || {
       ...k,
       count: 0,
@@ -225,9 +227,9 @@ export function statusSummary(ps: Proposal[]) {
       label: st,
       count: items.length,
       avgDays: items.length
-        ? round1(items.reduce((a, p) => a + age(p.stageAt), 0) / items.length)
+        ? round1(items.reduce((a, p) => a + stageDays(p.stageAt), 0) / items.length)
         : 0,
-      maxDays: items.reduce((a, p) => Math.max(a, age(p.stageAt)), 0),
+      maxDays: items.reduce((a, p) => Math.max(a, stageDays(p.stageAt)), 0),
       overdue: items.filter((p) => overdueDays(p) > 0).length,
     } as GroupRow;
   });
@@ -292,15 +294,8 @@ export function actionSummary(ps: Proposal[], users: User[]) {
   };
 }
 
-/** Uygulamaya alınmış sayılan aşamalar (katılım ve tanınma raporlarında). */
-const IMPLEMENTED_STATUSES = [
-  "Uygulamada",
-  "Kazanç girişi",
-  "Kazanç düzeltmesi bekliyor",
-  "Kazanç onayı",
-  "Puanlama",
-  "Tamamlandı",
-];
+/** Uygulaması biten ve süren ayrı sayılır (yöntem denetimi B7; tanım lib/model.ts IMPLEMENTATION_DONE). */
+const IMPLEMENTED_STATUSES = IMPLEMENTATION_DONE;
 /** Katılım: kişi başına öneri sayısı (öneren ya da birlikte öneren), dağılım ve en çok öneri verenler.
  * people = raporun kapsadığı aktif çalışanlar. Anonim öneriler kimseye yazılmaz, ayrıca sayılır
  * (yoksa "1 önerisi var ama hiçbiri görünmüyor" çıkarımıyla anonimlik bozulurdu).
@@ -337,7 +332,7 @@ export function participation(
   const stats = new Map(
     people.map((u) => [
       u.id,
-      { user: u, count: 0, implemented: 0, completed: 0 },
+      { user: u, count: 0, implemented: 0, inProgress: 0, completed: 0 },
     ]),
   );
   for (const p of named)
@@ -346,6 +341,7 @@ export function participation(
       if (!r) continue;
       r.count++;
       if (IMPLEMENTED_STATUSES.includes(p.status)) r.implemented++;
+      if (IN_IMPLEMENTATION.includes(p.status)) r.inProgress++;
       if (p.status === "Tamamlandı") r.completed++;
     }
   const rows = [...stats.values()];

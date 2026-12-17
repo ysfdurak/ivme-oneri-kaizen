@@ -18,7 +18,7 @@ Sentetik bir kayıtla devir ve yönlendirme senaryosu: öneren adı geçmiş met
 Kişiler arası sıralama bilerek yok; amaç yarış değil katkıyı görünür kılmak. Ödül modülü varsayılan kapalı, tanınma ekranı kapatılabilir.
 
 **6. Kazanç nasıl hesaplanıyor?**
-Öneri tamamlanınca yıllık net kazanç girilir; ödül kuralları puan ve kazanç eşiklerine göre çalışır, İK onaylar. Hesap tanımlarının kullanıcıya açık bir açıklama sayfası henüz yok.
+Öneri tamamlanınca ilk yıl net kazanç girilir; ödül kuralları puan ve kazanç eşiklerine göre çalışır, uyan kurallardan en yüksek kademe seçilir, İK onaylar. Hesap tanımlarının kullanıcıya açık bir açıklama sayfası henüz yok.
 
 **7. Teknik yapı?**
 Cloudflare Workers ve D1. Süreç kuralları saf bir komut işleyicide (lib/workflow.ts › applyCommand); bütün yetki ve durum geçişleri orada ve test ediliyor.
@@ -35,7 +35,7 @@ Veriyi baştan tablolara ayırırdım; hem ölçek sınırı hem ziyaretçiye ö
 
 ## Bu projede verdiğim kararlar (sorun → karar → bedel)
 
-- **Denetim izi:** Onaylanan kazanç onay anındaki para birimi ve onay notuyla saklanıyor; puan verildiği andaki kriterlerle. Tanımlar sonradan değişince eski kararın yeniden kurulabildiğini tests/audit.test.ts sınıyor.
+- **Denetim izi:** Onaylanan kazanç onay anındaki para birimi ve onay notuyla saklanıyor; puan verildiği andaki puan tablosuyla (basamak, tavan, sınıf); 2.2.0 öncesi formülle verilen puan "eski tablo" diye ayrı sayılır. Tanımlar sonradan değişince eski kararın yeniden kurulabildiğini tests/audit.test.ts sınıyor.
 - **Anonim adın sızması:** Devir geçmişinde ad görünüyordu → geçmiş metinleri de temizleniyor ve test var → sınır: içerikten tahmin engellenemez.
 - **Ziyaretçiye özel demo alanı:** Ortak demoda ziyaretçi gerçek saha fotoğrafı ekleyebilirdi; önce yalnız uyarı koymuştum, dış inceleme bunun yetmediğini gösterdi → her ziyaretçiye küçültülmüş örnekle kendi alanı (tam kopya ~360 KB yerine ~160 KB), kullanıcı tanımları demoda kilitli → demoda kişi yönetimi denenemiyor.
 - **Şirket kurulumu:** Cloudflare yurt dışında veri işleyebilir → KVKK notunda belirtildi, VPS önerildi → kurum karar vermeli.
