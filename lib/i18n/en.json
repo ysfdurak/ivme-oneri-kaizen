@@ -2317,5 +2317,17 @@
  "Microsoft 365 rehberi okunamadı:": "Could not read the Microsoft 365 directory:",
  "Microsoft 365 rehberi okunamadı: {0}": "Could not read the Microsoft 365 directory: {0}",
  "Rehber okunamadı.": "Could not read the directory.",
- "Her kritere puan verince toplam ve ödül önerisi görünür.": "Score every criterion to see the total and the reward suggestion."
+ "Her kritere puan verince toplam ve ödül önerisi görünür.": "Score every criterion to see the total and the reward suggestion.",
+ "Öneri değil (şikâyet, arıza, talep)": "Not a proposal (complaint, fault, request)",
+ "Kendi önerin için karar veremezsin; yetkili başka birine yönlendir.": "You cannot decide on your own proposal; route it to another authorised person.",
+ "{0} kendi önerisini değerlendiremeyeceği için karar {1} kişisine geçti.": "{0} cannot evaluate their own proposal, so the decision passed to {1}.",
+ "Bu aşamada değerlendirme yetkisi olan bir kişi seçin.": "Select a person authorised to evaluate at this stage.",
+ "Öneri, öneriyi yazan kişiye yönlendirilemez.": "A proposal cannot be routed to the person who wrote it.",
+ "Yönlendirildi: {0} → {1} · Karar verilmeden 2 kez yönlendirildiği için karar üst sorumluya geçti · {2}": "Routed: {0} → {1} · Routed 2 times without a decision, so it passed to the line manager · {2}",
+ "Listede yalnız bu aşamada değerlendirme yetkisi olanlar var.": "The list shows only people authorised to evaluate at this stage.",
+ "Öneri karar verilmeden 2 kez yönlendirildi. Bu kez seçimin yerine üst sorumluya gidecek.": "This proposal was routed 2 times without a decision. This time it goes to the line manager instead of your choice.",
+ "kendi önerisini değerlendiremeyeceği için karar": "cannot evaluate their own proposal, so the decision passed to",
+ "kişisine geçti.": ".",
+ "· Karar verilmeden {0} kez yönlendirildiği için karar üst sorumluya geçti": "· Routed {0} times without a decision, so it passed to the line manager",
+ "kez yönlendirildiği için karar üst sorumluya geçti": "times without a decision, so it passed to the line manager"
 }

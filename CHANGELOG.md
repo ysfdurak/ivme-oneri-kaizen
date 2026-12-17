@@ -4,6 +4,19 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [Yayınlanmadı]
+
+### Değişti
+- **Yetki:** Değerlendirme aşamasındaki öneri yalnız o aşamada yetkili birine yönlendirilir ya da devredilir (rolü uygun olan, atama matrisinde bu göreve yazılan, müdür ve üstü, sistem yöneticisi). Seçim listesinde yalnız bu kişiler görünür.
+- **Dolaşma:** Karar verilmeden 2 kez yönlendirilen öneri, üçüncüde sorumlunun müdürüne geçer. Müdür tanımlı değilse öneri de gecikme özeti de sistem yöneticisine gider.
+- **Kendi önerisi:** Öneren ya da ortak öneren kabul, kazanç onayı ve puanlama yapamaz; sistem yöneticisi de buna dahildir. Sistemde karar verecek başka yetkili yoksa (ilk kurulum) kural uygulanmaz.
+
+### Eklendi
+- Ret nedenlerine "Öneri değil (şikâyet, arıza, talep)" sistem maddesi. Bu nedenle reddedilen kayıt katılım sayısına, rozetlere ve rapor oluşturucudaki öneri sayısına girmez.
+
+### Changed (English)
+- Proposals under evaluation can only be routed to people authorised for that stage; a third routing without a decision goes to the line manager (or the administrator). Nobody can accept, approve savings for, or score their own proposal. New reject reason "Not a proposal (complaint, fault, request)", excluded from proposal counts.
+
 ## [2.0.3] - 2026-12-17
 
 ### Güncelleme notu

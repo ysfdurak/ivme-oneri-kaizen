@@ -15,7 +15,13 @@ let [r,b]=await req('auth');assert.equal(r.status,200);assert.equal(b.user,null)
 const nextPassword=crypto.randomUUID();
 [r,b]=await req('auth',{action:'password',oldPassword:'Kaizen123!',password:nextPassword});assert.equal(r.status,200);assert.equal(b.user.mustChange,0);
 [r,b]=await req('state');assert.equal(r.status,200);assert.equal(b.state.proposals.length,12);let version=b.version;
+// Yönetici bile kendi önerisini kabul edemez (saha kuralı, 17 Aralık 2026); bu yüzden asıl öneriyi başka biri yazar.
+[r,b]=await req('command',{action:'create',version,title:'Yöneticinin kendi önerisi',problem:'Kendi önerisini kabul etme denemesi.',solution:'Engellenmeli.',operation:'Mal Kabul'});assert.equal(r.status,200);version++;
+[r,b]=await req('command',{action:'accept',id:b.id,version});assert.equal(r.status,403);
+const adminCookie=cookie;cookie='';[r,b]=await req('auth',{username:'puanlama',password:'Kaizen123!'});assert.equal(r.status,200);
+[r,b]=await req('auth',{action:'password',oldPassword:'Kaizen123!',password:crypto.randomUUID()});assert.equal(r.status,200);
 [r,b]=await req('command',{action:'create',version,title:'Entegrasyon testi önerisi',problem:'Mal kabulde tekrarlanan kontrol nedeniyle zaman kaybı var.',solution:'Barkod doğrulama adımı ekle.',operation:'Mal Kabul'});assert.equal(r.status,200);const id=b.id;version++;
+cookie=adminCookie;
 [r,b]=await req('command',{action:'accept',id,version:version-1});assert.equal(r.status,409);
 [r,b]=await req('command',{action:'accept',id,version});assert.equal(r.status,200);version++;
 [r,b]=await req('state');assert.equal(b.state.proposals.find(p=>p.id===id).status,'Bölüm değerlendirmesi');

@@ -478,7 +478,13 @@ export function buildReminders(
       });
       if (late >= (opts.escalateAfterDays ?? 5)) {
         const owner = who(p.owner);
-        slot(owner?.manager)?.team.push({
+        // Müdür tanımlı değilse ya da pasifse gecikme kaybolmaz, sistem yöneticisine gider.
+        const boss = who(owner?.manager);
+        const up =
+          boss && boss.active !== 0
+            ? boss.id
+            : users.find((x) => x.role === "admin" && x.active !== 0)?.id;
+        if (up !== p.owner) slot(up)?.team.push({
           sort: late,
           cells: [
             p.id,

@@ -15,6 +15,9 @@ import {
   activeCampaigns,
   NOT_IMPLEMENTED,
   NOT_IMPLEMENTED_REASONS,
+  MANAGER_ROLES,
+  MAX_FORWARDS,
+  canEvaluate,
   CURRENCIES,
   ANON_LABEL,
   scrubName,
@@ -103,6 +106,35 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     assert(r, "Bölüm için atama matrisi eksik.");
     return r;
   };
+  // Kendi önerisinde karar vermek: ön değerlendirme, bölüm değerlendirmesi, kazanç onayı, puanlama.
+  const DECISIONS = [STAGES[0], STAGES[1], STAGES[5], STAGES[6]];
+  const isMine = (p: Proposal, id?: string) =>
+    !!id && (p.author === id || (p.coAuthors || []).includes(id));
+  /** Kararı devralacak üst: müdür zinciri, yoksa sistem yöneticisi. Öneriyi yazan kişi atlanır. */
+  const above = (p: Proposal, from?: string) => {
+    const seen = new Set<string>();
+    let cur = us.find((x) => x.id === from)?.manager;
+    while (cur && !seen.has(cur)) {
+      seen.add(cur);
+      if (validUser(cur) && !isMine(p, cur)) return cur;
+      cur = us.find((x) => x.id === cur)?.manager;
+    }
+    return us.find(
+      (x) =>
+        x.role === "admin" && x.active !== 0 && x.id !== from && !isMine(p, x.id),
+    )?.id;
+  };
+  const notOwnProposal = () => {
+    const p = s.proposals.find((x) => x.id === b.id)!;
+    if (!isMine(p, u.id)) return;
+    // Tek yöneticili ilk kurulumda karar verecek başka kimse yoksa süreç kilitlenmesin.
+    assert(
+      !us.some(
+        (x) => !isMine(p, x.id) && canEvaluate(x as any, p.status, s.matrix),
+      ),
+      "Kendi önerin için karar veremezsin; yetkili başka birine yönlendir.",
+    );
+  };
   const ownerFor = (p: Proposal, status: string) => {
     const r = rule(p.operation);
     const active = (key: string) => r[key];
@@ -138,6 +170,23 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         return fallback;
       }
     }
+    // Sorumlu öneriyi yazan kişiyse karar üstüne geçer. Anonim öneride geçmişe neden yazılmaz (kimliği ele verir).
+    if (DECISIONS.includes(status) && isMine(p, id)) {
+      const up = above(p, id);
+      if (up) {
+        if (!p.anonymous)
+          p.history.unshift({
+            at: now,
+            actor: u.id,
+            text:
+              nameOf(id) +
+              " kendi önerisini değerlendiremeyeceği için karar " +
+              nameOf(up) +
+              " kişisine geçti.",
+          });
+        return up;
+      }
+    }
     if (!CLOSED.includes(status))
       assert(
         validUser(id),
@@ -155,6 +204,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     p.owner = ownerFor(p, status);
     p.status = status;
     p.stageAt = now;
+    p.forwards = undefined;
     // Ret ve iptal bildirimleri kendi işlemlerinde (gerekçeyle) üretilir.
     if (status === "Tamamlandı") emit({ type: "completed", proposalId: p.id });
     else if (!["Reddedildi", "İptal edildi", NOT_IMPLEMENTED].includes(status))
@@ -643,6 +693,8 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
           target.owner = c.prev;
           if (c.prevOperation && p.operation === c.nextOperation)
             p.operation = c.prevOperation;
+          if (c.type === "owner" && t.reason.startsWith("Yönlendirme: "))
+            p.forwards = Math.max(0, (p.forwards || 0) - 1) || undefined;
           r0++;
           log(
             p,
@@ -1220,6 +1272,30 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     const prev = p.owner;
     const prevOperation = p.operation;
     if (b.toUser) {
+      assert(
+        canEvaluate(
+          us.find((x) => x.id === b.toUser) as any,
+          p.status,
+          s.matrix,
+        ),
+        "Bu aşamada değerlendirme yetkisi olan bir kişi seçin.",
+      );
+      // Anonim öneride bu uyarı yazanı ele verirdi; orada karar anındaki denetim yeter.
+      assert(
+        p.anonymous || !isMine(p, b.toUser),
+        "Öneri, öneriyi yazan kişiye yönlendirilemez.",
+      );
+    }
+    // Karar verilmeden dolaşan öneri üçüncü yönlendirmede sorumlunun üstüne geçer. Yönetici istediğine verebilir.
+    const top =
+      (p.forwards || 0) >= MAX_FORWARDS &&
+      !admin &&
+      !MANAGER_ROLES.includes(u.role)
+        ? above(p, prev)
+        : undefined;
+    if (top) {
+      p.owner = top;
+    } else if (b.toUser) {
       // Kişiye yönlendirme: bölüm aynı kalır, değerlendirme başka bir kişiye verilir.
       assert(
         validUser(b.toUser) && b.toUser !== p.owner,
@@ -1237,10 +1313,16 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         nameOf(prev) +
         " → " +
         nameOf(p.owner) +
-        (b.toUser ? "" : " · Bölüm: " + p.operation) +
+        (b.toUser || top ? "" : " · Bölüm: " + p.operation) +
+        (top
+          ? " · Karar verilmeden " +
+            MAX_FORWARDS +
+            " kez yönlendirildiği için karar üst sorumluya geçti"
+          : "") +
         " · " +
         b.reason,
     );
+    p.forwards = (p.forwards || 0) + 1;
     recordTransfer({
       kind: "proposal",
       from: prev,
@@ -1264,6 +1346,15 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     assert(admin || manager, "Devir yetkiniz yok.");
     reason();
     assert(validUser(b.owner), "Aktif kullanıcı seçin.");
+    assert(
+      ![STAGES[0], STAGES[1]].includes(p.status) ||
+        canEvaluate(
+          us.find((x) => x.id === b.owner) as any,
+          p.status,
+          s.matrix,
+        ),
+      "Bu aşamada değerlendirme yetkisi olan bir kişi seçin.",
+    );
     const old = p.owner;
     p.owner = b.owner;
     log(
@@ -1391,6 +1482,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       [STAGES[0], STAGES[1]].includes(p.status),
       "Bu aşamada kabul verilemez.",
     );
+    notOwnProposal();
     if (p.status === STAGES[1]) {
       p.evaluator = u.id;
       assert(validUser(u.manager), "Değerlendiricinin müdürü tanımlı değil.");
@@ -1739,6 +1831,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
   }
   if (b.action === "gainApprove") {
     assert(responsible && p.status === STAGES[5] && p.gain, "Yetkiniz yok.");
+    notOwnProposal();
     const note = typeof b.note === "string" ? b.note.trim().slice(0, 500) : "";
     p.gain.approved = true;
     p.gain.valid = true;
@@ -1757,6 +1850,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       responsible && p.status === STAGES[6] && p.gain?.approved,
       "Puanlama için onaylı kazanç gerekli.",
     );
+    notOwnProposal();
     const scoring = scoringOf(s);
     assert(
       Array.isArray(b.values) &&

@@ -34,7 +34,7 @@ call({action:'cancel',id,reason:'Uygulama kaldırıldı'},manager);assert.equal(
 assert.throws(()=>call({action:'accept',id},operation));
 s=initialState();const a=s.proposals[0];const old=a.owner;call({action:'matrix',operation:a.operation,pre:'admin',operationOwner:'operasyon',gain:'kazanc',score:'puan',transfer:false});assert.equal(a.owner,old);
 call({action:'revision',id:a.id,reason:'Ölçüm bilgisi gerekli'},users.find(u=>u.id==='on'));assert.equal(a.owner,a.author);
-call({action:'resubmit',id:a.id,problem:'Ölçüm sonucu günlük 30 dakika kayıp var.',solution:'Sıra ekranını kullan.'});assert.equal(a.owner,'admin');
+call({action:'resubmit',id:a.id,problem:'Ölçüm sonucu günlük 30 dakika kayıp var.',solution:'Sıra ekranını kullan.'});assert.equal(a.author,'admin');assert.equal(a.owner,'mudur','matristeki sorumlu öneriyi yazan kişiyse karar üstüne geçer');
 assert.throws(()=>call({action:'rollback',id:a.id,target:STAGES[3],reason:'Geçersiz ileri atlama'}));
 const rejected=s.proposals.find(p=>p.status==='Reddedildi')!;assert.throws(()=>call({action:'rollback',id:rejected.id,target:STAGES[6],reason:'İleri atlama deneniyor'}));call({action:'rollback',id:rejected.id,target:STAGES[0],reason:'Yeniden inceleme yapılacak'});assert.equal(rejected.status,STAGES[0]);
 console.log('Workflow checks passed:',count,'commands; full lifecycle, permissions, blocking work, matrix transfer, rollback, revisions and cancellation.');

@@ -75,6 +75,8 @@ import {
   age,
   setCurrency,
   canEndorse,
+  canEvaluate,
+  MAX_FORWARDS,
 } from "../lib/model";
 import DashboardPage from "./dashboard-page";
 import LanguageSwitch from "./language-switch";
@@ -1129,9 +1131,10 @@ export default function App() {
     value: string,
     onChange: (v: string) => void,
     optional = false,
+    only?: (x: any) => boolean,
   ) => (
     <PersonPicker
-      users={sortedUsers}
+      users={only ? sortedUsers.filter(only) : sortedUsers}
       value={value || ""}
       onChange={onChange}
       required={!optional}
@@ -4967,14 +4970,27 @@ export default function App() {
                         {draft.byPerson ? (
                           <>
                             <Field label="Değerlendirecek kişi *">
-                              {userSelect(draft.toUser, (v) =>
-                                setDraft({ ...draft, toUser: v }),
+                              {userSelect(
+                                draft.toUser,
+                                (v) => setDraft({ ...draft, toUser: v }),
+                                false,
+                                (x) =>
+                                  !!p &&
+                                  canEvaluate(x, p.status, state?.matrix || []) &&
+                                  x.id !== p.owner &&
+                                  (p.anonymous ||
+                                    (x.id !== p.author &&
+                                      !(p.coAuthors || []).includes(x.id))),
                               )}
                             </Field>
                             <div className="info-strip">
                               Bölüm ({p?.operation}) aynı kalır; değerlendirme
                               seçtiğin kişiye geçer. Yönlendirme geri
                               alınabilir.
+                            </div>
+                            <div className="info-strip">
+                              Listede yalnız bu aşamada değerlendirme yetkisi
+                              olanlar var.
                             </div>
                           </>
                         ) : (
@@ -5010,6 +5026,18 @@ export default function App() {
                         )}
                       </>
                     )}
+                    {modal.type === "forward" &&
+                      (p?.forwards || 0) >= MAX_FORWARDS &&
+                      !admin &&
+                      !MANAGER_ROLES.includes(user.role) && (
+                        <div className="warning">
+                          <AlertCircle size={18} />
+                          <span>
+                            Öneri karar verilmeden 2 kez yönlendirildi. Bu kez
+                            seçimin yerine üst sorumluya gidecek.
+                          </span>
+                        </div>
+                      )}
                     {["transfer", "bulkTransfer"].includes(modal.type) && (
                       <Field label="Yeni sorumlu">
                         {userSelect(draft.owner, (v) =>

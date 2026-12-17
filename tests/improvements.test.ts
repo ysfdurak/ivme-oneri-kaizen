@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { applyCommand } from "../lib/workflow";
 import { initialState, DEMO_USERS } from "../lib/seed";
-import { STAGES, canSee, overdueDays, REJECT_REASONS } from "../lib/model";
+import { STAGES, canSee, overdueDays } from "../lib/model";
 const users = DEMO_USERS.map((u) => ({ ...u, directorate: "Lojistik Müdürlüğü", active: 1 }));
 const by = (id: string) => users.find((u) => u.id === id)!;
 const s = initialState();
@@ -32,7 +32,7 @@ assert.throws(() => call({ action: "comment", id, text: " " }, by("calisan")));
 
 // Ret nedeni: listeden olmalı, kayda ve geçmişe yazılır.
 assert.throws(() => call({ action: "reject", id, reason: "Uygun değil", reasonCode: "Uydurma" }, by("operasyon")));
-call({ action: "reject", id, reason: "Rampa düzeni zaten değişiyor.", reasonCode: REJECT_REASONS[1] }, by("operasyon"));
+call({ action: "reject", id, reason: "Rampa düzeni zaten değişiyor.", reasonCode: "Zaten uygulanıyor" }, by("operasyon"));
 assert.equal(p.status, "Reddedildi");
 assert.equal(p.rejectReason, "Zaten uygulanıyor");
 call({ action: "comment", id, text: "Teşekkürler, anladım." }, by("calisan"));

@@ -1,7 +1,7 @@
 // Rapor oluşturucu (saf fonksiyonlar): filtre + gruplama + ölçüler → tablo.
 // Kullanıcı kendi raporunu kurar: ör. "2026 yılında tamamlanan iyileştirmelerin aylık net kazancı",
 // "bölümlere göre onaylı kazanç", "müdürlüklere göre katılım". Hesap yalnız kullanıcının görebildiği önerilerle yapılır.
-import { ANON, Proposal, User, gainFigures } from "./model";
+import { ANON, Proposal, User, countsAsProposal, gainFigures } from "./model";
 import { getLocale } from "./i18n";
 
 export type DateBasis = "created" | "completed" | "gainApproved";
@@ -246,7 +246,7 @@ function matches(p: Proposal, c: ReportConfig) {
   if (c.status === "rejected" && p.status !== "Reddedildi") return false;
   if (c.status === "notImplemented" && p.status !== "Uygulanamadı")
     return false;
-  if (c.status === "all" && p.status === "İptal edildi") return false;
+  if (c.status === "all" && !countsAsProposal(p)) return false;
   if (c.operation && p.operation !== c.operation) return false;
   if (c.directorate && p.directorate !== c.directorate) return false;
   if (c.department && p.department !== c.department) return false;

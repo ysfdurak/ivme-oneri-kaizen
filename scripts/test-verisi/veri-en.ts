@@ -155,6 +155,7 @@ export const LISTS_EN = {
   categories: ["Productivity", "Quality", "Cost", "Occupational safety", "Ergonomics", "Environment"],
   rejectReasons: [
     "Mükerrer öneri",
+    "Öneri değil (şikâyet, arıza, talep)",
     "Already being implemented",
     "Out of scope",
     "Cost higher than the benefit",
