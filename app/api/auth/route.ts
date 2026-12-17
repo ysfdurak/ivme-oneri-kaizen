@@ -154,25 +154,29 @@ export async function POST(req: Request) {
       .prepare("SELECT * FROM users WHERE username=? AND active=1")
       .bind(String(b.username || "").toLowerCase())
       .first<any>();
-    if (!u || u.locked_until > Date.now())
-      return json({ error: LOGIN_FAILED }, 401);
-    if (
-      (await password(String(b.password || ""), u.password.split(":")[0])) !==
-      u.password
-    ) {
-      // Süresi dolmuş bir kilitten sonra sayaç sıfırdan başlar; yoksa tek yanlış deneme yeniden 5 dk kilitlerdi.
-      const failures = (u.locked_until && u.locked_until <= Date.now() ? 0 : u.failures) + 1;
+    // Kullanıcı yoksa ya da kilitliyse de aynı süre harcanır: yanıt süresi hesabın varlığını ele vermesin.
+    const usable = u && u.locked_until <= Date.now();
+    const computed = await password(String(b.password || ""), usable ? u.password.split(":")[0] : "yok");
+    if (!usable) return json({ error: LOGIN_FAILED }, 401);
+    if (computed !== u.password) {
+      // Sayaç veritabanında tek adımda artar. Okunan değere 1 ekleyip yazmak, aynı anda gönderilen onlarca denemeyi tek
+      // deneme sayıyordu (güvenlik turu, 17 Aralık 2026). Süresi dolmuş kilitten sonra sayaç 1'den başlar.
+      const now = Date.now();
+      const next = "CASE WHEN locked_until>0 AND locked_until<=? THEN 1 ELSE failures+1 END";
       await db()
-        .prepare("UPDATE users SET failures=?,locked_until=? WHERE id=?")
-        .bind(failures, failures >= 5 ? Date.now() + 300000 : 0, u.id)
+        .prepare(`UPDATE users SET failures=${next}, locked_until=CASE WHEN ${next}>=5 THEN ? ELSE 0 END WHERE id=?`)
+        .bind(now, now, now + 300000, u.id)
         .run();
       return json({ error: LOGIN_FAILED }, 401);
     }
-    await db().batch([
-      db().prepare("UPDATE users SET failures=0,locked_until=0 WHERE id=?").bind(u.id),
-      // Süresi dolmuş oturum satırları birikmesin (şirket kurulumunda gece sıfırlaması yok).
-      db().prepare("DELETE FROM sessions WHERE expires<?").bind(Date.now()),
-    ]);
+    // Doğru şifre de yalnız hesap o an kilitli değilse geçer (şifre hesaplanırken eşzamanlı denemeler kilitlemiş olabilir).
+    const opened = await db()
+      .prepare("UPDATE users SET failures=0,locked_until=0 WHERE id=? AND locked_until<=?")
+      .bind(u.id, Date.now())
+      .run();
+    if (!opened.meta.changes) return json({ error: LOGIN_FAILED }, 401);
+    // Süresi dolmuş oturum satırları birikmesin (şirket kurulumunda gece sıfırlaması yok).
+    await db().prepare("DELETE FROM sessions WHERE expires<?").bind(Date.now()).run();
     const token = crypto.randomUUID() + crypto.randomUUID();
     await db()
       .prepare("INSERT INTO sessions (token,user_id,expires) VALUES (?,?,?)")
