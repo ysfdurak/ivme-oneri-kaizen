@@ -127,8 +127,10 @@ const NAV = [
   ["users", "Kullanıcılar", Users],
   ["definitions", "Tanımlar", Settings2],
 ] as const;
-/** Ön değerlendirici yalnız kendi işini görür: bekleyen öneriler ve kendi geçmişi (saha kuralı, 18.12.2026). */
-const PRE_NAV = ["tasks", "list", "recognition"];
+/** Akışta tek adımı yapan roller yalnız kendi işini görür: bekleyen işler ve kendi geçmişi (saha kuralı, 18.12.2026).
+ * Pano, kazanç toplamı, raporlar ve dışa aktarım yönetimin işidir. */
+const TASK_ROLES = ["pre", "gain", "score", "support", "reward"];
+const TASK_NAV = ["tasks", "rewards", "list", "recognition"];
 const initialForm = {
   title: "",
   problem: "",
@@ -539,7 +541,8 @@ export default function App() {
     .filter(({ w }) => w.proposals + w.actions + w.matrix > 0);
   const [userSearch, setUserSearch] = useState("");
   const [importOpen, setImportOpen] = useState(false);
-  const preOnly = user?.role === "pre";
+  const preOnly = TASK_ROLES.includes(user?.role || "");
+  const isPre = user?.role === "pre";
   const admin = user?.role === "admin",
     manager = MANAGER_ROLES.includes(user?.role || ""),
     canManage = admin || manager;
@@ -798,7 +801,12 @@ export default function App() {
   const geriBildirimAc = (yer: string) =>
     olcumHazir ? olc("geriBildirimAc", yer) : window.geriBildirim?.ac();
   function navigate(p: string) {
-    if (preOnly && (p === "overview" || p === "reports")) p = "tasks";
+    if (preOnly && (p === "overview" || p === "reports"))
+      p =
+        user?.role === "reward" &&
+        (!!state?.settings?.rewards?.enabled || (state?.rewards || []).length > 0)
+          ? "rewards"
+          : "tasks";
     window.scrollTo({ top: 0, behavior: "instant" });
     if (p === "new") setFormStep(1);
     setPage(p);
@@ -1417,7 +1425,7 @@ export default function App() {
         <span className="nav-caption">MENÜ</span>
         <nav>
           {(preOnly
-            ? PRE_NAV.map((id) => NAV.find((n) => n[0] === id)!)
+            ? TASK_NAV.map((id) => NAV.find((n) => n[0] === id)!)
             : NAV
           ).filter(
             ([id]) =>
@@ -2110,11 +2118,13 @@ export default function App() {
                     </h1>
                     <p>
                       {page === "tasks"
-                        ? preOnly
+                        ? isPre
                           ? "Değerlendirmeni bekleyen öneriler. En uzun bekleyen en üstte."
-                          : "Senden işlem bekleyen öneriler, aksiyonlar ve destek işleri. En uzun bekleyen en üstte."
+                          : preOnly
+                            ? "Senden işlem bekleyen işler. En uzun bekleyen en üstte."
+                            : "Senden işlem bekleyen öneriler, aksiyonlar ve destek işleri. En uzun bekleyen en üstte."
                         : preOnly
-                          ? "Daha önce değerlendirdiğin öneriler ve kendi önerilerin."
+                          ? "Daha önce işlem yaptığın öneriler ve kendi önerilerin."
                           : "Görebildiğin tüm öneriler: aşama, sorumlu ve bekleyen birimlerle."}
                     </p>
                   </div>

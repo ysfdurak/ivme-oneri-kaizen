@@ -2738,10 +2738,11 @@
  "Aksiyon yeniden açıldı: {0}": "Action reopened: {0}",
  "Aksiyon yeniden açıldı:": "Action reopened:",
  "Değerlendirmeni bekleyen öneriler. En uzun bekleyen en üstte.": "Proposals waiting for your evaluation. Longest wait first.",
- "Daha önce değerlendirdiğin öneriler ve kendi önerilerin.": "Proposals you have already evaluated, and your own.",
  "Gizle": "Hide",
  "Tüm kaydı aç": "Open full record",
  "Oku": "Read",
  "Listeden bir öneriyi aç: kabul et, doğru bölüme yönlendir ya da gerekçeyle reddet.": "Open a proposal from the list: accept it, forward it to the right area or reject it with a reason.",
- "Önerinin altındaki benzer önerileri “Oku” ile karşılaştır; mükerrer kararını sen verirsin.": "Compare the similar proposals below it with “Read”; you decide whether it is a duplicate."
+ "Önerinin altındaki benzer önerileri “Oku” ile karşılaştır; mükerrer kararını sen verirsin.": "Compare the similar proposals below it with “Read”; you decide whether it is a duplicate.",
+ "Daha önce işlem yaptığın öneriler ve kendi önerilerin.": "Proposals you have already worked on, and your own.",
+ "Senden işlem bekleyen işler. En uzun bekleyen en üstte.": "Work waiting for you. Longest wait first."
 }
