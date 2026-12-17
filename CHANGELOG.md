@@ -10,14 +10,18 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - Revizyon için önerene dönen öneride öneren, destek birimi (IT, Teknik İşler) seçebiliyor ve talep numarası girebiliyordu. Artık yalnız metni düzeltip geri gönderir; birimleri değerlendirici seçer.
 - Revizyonda fotoğraf ya da belge eklenemiyordu; değerlendirici fotoğraf istese bile alan yoktu. Artık "Düzenle ve tekrar gönder" penceresinden eklenir (önceki ekler silinmez).
 - "Sonraki adım" yazısı, aksiyon planı eklendikten sonra da "Aksiyon planı bekleniyor" diyordu. Artık aksiyonların gerçek durumunu söyler.
+- Telefonun (ya da tarayıcının) geri tuşu uygulamadan çıkarıyordu. Artık önce açık pencereyi, sonra öneriyi kapatır; benzer öneriden ilk öneriye, oradan listeye döner. Öneri penceresinde de "←" düğmesi var.
 
 ### Değişti
+- **Ön değerlendiricinin ekranı sadeleşti:** giriş doğrudan değerlendirmesini bekleyen önerilere açılır. Kazanç toplamı, birim bekleme kartı, süreç dağılımı, Raporlar ve Excel aktarımı gösterilmez; öneride yalnız Özet ve Geçmiş sekmeleri durur (sonraki aşamada ona iş düşerse ilgili sekme açılır).
+- Karar veren kişi benzer önerinin metnini öneriden çıkmadan "Oku" ile açar; görme yetkisi olmayan benzer önerilerin de metnini (kimlik olmadan) okuyabilir.
 - **"Uygulamayı başlat" ve "Uygulamayı sonuçlandır" adımları kalktı.** İlk aksiyon yazılınca öneri uygulamaya, son açık aksiyon kapanınca (en az biri yapıldıysa ve beklenen destek birimi yoksa) kazanç girişine kendiliğinden geçer. Hiçbiri yapılamadıysa karar sorumludadır: yeni aksiyon ekler ya da "Uygulanamadı olarak kapat" der.
 - Aksiyonun ara durumu ("Başlamadı", "Devam ediyor") yok: aksiyon açıktır ya da yapıldı / yapılamadı diye kapatılır. Yanlış kapatılan aksiyon yeniden açılabilir, unutulan iş kazanç girişindeyken eklenebilir; ikisinde de öneri uygulamaya döner.
 - Panodaki aksiyon dağılımında "Yapılamadı" olanlar da sayılır.
 
 ### Changed (English)
 - While a proposal is back with its author for revision, the author can no longer select support units or enter ticket numbers; only the evaluator can. The author can now add photos or a PDF when revising.
+- The phone/browser back button now closes the dialog, then the proposal, instead of leaving the app. Pre-evaluators land on the proposals waiting for them and no longer see dashboards, reports or exports; they can read similar proposals in place.
 - There are no separate "start" and "finish" steps any more: the first action moves a proposal to implementation, and closing the last open action moves it on to gain entry. An action is either open or closed (done / could not be done) and can be reopened.
 
 ## [2.2.0] - 2026-12-17

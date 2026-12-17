@@ -109,6 +109,7 @@ import {
 } from "../lib/definitions";
 import RewardsPage from "./rewards-page";
 import { DemoGuide } from "./demo-guide";
+import { useBackButton } from "./use-back-button";
 import { geriBildirimBaslat, olc, olcumBaslat, type OlcumAyari } from "./olcum";
 import { pickRule, rewardText } from "../lib/rewards";
 import { REPORTS } from "../lib/dashboard";
@@ -126,6 +127,8 @@ const NAV = [
   ["users", "Kullanıcılar", Users],
   ["definitions", "Tanımlar", Settings2],
 ] as const;
+/** Ön değerlendirici yalnız kendi işini görür: bekleyen öneriler ve kendi geçmişi (saha kuralı, 18.12.2026). */
+const PRE_NAV = ["tasks", "list", "recognition"];
 const initialForm = {
   title: "",
   problem: "",
@@ -426,6 +429,8 @@ export default function App() {
     [filters, setFilters] = useState(false),
     [selected, setSelected] = useState<string[]>([]);
   const [detail, setDetail] = useState<string | null>(null),
+    // Öneriden benzerine geçilince "Geri" düğmesi için açılış sırası.
+    [detailStack, setDetailStack] = useState<string[]>([]),
     [detailTab, setDetailTab] = useState("summary"),
     [form, setForm] = useState(initialForm),
     [modal, setModal] = useState<any>(null),
@@ -534,6 +539,7 @@ export default function App() {
     .filter(({ w }) => w.proposals + w.actions + w.matrix > 0);
   const [userSearch, setUserSearch] = useState("");
   const [importOpen, setImportOpen] = useState(false);
+  const preOnly = user?.role === "pre";
   const admin = user?.role === "admin",
     manager = MANAGER_ROLES.includes(user?.role || ""),
     canManage = admin || manager;
@@ -792,6 +798,7 @@ export default function App() {
   const geriBildirimAc = (yer: string) =>
     olcumHazir ? olc("geriBildirimAc", yer) : window.geriBildirim?.ac();
   function navigate(p: string) {
+    if (preOnly && (p === "overview" || p === "reports")) p = "tasks";
     window.scrollTo({ top: 0, behavior: "instant" });
     if (p === "new") setFormStep(1);
     setPage(p);
@@ -814,9 +821,35 @@ export default function App() {
     setFromFilter("");
     setToFilter("");
     setSelected([]);
-    setListTab("all");
+    setListTab(preOnly && p === "list" ? "reviewed" : "all");
     setError("");
   }
+  // Giriş yapılınca herkes kendi başlangıç ekranına gelir (önceki kullanıcının ekranı kalmaz).
+  useEffect(() => {
+    if (user) navigate("overview");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız kullanıcı değişince
+  }, [user?.id]);
+  useBackButton({
+    user: user?.id,
+    ready: !!state && !!user && !user.mustChange,
+    page,
+    detail,
+    top: !!modal || mobile,
+    closeTop: () => {
+      setModal(null);
+      setMobile(false);
+      setError("");
+    },
+    go: (to, id) => {
+      if (to !== page) navigate(to);
+      if (id && state?.proposals.some((x) => x.id === id)) {
+        selectDetail(id);
+        setDetailStack((s) => (s.includes(id) ? s.slice(0, s.indexOf(id) + 1) : [id]));
+      } else {
+        setDetail(null);
+      }
+    },
+  });
   const proposals = state?.proposals || [],
     p = proposals.find((x) => x.id === detail),
     active = proposals.filter((p) => !CLOSED.includes(p.status)),
@@ -946,15 +979,41 @@ export default function App() {
   function openWork(item: Proposal) {
     setCommentText("");
     setDetail(item.id);
+    setDetailStack([item.id]);
     setDetailTab(nextStep(item, user?.id || "").tab);
     setError("");
   }
   function selectDetail(id: string) {
     setCommentText("");
     setDetail(id);
+    setDetailStack((s) => (detail && detail !== id ? [...s, id] : [id]));
     setDetailTab("summary");
     setError("");
   }
+  const riskCard = () => {
+                  const risk = proposals.filter(
+                    (x) =>
+                      x.status === SAFETY &&
+                      x.safety &&
+                      !x.safety.done &&
+                      (admin || x.safety.to === user?.id),
+                  );
+                  return risk.length > 0 ? (
+                    <button
+                      className="draft-resume stranded-alert"
+                      onClick={() => selectDetail(risk[0].id)}
+                    >
+                      <span className="metric-icon pale-orange">
+                        <AlertCircle size={20} />
+                      </span>
+                      <div>
+                        <b>{risk.length} acil güvenlik riski bekliyor</b>
+                        <small>{risk[0].title}</small>
+                      </div>
+                      <ArrowRight size={18} />
+                    </button>
+                  ) : null;
+  };
   function showList(status = "", unit = "") {
     navigate("list");
     setStatusFilter(status);
@@ -1357,7 +1416,10 @@ export default function App() {
         </div>
         <span className="nav-caption">MENÜ</span>
         <nav>
-          {NAV.filter(
+          {(preOnly
+            ? PRE_NAV.map((id) => NAV.find((n) => n[0] === id)!)
+            : NAV
+          ).filter(
             ([id]) =>
               (admin || !["matrix", "users", "definitions"].includes(id)) &&
               (canManage || id !== "dashboard") &&
@@ -1552,30 +1614,7 @@ export default function App() {
                 {admin && !showcase && (
                   <IlkKurulumHatirlatma state={state} users={users} go={navigate} />
                 )}
-                {(() => {
-                  const risk = proposals.filter(
-                    (x) =>
-                      x.status === SAFETY &&
-                      x.safety &&
-                      !x.safety.done &&
-                      (admin || x.safety.to === user.id),
-                  );
-                  return risk.length > 0 ? (
-                    <button
-                      className="draft-resume stranded-alert"
-                      onClick={() => selectDetail(risk[0].id)}
-                    >
-                      <span className="metric-icon pale-orange">
-                        <AlertCircle size={20} />
-                      </span>
-                      <div>
-                        <b>{risk.length} acil güvenlik riski bekliyor</b>
-                        <small>{risk[0].title}</small>
-                      </div>
-                      <ArrowRight size={18} />
-                    </button>
-                  ) : null;
-                })()}
+                {riskCard()}
                 {admin && strandedUsers.length > 0 && (
                   <button
                     className="draft-resume stranded-alert"
@@ -2061,6 +2100,7 @@ export default function App() {
             )}
             {(page === "list" || page === "tasks") && (
               <>
+                {preOnly && page === "tasks" && riskCard()}
                 <div className="page-heading">
                   <div>
                     <span className="eyebrow">FİKİRDEN SONUCA</span>
@@ -2070,10 +2110,15 @@ export default function App() {
                     </h1>
                     <p>
                       {page === "tasks"
-                        ? "Senden işlem bekleyen öneriler, aksiyonlar ve destek işleri. En uzun bekleyen en üstte."
-                        : "Görebildiğin tüm öneriler: aşama, sorumlu ve bekleyen birimlerle."}
+                        ? preOnly
+                          ? "Değerlendirmeni bekleyen öneriler. En uzun bekleyen en üstte."
+                          : "Senden işlem bekleyen öneriler, aksiyonlar ve destek işleri. En uzun bekleyen en üstte."
+                        : preOnly
+                          ? "Daha önce değerlendirdiğin öneriler ve kendi önerilerin."
+                          : "Görebildiğin tüm öneriler: aşama, sorumlu ve bekleyen birimlerle."}
                     </p>
                   </div>
+                  {!preOnly && (
                   <div className="buttons">
                     <button className="secondary" onClick={download}>
                       <Download size={17} /> Excel'e aktar (CSV)
@@ -2082,7 +2127,9 @@ export default function App() {
                       <Plus size={18} /> Yeni öneri
                     </button>
                   </div>
+                  )}
                 </div>
+                {!preOnly && (
                 <div
                   className="list-counts"
                   role="group"
@@ -2137,6 +2184,7 @@ export default function App() {
                     ));
                   })()}
                 </div>
+                )}
                 {ownerFilter && (
                   <div className="info-strip filter-chip">
                     Sorumlusu <b>{who(ownerFilter)}</b> olan açık öneriler
@@ -2158,6 +2206,7 @@ export default function App() {
                         role="tablist"
                         aria-label="Öneri kapsamı"
                       >
+                        {!preOnly && (
                         <button
                           role="tab"
                           aria-selected={listTab === "all"}
@@ -2166,6 +2215,7 @@ export default function App() {
                         >
                           Tümü
                         </button>
+                        )}
                         <button
                           role="tab"
                           aria-selected={listTab === "mine"}
@@ -2196,6 +2246,8 @@ export default function App() {
                           onChange={(e) => setSearch(e.target.value)}
                         />
                       </div>
+                      {!preOnly && (
+                      <>
                       <label className="sort-select">
                         <span className="sr-only">Sırala</span>
                         <select
@@ -2226,6 +2278,8 @@ export default function App() {
                           </span>
                         )}
                       </button>
+                      </>
+                      )}
                     </div>
                   </div>
                   {filters && (
@@ -2512,6 +2566,9 @@ export default function App() {
                     </div>
                   </div>
                 </section>
+                {preOnly && page === "tasks" && showcase && (
+                  <DemoGuide role={user.role} onNavigate={navigate} />
+                )}
               </>
             )}
             {page === "new" && (
@@ -3754,6 +3811,7 @@ export default function App() {
         className="mobile-bottom-nav"
         aria-label="Mobil menü"
       >
+        {!preOnly && (
         <button
           className={page === "overview" ? "active" : ""}
           onClick={() => navigate("overview")}
@@ -3761,6 +3819,7 @@ export default function App() {
           <LayoutDashboard size={21} />
           <span>Ana sayfa</span>
         </button>
+        )}
         <button
           className={page === "tasks" ? "active" : ""}
           onClick={() => navigate("tasks")}
@@ -3790,10 +3849,20 @@ export default function App() {
             aria-modal="true"
             aria-labelledby="drawer-title"
             className="drawer"
+            key={p.id}
             onClick={(e) => e.stopPropagation()}
           >
             <header className="drawer-header">
-              <span className="eyebrow">{p.id}</span>
+              {detailStack.length > 1 ? (
+                <button
+                  className="text-button"
+                  onClick={() => history.back()}
+                >
+                  <ArrowLeft size={16} /> {detailStack.at(-2)}
+                </button>
+              ) : (
+                <span className="eyebrow">{p.id}</span>
+              )}
               <button
                 className="icon-button"
                 aria-label="Detayı kapat"
@@ -3804,6 +3873,9 @@ export default function App() {
             </header>
             <div className="drawer-title">
               <Badge status={p.status} />
+              {detailStack.length > 1 && (
+                <span className="eyebrow">{p.id}</span>
+              )}
               <h2 id="drawer-title">{p.title}</h2>
               <div className="detail-person">
                 <Avatar name={who(p.author)} small />
@@ -3846,7 +3918,20 @@ export default function App() {
                 ["support", "Destek"],
                 ["gain", "Kazanç"],
                 ["history", "Geçmiş"],
-              ].map(([id, l]) => (
+              ]
+                // Ön değerlendiricinin işi öneriyi okuyup karar vermektir; sonraki aşamaların sekmeleri ona iş düşerse görünür.
+                .filter(
+                  ([id]) =>
+                    !preOnly ||
+                    ["summary", "history", detailTab].includes(id) ||
+                    p.author === user.id ||
+                    (p.owner === user.id && p.status !== STAGES[0]) ||
+                    (id === "actions" &&
+                      p.actions.some((a) => a.owner === user.id)) ||
+                    (id === "support" &&
+                      p.support.some((a) => a.owner === user.id)),
+                )
+                .map(([id, l]) => (
                 <button
                   className={detailTab === id ? "active" : ""}
                   key={id}

@@ -7,6 +7,7 @@ import { NOT_A_PROPOSAL, SAFETY, STAGES, canSee, countsAsProposal, leaveOf, toda
 import { activeNames, listOf, validateList } from "../lib/definitions";
 import { participation } from "../lib/dashboard";
 import { buildRecognition } from "../lib/recognition";
+import { nextMove, type Place } from "../lib/nav-history";
 import { nextStep } from "../lib/next-step";
 import { findSimilar } from "../lib/similar";
 import { buildMessages, buildReminders } from "../lib/notify";
@@ -372,4 +373,31 @@ call({ action: "rollback", id: n3, target: "Uygulamada", reason: "Yeniden bakıl
 assert.equal(nextStep(get(n3), get(n3).owner).title, "Kazanç girişine geç");
 call({ action: "finish", id: n3, outcome: "implemented" }, get(n3).owner);
 assert.equal(get(n3).status, "Kazanç girişi");
+// 21) Geri tuşu (kör test): öneri → benzeri → geri = ilk öneri → geri = liste; kapatılan öneri geri tuşuyla yeniden açılmaz.
+{
+  const gecmis: Place[] = [];
+  let yer = { user: "on", page: "tasks", detail: null as string | null, top: false };
+  const isle = (): void => {
+    const m = nextMove(gecmis.at(-1), yer);
+    if (m.type === "replace") gecmis.splice(-1, 1, m.place);
+    if (m.type === "push") gecmis.push(...m.places);
+    if (m.type === "back") gecmis.splice(-m.steps);
+    if (m.type !== "none") isle();
+  };
+  const git = (x: Partial<typeof yer>) => { yer = { ...yer, ...x }; isle(); };
+  const geri = () => { gecmis.pop(); yer = { ...yer, page: gecmis.at(-1)!.page, detail: gecmis.at(-1)!.detail, top: !!gecmis.at(-1)!.top }; isle(); };
+  isle(); git({ top: true }); assert.equal(gecmis.length, 2, "ilk ekranda menü açıkken geri tuşu uygulamadan çıkmaz");
+  geri(); assert.deepEqual([yer.page, yer.top, gecmis.length], ["tasks", false, 1]);
+  git({ detail: "A" }); git({ top: true }); git({ top: false, detail: null });
+  assert.equal(gecmis.length, 1, "pencereyle birlikte öneri de kapanınca adım kalmaz");
+  git({ detail: "A" }); git({ detail: "B" });
+  geri(); assert.equal(yer.detail, "A", "benzerinden geri: ilk öneri");
+  geri(); assert.deepEqual([yer.page, yer.detail], ["tasks", null], "öneriden geri: liste");
+  git({ detail: "A" }); git({ detail: "B" }); git({ detail: null });
+  assert.equal(gecmis.length, 1, "kapatınca açılış adımları kalmaz");
+  git({ page: "list" }); git({ detail: "C" }); git({ detail: null, page: "new" });
+  geri(); assert.deepEqual([yer.page, yer.detail], ["list", null]);
+  git({ page: "list", detail: "D" }); yer = { user: "mudur", page: "overview", detail: null, top: false }; isle();
+  assert.equal(gecmis.at(-1)!.user, "mudur", "başka kullanıcının ekranına dönülmez");
+}
 console.log("Saha kuralları geçti: yetki, dolaşma, kendi önerisi, sayım, ayrılan kişi, mükerrer, kazanç onayı, acil risk, adına giriş, izin, bölüm birleşmesi.");

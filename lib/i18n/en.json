@@ -2736,5 +2736,12 @@
  "Kazanç girişine geçmesi bekleniyor": "Waiting to move on to gain entry",
  "Bu aşamada aksiyon değiştirilemez.": "Actions cannot be changed at this stage.",
  "Aksiyon yeniden açıldı: {0}": "Action reopened: {0}",
- "Aksiyon yeniden açıldı:": "Action reopened:"
+ "Aksiyon yeniden açıldı:": "Action reopened:",
+ "Değerlendirmeni bekleyen öneriler. En uzun bekleyen en üstte.": "Proposals waiting for your evaluation. Longest wait first.",
+ "Daha önce değerlendirdiğin öneriler ve kendi önerilerin.": "Proposals you have already evaluated, and your own.",
+ "Gizle": "Hide",
+ "Tüm kaydı aç": "Open full record",
+ "Oku": "Read",
+ "Listeden bir öneriyi aç: kabul et, doğru bölüme yönlendir ya da gerekçeyle reddet.": "Open a proposal from the list: accept it, forward it to the right area or reject it with a reason.",
+ "Önerinin altındaki benzer önerileri “Oku” ile karşılaştır; mükerrer kararını sen verirsin.": "Compare the similar proposals below it with “Read”; you decide whether it is a duplicate."
 }
