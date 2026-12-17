@@ -81,6 +81,7 @@ import {
   canEndorse,
   canEvaluate,
   MAX_FORWARDS,
+  MAX_REVISION_FILES,
 } from "../lib/model";
 import DashboardPage from "./dashboard-page";
 import LanguageSwitch from "./language-switch";
@@ -143,7 +144,8 @@ const CATEGORIES = CATEGORY_LIST;
 const draftKey = (userId: string) => "ivme-taslak-" + userId;
 // Sunucu tarafındaki sınır: base64 olarak 700.000 karakter ≈ 500 KB dosya.
 const MAX_ATTACHMENT = 500_000;
-const MAX_DATA_URL = 680_000;
+// Fotoğraf ~220 KB'a küçültülür: revizyon ve "sonra" fotoğraflarıyla birlikte 6 ek tek satıra sığsın (lib/model.ts › MAX_FILES_TOTAL).
+const MAX_PHOTO_URL = 290_000;
 function readAsDataUrl(f: Blob) {
   return new Promise<string>((res, rej) => {
     const r = new FileReader();
@@ -174,7 +176,7 @@ async function shrinkImage(f: File) {
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       for (const quality of [0.82, 0.7, 0.58]) {
         const data = canvas.toDataURL("image/jpeg", quality);
-        if (data.length <= MAX_DATA_URL) return data;
+        if (data.length <= MAX_PHOTO_URL) return data;
       }
       longest = Math.round(longest * 0.75);
     }
@@ -4276,6 +4278,7 @@ export default function App() {
                           open("resubmit", {
                             problem: p.problem,
                             solution: p.solution,
+                            attachments: [],
                           })
                         }
                       >
@@ -6444,6 +6447,93 @@ export default function App() {
                         }
                       />
                     </Field>
+                    {(() => {
+                      const files: { name: string; data: string }[] =
+                        draft.attachments || [];
+                      const room = Math.min(
+                        3,
+                        MAX_REVISION_FILES - (p?.attachments.length || 0),
+                      );
+                      return (
+                        <>
+                          <div className="upload">
+                            <span className="upload-icon">
+                              <Paperclip size={23} />
+                            </span>
+                            <div>
+                              <b>Fotoğraf veya belge ekle</b>
+                              <small>
+                                {room > 0
+                                  ? "İsteğe bağlı · en fazla " +
+                                    room +
+                                    " dosya · öncekiler silinmez"
+                                  : "Bu öneride ek sınırına ulaşıldı."}
+                              </small>
+                            </div>
+                            <label className="secondary">
+                              {files.length >= room
+                                ? "Sınıra ulaşıldı"
+                                : "Fotoğraf çek / dosya seç"}
+                              <input
+                                type="file"
+                                multiple
+                                hidden
+                                disabled={files.length >= room}
+                                accept="image/png,image/jpeg,image/webp,application/pdf"
+                                onChange={async (e) => {
+                                  const list = Array.from(e.target.files || []);
+                                  e.target.value = "";
+                                  setError("");
+                                  try {
+                                    const added: { name: string; data: string }[] = [];
+                                    for (const f of list.slice(
+                                      0,
+                                      room - files.length,
+                                    ))
+                                      added.push({
+                                        name: f.name,
+                                        data: await prepareFile(f),
+                                      });
+                                    setDraft((d: any) => ({
+                                      ...d,
+                                      attachments: [
+                                        ...(d.attachments || []),
+                                        ...added,
+                                      ].slice(0, room),
+                                    }));
+                                  } catch (err: any) {
+                                    setError(
+                                      err?.message ||
+                                        "Dosya okunamadı. Başka bir dosya dene.",
+                                    );
+                                  }
+                                }}
+                              />
+                            </label>
+                          </div>
+                          {files.map((a, i) => (
+                            <div className="attachment" key={i}>
+                              <FileText size={17} />
+                              {a.name}
+                              <button
+                                type="button"
+                                aria-label={a.name + " dosyasını kaldır"}
+                                onClick={() =>
+                                  setDraft({
+                                    ...draft,
+                                    attachments: files.filter(
+                                      (_, j) => j !== i,
+                                    ),
+                                  })
+                                }
+                              >
+                                <X size={15} />
+                              </button>
+                            </div>
+                          ))}
+                        </>
+                      );
+                    })()}
                   </>
                 )}
                 {modal.type === "process" && p && (

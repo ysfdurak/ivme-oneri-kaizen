@@ -303,4 +303,21 @@ assert.equal(get(v1).support.length, 1);
 call({ action: "resubmit", id: v1, problem: "Ölçüldü, günde 30 dakika kayıp var.", solution: "Çizgi çekilsin." }, "calisan");
 assert.equal(get(v1).owner, "on");
 call({ action: "supportFlag", id: v1, unit: "Teknik İşler", selected: true }, "on");
+// 18) Revizyonda fotoğraf eklenebilir; eskiler silinmez, "sonra" fotoğrafına yer kalır (kör test).
+const foto = (n: string) => ({ name: n + ".jpg", data: "data:image/jpeg;base64,AAAA" });
+const metin = { problem: "Ölçüldü, günde 30 dakika kayıp var.", solution: "Çizgi çekilsin." };
+const f1 = yeni("calisan", { title: "Fotoğraf istenen öneri", attachments: [foto("ilk")] });
+call({ action: "revision", id: f1, reason: "Fotoğraf ekleyin." }, "on");
+assert.throws(() => call({ action: "resubmit", id: f1, ...metin, attachments: [{ name: "x.exe", data: "data:application/x-msdownload;base64,AAAA" }] }, "calisan"), /PNG/);
+assert.equal(get(f1).status, "Revizyon bekliyor", "hatalı dosyada hiçbir şey değişmez");
+call({ action: "resubmit", id: f1, ...metin, attachments: [foto("a"), foto("b")] }, "calisan");
+assert.deepEqual(get(f1).attachments.map((a: any) => a.name), ["ilk.jpg", "a.jpg", "b.jpg"]);
+assert.equal(get(f1).attachments[1].kind, "before");
+call({ action: "revision", id: f1, reason: "Bir tane daha" }, "on");
+assert.throws(() => call({ action: "resubmit", id: f1, ...metin, attachments: [foto("c"), foto("d"), foto("e")] }, "calisan"), /en fazla 5/);
+call({ action: "resubmit", id: f1, ...metin }, "calisan");
+assert.equal(get(f1).attachments.length, 3, "dosyasız revizyon eskisi gibi çalışır");
+// Toplam boyut veritabanı satırına (2 MB) sığar; sığmayan dosya açık iletiyle reddedilir.
+const buyuk = (n: string) => ({ name: n + ".pdf", data: "data:application/pdf;base64," + "A".repeat(690_000) });
+assert.throws(() => yeni("calisan", { title: "Üç büyük belge", attachments: [buyuk("1"), buyuk("2"), buyuk("3")] }), /toplamda çok büyük/);
 console.log("Saha kuralları geçti: yetki, dolaşma, kendi önerisi, sayım, ayrılan kişi, mükerrer, kazanç onayı, acil risk, adına giriş, izin, bölüm birleşmesi.");

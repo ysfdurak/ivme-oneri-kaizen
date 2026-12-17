@@ -9,6 +9,12 @@ export const STAGES = [
   "Puanlama",
   "Tamamlandı",
 ];
+/** Revizyonla birlikte en çok bu kadar ek olur; toplam sınır 6, biri "sonra" fotoğrafına kalır. */
+export const MAX_REVISION_FILES = 5;
+/** Bir önerinin bütün ekleri (base64 karakter). Ekler önerinin satırında durur; D1'de satır en çok 2 MB olabilir. */
+export const MAX_FILES_TOTAL = 1_750_000;
+export const filesTotal = (list: { data?: string }[]) =>
+  list.reduce((n, a) => n + (a?.data?.length || 0), 0);
 /** Öneri iyileştirme alanları. */
 export const CATEGORY_LIST = [
   "Verimlilik",

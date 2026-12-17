@@ -18,6 +18,9 @@ import {
   NOT_IMPLEMENTED_REASONS,
   MANAGER_ROLES,
   MAX_FORWARDS,
+  MAX_REVISION_FILES,
+  MAX_FILES_TOTAL,
+  filesTotal,
   SAFETY,
   canEvaluate,
   leaveOf,
@@ -322,6 +325,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         ),
       "En fazla 3 adet, her biri 500 KB altında PNG/JPG/WebP/PDF eklenebilir.",
     );
+    assert(filesTotal(attachments) <= MAX_FILES_TOTAL, "Dosyalar toplamda çok büyük. Daha küçük bir PDF seç ya da daha az dosya ekle.");
     const coAuthors: string[] = Array.isArray(b.coAuthors)
       ? Array.from(new Set(b.coAuthors as string[]))
       : [];
@@ -1726,6 +1730,38 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       b.problem?.length >= 10 && b.solution?.length >= 5,
       "Açıklamaları tamamlayın.",
     );
+    // Değerlendirici çoğu zaman fotoğraf ister; revizyonda da eklenebilmeli.
+    const files = Array.isArray(b.attachments) ? b.attachments : [];
+    assert(
+      files.length <= 3 &&
+        files.every(
+          (a: any) =>
+            a?.name &&
+            /^data:(image\/(png|jpeg|webp)|application\/pdf);base64,/.test(
+              a.data,
+            ) &&
+            a.data.length < 700000,
+        ),
+      "En fazla 3 adet, her biri 500 KB altında PNG/JPG/WebP/PDF eklenebilir.",
+    );
+    assert(
+      !files.length || p.attachments.length + files.length <= MAX_REVISION_FILES,
+      "Bu öneride revizyonla birlikte en fazla 5 ek olabilir.",
+    );
+    assert(
+      !files.length ||
+        filesTotal(p.attachments) + filesTotal(files) <= MAX_FILES_TOTAL,
+      "Dosyalar toplamda çok büyük. Daha küçük bir PDF seç ya da daha az dosya ekle.",
+    );
+    for (const a of files)
+      p.attachments.push({
+        name: String(a.name).slice(0, 120),
+        data: a.data,
+        kind: /^data:image\//.test(a.data) ? "before" : "",
+        at: now,
+        by: u.id,
+      });
+    if (files.length) log(p, "Revizyonda dosya eklendi: " + files.length);
     log(
       p,
       "Öneri revize edildi. Önceki mevcut durum: " +
@@ -2122,6 +2158,10 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       "500 KB altında PNG/JPG/WebP/PDF ekleyin.",
     );
     assert(p.attachments.length < 6, "Bir öneride en fazla 6 ek olabilir.");
+    assert(
+      filesTotal(p.attachments) + a.data.length <= MAX_FILES_TOTAL,
+      "Dosyalar toplamda çok büyük. Daha küçük bir PDF seç ya da daha az dosya ekle.",
+    );
     p.attachments.push({
       name: String(a.name).slice(0, 120),
       data: a.data,

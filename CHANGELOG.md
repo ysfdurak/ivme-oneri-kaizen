@@ -8,9 +8,10 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ### Düzeltildi
 - Revizyon için önerene dönen öneride öneren, destek birimi (IT, Teknik İşler) seçebiliyor ve talep numarası girebiliyordu. Artık yalnız metni düzeltip geri gönderir; birimleri değerlendirici seçer.
+- Revizyonda fotoğraf ya da belge eklenemiyordu; değerlendirici fotoğraf istese bile alan yoktu. Artık "Düzenle ve tekrar gönder" penceresinden eklenir (önceki ekler silinmez).
 
 ### Changed (English)
-- While a proposal is back with its author for revision, the author can no longer select support units or enter ticket numbers; only the evaluator can.
+- While a proposal is back with its author for revision, the author can no longer select support units or enter ticket numbers; only the evaluator can. The author can now add photos or a PDF when revising.
 
 ## [2.2.0] - 2026-12-17
 
