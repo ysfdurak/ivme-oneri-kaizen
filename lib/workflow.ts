@@ -27,9 +27,11 @@ import {
   applyRenames,
   applyTargetDays,
   listOf,
+  gradeOf,
   scoreTotal,
   scoringOf,
   validateList,
+  validateDayCount,
   validateScoring,
   validateTargetDays,
   type ListKey,
@@ -283,12 +285,18 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       location: b.location || "",
       ...(anonymous ? { anonymous: true } : {}),
       ...(campaign ? { campaign } : {}),
+      ...(b.alreadyImplemented ? { alreadyImplemented: true } : {}),
       expectedBenefit: String(b.expectedBenefit || "")
         .trim()
         .slice(0, 1000),
     };
     p.owner = ownerFor(p, p.status);
-    log(p, "Öneri gönderildi.");
+    log(
+      p,
+      p.alreadyImplemented
+        ? "Öneri gönderildi (öneren: zaten uyguladım)."
+        : "Öneri gönderildi.",
+    );
     s.proposals.unshift(p);
     emit({ type: "created", proposalId: p.id });
     return p.id;
@@ -817,7 +825,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     );
     let next;
     try {
-      next = validateRewardSettings(b.settings);
+      next = validateRewardSettings(b.settings, scoringOf(s).grades);
     } catch (e: any) {
       throw new Error(e.message);
     }
@@ -947,12 +955,26 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       "Tanımları yalnızca sistem yöneticisi değiştirebilir.",
     );
     const scoring = validateScoring(b.scoring);
+    // Ödül kuralı bir sınıfa bağlıysa o sınıf tablodan silinemez (kural hiç uygulanmaz hâle gelirdi).
+    const orphan = (s.settings?.rewards?.rules || []).find(
+      (r) => r.minGrade && !scoring.grades.some((g) => g.name === r.minGrade),
+    );
+    assert(
+      !orphan,
+      orphan
+        ? 'Ödül kuralı "' +
+            orphan.label +
+            '" ' +
+            orphan.minGrade +
+            " sınıfını kullanıyor; önce ödül kuralını değiştirin."
+        : "",
+    );
     s.settings = { ...(s.settings || {}), scoring };
     audit(
-      "Puanlama kriterleri güncellendi: " +
-        scoring.criteria.map((c) => c.name + " (" + c.weight + ")").join(", ") +
-        " · ölçek 1–" +
-        scoring.scale +
+      "Puan tablosu güncellendi · tavanlar: " +
+        scoring.criteria.map((c) => c.name + " " + c.max).join(", ") +
+        " · sınıflar: " +
+        scoring.grades.map((g) => g.name + " ≥ " + g.min).join(", ") +
         ".",
     );
     return;
@@ -963,9 +985,27 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       "Tanımları yalnızca sistem yöneticisi değiştirebilir.",
     );
     const targetDays = validateTargetDays(b.targetDays);
-    s.settings = { ...(s.settings || {}), targetDays };
+    // Gün sayımı (takvim / iş günü) ve tatil listesi aynı ekranda kaydedilir; gönderilmezse eski ayar kalır.
+    const dayCount =
+      b.dayCount !== undefined
+        ? validateDayCount(b.dayCount)
+        : s.settings?.dayCount;
+    s.settings = {
+      ...(s.settings || {}),
+      targetDays,
+      ...(dayCount ? { dayCount } : {}),
+    };
     applyTargetDays(s);
-    audit("Aşama hedef süreleri güncellendi.");
+    audit(
+      "Aşama hedef süreleri güncellendi" +
+        (dayCount
+          ? " · gün sayımı: " +
+            (dayCount.mode === "is"
+              ? "iş günü (" + (dayCount.holidays || []).length + " tatil günü)"
+              : "takvim günü")
+          : "") +
+        ".",
+    );
     return;
   }
   if (b.action === "defineCampaigns") {
@@ -1180,6 +1220,11 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     }
     if (p.score) p.score.valid = false;
     p.revisionTarget = undefined;
+    // Uygulama aşamalarına (ya da öncesine) dönen hızlı kaizen artık normal akıştadır.
+    if (p.quickKaizen && target <= 3) {
+      p.quickKaizen = undefined;
+      log(p, "Hızlı kaizen işareti kaldırıldı: öneri uygulama aşamalarından geçecek.");
+    }
     setStage(p, b.target);
     log(p, "Geri alma gerekçesi: " + b.reason);
     return;
@@ -1395,7 +1440,29 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       p.evaluator = u.id;
       assert(validUser(u.manager), "Değerlendiricinin müdürü tanımlı değil.");
     }
-    setStage(p, p.status === STAGES[0] ? STAGES[1] : STAGES[2]);
+    // Hızlı kaizen: öneren "zaten uyguladım" dediyse bölüm sorumlusu kabulde açıkça seçer: uygulandığını
+    // gördüyse aksiyon planlama ve uygulama atlanır, öneri kazanç girişine geçer; görmediyse normal akış.
+    // Kazanç girişi, müdür onayı ve puanlama atlanmaz (kullanıcı kararı 17.12.2026, karar dosyası K2 seçenek b).
+    let skip = false;
+    if (p.status === STAGES[1] && p.alreadyImplemented) {
+      assert(
+        b.implemented === true || b.implemented === false,
+        "Öneren zaten uyguladığını söylüyor: uygulamayı yerinde gördünüz mü? Birini seçin.",
+      );
+      skip = b.implemented === true;
+    }
+    if (skip) {
+      p.quickKaizen = { at: now, by: u.id };
+      log(
+        p,
+        "Hızlı kaizen: uygulama yerinde doğrulandı; aksiyon planlama ve uygulama aşamaları atlandı.",
+      );
+      setStage(p, STAGES[4]);
+    } else {
+      if (p.status === STAGES[1] && p.alreadyImplemented)
+        log(p, "Hızlı kaizen doğrulanmadı: öneri normal akışla ilerliyor.");
+      setStage(p, p.status === STAGES[0] ? STAGES[1] : STAGES[2]);
+    }
     if (typeof b.note === "string" && b.note.trim())
       log(p, "Kabul notu: " + b.note.trim().slice(0, 1000));
     return;
@@ -1762,22 +1829,30 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       Array.isArray(b.values) &&
         b.values.length === scoring.criteria.length &&
         b.values.every(
-          (x: any) => Number.isInteger(x) && x >= 1 && x <= scoring.scale,
+          (x: any, i: number) =>
+            Number.isInteger(x) &&
+            x >= 1 &&
+            x <= scoring.criteria[i].levels.length,
         ),
-      "Her kriter için 1–" + scoring.scale + " arası puan girin.",
+      "Her ölçüt için bir basamak seçin.",
     );
-    // Puan, verildiği andaki kriterlerle saklanır: kriterler sonradan değişse de eski puan değişmez.
+    // Puan, verildiği andaki tabloyla (basamak adı ve puanı, tavan, sınıf) saklanır: tablo sonradan değişse de
+    // eski puan ve sınıfı değişmez. table: 2 → güncel puan tablosu; bu alanı taşımayan eski puanlar "eski tablo".
+    const total = scoreTotal(b.values, scoring);
     p.score = {
       previous: p.score
         ? [...(p.score.previous || []), { ...p.score, previous: undefined }]
         : [],
+      table: 2,
       values: b.values,
-      total: scoreTotal(b.values, scoring),
-      scale: scoring.scale,
+      total,
+      grade: gradeOf(total, scoring.grades),
       criteria: scoring.criteria.map((c, i) => ({
         name: c.name,
-        weight: c.weight,
+        max: c.max,
         value: b.values[i],
+        label: c.levels[b.values[i] - 1].label,
+        points: c.levels[b.values[i] - 1].points,
       })),
       valid: true,
       actor: u.id,
@@ -1787,9 +1862,11 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       p,
       "Puanlama: " +
         p.score.total +
-        "/100 · " +
-        scoring.criteria
-          .map((c, i) => c.name + " " + b.values[i] + "/" + scoring.scale)
+        "/100 · Sınıf " +
+        p.score.grade +
+        " · " +
+        p.score.criteria
+          .map((c: any) => c.name + " " + c.points + "/" + c.max)
           .join(", "),
     );
     setStage(p, STAGES[7]);
@@ -1798,6 +1875,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       p,
       s.settings?.rewards || DEFAULT_REWARD_SETTINGS,
       now,
+      scoring.grades,
     );
     if (reward) {
       s.rewards = [...(s.rewards || []), reward];

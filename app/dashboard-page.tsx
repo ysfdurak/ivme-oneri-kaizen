@@ -20,7 +20,7 @@ import {
   Proposal,
   User,
   STAGE_TARGET_DAYS,
-  age,
+  stageDays,
   overdueDays,
   lateLabel,
   date,
@@ -345,7 +345,7 @@ export default function DashboardPage(props: Props) {
   const longest = longestWaiting(ps, 10);
   const acts = actionSummary(ps, users);
   const avgAll = open.length
-    ? open.reduce((a, p) => a + age(p.stageAt), 0) / open.length
+    ? open.reduce((a, p) => a + stageDays(p.stageAt), 0) / open.length
     : 0;
   const lateCount = open.filter((p) => overdueDays(p) > 0).length;
   // Katılım: kapsamdaki aktif çalışanlar (yöneticiler ve sistem rolleri hariç), pano filtresindeki birime göre.
@@ -697,7 +697,7 @@ export default function DashboardPage(props: Props) {
                 who(p.owner)?.name || "",
                 who(p.owner)?.department || "",
                 who(p.author)?.name || "",
-                age(p.stageAt),
+                stageDays(p.stageAt),
                 STAGE_TARGET_DAYS[p.status] ?? "",
                 overdueDays(p),
               ]),
@@ -707,7 +707,7 @@ export default function DashboardPage(props: Props) {
                 {longest.map((p) => {
                   const max = Math.max(
                     1,
-                    ...longest.map((x) => age(x.stageAt)),
+                    ...longest.map((x) => stageDays(x.stageAt)),
                   );
                   return (
                     <li key={p.id}>
@@ -724,7 +724,7 @@ export default function DashboardPage(props: Props) {
                             </small>
                           </span>
                           <span className="hbar-value">
-                            {age(p.stageAt)} gün
+                            {stageDays(p.stageAt)} gün
                             {overdueDays(p) > 0 && (
                               <em className="late-chip">
                                 {lateLabel(p)}
@@ -735,7 +735,7 @@ export default function DashboardPage(props: Props) {
                         <span className="hbar-track" aria-hidden="true">
                           <i
                             style={{
-                              width: (age(p.stageAt) / max) * 100 + "%",
+                              width: (stageDays(p.stageAt) / max) * 100 + "%",
                             }}
                           >
                             {overdueDays(p) > 0 && (
@@ -743,7 +743,7 @@ export default function DashboardPage(props: Props) {
                                 style={{
                                   width:
                                     (overdueDays(p) /
-                                      Math.max(1, age(p.stageAt))) *
+                                      Math.max(1, stageDays(p.stageAt))) *
                                       100 +
                                     "%",
                                 }}
@@ -792,7 +792,7 @@ export default function DashboardPage(props: Props) {
                         </small>
                       </td>
                       <td>{who(p.author)?.name || "—"}</td>
-                      <td>{age(p.stageAt)} gün</td>
+                      <td>{stageDays(p.stageAt)} gün</td>
                       <td className={overdueDays(p) ? "overdue" : ""}>
                         {overdueDays(p) ? overdueDays(p) + " gün" : "—"}
                       </td>

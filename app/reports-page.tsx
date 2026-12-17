@@ -20,8 +20,12 @@ import {
   supportWaits,
   NOT_IMPLEMENTED,
   gainFigures,
+  DAY_COUNT,
+  daysBetween,
+  dayUnit,
   } from "../lib/model";
 import {
+  isLegacyScore,
   listOf,
   } from "../lib/definitions";
 import ReportBuilder from "./report-builder";
@@ -175,8 +179,10 @@ export default function ReportsPage({
                 Kazanç yalnızca geçerli ve müdür onaylı kayıtlardan
                 hesaplanır. İlk yıl net: parasal kazanç − o önerilerin
                 maliyeti; parasal olmayan iyileştirmelerin maliyeti Maliyet
-                sütununda görünür, nete girmez. Ort. puan: 100 üzerinden,
-                parantez içinde puanlanan öneri sayısı.
+                sütununda görünür, nete girmez. Ort. puan: güncel puan
+                tablosuyla verilen puanların ortalaması (100 üzerinden),
+                parantez içinde puanlanan öneri sayısı; eski tablo puanları
+                ortalamaya girmez, sayısı ayrıca yazılır.
               </p>
             </div>
             <select
@@ -348,20 +354,26 @@ export default function ReportsPage({
                         })()}
                         <td>
                           {(() => {
-                            // Puan 100 üzerindendir; toplanmaz, geçerli puanların ortalaması alınır.
-                            const scored = rows.filter(
-                              (p) => p.score?.valid,
+                            // Puan 100 üzerindendir; toplanmaz, geçerli puanların ortalaması alınır. Eski tablo
+                            // puanları (2.2.0 öncesi formül, taban 20) güncel tabloyla karışmaz, yalnız sayısı yazılır.
+                            const valid = rows.filter((p) => p.score?.valid);
+                            const scored = valid.filter(
+                              (p) => !isLegacyScore(p.score),
                             );
-                            return scored.length
-                              ? Math.round(
-                                  scored.reduce(
-                                    (a, p) => a + p.score.total,
-                                    0,
-                                  ) / scored.length,
-                                ) +
-                                  " (" +
-                                  scored.length +
-                                  ")"
+                            const legacy = valid.length - scored.length;
+                            return scored.length || legacy
+                              ? (scored.length
+                                  ? Math.round(
+                                      scored.reduce(
+                                        (a, p) => a + p.score.total,
+                                        0,
+                                      ) / scored.length,
+                                    ) +
+                                    " (" +
+                                    scored.length +
+                                    ")"
+                                  : "—") +
+                                  (legacy ? " · eski tablo " + legacy : "")
                               : "—";
                           })()}
                         </td>
@@ -425,7 +437,7 @@ export default function ReportsPage({
                 <thead>
                   <tr>
                     <th>Aşama</th>
-                    <th>Hedef (takvim günü)</th>
+                    <th>Hedef ({dayUnit()})</th>
                     <th>Ort. süre</th>
                     <th>Açık</th>
                     <th>Geciken</th>
@@ -439,15 +451,21 @@ export default function ReportsPage({
                           (l) => l.stage === st,
                         ),
                       );
+                      // Takvim gününde kesirli gün; iş gününde her aşama süresinden hafta sonu ve tatil düşülür.
                       const avg = spans.length
-                        ? spans.reduce(
-                            (a, l) =>
-                              a +
-                              (Date.parse(l.to) - Date.parse(l.from)),
-                            0,
-                          ) /
-                          spans.length /
-                          86400000
+                        ? DAY_COUNT.mode === "is"
+                          ? spans.reduce(
+                              (a, l) => a + daysBetween(l.from, l.to),
+                              0,
+                            ) / spans.length
+                          : spans.reduce(
+                              (a, l) =>
+                                a +
+                                (Date.parse(l.to) - Date.parse(l.from)),
+                              0,
+                            ) /
+                            spans.length /
+                            86400000
                         : null;
                       const open = filtered.filter(
                         (p) => p.status === st,
@@ -458,7 +476,9 @@ export default function ReportsPage({
                       return (
                         <tr key={st}>
                           <td>{st}</td>
-                          <td>{STAGE_TARGET_DAYS[st]} gün</td>
+                          <td>
+                            {STAGE_TARGET_DAYS[st]} {dayUnit()}
+                          </td>
                           <td
                             className={
                               avg !== null &&
@@ -471,7 +491,9 @@ export default function ReportsPage({
                               ? "—"
                               : avg.toLocaleString(intlLocale(), {
                                   maximumFractionDigits: 1,
-                                }) + " gün"}
+                                }) +
+                                " " +
+                                dayUnit()}
                           </td>
                           <td>{open.length}</td>
                           <td className={late ? "overdue" : ""}>
@@ -486,8 +508,9 @@ export default function ReportsPage({
             </div>
             <p className="waiting-note">
               Ortalama süre, bu sürümden sonra aşama değiştiren
-              kayıtlardan hesaplanır. Hedef süreler pilot varsayımıdır;
-              şirket kurallarıyla güncellenecek.
+              kayıtlardan hesaplanır. Hedef süreler uygulamanın başlangıç
+              önerisidir; gün sayımı (takvim ya da iş günü) Tanımlar →
+              Aşama hedef süreleri'nden seçilir.
             </p>
           </section>
           <section className="panel">

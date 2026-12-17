@@ -6,7 +6,7 @@ import {
   OrgDefinitions,
   Proposal,
   User,
-  age,
+  stageDays,
   overdueDays,
   IMPLEMENTATION_DONE,
   IN_IMPLEMENTATION,
@@ -91,7 +91,7 @@ export function groupOpen(
   for (const p of openOf(ps)) {
     const k = keyOf(p);
     if (!k) continue;
-    const days = age(p.stageAt);
+    const days = stageDays(p.stageAt);
     const row = map.get(k.key) || {
       ...k,
       count: 0,
@@ -226,9 +226,9 @@ export function statusSummary(ps: Proposal[]) {
       label: st,
       count: items.length,
       avgDays: items.length
-        ? round1(items.reduce((a, p) => a + age(p.stageAt), 0) / items.length)
+        ? round1(items.reduce((a, p) => a + stageDays(p.stageAt), 0) / items.length)
         : 0,
-      maxDays: items.reduce((a, p) => Math.max(a, age(p.stageAt)), 0),
+      maxDays: items.reduce((a, p) => Math.max(a, stageDays(p.stageAt)), 0),
       overdue: items.filter((p) => overdueDays(p) > 0).length,
     } as GroupRow;
   });

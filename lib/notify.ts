@@ -6,7 +6,8 @@ import {
   CLOSED,
   Proposal,
   STAGE_TARGET_DAYS,
-  age,
+  dayUnit,
+  stageDays,
   overdueDays,
   supportWaits,
   supportWaitText,
@@ -222,7 +223,7 @@ export function buildMessages(
         add(p.owner, ev, p, "Değerlendirmeni bekleyen yeni öneri", [
           head,
           "Öneren: " + (p.anonymous ? "Anonim (adı gizli)" : name(p.author)),
-          "Hedef süre: " + (STAGE_TARGET_DAYS[p.status] || "—") + " takvim günü.",
+          "Hedef süre: " + (STAGE_TARGET_DAYS[p.status] || "—") + " " + dayUnit() + ".",
         ]);
         break;
       case "stage":
@@ -236,7 +237,7 @@ export function buildMessages(
           add(p.owner, ev, p, "Sende bekleyen öneri: " + ev.to, [
             head,
             "Önceki aşama: " + (ev.from || "—"),
-            "Hedef süre: " + (STAGE_TARGET_DAYS[p.status] || "—") + " takvim günü.",
+            "Hedef süre: " + (STAGE_TARGET_DAYS[p.status] || "—") + " " + dayUnit() + ".",
           ]);
         break;
       case "revision":
@@ -265,7 +266,14 @@ export function buildMessages(
             "Önerin hayata geçti",
             [
               head,
-              p.score?.valid ? "Puan: " + p.score.total + " / 100" : "",
+              p.score?.valid
+                ? "Puan: " +
+                  p.score.total +
+                  " / 100" +
+                  (p.score.table === 2 && p.score.grade
+                    ? " · Sınıf " + p.score.grade
+                    : "")
+                : "",
               "Katkın için teşekkürler.",
             ].filter(Boolean),
           );
@@ -471,7 +479,7 @@ export function buildReminders(
           p.id,
           p.title,
           p.status,
-          String(age(p.stageAt)),
+          String(stageDays(p.stageAt)),
           String(late),
           waitText(p),
         ],

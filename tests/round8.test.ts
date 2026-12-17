@@ -103,10 +103,11 @@ const rs = validateRewardSettings({
   enabled: true,
   rules: [...DEFAULT_REWARD_SETTINGS.rules].reverse(),
 });
+// 2.2.0: varsayılan kurallar puan sınıfına bağlı (A, B, C, şartsız); kayıtta yüksek ödül önce.
 assert.deepEqual(
-  rs.rules.map((r) => r.minScore),
-  [85, 70, 50, 0],
-  "yüksek eşik önce",
+  rs.rules.map((r) => r.minGrade ?? null),
+  ["A", "B", "C", null],
+  "yüksek kademe önce",
 );
 const g = (net: number) => ({
   approved: true,
@@ -226,7 +227,7 @@ assert.equal(
   "İK tamamlanmamış öneriyi görmez",
 );
 events();
-step({ action: "score", values: [5, 5, 4] }); // 93 puan, ilk yıl net 150.000 ₺
+step({ action: "score", values: [5, 5, 4] }); // 2.2.0 tablosu: 40 + 40 + 15 = 95 puan (A), ilk yıl net 150.000 ₺
 assert.equal(p.status, "Tamamlandı");
 assert.equal(
   canSee(p, by("ik"), { users, matrix: s.matrix }),
@@ -235,7 +236,7 @@ assert.equal(
 );
 const r = s.rewards!.find((x) => x.proposalId === id)!;
 assert.equal(r.ruleLabel, "Yarım maaş ikramiye");
-assert.deepEqual(r.basis, { score: 93, net: 150000 });
+assert.deepEqual(r.basis, { score: 95, net: 150000, grade: "A", period: "Aylık" });
 assert.deepEqual(r.recipients, [
   { userId: "calisan", value: 0.25 },
   { userId: "c2", value: 0.25 },

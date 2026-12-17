@@ -246,7 +246,7 @@ r = run({
 assert.equal(r.total.avgScore, 70);
 assert.ok(r.total.avgDays > 0);
 // Hazır raporlar ve özet metni.
-assert.equal(presets("2026").length, 4);
+assert.equal(presets("2026").length, 5);
 assert.ok(
   presets("2026").every(
     (p) => runReport(ps, p.config, users).columns.length > 0,

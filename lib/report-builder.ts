@@ -11,6 +11,7 @@ import {
   hasApprovedGain,
 } from "./model";
 import { getLocale } from "./i18n";
+import { isLegacyScore } from "./definitions";
 
 export type DateBasis = "created" | "completed" | "gainApproved";
 export type GroupBy =
@@ -26,7 +27,9 @@ export type GroupBy =
   | "campaign"
   | "author"
   | "status"
-  | "notImplementedReason";
+  | "notImplementedReason"
+  | "grade"
+  | "track";
 export type MeasureId =
   | "count"
   | "open"
@@ -40,6 +43,8 @@ export type MeasureId =
   | "cost"
   | "net"
   | "avgScore"
+  | "avgScoreLegacy"
+  | "quickKaizen"
   | "avgDays"
   | "nonMonetary";
 export type StatusFilter =
@@ -87,6 +92,8 @@ export const GROUPS: { id: GroupBy; label: string }[] = [
   { id: "author", label: "Öneren kişi" },
   { id: "status", label: "Durum" },
   { id: "notImplementedReason", label: "Uygulanamama nedeni" },
+  { id: "grade", label: "Puan sınıfı" },
+  { id: "track", label: "Akış (hızlı kaizen / normal)" },
   { id: "none", label: "Gruplama yok (toplam)" },
 ];
 export const MEASURES: {
@@ -137,7 +144,21 @@ export const MEASURES: {
     money: true,
     hint: "Parasal kazanç − o önerilerin maliyeti; parasal olmayan iyileştirmelerin maliyeti nete girmez",
   },
-  { id: "avgScore", label: "Ortalama puan" },
+  {
+    id: "avgScore",
+    label: "Ortalama puan",
+    hint: "Güncel puan tablosuyla verilen geçerli puanlar; eski tablo puanları ayrı sütunda",
+  },
+  {
+    id: "avgScoreLegacy",
+    label: "Ortalama puan (eski tablo)",
+    hint: "2.2.0 öncesi formülle (ölçek ve ağırlık) ya da eski sistemden aktarımla verilen puanlar",
+  },
+  {
+    id: "quickKaizen",
+    label: "Hızlı kaizen",
+    hint: "Öneren zaten uygulamıştı; bölüm sorumlusu doğruladı, aksiyon planlama ve uygulama atlandı",
+  },
   {
     id: "avgDays",
     label: "Ort. sonuçlanma (gün)",
@@ -214,6 +235,19 @@ export function presets(
         groupBy: "directorate",
         measures: ["count", "authors", "implemented", "completed", "rejected"],
         sortBy: "count",
+      },
+    },
+    {
+      id: "grade",
+      title: "Puan sınıfı dağılımı",
+      config: {
+        ...DEFAULT_CONFIG,
+        dateBasis: "completed",
+        status: "completed",
+        year,
+        groupBy: "grade",
+        measures: ["completed", "quickKaizen", "avgScore", "net"],
+        sortBy: "label",
       },
     },
     {
@@ -310,6 +344,18 @@ function groupKey(
     }
     case "location":
       return { key: p.location || "", label: p.location || "Lokasyon yok" };
+    case "grade": {
+      // Eski tablo puanları sınıfa girmez, kendi satırında görünür (yeni puanlarla aynı sınıfa karışmaz).
+      const sc: any = p.score;
+      if (!sc || sc.valid === false || typeof sc.total !== "number")
+        return { key: "~", label: "Puanlanmadı" };
+      if (isLegacyScore(sc)) return { key: "~eski", label: "Eski tablo (sınıfsız)" };
+      return { key: String(sc.grade || ""), label: "Sınıf " + (sc.grade || "—") };
+    }
+    case "track":
+      return p.quickKaizen
+        ? { key: "hizli", label: "Hızlı kaizen" }
+        : { key: "normal", label: "Normal akış" };
     case "notImplementedReason":
       return p.notImplemented
         ? { key: p.notImplemented.reason, label: p.notImplemented.reason }
@@ -364,12 +410,16 @@ function measure(id: MeasureId, ps: Proposal[]): number {
       const key = id === "gross" ? "annual" : id;
       return Math.round(f.reduce((a, x: any) => a + x[key], 0));
     }
-    case "avgScore": {
+    case "avgScore":
+    case "avgScoreLegacy": {
+      // Puan 100 üzerindendir ama eski formülle (taban 20) verilen puan güncel tabloyla (taban 0) aynı ölçekte
+      // değildir; iki ortalama ayrı tutulur.
       const s = ps.filter(
         (p) =>
           p.score &&
           p.score.valid !== false &&
-          typeof p.score.total === "number",
+          typeof p.score.total === "number" &&
+          isLegacyScore(p.score) === (id === "avgScoreLegacy"),
       );
       return s.length
         ? Math.round(
@@ -377,6 +427,8 @@ function measure(id: MeasureId, ps: Proposal[]): number {
           ) / 10
         : 0;
     }
+    case "quickKaizen":
+      return ps.filter((p) => !!p.quickKaizen).length;
     case "avgDays": {
       const s = ps.filter(
         (p) => p.status === "Tamamlandı" && p.stageAt && p.created,

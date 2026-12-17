@@ -12,13 +12,16 @@ import {
   STAGE_TARGET_DAYS,
   State,
   Proposal,
-  age,
+  DAY_COUNT,
+  stageDays,
   canSee,
   overdueDays,
   redactProposal,
   endorseView,
+  gainFigures,
   supportWaits,
 } from "./model";
+import { isLegacyScore, scoreGrade, scoringOf } from "./definitions";
 import { findSimilarSafe } from "./similarity";
 
 type Viewer = {
@@ -112,7 +115,7 @@ export const MCP_TOOLS: ToolDef[] = [
     name: "kazanc_ozeti",
     title: "Onaylı kazanç özeti",
     description:
-      "Kullanıcının görebildiği önerilerde onaylanmış kazançların özeti: dönem (tek seferlik/aylık/yıllık), tür ve bölüm kırılımı. Tarih aralığı kazanç onay tarihine göredir.",
+      "Kullanıcının görebildiği önerilerde onaylanmış kazançların özeti: dönem (tek seferlik/aylık/yıllık), tür ve bölüm kırılımı. Tür ve bölüm kırılımları ilk yıl kazancıyla (aylık × 12, yıllık, tek seferlik) toplanır. Tarih aralığı kazanç onay tarihine göredir.",
     inputSchema: {
       type: "object",
       properties: {
@@ -153,8 +156,9 @@ export async function runTool(
     destek: p.endorseCount || 0,
     bolum: p.operation,
     durum: p.status,
-    asamada_gun: age(p.stageAt),
+    asamada_gun: stageDays(p.stageAt),
     hedef_gun: STAGE_TARGET_DAYS[p.status] ?? null,
+    gun_sayimi: DAY_COUNT.mode === "is" ? "iş günü" : "takvim günü",
     gecikme_gun: overdueDays(p),
     sorumlu: name_(p.owner),
     destek_bekleyen: supportWaits(p).map((w) => ({
@@ -255,6 +259,16 @@ export async function runTool(
               }
             : null,
         puan: p.score?.valid !== false ? (p.score?.total ?? null) : null,
+        puan_sinifi:
+          p.score && p.score.valid !== false && !isLegacyScore(p.score)
+            ? scoreGrade(p.score, scoringOf(state).grades) || null
+            : null,
+        puan_tablosu: p.score
+          ? isLegacyScore(p.score)
+            ? "eski"
+            : "güncel"
+          : null,
+        hizli_kaizen: !!p.quickKaizen,
         ekler: (p.attachments || []).map((x: any) => ({
           ad: x.name,
           tur:
@@ -368,24 +382,32 @@ export async function runTool(
           (!a.bolum || p.operation === a.bolum)
         );
       });
-      const sum = (key: (p: Proposal) => string) =>
+      // doneme_gore: aynı dönemin ham tutarları (tek seferlik, aylık, yıllık ayrı satırda; birbirine eklenmez).
+      // ture_gore ve bolume_gore birden çok dönemi aynı satırda toplar; ham tutar orada anlamsızdır (aylık
+      // 10.000 + yıllık 120.000 = 130.000 gibi). Bu kırılımlar ilk yıl kazancını (gainFigures.annual: aylık × 12,
+      // yıllık, tek seferlik) toplar; ana sayfa kutusu ve rapor oluşturucuyla aynı fonksiyondur.
+      const sum = (key: (p: Proposal) => string, raw: boolean) =>
         Object.entries(
           rows.reduce((m: any, p) => {
             const k = key(p);
-            m[k] = m[k] || { oneri: 0, tutar_tl: 0 };
+            m[k] = m[k] || (raw ? { oneri: 0, tutar_tl: 0, ilk_yil_tl: 0 } : { oneri: 0, ilk_yil_tl: 0 });
             m[k].oneri++;
-            m[k].tutar_tl += Number(p.gain!.amount) || 0;
+            if (raw) m[k].tutar_tl += Number(p.gain!.amount) || 0;
+            m[k].ilk_yil_tl += gainFigures(p.gain).annual;
             return m;
           }, {}),
         ).map(([ad, v]: any) => ({ ad, ...v }));
       return {
         oneri_sayisi: rows.length,
-        doneme_gore: sum((p) => p.gain!.period),
-        ture_gore: sum((p) => p.gain!.type),
-        bolume_gore: sum((p) => p.operation).sort(
-          (x: any, y: any) => y.tutar_tl - x.tutar_tl,
+        toplam_ilk_yil_tl: Math.round(
+          rows.reduce((a, p) => a + gainFigures(p.gain).annual, 0),
         ),
-        not: "Tutarlar dönemine göre ayrı toplanır (tek seferlik, aylık, yıllık); birbirine eklenmez. Parasal olmayan kazançların tutarı 0'dır.",
+        doneme_gore: sum((p) => p.gain!.period, true),
+        ture_gore: sum((p) => p.gain!.type, false),
+        bolume_gore: sum((p) => p.operation, false).sort(
+          (x: any, y: any) => y.ilk_yil_tl - x.ilk_yil_tl,
+        ),
+        not: "doneme_gore: tutar_tl dönemin ham tutarıdır (tek seferlik, aylık, yıllık ayrı; birbirine eklenmez). ilk_yil_tl her kırılımda ilk yıl kazancıdır (aylık × 12, yıllık, tek seferlik), tür ve bölüm kırılımları bununla toplanır. Parasal olmayan kazançların tutarı 0'dır.",
       };
     }
     default:

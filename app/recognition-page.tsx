@@ -142,7 +142,14 @@ export default function RecognitionPage({
                 </p>
                 <div className="rec-tags">
                   {h.score !== undefined && (
-                    <span className="rec-tag">Puan {h.score}</span>
+                    <span className="rec-tag">
+                      Puan {h.score}
+                      {h.grade === "eski tablo"
+                        ? " · eski tablo"
+                        : h.grade
+                          ? " · Sınıf " + h.grade
+                          : ""}
+                    </span>
                   )}
                   {h.gainType && (
                     <span className="rec-tag">{h.gainType} kazanç</span>

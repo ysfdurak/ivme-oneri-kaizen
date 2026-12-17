@@ -178,6 +178,8 @@ export default function RewardsPage({
                     </h2>
                     <p className="muted">
                       {p?.operation} · Puan <b>{r.basis.score}</b>
+                      {r.basis.grade ? " · Sınıf " + r.basis.grade : ""}
+                      {r.basis.period ? " · " + r.basis.period + " kazanç" : ""}
                       {g && g.annual > 0 && (
                         <>
                           {" "}

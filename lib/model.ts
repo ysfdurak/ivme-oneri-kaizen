@@ -137,6 +137,11 @@ export type Proposal = {
   endorsedByMe?: boolean;
   /** Uygulanamadı kapanışının nedeni (NOT_IMPLEMENTED_REASONS) ve açıklaması. */
   notImplemented?: { reason: string; note: string; at: string; by: string };
+  /** Öneren "Zaten uyguladım" dedi (hızlı kaizen). Bölüm sorumlusu yerinde doğrularsa aksiyon planlama ve
+   * uygulama aşamaları atlanır; kazanç girişi, müdür onayı ve puanlama aynen yapılır (kullanıcı kararı 17.12.2026). */
+  alreadyImplemented?: boolean;
+  /** Bölüm sorumlusunun doğrulaması: aksiyon planlama ve uygulama atlandı (raporlarda "Hızlı kaizen" sayısı). */
+  quickKaizen?: { at: string; by: string };
   /** Eski sistemden toplu aktarımla gelen kayıt: eski numara ve aktarım bilgisi. */
   legacyNo?: string;
   imported?: { at: string; by: string; batch?: string };
@@ -172,6 +177,8 @@ export type State = {
     >;
     scoring?: import("./definitions").Scoring;
     targetDays?: Record<string, number>;
+    /** Gün sayımı: takvim (varsayılan) ya da iş günü; iş gününde düşülecek tatil günleri (YYYY-AA-GG). */
+    dayCount?: { mode: "takvim" | "is"; holidays?: string[] };
     /** Ödül kuralları (lib/rewards.ts). */
     rewards?: import("./rewards").RewardSettings;
     /** Dönemsel öneri kampanyaları (ör. "Mart: iş güvenliği ayı"). */
@@ -247,8 +254,9 @@ export const REJECT_REASONS = [
   "Diğer",
 ];
 
-/** Varsayılan aşama hedef süreleri (takvim günü). Yayımlanmış bir normdan değil, uygulamanın başlangıç
- * değerleridir; kurum Tanımlar'dan değiştirir (lib/definitions.ts applyTargetDays). */
+/** Varsayılan aşama hedef süreleri (varsayılan sayım takvim günü; kurum iş gününe geçebilir, DAY_COUNT).
+ * Yayımlanmış bir normdan değil, uygulamanın başlangıç değerleridir; kurum Tanımlar'dan değiştirir
+ * (lib/definitions.ts applyTargetDays). */
 export const DEFAULT_TARGET_DAYS: Record<string, number> = {
   "Ön değerlendirme": 3,
   "Bölüm değerlendirmesi": 5,
@@ -264,18 +272,54 @@ export const DEFAULT_TARGET_DAYS: Record<string, number> = {
 export const STAGE_TARGET_DAYS: Record<string, number> = {
   ...DEFAULT_TARGET_DAYS,
 };
+/** Gün sayımı (Tanımlar → Aşama hedef süreleri; kullanıcı kararı 17.12.2026). takvim: hafta sonu ve tatil de sayılır
+ * (varsayılan, eski davranış). is: Cumartesi, Pazar ve kurumun tatil listesindeki günler sayılmaz. Tatil listesi
+ * YYYY-AA-GG biçiminde tutulur; dini bayramlar her yıl değiştiği için listenin bakımı kuruma aittir. */
+export type DayCountMode = "takvim" | "is";
+export const DAY_COUNT: { mode: DayCountMode; holidays: Set<string> } = {
+  mode: "takvim",
+  holidays: new Set(),
+};
+export const dayUnit = () => (DAY_COUNT.mode === "is" ? "iş günü" : "takvim günü");
+const DAY_MS = 86400000;
+/** Türkiye saatine göre takvim tarihi (YYYY-AA-GG). */
+const trDay = (ms: number) => new Date(ms + 3 * 3600_000).toISOString().slice(0, 10);
+/** İş günü mü? Hafta sonu ve tatil listesi düşülür (gün Türkiye saatine göre). */
+export const isWorkDay = (ymd: string, holidays: Set<string> = DAY_COUNT.holidays) => {
+  const d = new Date(ymd + "T12:00:00Z").getUTCDay();
+  return d !== 0 && d !== 6 && !holidays.has(ymd);
+};
+/** İki an arasında geçen gün. Takvim gününde tam 24 saatlik dilimler sayılır (age ile aynı). İş gününde aynı
+ * dilimlerin bittiği günlerden iş günü olanlar sayılır: Cuma 17:00 → Salı 17:00 = 4 takvim günü (Cmt, Paz, Pzt, Sa)
+ * ama 2 iş günü (Pzt, Sa). */
+export function daysBetween(
+  from: string | number,
+  to: string | number = Date.now(),
+  mode: DayCountMode = DAY_COUNT.mode,
+  holidays: Set<string> = DAY_COUNT.holidays,
+) {
+  const a = typeof from === "number" ? from : new Date(from).getTime();
+  const b = typeof to === "number" ? to : new Date(to).getTime();
+  const n = Math.max(0, Math.floor((b - a) / DAY_MS));
+  if (mode !== "is") return n;
+  let c = 0;
+  for (let k = 1; k <= n; k++) if (isWorkDay(trDay(a + k * DAY_MS), holidays)) c++;
+  return c;
+}
+/** Kaydın bulunduğu aşamada geçen gün (kurumun gün sayımıyla). */
+export const stageDays = (v: string) => daysBetween(v);
 /** Açık bir kayıt bulunduğu aşamanın hedef süresini aştıysa kaç gün geciktiğini döner (yoksa 0). */
 export const overdueDays = (p: Proposal) => {
   if (CLOSED.includes(p.status)) return 0;
   const target = STAGE_TARGET_DAYS[p.status];
-  return target ? Math.max(0, age(p.stageAt) - target) : 0;
+  return target ? Math.max(0, stageDays(p.stageAt) - target) : 0;
 };
 
-/** Gecikme metni hedef süreyle birlikte: "6 gün gecikti (hedef 7 takvim günü)". Kural ekranda görünsün diye.
- * Süreler takvim günüdür (hafta sonu ve tatil dahil); iş günü seçeneği kurum kararı (yöntem denetimi B6). Gecikme yoksa "". */
+/** Gecikme metni hedef süreyle birlikte: "6 gün gecikti (hedef 7 takvim günü)" ya da "(hedef 3 iş günü)".
+ * Kural ekranda görünsün diye birim her zaman yazılır. Gecikme yoksa "". */
 export const lateLabel = (p: Proposal) => {
   const late = overdueDays(p);
-  return late > 0 ? `${late} gün gecikti (hedef ${STAGE_TARGET_DAYS[p.status]} takvim günü)` : "";
+  return late > 0 ? `${late} gün gecikti (hedef ${STAGE_TARGET_DAYS[p.status]} ${dayUnit()})` : "";
 };
 
 /** Öneriyi bekleten açık destek işleri (IT, Teknik İşler…): birim, talep no ve kaç gündür beklediği. */

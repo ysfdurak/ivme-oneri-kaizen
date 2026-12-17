@@ -173,13 +173,59 @@ export const LISTS_EN = {
   ],
   gainTypes: ["Parasal", "Time", "Quality", "Occupational safety", "Ergonomics"],
 };
+// İngilizce demonun puan tablosu (2.2.0): Türkçe varsayılanla aynı tavanlar, basamak puanları ve sınıflar
+// (lib/definitions.ts DEFAULT_SCORING), adlar İngilizce.
 export const SCORING_EN = {
-  scale: 5,
+  version: 2 as const,
   criteria: [
-    { id: "etki", name: "Impact of the improvement", description: "How much it solves the problem, size of the savings", weight: 1 },
-    { id: "kalicilik", name: "Sustainability of the change", description: "Has it become the standard; risk of going back", weight: 1 },
-    { id: "yayginlik", name: "Transferability", description: "Can it be applied to other units or lines", weight: 1 },
+    {
+      id: "etki",
+      name: "Impact of the improvement",
+      description: "How much it solves the problem, size of the savings",
+      max: 40,
+      levels: [
+        { label: "Negligible", points: 0 },
+        { label: "Small", points: 10 },
+        { label: "Medium", points: 20 },
+        { label: "Large", points: 30 },
+        { label: "Very large", points: 40 },
+      ],
+    },
+    {
+      id: "kalicilik",
+      name: "Sustainability of the change",
+      description: "Has it become the standard; risk of going back",
+      max: 40,
+      levels: [
+        { label: "Works only for the person who did it", points: 0 },
+        { label: "Works for the trained team", points: 10 },
+        { label: "Works for every employee", points: 20 },
+        { label: "Root cause removed", points: 30 },
+        { label: "Sustained by error-proofing and a standard", points: 40 },
+      ],
+    },
+    {
+      id: "yayginlik",
+      name: "Transferability",
+      description: "Can it be applied to other units or lines",
+      max: 20,
+      levels: [
+        { label: "Only at this spot", points: 0 },
+        { label: "In a few areas", points: 5 },
+        { label: "Across the whole site", points: 10 },
+        { label: "At other sites", points: 15 },
+        { label: "At all sites", points: 20 },
+      ],
+    },
   ],
+  grades: [
+    { name: "A", min: 85 },
+    { name: "B", min: 70 },
+    { name: "C", min: 50 },
+    { name: "D", min: 30 },
+    { name: "E", min: 0 },
+  ],
+  badgeGrade: "B",
 };
 export const REWARD_LABELS_EN: Record<string, string> = {
   "Yarım maaş ikramiye": "Half-salary bonus",

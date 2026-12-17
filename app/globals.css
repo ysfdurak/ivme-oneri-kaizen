@@ -7425,7 +7425,8 @@ b.overdue {
 }
 .level-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  /* min(420px, 100%): telefonda (390 px) sütun ekrandan geniş olup sayfayı yatay kaydırmasın. */
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
   gap: 18px;
 }
 .level-table h3 {
@@ -9053,5 +9054,102 @@ b.overdue {
   .demo-guide-link {
     display: inline-block;
     padding: 12px 0;
+  }
+}
+
+/* Puan tablosu (2.2.0) */
+.score-criterion {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px 12px;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.score-criterion legend {
+  font-weight: 700;
+  padding: 0 6px;
+  overflow-wrap: anywhere;
+}
+.score-criterion-head {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) minmax(160px, 1.4fr) 110px auto;
+  gap: 10px;
+  align-items: end;
+}
+.score-criterion-head .compact-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.score-criterion-head input {
+  width: 100%;
+  min-width: 0;
+}
+.score-levels td:first-child {
+  width: 70px;
+}
+.score-levels input[readonly] {
+  background: var(--bg);
+}
+.score-subhead {
+  margin: 6px 0 0;
+  font-size: 16px;
+}
+.score-levels-pick {
+  flex-wrap: wrap;
+}
+.score-levels-pick button {
+  display: grid;
+  gap: 2px;
+  min-width: 96px;
+  text-align: center;
+}
+.score-levels-pick button small {
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 500;
+}
+.status-chip {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  color: var(--ink);
+  background: var(--bg);
+}
+.status-chip.legacy-score {
+  color: #6b4a00;
+  background: #fff6e0;
+  border-color: #e9cf8f;
+}
+@media (max-width: 640px) {
+  .score-criterion-head {
+    grid-template-columns: 1fr auto;
+  }
+  .score-criterion-head .compact-field:first-child,
+  .score-criterion-head .compact-field:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+  .score-levels-pick button {
+    min-width: calc(50% - 6px);
+  }
+  /* Telefonda basamak tanımı en geniş sütun olsun: sıra no dar, puan kutusu kısa. */
+  .score-levels td:first-child,
+  .score-levels th:first-child {
+    width: 28px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .score-levels input[type="number"] {
+    min-width: 56px;
+    width: 64px;
+  }
+  .score-levels td:nth-child(2) input {
+    min-width: 150px;
   }
 }

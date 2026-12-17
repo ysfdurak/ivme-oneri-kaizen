@@ -73,7 +73,7 @@ Bu rehber bir **eğitim dokümanı**: Okuyup geçmek için değil, sonunda proje
 - Öneri içeriği hiçbir dış yapay zekâya gitmez, maskeli bile. MCP yalnız kurumun kendi yapay zekâsına bağlanır.
 - Tek paket (Aralık 2026 standardı, 4.12.2026'da uygulandı): MCP ayarla açılır, kurumda varsayılan kapalı; isteyen kurum için BT kilidi (`IVME_EDITION=surec`). Kasım'daki "iki sürüm" kararının yerini aldı.
 - Mağaza uygulaması yok; telefonda web yeterli.
-- Kuruma özgü listeler (öneri sınıfı, ret nedeni, kazanç türü, puan kriterleri, para birimi) Tanımlar ekranından yönetilir. Varsayılan para birimi TL.
+- Kuruma özgü listeler (öneri sınıfı, ret nedeni, kazanç türü, puan tablosu, gün sayımı, para birimi) Tanımlar ekranından yönetilir. Varsayılan para birimi TL.
 - Canlı demoda şifresiz rol seçimi, örnek veri, gece sıfırlama.
 - İngilizce sürüm için ayrı bir İngilizce demo şirketi ve her şeyin (e-postalar dahil) çevirisi.
 
@@ -169,6 +169,37 @@ Yaygın değişiklikler için hangi dosyalara, hangi sırayla dokunulur. Sıra h
 **Neden "en yüksek kademe" de "eşiğe göre sırala" değil?** Eşiğe göre sıralamak iki boyutlu şartta (puan ve net) tanımsız kalır: (60 + 500.000) ile (85 + şart yok) kuralından hangisinin "daha yüksek eşik" olduğu söylenemez. Ödülün büyüklüğü ise tek boyutludur; uyan kurallar kümesi puan ve net arttıkça yalnız büyüdüğü için, kümenin en büyüğü de hiç küçülmez. Bunun bedeli: maaş katı ile tutar İvme'de karşılaştırılamaz (maaş tutulmaz), o yüzden maaş katı her zaman üst kademe sayılır ve editör bunu yazar.
 
 **Kayıtlı veriye etkisi:** Verilmiş ödül kayıtları (kural kopyasıyla birlikte, GH-010) değişmez. Yeni kural seçimi yalnız bundan sonra tamamlanan önerilere uygulanır; varsayılan kurallarla sonuç eskisiyle aynıdır. Rozetler ve sayılar saklanmaz, her açılışta hesaplanır; "Uygulamada" bekleyen önerisi olan çalışanın "Hayata geçti" rozeti uygulama bitene kadar görünmez.
+
+## 5c. Puan tablosu, hızlı kaizen, kazanç dönemi ve iş günü (2.2.0, kullanıcı kararları)
+
+17 Aralık 2026'da yöntem uygunluğu denetiminin kullanıcıya bırakılan dört maddesi karara bağlandı (karar dosyası K1–K4)
+ve MCP'deki bir toplama hatası düzeltildi. Testleri: `tests/yontem-kararlari.test.ts` (her bölüm eski kodda kırmızı).
+
+| Konu | Eskiden | Şimdi | Dayanak |
+|---|---|---|---|
+| **Puanlama** (`lib/definitions.ts`) | Tek ölçek (1–5) ve ağırlık: puan = Σ(değer/ölçek × ağırlık)/Σağırlık × 100. En kötü öneri 20 alıyordu (ölçek 3'te 33); 4-4-4 = 80, 3-3-3 = 60 | **Puan tablosu:** her ölçütün tavan puanı var (varsayılan etki 40, kalıcılık 40, yaygınlık 20; toplam 100 olmak zorunda), her basamak bir puana karşılık gelir (en düşük 0). Toplam puan **sınıfı** belirler (A ≥ 85, B ≥ 70, C ≥ 50, D ≥ 30, E). 1-1-1 = 0, 4-4-4 = 75 (B), 3-3-3 = 50 (C), 5-5-5 = 100 | Tavanlar: Obara / LCI 2018 "Kaizen Evaluation Metrics" (tasarruf ×2, etkinlik ×2, yaygınlaştırma ×1; kaynak: *Kaizen Teian 2*, JHRA); Neagoe & Klein 2009 (RECENT 10(3), s. 364: Effect 40, Originality 25, Effort 20, Possibility 15). Sınıf sınırları: KalDer Ankara Kalite Çemberi ve Kaizen Ödülleri 2025 (100 üzerinden; 70 saha ziyareti, 85 ödül, s. 5). Toyota'da puan → ödül: LEI, "Practical Tips for Re-engaging People with a Suggestion System" (2018). Basamak puanları İvme'nin önerisi |
+| **Ödül eşikleri** (`lib/rewards.ts`) | En az puan (85 / 70 / 50 / 0) | Varsayılan kurallar sınıfa bağlı (A + 100.000 ₺ net → yarım maaş, B → 5.000 ₺, C → 1.500 ₺, hepsi → belge); kural istenirse puana da bağlanır. Sınıfı kullanılan sınıf tablodan silinemez | Toplam puanın sınıfı belirleyip ödülün sınıfa bağlanması JHRA örneğindeki yapıdır (A = 300 $ … E = 5 $) |
+| **Rozet** "Örnek iyileştirme" | Sabit 80 puan | Tanımlar'da seçilen sınıf ve üstü (varsayılan B: eski 4-4-4 = 80 yeni tabloda 75 = B) | — |
+| **Eski puanlar** | — | Saklanan puan değişmez. `table: 2` taşımayan puan "eski tablo": ekranda "Eski tablo · sınıfsız" etiketi, raporda "Puan sınıfı" kırılımında ayrı satır, "Ortalama puan" yalnız yeni tablodan, eski tablo ayrı sütunda ("Ortalama puan (eski tablo)"), sınıf şartlı ödül kuralına uymaz, rozet için eski kural (80) geçerli | Saklı veriye sessiz değişiklik yok (ortak kural) |
+| **Hızlı kaizen** (`lib/workflow.ts` accept) | Çalışanın zaten uyguladığı küçük iyileştirme de 8 aşamadan geçiyordu (hedef toplamı 56 gün) | Öneri formunda "Zaten uyguladım". Bölüm sorumlusu kabulde "yerinde gördüm" derse aksiyon planlama ve uygulama atlanır (6 aşama); kazanç girişi, müdür onayı ve puanlama yine zorunlu. Raporda "Hızlı kaizen" ölçüsü ve "Akış" kırılımı | Strategos "Quick & Easy Kaizen" (fikir önce uygulanır); JHRA panosu ("Kaizen approval – same day"); Imai 1986 |
+| **Kazanç dönemi şartı** (ödül kuralı) | Tek seferlik 120.000 ₺ ile her yıl 120.000 ₺ aynı ödülü alıyordu | Kurala "Kazanç dönemi: Hepsi / Yalnız yinelenen". Varsayılan "Hepsi" (mevcut kurallar aynı davranır). "Yalnız yinelenen" kural tek seferlik kazanca uygulanmaz | CalHR 2019: tek seferlik tasarrufa %5, yinelenen net tasarrufa %20 |
+| **Gün sayımı** (`lib/model.ts` `daysBetween`) | Takvim günü (Cuma 17:00 → Salı 17:00 = 4 gün, hedef 3 → 1 gün gecikti) | Tanımlar'da "Takvim günü / İş günü" ve tatil listesi; iş gününde aynı örnek 2 gün, gecikme yok. Varsayılan takvim günü. Sabit resmî tatiller düğmeyle eklenir; dini bayramlar kurumca Diyanet takviminden girilir (`kurulum/TATILLER.md`) | 2429 sayılı Kanun (sabit tatiller) |
+| **MCP `kazanc_ozeti`** | `bolume_gore` ve `ture_gore` aylık, yıllık ve tek seferlik ham tutarı topluyordu (aylık 10.000 + yıllık 120.000 + tek seferlik 120.000 = 250.000) | Bu kırılımlarda `ilk_yil_tl` (aylık × 12 + yıllık + tek seferlik = 360.000; `gainFigures`, ana sayfa kutusuyla aynı); `doneme_gore` ham `tutar_tl` ve `ilk_yil_tl` taşır; `toplam_ilk_yil_tl` eklendi | Aynı büyüklük tek fonksiyondan (hata defteri kuralı) |
+
+**Neden eski formülle verilmiş puanları yeni tabloya çevirmedik?** Eski puan 1–5 değeriyle saklı, yeni tabloya taşımak
+mümkün (aynı basamak) ama bu, verilmiş bir kararın puanını ve sınıfını sessizce değiştirmek olurdu; ödül kayıtları da eski
+puana dayanıyor. Bu yüzden eski puan olduğu gibi kalır ve "eski tablo" diye ayrı sayılır. Demo verisinde (yalnız örnek veri)
+en eski 4 puan eski tabloda bırakıldı, diğerleri aynı basamaklarla taşındı (`scripts/test-verisi/puan-tablosu-gecisi.ts`):
+demoda C 11, B 6, D 3, eski tablo 4; bütün puanların ortalaması 65,6 → 60,2.
+
+**Kayıtlı ayara etkisi:** Kurum eski biçimde (ölçek + ağırlık) puan tanımı kaydettiyse tanım silinmez; ekranda tavan =
+ağırlık payı, basamaklar eşit aralıklı bir tabloya çevrilmiş olarak görünür ve "gözden geçirip kaydedin" uyarısı çıkar.
+Kendi ödül kurallarını yazmış kurumda kurallar puan eşiğiyle çalışmaya devam eder; sınıfa bağlamak istenirse "En az sınıf"
+sütunu kullanılır.
+
+**Şöyle daha iyi olur:** Basamak puanları için kaynakta yayımlanmış değer bulunamadı (Neagoe & Klein tablosunun basamak
+puanları PDF'ten ayrıştırılamadı). Kurum kendi seviye tanımlarını yazınca bir pilot dönemde puan dağılımına bakılmalı:
+sınıfların hepsi dolu mu, A çok mu nadir?
 
 ## 6. Yayın: GitHub → Cloudflare
 
@@ -314,7 +345,7 @@ Kısa cevaplı 10 soru: [MULAKAT.md](MULAKAT.md). Zayıf noktaya giden zor sorul
 4. **"Şifreleri nasıl saklıyorsun?"** PBKDF2, SHA-256, kişiye özel tuz, 100.000 tur. Beş hatalı girişte geçici kilit. Yeni hesaba tek kullanımlık geçici şifre; ilk girişte değiştirmek zorunlu.
 5. **"Canlı demoda biri zararlı içerik yüklerse?"** Her ziyaretçinin alanı ayrı, başkası göremez; gece silinir; günlük ve IP başına alan sınırı var. Fotoğrafların konum bilgisi yüklemeden önce silinir.
 6. **"Bu projeyi baştan yapsan neyi değiştirirdin?"** Veriyi baştan tablolara ayırırdım ve arayüzü ekranlara bölerdim.
-7. **"Kazanç ve ödül nasıl denetlenir?"** Kazanç beklenen → gerçekleşen → onaylı zinciriyle ilerler. Onay anındaki para birimi ve not saklanır; puan, verildiği andaki kriterlerle saklanır. Tanımlar sonradan değişse de eski karar yeniden kurulabilir.
+7. **"Kazanç ve ödül nasıl denetlenir?"** Kazanç beklenen → gerçekleşen → onaylı zinciriyle ilerler. Onay anındaki para birimi ve not saklanır; puan, verildiği andaki puan tablosuyla (basamak adı, puanı, tavanı ve sınıfı) saklanır. Tanımlar sonradan değişse de eski karar yeniden kurulabilir; 2.2.0 öncesi formülle verilen puan "eski tablo" diye ayrı görünür.
 8. **"CI'da ne çalışıyor?"** Her PR'da ve main'e gönderimde 32 test grubu ve Docker duman testi (ağsız). Dal koruması yüzünden testler geçmeden birleştirme yapılamıyor.
 
 ## 10. Kendini test et
@@ -413,5 +444,6 @@ Bu proje hakkında sorulan her soru cevabıyla birlikte: [SORU_BANKASI.md](SORU_
 | 04.12.2026 | Yayın yeri doğrulandı: demo Cloudflare Workers'ta (DNS: Worker, turuncu bulut). `DURUM.md` ve ilgili "doğrulanacak" notları düzeltildi |
 | 04.12.2026 (2) | Tek paket: MCP kodu her pakette, Tanımlar'dan açılana kadar kapalı; `IVME_EDITION=surec` BT kilidi. Paketleme, sürüm iş akışı (boyut kontrolü deseni dahil), testler, KURULUM, MCP_REHBERI, README ve Ders 4/6 güncellendi |
 | 04.12.2026 (3) | Cloudflare PR önizlemeleri: `wrangler.jsonc`'ye `previews` bölümü (TR, EN, kurum; ayrı veritabanları, ölçüm kapalı). Dal derlemelerindeki "missing a previews block" hatası giderildi |
+| 17.12.2026 | 2.2.0 kullanıcı kararları: puan tablosu (tavanlar, basamaklar, A–E sınıfı, sınıfa bağlı ödül ve rozet, eski puanlar "eski tablo"), hızlı kaizen, ödülde kazanç dönemi şartı, iş günü ve tatil listesi, MCP kazanç özetinde ilk yıl tutarı (bölüm 5c) |
 | 17.12.2026 | 2.1.0 yöntem uygunluğu: ödül kuralı en yüksek kademe ve editör uyarısı, ana sayfada ilk yıl onaylı kazanç (aylık dahil), uygulaması süren / biten ayrımı, net kazançta parasal olmayan maliyet, gecikmede takvim günü (bölüm 5b) |
 | 05.12.2026 | 1.2.0: tamamen boş başlangıç (bölüm/birim/atama yok), e-posta ayarı uygulamadan, liste 10 adım, kişileri Microsoft 365'ten getirme, e-posta kalıbı, aktarımda eksik departman ekleme (1.0.3 dalı, 1.1.0'dan sonra birleşti) |

@@ -13,7 +13,7 @@ Toplam süre: kişi listesi hazırsa yaklaşık **1-2 saat**.
 | Kişiler | Yalnız siz: `admin`, adı "Sistem Yöneticisi", departmanı "Yönetim" |
 | Öneriler | Yok |
 | Bölümler, destek birimleri, lokasyonlar, atama matrisi | **Boş.** Kurumunuza göre siz eklersiniz |
-| Öneri sınıfları, ret nedenleri, kazanç türleri, puan kriterleri, aşama hedef süreleri | Uygulamanın önerdiği başlangıç listeleri; kurumunuza göre değiştirir ya da pasife alırsınız. Puan kriterleri (etki, kalıcılık, yaygınlaştırılabilirlik) kaynaklardaki ölçütlere karşılık gelir: JHRA örnek değerlendirme tablosu (effectiveness / sustainability, thorough implementation, savings; *Kaizen Teian 2*, JHRA, s. 47, aktaran Obara, Lean Construction Institute 2018) ve ABD kamu ölçeği "extent of application" (USAID ADS 491mab, 2002). Kaynaklarda her ölçütün 1–5 seviyesi somut aralıklarla tanımlıdır; İvme seviye tanımı koymaz, kendi tanımınızı ölçüt açıklamasına yazmanız önerilir. Aşama hedef süreleri (ör. ön değerlendirme 3 gün) yayımlanmış bir normdan gelmez, takvim günüdür |
+| Öneri sınıfları, ret nedenleri, kazanç türleri, puan tablosu, aşama hedef süreleri | Uygulamanın önerdiği başlangıç listeleri; kurumunuza göre değiştirir ya da pasife alırsınız. Puan tablosu: etki 40, kalıcılık 40, yaygınlaştırılabilirlik 20 tavan puanı (toplam 100), her ölçütte 5 basamak (0'dan tavana), sınıflar A ≥ 85, B ≥ 70, C ≥ 50, D ≥ 30, E. Kaynaklar: Kaizen Evaluation Metrics tablosu (tasarruf ve etkinlik ×2, yaygınlaştırma ×1; *Kaizen Teian 2*, JHRA, aktaran Obara, Lean Construction Institute 2018), Neagoe & Klein 2009 (Effect 40 puan), KalDer Kalite Çemberi ve Kaizen Ödülleri 2025 (100 üzerinden, 70 ve 85 eşikleri). Basamak puanları İvme'nin önerisidir; basamak tanımlarını kendi işinize göre yazın. Aşama hedef süreleri (ör. ön değerlendirme 3 gün) yayımlanmış bir normdan gelmez; varsayılan takvim günüdür, iş gününe geçerseniz tatil listesini [kurulum/TATILLER.md](../kurulum/TATILLER.md)'ye göre girin |
 | E-posta | Kapalı: e-postalar giden kutusunda bekler. Tanımlar → E-posta bildirimleri → **E-posta ayarları**'ndan açılır |
 
 Bu yüzden ilk iş bölümleri, kişileri ve sorumluları tanımlamaktır. Eklediğiniz her bölümün sorumlusu önce siz olursunuz. Siz tek başınızayken bir öneri verilebilir, ama bölüm sorumlusunun (şu an sizin) müdürü tanımlı olmadığı için kabul adımında "Değerlendiricinin müdürü tanımlı değil" uyarısı çıkar. Bu beklenen bir durumdur.
@@ -86,7 +86,7 @@ Kullanıcılar → bölüm sorumlusu → **Yönetici**. 4. adımda "Yönetici ku
 Tanımlar ekranında:
 - **Lokasyonlar:** tesis, depo, hat. Boş gelir; öneri formunda isteğe bağlı seçilir.
 - **Organizasyon:** müdürlük → direktörlük → genel müdürlük (üst seviyeler isteğe bağlı).
-- **Öneri sınıfları, ret nedenleri, kazanç türleri, puan kriterleri, ödül kuralları, para birimi:** başlangıç listeleri gelir; kurumunuza göre değiştirin.
+- **Öneri sınıfları, ret nedenleri, kazanç türleri, puan tablosu, ödül kuralları, gün sayımı, para birimi:** başlangıç listeleri gelir; kurumunuza göre değiştirin.
 
 Bitince listede "Düzenledim"e basın.
 

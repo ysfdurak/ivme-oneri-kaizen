@@ -4,6 +4,27 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [2.2.0] - 2026-12-17
+
+### Güncelleme notu
+- Önce yedek, sonra `.env` → `IVME_SURUM=2.2.0` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. Veri biçimi 2.0.0 ile aynı (yeni alanlar isteğe bağlı). **Saklanan puanlar değişmez:** bu sürümden önce verilen puanlar "eski tablo" diye ayrı görünür, puan sınıfına girmez. Kendi puan kriterlerinizi (ölçek + ağırlık) tanımladıysanız Tanımlar › Puan tablosu'nu bir kez açın: tanımınız tabloya çevrilmiş olarak gelir, gözden geçirip kaydedin. Kendi ödül kurallarınız puan eşiğiyle çalışmaya devam eder. Gecikme sayımı varsayılan olarak takvim günü kalır.
+
+### Değişti (yöntem uygunluğu: kullanıcı kararları, 17 Aralık 2026)
+- **Puan tablosu:** her ölçütün tavan puanı (varsayılan etki 40, kalıcılık 40, yaygınlaştırılabilirlik 20; toplam 100 olmak zorunda) ve basamakları var, en düşük basamak 0. Toplam puan A–E sınıfını belirler (A ≥ 85, B ≥ 70, C ≥ 50, D ≥ 30). En kötü öneri artık 0 (eskiden 20); 4-4-4 = 75 / B (eskiden 80), 3-3-3 = 50 / C (eskiden 60). Kaynaklar Tanımlar ekranında ve PROJE_REHBERI 5c'de.
+- **Ödül ve rozet sınıfa bağlı:** varsayılan ödül kuralları A / B / C sınıfına bağlı (sınırlar eski 85 / 70 / 50 eşikleriyle aynı); "Örnek iyileştirme" rozeti Tanımlar'da seçilen sınıf ve üstü (varsayılan B). Ödül kuralının kullandığı sınıf tablodan silinemez.
+- **Eski puanlar** ekranda "Eski tablo · sınıfsız", raporda "Puan sınıfı" kırılımında ayrı satır, "Ortalama puan (eski tablo)" ayrı sütun.
+
+### Eklendi
+- **Hızlı kaizen:** öneri formunda "Zaten uyguladım". Bölüm sorumlusu uygulamayı yerinde gördüğünü seçerse aksiyon planlama ve uygulama atlanır (8 yerine 6 aşama); kazanç girişi, müdür onayı ve puanlama yine zorunlu. Rapor oluşturucuda "Hızlı kaizen" ölçüsü ve "Akış" kırılımı.
+- **Ödül kuralında kazanç dönemi şartı:** "Hepsi" (varsayılan, eski davranış) ya da "Yalnız yinelenen". Örnek: 90 puan, net 120.000 ₺; "yalnız yinelenen" yarım maaş kuralı yıllık kazanca uygulanır, tek seferliğe uygulanmaz.
+- **İş günü sayımı:** Tanımlar › Aşama hedef süreleri'nde takvim günü / iş günü seçimi ve tatil listesi (sabit resmî tatiller düğmeyle; dini bayramlar kurumca girilir, `kurulum/TATILLER.md`). Cuma 17:00 → Salı 17:00: takvim gününde 4 gün (hedef 3 → 1 gün gecikti), iş gününde 2 gün.
+
+### Düzeltildi
+- **MCP `kazanc_ozeti`:** bölüm ve tür kırılımları aylık, yıllık ve tek seferlik ham tutarları topluyordu (10.000 + 120.000 + 120.000 = 250.000). Artık `ilk_yil_tl` (aylık × 12 + yıllık + tek seferlik = 360.000) ile toplanır; dönem kırılımı ham tutarı korur, `toplam_ilk_yil_tl` eklendi.
+
+### Changed (English)
+- Score table: each criterion has a maximum score (default 40 / 40 / 20, must add up to 100) and levels starting at 0; the total sets a grade A–E; default reward rules and the "Model improvement" badge are tied to grades. Scores given before 2.2.0 are kept and shown separately as "old table" (no grade). Quick kaizen ("I have already done it") skips action planning and implementation after the area owner confirms on site. Reward rules can require recurring savings. Stage delays can be counted in working days with a holiday list. MCP `kazanc_ozeti` totals the type and area breakdowns as first-year savings.
+
 ## [2.1.0] - 2026-12-17
 
 ### Güncelleme notu
