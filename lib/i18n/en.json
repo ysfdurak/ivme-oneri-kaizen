@@ -2714,5 +2714,8 @@
  "Bu öneride ek sınırına ulaşıldı.": "This proposal has reached the file limit.",
  "Bu öneride revizyonla birlikte en fazla 5 ek olabilir.": "This proposal can have at most 5 files including the revision.",
  "Revizyonda dosya eklendi:": "Files added in revision:",
- "Dosyalar toplamda çok büyük. Daha küçük bir PDF seç ya da daha az dosya ekle.": "The files are too large in total. Choose a smaller PDF or add fewer files."
+ "Dosyalar toplamda çok büyük. Daha küçük bir PDF seç ya da daha az dosya ekle.": "The files are too large in total. Choose a smaller PDF or add fewer files.",
+ "Plan hazır · uygulamanın başlatılması bekleniyor": "Plan ready · waiting for implementation to start",
+ "Uygulama sonucunu yaz": "Enter the implementation result",
+ "Aksiyonlar bitti · uygulama sonucu bekleniyor": "Actions finished · waiting for the implementation result"
 }

@@ -83,6 +83,7 @@ import {
   MAX_FORWARDS,
   MAX_REVISION_FILES,
 } from "../lib/model";
+import { nextStep } from "../lib/next-step";
 import DashboardPage from "./dashboard-page";
 import LanguageSwitch from "./language-switch";
 import PersonPicker from "./person-picker";
@@ -243,71 +244,6 @@ async function prepareFile(f: File) {
   if (isImage && f.size > 25_000_000)
     throw Error("Fotoğraf çok büyük (25 MB üstü).");
   return isImage ? shrinkImage(f) : readAsDataUrl(f);
-}
-/** Kaydın sıradaki adımı. Sıra kullanıcıdaysa emir kipinde ("Öneriyi değerlendir"),
- * başkasındaysa durum bildiren ifadeyle ("Bölüm değerlendirmesi bekleniyor") gösterilir. */
-function nextStep(p: Proposal, id: string) {
-  if (
-    p.owner !== id &&
-    p.support.some(
-      (a) =>
-        a.owner === id &&
-        !["Tamamlandı", "İptal edildi", "Yapılamadı"].includes(a.status),
-    )
-  )
-    return { title: "Destek işini güncelle", tab: "support", mine: true };
-  if (
-    p.owner !== id &&
-    p.actions.some(
-      (a) =>
-        a.owner === id &&
-        !["Tamamlandı", "İptal edildi", "Yapılamadı"].includes(a.status),
-    )
-  )
-    return { title: "Aksiyonunu güncelle", tab: "actions", mine: true };
-  const steps: Record<string, [string, string, string]> = {
-    "Ön değerlendirme": [
-      "Ön değerlendirme yap",
-      "Ön değerlendirme bekleniyor",
-      "summary",
-    ],
-    "Bölüm değerlendirmesi": [
-      "Öneriyi değerlendir",
-      "Bölüm değerlendirmesi bekleniyor",
-      "summary",
-    ],
-    "Aksiyon planlama": [
-      "Aksiyon planını oluştur",
-      "Aksiyon planı bekleniyor",
-      "actions",
-    ],
-    Uygulamada: ["Aksiyonları tamamla", "Uygulama sürüyor", "actions"],
-    "Kazanç girişi": [
-      "Kazanç bilgisini gir",
-      "Kazanç girişi bekleniyor",
-      "gain",
-    ],
-    "Kazanç düzeltmesi bekliyor": [
-      "Kazanç bilgisini düzelt",
-      "Kazanç düzeltmesi bekleniyor",
-      "gain",
-    ],
-    "Kazanç onayı": [
-      "Kazancı incele ve onayla",
-      "Kazanç onayı bekleniyor",
-      "gain",
-    ],
-    Puanlama: ["Puanla ve tamamla", "Puanlama bekleniyor", "gain"],
-    "Revizyon bekliyor": [
-      "Önerini düzenle",
-      "Öneri sahibinin düzeltmesi bekleniyor",
-      "summary",
-    ],
-  };
-  const st = steps[p.status];
-  if (!st) return { title: "Sonucu incele", tab: "summary", mine: false };
-  const mine = p.owner === id;
-  return { title: mine ? st[0] : st[1], tab: st[2], mine };
 }
 /** Öneri sahibine tek satırda: son işlem, sıradaki sorumlu, bu aşamada bekleme süresi.
  * Düzeltme istenen, reddedilen ya da uygulanamayan öneride gerekçe de aynı yerde okunur. */

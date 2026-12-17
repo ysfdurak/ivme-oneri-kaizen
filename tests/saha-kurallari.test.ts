@@ -7,6 +7,7 @@ import { NOT_A_PROPOSAL, SAFETY, STAGES, canSee, countsAsProposal, leaveOf, toda
 import { activeNames, listOf, validateList } from "../lib/definitions";
 import { participation } from "../lib/dashboard";
 import { buildRecognition } from "../lib/recognition";
+import { nextStep } from "../lib/next-step";
 import { findSimilar } from "../lib/similar";
 import { buildMessages, buildReminders } from "../lib/notify";
 import { setLocale, translate } from "../lib/i18n";
@@ -320,4 +321,17 @@ assert.equal(get(f1).attachments.length, 3, "dosyasız revizyon eskisi gibi çal
 // Toplam boyut veritabanı satırına (2 MB) sığar; sığmayan dosya açık iletiyle reddedilir.
 const buyuk = (n: string) => ({ name: n + ".pdf", data: "data:application/pdf;base64," + "A".repeat(690_000) });
 assert.throws(() => yeni("calisan", { title: "Üç büyük belge", attachments: [buyuk("1"), buyuk("2"), buyuk("3")] }), /toplamda çok büyük/);
+// 19) "Sonraki adım" yazısı yapılan işi görür: plan varken "plan bekleniyor" denmez (kör test).
+const n1 = yeni("calisan", { title: "Sonraki adım yazısı" });
+call({ action: "accept", id: n1, notDuplicate: "Farklı konu" }, "on");
+call({ action: "accept", id: n1 }, "operasyon");
+assert.equal(nextStep(get(n1), "calisan").title, "Aksiyon planı bekleniyor");
+call({ action: "addAction", id: n1, title: "Dene", owner: "operasyon", due: "2026-12-30" }, "operasyon");
+assert.equal(nextStep(get(n1), "calisan").title, "Plan hazır · uygulamanın başlatılması bekleniyor");
+assert.equal(nextStep(get(n1), "operasyon").title, "Uygulamayı başlat");
+call({ action: "start", id: n1 }, "operasyon");
+assert.equal(nextStep(get(n1), "calisan").title, "Uygulama sürüyor");
+call({ action: "actionUpdate", id: n1, itemId: get(n1).actions[0].id, status: "Tamamlandı" }, "operasyon");
+assert.equal(nextStep(get(n1), "calisan").title, "Aksiyonlar bitti · uygulama sonucu bekleniyor");
+assert.equal(nextStep(get(n1), "operasyon").title, "Uygulama sonucunu yaz");
 console.log("Saha kuralları geçti: yetki, dolaşma, kendi önerisi, sayım, ayrılan kişi, mükerrer, kazanç onayı, acil risk, adına giriş, izin, bölüm birleşmesi.");
