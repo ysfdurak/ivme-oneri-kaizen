@@ -4,6 +4,17 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [2.0.3] - 2026-12-17
+
+### Güncelleme notu
+- **Güvenlik sürümü, güncellemeniz önerilir.** Önce yedek, sonra `.env` → `IVME_SURUM=2.0.3` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. Veri biçimi 2.0.0 ile aynı; 1.x'ten geliyorsanız 2.0.0'ın güncelleme notunu da okuyun.
+
+### Güvenlik
+- **ws 8.22.2 → 8.23.2** (yüksek, GHSA-37g9-w4hg-h9qr) ve **semver 6.3.1 → 6.3.2** (orta, GHSA-rfgr-cjwv-66j6). İkisi de uygulama kodunda değil, Docker imajındaki çalışma zamanı araçlarında bulunuyordu.
+
+### Changed (English)
+- Security: ws 8.23.2 and semver 6.3.2 in the runtime tooling shipped with the Docker image. No data or behaviour change.
+
 ## [2.0.2] - 2026-12-17
 
 ### Güncelleme notu
