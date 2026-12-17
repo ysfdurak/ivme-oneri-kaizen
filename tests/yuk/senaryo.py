@@ -103,6 +103,22 @@ def oneri_ver(sayfa):
     sayfa.locator(".drawer h2:visible").filter(has_text=baslik).first.wait_for()
 
 
+def bekleyenler(sayfa):
+    # Ön değerlendirici yalnız kendi işini görür: bekleyen bir öneriyi açar, okur, kapatır.
+    menu(sayfa, "İşlerim")
+    gorunur(sayfa, "Senden bekleyenler")
+    is_ = sayfa.locator(".list-panel").get_by_text("Ön değerlendirme yap").locator("visible=true")
+    if is_.count():
+        is_.first.click()
+        sayfa.locator(".drawer h2:visible").first.wait_for()
+        kapat(sayfa)
+
+
+def gecmisim(sayfa):
+    menu(sayfa, "Öneriler")
+    gorunur(sayfa, "İşlem yaptıklarım")
+
+
 def raporlar(sayfa):
     menu(sayfa, "Raporlar")
     gorunur(sayfa, "Hazır tablolar")
@@ -110,6 +126,6 @@ def raporlar(sayfa):
 
 ADIMLAR = {
     "calisan": [("merkez", merkez), ("oneri_ver", oneri_ver), ("oneriler", oneriler)],
-    "ondeg": [("oneriler", oneriler), ("oneriler", oneriler)],
+    "ondeg": [("bekleyenler", bekleyenler), ("oneriler", gecmisim)],
     "mudur": [("oneriler", oneriler), ("raporlar", raporlar)],
 }
