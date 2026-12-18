@@ -9,9 +9,10 @@ import {
   REJECT_REASONS,
   NOT_IMPLEMENTED_REASONS,
 } from "../../lib/model";
-import { writeFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+const __dirname = dirname(fileURLToPath(import.meta.url));
 import { DEFAULT_REWARD_SETTINGS } from "../../lib/rewards";
 import { VERI_EN, FIRST_EN, LAST_EN, LISTS_EN, SCORING_EN, REWARD_LABELS_EN } from "./veri-en";
 import { DEFAULT_LISTS } from "../../lib/definitions";
@@ -249,13 +250,13 @@ for (let i = 0; i < 26; i++) {
   const ekipAd = EN
     ? ["Ryan Cooper", "Grace Hill", "Noah Turner", "Ella Brooks"]
     : ["Kerem Ateş", "Sinan Uçar", "Hatice Polat", "Barış Ekinci"];
-  const dir = L("Üretim Müdürlüğü");
+  const dir = L("Lojistik Müdürlüğü");
   ["ekip", "ekip1", "ekip2", "ekip3"].forEach((id, i) =>
     users.push({
       id,
       username: id === "ekip" ? "ekip.lideri" : id,
       name: ekipAd[i],
-      department: L("Bakım Onarım"),
+      department: L("Depo Operasyonları"),
       directorate: dir,
       role: "employee",
       manager: id === "ekip" ? managers[dir].id : "ekip",
@@ -265,16 +266,6 @@ for (let i = 0; i < 26; i++) {
 }
 employees[0].id = "calisan";
 employees[0].username = "calisan";
-// Demoda girilen çalışanın adı başka kimseyle karışmasın (ör. "Michael Thompson" ile ödülü onaylayan "Michael Hughes").
-// Rastgele sıra bozulmasın diye rnd() kullanılmaz: kullanılmamış ilk ad seçilir.
-{
-  const firstOf = (x: U) => x.name.split(" ")[0];
-  const used = new Set(users.filter((x) => x !== employees[0]).map(firstOf));
-  if (used.has(firstOf(employees[0]))) {
-    const free = first.find((f) => !used.has(f));
-    if (free) employees[0].name = free + " " + employees[0].name.split(" ").slice(1).join(" ");
-  }
-}
 // kullanıcı adları sabit: admin, calisan, on.lojistik, op.lojistik1, mudur.lojistik
 byRole["pre:" + L("Lojistik Müdürlüğü")][0].username = "on.lojistik";
 sg1.username = "op.lojistik";
@@ -293,6 +284,57 @@ managers[L("Lojistik Müdürlüğü")].manager = director.id;
 managers[L("Üretim Müdürlüğü")].manager = director.id;
 director.manager = gmUser.id;
 
+// Ortak demo evreni (ysfdurak.com/sablonlar/evren, kopya lib/evren/evren.json): her kullanıcı evrendeki bir kişidir.
+// Rastgele adlar üretilip sonra evren kişisiyle değiştirilir; böylece rnd() sırası, dolayısıyla öneri verisi değişmez.
+// Rol → kişi sabit; çalışanlar biriminin havuzundan sırayla alınır. Havuz yetmezse üretim durur (sessiz tekrar yok).
+{
+  const evren = JSON.parse(readFileSync(resolve(__dirname, "../../lib/evren/evren.json"), "utf8"));
+  const K: Record<string, any> = Object.fromEntries(evren.kisiler.map((k: any) => [k.kod, k]));
+  const ata = (u: U, kod: string) => {
+    if (!K[kod]) throw new Error("evrende yok: " + kod);
+    u.name = EN ? K[kod].ad_en : K[kod].ad;
+  };
+  const M = (d: string) => managers[L(d)];
+  ata(M("Lojistik Müdürlüğü"), "K-NBOZKURT");
+  ata(M("Üretim Müdürlüğü"), "K-TGUNDOGDU");
+  ata(M("Satın Alma ve Tedarik Zinciri Müdürlüğü"), "K-GSAHIN");
+  ata(M("Bilgi Teknolojileri Müdürlüğü"), "K-ACELIK");
+  ata(M("Teknik İşler Müdürlüğü"), "K-EYILDIRIM");
+  ata(M("Süreç Geliştirme Müdürlüğü"), "K-AOZEN");
+  ata(M("İnsan Kaynakları Müdürlüğü"), "K-HASYILDIZ");
+  ata(byRole["pre:" + L("Lojistik Müdürlüğü")][0], "K-OKILINC");
+  ata(byRole["pre:" + L("Üretim Müdürlüğü")][0], "K-LSARI");
+  ata(byRole["pre:" + L("Satın Alma ve Tedarik Zinciri Müdürlüğü")][0], "K-KDURMUS");
+  ata(sg1, "K-BKOSE");
+  ata(sg2, "K-IYAMAN");
+  ata(sg3, "K-CAKIN");
+  ata(sg4, "K-TBULUT");
+  ata(sg5, "K-EAYDIN");
+  ata(score, "K-GTUNA");
+  ata(users.find((u) => u.id === "it"), "K-DAKSOY");
+  ata(users.find((u) => u.id === "teknik"), "K-SAYDIN");
+  ata(users.find((u) => u.id === "ik"), "K-MCETIN");
+  ata(director, "K-ZYILDIRIM");
+  ata(gmUser, "K-LAKSU");
+  ["K-KATES", "K-SUCAR", "K-HPOLAT2", "K-BEKINCI"].forEach((kod, i) => ata(users.find((u) => u.id === ["ekip", "ekip1", "ekip2", "ekip3"][i]), kod));
+  // Herkese açık demoda yönetici Gebze süreç geliştirmecisidir; yerel denemede kullanıcının kendi adı kalır.
+  if (EN || process.env.IVME_CIKTI) ata(admin, "K-DAKTAS");
+  const HAVUZ: Record<string, string[]> = {
+    [L("Depo Operasyonları")]: ["K-P04", "K-P01", "K-P16", "K-P10", "K-P05", "K-P02", "K-P17", "K-P11", "K-P06", "K-P03", "K-P18", "K-P12"],
+    [L("Taşıma ve Dağıtım")]: ["K-P13", "K-P14", "K-P15", "K-T01", "K-T02", "K-MDURU"],
+    [L("Lojistik Planlama")]: ["K-GBAYKAL"],
+    [L("Montaj")]: ["K-F01", "K-F02", "K-F03", "K-F04", "K-YKORKMAZ"],
+    [L("Kalite Kontrol")]: ["K-F05", "K-F06", "K-F07", "K-F08", "K-F09", "K-F10", "K-F11", "K-NUYSAL"],
+    [L("Bakım Onarım")]: ["K-F12", "K-F13", "K-F14", "K-F15", "K-F16", "K-F17", "K-F18", "K-SDURMAZ"],
+    [L("Satın Alma")]: ["K-ADEMIRCI", "K-BTOK", "K-GSOYLU"],
+    [L("Tedarikçi Geliştirme")]: ["K-CYUCE", "K-DORAL", "K-FKARTAL", "K-EBAS"],
+  };
+  for (const e of employees) {
+    const kod = HAVUZ[e.department]?.shift();
+    if (!kod) throw new Error("evren havuzu bitti: " + e.department);
+    ata(e, kod);
+  }
+}
 const matrix = Object.entries(OPS).map(([operation, dir]) => ({
   operation,
   pre: byRole["pre:" + dir][0].id,

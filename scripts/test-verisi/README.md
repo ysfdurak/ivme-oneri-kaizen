@@ -34,3 +34,11 @@ npx tsx scripts/test-verisi/puan-tablosu-gecisi.ts
 
 Tutarlılık `tests/kor-test-saha.test.ts` bölüm 11'de denetlenir: başlıklar tekil, destek birimi ve talep ön eki aksiyona
 uygun, kazancı bölüm sorumlusu girer, onaylayan bölümün müdürlüğünün müdürüdür.
+
+## Ortak demo evreni
+
+Kullanıcılar Yıldız Ev & Yaşam evrenindeki kişilerdir (`lib/evren/evren.json`, kaynak `ysfdurak.com/sablonlar/evren`).
+Üretici önce rastgele ad üretir, sonra her kullanıcıyı rolüne ve birimine göre evrendeki kişiyle değiştirir; böylece
+`rnd()` sırası ve öneri verisi değişmez. Lojistik Müdürlüğü Gebze Ana Dağıtım Merkezi'dir (müdür Nihat Bozkurt),
+Üretim Müdürlüğü İnegöl Mobilya Fabrikası'dır (müdür Tamer Gündoğdu). Bir birimin havuzu biterse üretim durur;
+evrene kişi eklemek için `ysfdurak.com/sablonlar/evren/uret.py`. Denetim: `tests/evren.test.ts`.

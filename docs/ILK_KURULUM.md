@@ -56,7 +56,7 @@ Kullanıcılar → **Excel'den yükle**. Üç kaynak var; üçünde de kişiler 
 
 | Sütun | Zorunlu | Örnek | Not |
 |---|---|---|---|
-| Ad Soyad | ✔ | Elif Yılmaz | |
+| Ad Soyad | ✔ | Seda Kılıç | |
 | Kullanıcı adı | ✔ | elif.yilmaz | Sicil no da olur. Benzersiz olmalı |
 | Departman | ✔ | Depo Operasyonları | Kişinin kendi birimi (öneri yönlendirilen "bölüm" değil) |
 | E-posta | | elif.yilmaz@sirket.com.tr | Boşsa aşağıdaki e-posta kalıbıyla üretilebilir |
