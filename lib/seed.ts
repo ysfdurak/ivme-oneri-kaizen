@@ -11,7 +11,7 @@ export const DEMO_USERS = [
   {
     id: "calisan",
     username: "calisan",
-    name: "Elif Yılmaz",
+    name: "Seda Kılıç",
     department: "Depo Operasyonları",
     role: "employee",
     manager: "mudur",
@@ -19,7 +19,7 @@ export const DEMO_USERS = [
   {
     id: "on",
     username: "on.degerlendirme",
-    name: "Zeynep Kaya",
+    name: "Ozan Kılınç",
     department: "Süreç Geliştirme",
     role: "pre",
     manager: "mudur",
@@ -27,7 +27,7 @@ export const DEMO_USERS = [
   {
     id: "operasyon",
     username: "operasyon",
-    name: "Emre Demir",
+    name: "Bora Köse",
     department: "Depo Operasyonları",
     role: "operation",
     manager: "mudur",
@@ -35,7 +35,7 @@ export const DEMO_USERS = [
   {
     id: "kazanc",
     username: "kazanc",
-    name: "Deniz Aydın",
+    name: "İrem Yaman",
     department: "Süreç Geliştirme",
     role: "gain",
     manager: "mudur",
@@ -43,7 +43,7 @@ export const DEMO_USERS = [
   {
     id: "mudur",
     username: "mudur",
-    name: "Selin Arslan",
+    name: "Nihat Bozkurt",
     department: "Lojistik Yönetimi",
     role: "manager",
     manager: "",
@@ -51,7 +51,7 @@ export const DEMO_USERS = [
   {
     id: "puan",
     username: "puanlama",
-    name: "Mert Aksoy",
+    name: "Gül Tuna",
     department: "Süreç Geliştirme",
     role: "score",
     manager: "mudur",
@@ -59,7 +59,7 @@ export const DEMO_USERS = [
   {
     id: "it",
     username: "it",
-    name: "Can Öztürk",
+    name: "Deniz Aksoy",
     department: "Bilgi Teknolojileri",
     role: "support",
     manager: "mudur",
@@ -67,7 +67,7 @@ export const DEMO_USERS = [
   {
     id: "teknik",
     username: "teknik",
-    name: "Ece Koç",
+    name: "Serkan Aydın",
     department: "Teknik İşler",
     role: "support",
     manager: "mudur",

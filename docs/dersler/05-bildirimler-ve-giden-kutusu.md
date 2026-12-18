@@ -202,18 +202,18 @@ Gerçek çıktıdan bir kesit (3.12.2026):
 
 ```
 === 2. Ön değerlendirici kabul ediyor ===
-create (yapan: Elif Yılmaz) → olaylar: created
-  ✉ Elif Yılmaz   [İvme] KZ-2026-0013 · Önerin alındı
-  ✉ Zeynep Kaya   [İvme] KZ-2026-0013 · Değerlendirmeni bekleyen yeni öneri   [Öneren: Elif Yılmaz]
-accept (yapan: Zeynep Kaya) → olaylar: stage → Bölüm değerlendirmesi
-  ✉ Elif Yılmaz   [İvme] KZ-2026-0013 · Önerin bir sonraki aşamaya geçti
-  ✉ Emre Demir    [İvme] KZ-2026-0013 · Sende bekleyen öneri: Bölüm değerlendirmesi
+create (yapan: Seda Kılıç) → olaylar: created
+  ✉ Seda Kılıç   [İvme] KZ-2026-0013 · Önerin alındı
+  ✉ Ozan Kılınç   [İvme] KZ-2026-0013 · Değerlendirmeni bekleyen yeni öneri   [Öneren: Seda Kılıç]
+accept (yapan: Ozan Kılınç) → olaylar: stage → Bölüm değerlendirmesi
+  ✉ Seda Kılıç   [İvme] KZ-2026-0013 · Önerin bir sonraki aşamaya geçti
+  ✉ Bora Köse    [İvme] KZ-2026-0013 · Sende bekleyen öneri: Bölüm değerlendirmesi
 
 === 3. Aynısı, öneri anonim ===
-  ✉ Zeynep Kaya   [İvme] KZ-2026-0013 · Değerlendirmeni bekleyen yeni öneri   [Öneren: Anonim (adı gizli)]
+  ✉ Ozan Kılınç   [İvme] KZ-2026-0013 · Değerlendirmeni bekleyen yeni öneri   [Öneren: Anonim (adı gizli)]
 
 === 4. Aynısı, yönetici 'Kabul / aşama değişti' kuralını kapatmış ===
-accept (yapan: Zeynep Kaya) → olaylar: stage → Bölüm değerlendirmesi
+accept (yapan: Ozan Kılınç) → olaylar: stage → Bölüm değerlendirmesi
   (e-posta yok)
 ```
 

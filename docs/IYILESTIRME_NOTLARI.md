@@ -39,7 +39,7 @@ Düzeltme: İlk incelemede "sol menü arka planı yarıda bitiyor" demiştim. Bu
 
 ### 2–4. Öneri formu
 - Operasyon ve iyileştirme alanı "seç" ile boş başlar, `required` olduğu için seçilmeden 2. adıma geçilmez. Neden önemli: ön değerlendirici operasyona göre atanıyor; yanlış varsayılan, öneriyi yanlış kişiye gönderir.
-- Gönderimden sonra mesaj: "KZ-2026-0013 numaralı önerin gönderildi. Ön değerlendirme için Zeynep Kaya kişisine iletildi."
+- Gönderimden sonra mesaj: "KZ-2026-0013 numaralı önerin gönderildi. Ön değerlendirme için Ozan Kılınç kişisine iletildi."
 - Taslak `localStorage`'da `ivme-taslak-<kullanıcı id>` anahtarıyla tutulur. Ortak tablet kullanılsa bile her kullanıcının taslağı ayrıdır. Gönderilince silinir. Ana sayfada "Yarım kalan önerin var" kartı çıkar.
 - Form hataları artık formun içinde gösterilir (önceden sayfanın tepesindeydi, telefonda görünmüyordu).
 
