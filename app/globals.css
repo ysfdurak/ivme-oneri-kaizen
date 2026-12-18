@@ -8317,6 +8317,10 @@ b.overdue {
   min-width: 90px;
   width: 100%;
 }
+/* Ödül adı ("Yarım maaş ikramiye") 90 px'te "Yarım maa" okunuyordu; tablo zaten yana kayıyor (ekran testi, 360 px). */
+.rule-table input.rule-name {
+  min-width: 170px;
+}
 .reward-preview {
   margin: 8px 0 0;
 }
@@ -9229,13 +9233,53 @@ b.overdue {
     justify-content: flex-start;
     flex-wrap: wrap;
   }
-  /* Öneri listesinde arama kutusu sıralama ve süzgeç düğmesinin yanında sıfır genişliğe iniyordu (kör test). */
-  .list-toolbar .buttons {
-    flex-wrap: wrap;
+}
+/* Tanımlar'da birim adı alanı üst birim seçiminin yanında 82 px'e iniyor, "Satın Alma" "Satın Alm" okunuyordu
+   (ekran testi, 360 px). Telefonda her satır iki kat: ad tam genişlik, altında üst birim ve sil. */
+@media (max-width: 480px) {
+  .level-table .mini-table thead {
+    display: none;
   }
-  .list-toolbar .search {
-    flex: 1 1 100%;
+  .level-table .mini-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    align-items: end;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line, #e7e3ee);
   }
+  .level-table .mini-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .level-table .mini-table td:first-child:nth-last-child(3) {
+    grid-column: 1 / -1;
+  }
+  .level-table .mini-table td input,
+  .level-table .mini-table td select {
+    width: 100%;
+  }
+  .level-table .mini-table td[data-baslik]::before {
+    content: attr(data-baslik);
+    display: block;
+    font-size: 12px;
+    color: #65557a;
+    margin-bottom: 3px;
+  }
+}
+/* Öneri listesinde arama kutusu sıralama ve süzgeç düğmesinin yanında sıfır genişliğe iniyordu (kör test; 390 ve 500 px).
+   Her genişlikte: kutu en az 220 px'lik pay ister, sığmazsa kendi satırına iner. */
+.list-toolbar {
+  flex-wrap: wrap;
+}
+.list-toolbar .buttons {
+  flex: 1 1 340px;
+  flex-wrap: wrap;
+}
+.list-toolbar .search {
+  flex: 1 0 220px;
+  max-width: 100%;
 }
 /* Tanınma rozetleri: genel .badge "nowrap" kuralı rozet kartının açıklamasını kutudan taşırıyordu (1366 px'te de). */
 .badges .badge {
