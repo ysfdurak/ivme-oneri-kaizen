@@ -1,4 +1,4 @@
-import { intlLocale } from "./i18n";
+import { intlLocale, gunYaz } from "./i18n";
 export const STAGES = [
   "Ön değerlendirme",
   "Bölüm değerlendirmesi",
@@ -254,7 +254,7 @@ export function setCurrency(c?: string | null) {
 export const withCurrency = (s: string) => (CURRENCY === "₺" || !s.includes("₺") ? s : s.replace(/₺/g, CURRENCY));
 export const money = (v: number) => CURRENCY + fmt(v);
 export const date = (v: string) =>
-  v ? new Date(v).toLocaleDateString(intlLocale()) : "—";
+  v ? gunYaz(v) : "—";
 /** Kapanmış aksiyon: yapıldı, yapılamadı ya da iptal edildi. Kalan her durum "açık"tır. */
 export const actionClosed = (a: { status: string }) =>
   ["Tamamlandı", "Yapılamadı", "İptal edildi"].includes(a.status);

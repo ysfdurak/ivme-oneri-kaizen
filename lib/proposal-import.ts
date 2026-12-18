@@ -111,16 +111,35 @@ export const IMPORT_COLUMNS: {
   { key: "anonymous", label: "Anonim", hint: "Evet / Hayır" },
 ];
 
-/** "12.03.2025", "2025-03-12", "12/03/2025" ya da ISO → ISO (öğlen, saat dilimi kaymasın). */
-export function parseDate(v: any): string | null {
+/** Şablondaki örnek satırları işaretleyen önek: bu önekle başlayan eski no ya da kullanıcı adı aktarılmaz
+ * (şablon silinmeden yüklenirse örnek öneri gerçek kayıt olmasın; hata defteri "Şablondaki örnek satır"). */
+export const SAMPLE_PREFIXES = ["örnek-", "ornek-", "sample-", "ornek.", "sample."];
+export const isSampleKey = (v: any) => {
+  const s = String(v ?? "").trim().toLocaleLowerCase("tr");
+  return SAMPLE_PREFIXES.some((x) => s.startsWith(x));
+};
+export type ImportLocale = "tr" | "en";
+/** "12.03.2025", "2025-03-12" ya da ISO → ISO (öğlen, saat dilimi kaymasın).
+ * Noktalı yazım her dilde gün.ay.yıl'dır. Eğik çizgili yazım ("03/04/2025") Türkçede gün/ay/yıl;
+ * İngilizcede gün ve ay sırası belli değildir (ABD ay/gün yazar): biri 12'den büyükse sıra ondan anlaşılır,
+ * ikisi de 12 ve altındaysa tahmin edilmez, null döner (hata defteri "ISO tarih metni 11 Şubat okundu"). */
+export function parseDate(v: any, locale: ImportLocale = "tr"): string | null {
   const s = String(v ?? "").trim();
   if (!s) return null;
   let y: number, m: number, d: number;
   let mm = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   if (mm) [y, m, d] = [Number(mm[1]), Number(mm[2]), Number(mm[3])];
-  else if ((mm = s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/)))
+  else if ((mm = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/)))
     [d, m, y] = [Number(mm[1]), Number(mm[2]), Number(mm[3])];
-  else return null;
+  else if ((mm = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) {
+    const [a, b] = [Number(mm[1]), Number(mm[2])];
+    y = Number(mm[3]);
+    if (locale === "tr") [d, m] = [a, b];
+    else if (a > 12 && b <= 12) [d, m] = [a, b];
+    else if (b > 12 && a <= 12) [m, d] = [a, b];
+    else if (a === b) [d, m] = [a, b];
+    else return null;
+  } else return null;
   const dt = new Date(Date.UTC(y, m - 1, d, 9));
   if (
     dt.getUTCMonth() !== m - 1 ||
@@ -131,15 +150,24 @@ export function parseDate(v: any): string | null {
     return null;
   return dt.toISOString();
 }
-/** "12.500,50" / "12500.5" / "12 500" → 12500.5 */
-export function parseNum(v: any): number | null {
+/** İngilizcede iki anlamlı tarih mi (ör. 03/04/2025): hata iletisinde nedeni söylemek için. */
+export const ambiguousDate = (v: any, locale: ImportLocale) => {
+  const mm = String(v ?? "").trim().match(/^(\d{1,2})\/(\d{1,2})\/\d{4}$/);
+  return locale === "en" && !!mm && Number(mm[1]) <= 12 && Number(mm[2]) <= 12 && mm[1] !== mm[2];
+};
+/** Sayı yazımı dosyanın diline göre okunur (hata defteri "İngilizce arayüzde \"1,000\" 1,0 okundu").
+ * Türkçe: nokta binlik, virgül ondalık ("48.000", "12.500,50"); tek ondalık nokta ("12.5") korunur.
+ * İngilizce: virgül binlik, nokta ondalık ("48,000", "12,500.50"). */
+export function parseNum(v: any, locale: ImportLocale = "tr"): number | null {
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
   let s = String(v ?? "")
-    .replace(/[₺€$£\s]/g, "")
+    .replace(/[₺€$£\s\u00a0\u202f]/g, "")
     .trim();
   if (!s) return null;
-  // Türkçe yazım: nokta binlik, virgül ondalık ("48.000", "12.500,50"). "12.5" gibi tek ondalık nokta korunur.
-  if (/,\d+$/.test(s) || /^-?\d{1,3}(\.\d{3})+$/.test(s))
+  if (locale === "en") {
+    if (/,\d{1,2}$/.test(s) && !/\./.test(s) && !/^-?\d{1,3}(,\d{3})+$/.test(s)) return null;
+    s = s.replace(/,/g, "");
+  } else if (/,\d+$/.test(s) || /^-?\d{1,3}(\.\d{3})+$/.test(s))
     s = s.replace(/\./g, "").replace(",", ".");
   else s = s.replace(/,/g, "");
   const n = Number(s);
@@ -170,6 +198,7 @@ export function planImport(
   rows: Record<string, any>[],
   state: State,
   users: User[],
+  locale: ImportLocale = "tr",
 ) {
   const errors: string[] = [];
   const plan: PlannedRow[] = [];
@@ -193,15 +222,28 @@ export function planImport(
     const err = (t: string) => errors.push(line + t);
     const before = errors.length;
     const legacyNo = norm(r.legacyNo);
+    if (isSampleKey(legacyNo) || isSampleKey(r.author))
+      return err("şablonun örnek satırı; aktarmadan önce silin");
     if (!legacyNo) err("eski no boş");
     else if (known.has(legacyNo))
       err("eski no " + legacyNo + " daha önce aktarılmış");
     else if (seen.has(legacyNo))
       err("eski no " + legacyNo + " dosyada iki kez var");
-    const created = parseDate(r.created);
-    if (!created) err("öneri tarihi okunamadı (" + norm(r.created) + ")");
+    const created = parseDate(r.created, locale);
+    if (!created)
+      err(
+        (ambiguousDate(r.created, locale)
+          ? "öneri tarihinde gün ve ay ayırt edilemiyor; YYYY-AA-GG yazın ("
+          : "öneri tarihi okunamadı (") +
+          norm(r.created) +
+          ")",
+      );
     else if (created > new Date().toISOString()) err("öneri tarihi gelecekte");
     if (norm(r.title).length < 5) err("başlık en az 5 karakter olmalı");
+    // Uzun metin sessizce kısaltılmaz (hata defteri "Söylenmeden kısaltma"): sınır aşılırsa satır söylenir.
+    if (norm(r.title).length > 200) err("başlık 200 karakterden uzun (" + norm(r.title).length + ")");
+    for (const [k, ad] of [["problem", "mevcut durum"], ["solution", "çözüm"]] as const)
+      if (norm(r[k]).length > 6000) err(ad + " 6000 karakterden uzun (" + norm(r[k]).length + ")");
     if (norm(r.problem).length < 3) err("mevcut durum boş");
     if (norm(r.solution).length < 3) err("çözüm boş");
     if (!state.operations.includes(norm(r.operation)))
@@ -218,7 +260,7 @@ export function planImport(
           norm(r.operation) +
           ")",
       );
-    const stageAt = r.stageAt ? parseDate(r.stageAt) : created;
+    const stageAt = r.stageAt ? parseDate(r.stageAt, locale) : created;
     if (r.stageAt && !stageAt) err("durum tarihi okunamadı");
     if (created && stageAt && stageAt < created)
       err("durum tarihi öneri tarihinden önce");
@@ -308,21 +350,35 @@ export function planImport(
         )
       )
         err("kazanç dönemi Tek seferlik, Aylık ya da Yıllık olmalı");
-      const amount = parseNum(r.gainAmount) ?? 0,
-        cost = parseNum(r.gainCost) ?? 0;
-      if (amount < 0 || cost < 0) err("kazanç ve maliyet negatif olamaz");
-      if (norm(r.gainType) !== "Parasal" && amount > 0)
+      const amount = parseNum(r.gainAmount, locale),
+        cost = parseNum(r.gainCost, locale);
+      // Yazılmış ama okunamayan tutar 0 sayılmaz; boş hücre 0'dır.
+      if (norm(r.gainAmount) && amount === null) err("kazanç tutarı okunamadı (" + norm(r.gainAmount) + ")");
+      if (norm(r.gainCost) && cost === null) err("maliyet okunamadı (" + norm(r.gainCost) + ")");
+      if ((amount ?? 0) < 0 || (cost ?? 0) < 0) err("kazanç ve maliyet negatif olamaz");
+      if (norm(r.gainType) !== "Parasal" && (amount ?? 0) > 0)
         err("parasal olmayan kazançta tutar 0 olmalı");
     } else if (gainStages.includes(status))
       err(status + " durumundaki öneride kazanç bilgisi gerekli");
     if (norm(r.score) !== "") {
-      const sc = parseNum(r.score);
+      const sc = parseNum(r.score, locale);
       if (sc === null || sc < 0 || sc > 100) err("puan 0–100 arası olmalı");
       if (status !== STAGES[7]) err("puan yalnız Tamamlandı durumunda girilir");
     }
     seen.add(legacyNo);
-    if (errors.length === before)
-      plan.push({ line: i + 2, row: r, authorKey, coAuthorKeys });
+    if (errors.length === before) {
+      // Plan, dile bağlı yazımı çözülmüş değerleri taşır: applyImport ISO tarih ve sayı görür, dili bilmesi gerekmez.
+      const num = (k: string) => (norm(r[k]) ? parseNum(r[k], locale) : r[k]);
+      const row = {
+        ...r,
+        created,
+        ...(r.stageAt ? { stageAt } : {}),
+        gainAmount: num("gainAmount"),
+        gainCost: num("gainCost"),
+        score: num("score"),
+      };
+      plan.push({ line: i + 2, row, authorKey, coAuthorKeys });
+    }
   });
   const byStatus: Record<string, number> = {};
   for (const p of plan)

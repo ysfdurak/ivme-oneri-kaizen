@@ -21,6 +21,11 @@ const row=(o)=>({name:'Deneme Kişi',username:'deneme.kisi',email:'deneme@ornek.
 // Hatalı satırlar kaydedilmez, satır numarasıyla döner.
 [r,b]=await req('command',{action:'importUsers',dryRun:true,rows:[row({username:'X'}),row({department:'Olmayan'}),row({role:'Genel müdür'})]});
 assert.equal(r.status,400);assert.equal(b.errors.length,3);assert.ok(b.errors[0].startsWith('Satır 2'));
+// Kör test ön kontrolü (18 Aralık 2026): 2000'den fazla satır sessizce atılmaz; şablonun örnek satırı kişi olmaz.
+[r,b]=await req('command',{action:'importUsers',dryRun:true,rows:Array.from({length:2001},(_,i)=>row({username:'kisi.'+i,email:''}))});
+assert.equal(r.status,400);assert.match(b.error,/2001 satır/);
+[r,b]=await req('command',{action:'importUsers',dryRun:true,rows:[row({username:'ornek.ayse.yilmaz'})]});
+assert.equal(r.status,400);assert.match(b.errors[0],/örnek satırı/);
 // Deneme: 1 yeni, 2 güncelleme; boş yönetici hücresi mevcut yöneticiyi korur.
 const rows=[row({}),row({name:calisan.name,username:'calisan',email:'calisan@ornek.test',role:'employee'}),row({name:on.name,username:on.username,email:'on@ornek.test',role:'pre',department:on.department})];
 [r,b]=await req('command',{action:'importUsers',dryRun:true,rows});assert.equal(r.status,200,JSON.stringify(b));assert.deepEqual(b.preview,{create:1,update:2});

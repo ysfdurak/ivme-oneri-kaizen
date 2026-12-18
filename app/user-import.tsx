@@ -1,5 +1,7 @@
 "use client";
 import { getLocale, untranslate } from "../lib/i18n";
+import { metinDosyasiOku } from "../lib/metin-dosyasi";
+import { baslikKatla } from "../lib/baslik";
 // Toplu kullanıcı yükleme: Excel (.xlsx), CSV ya da Excel'den kopyala-yapıştır.
 // Akış: dosyayı oku → sütunları eşleştir → sunucuda deneme (dryRun) → onayla → yeni kişilerin geçici şifrelerini indir.
 // Ek kaynaklar: Microsoft 365 rehberi (app/api/rehber) ve e-posta kalıbı (lib/eposta-kalibi.ts); ikisi de yalnız
@@ -34,18 +36,14 @@ const HEADERS: Record<keyof Row, string[]> = {
   directorate: ["müdürlük", "mudurluk", "directorate"],
   uretildi: [],
 };
-const norm = (s: any) =>
-  String(s ?? "")
-    .trim()
-    .toLocaleLowerCase("tr")
-    .replace(/\s+/g, " ");
+const norm = baslikKatla;
 
 function toRows(table: any[][]): { rows: Row[]; missing: string[] } {
   const head = (table[0] || []).map(norm);
   const index = Object.fromEntries(
     (Object.keys(HEADERS) as (keyof Row)[]).map((k) => [
       k,
-      head.findIndex((h) => HEADERS[k].includes(h)),
+      head.findIndex((h) => HEADERS[k].some((a) => norm(a) === h)),
     ]),
   ) as Record<keyof Row, number>;
   const missing = (["name", "username", "department"] as (keyof Row)[])
@@ -231,7 +229,7 @@ export default function UserImport({
         // read-excel-file 9: varsayılan dışa aktarım yok; readSheet ilk sayfanın satırlarını döndürür.
         const { readSheet } = await import("read-excel-file/browser");
         load((await readSheet(f)) as any[][]);
-      } else load(parseText(await f.text()));
+      } else load(parseText((await metinDosyasiOku(f)).text));
     } catch {
       setError("Dosya okunamadı. .xlsx ya da .csv kaydedip tekrar deneyin.");
     }
@@ -275,12 +273,12 @@ export default function UserImport({
       ? download(
           "ivme-user-template.csv",
           "Full name;Username;E-mail;Department;Role;Manager username;Directorate\n" +
-            "Jane Smith;jane.smith;jane.smith@example.com;Production;Employee;mark.taylor;Operations\n",
+            "Jane Smith (sample row, delete);sample.jane.smith;jane.smith@example.com;Production;Employee;;Operations\n",
         )
       : download(
           "ivme-kullanici-sablonu.csv",
           "Ad soyad;Kullanıcı adı;E-posta;Departman;Rol;Yönetici kullanıcı adı;Müdürlük\n" +
-            "Ayşe Yılmaz;ayse.yilmaz;ayse.yilmaz@ornek.com;Üretim;Çalışan;mehmet.kaya;Operasyon Müdürlüğü\n",
+            "Ayşe Yılmaz (örnek satır, silin);ornek.ayse.yilmaz;ayse.yilmaz@ornek.com;Üretim;Çalışan;;Operasyon Müdürlüğü\n",
         );
 
   return (

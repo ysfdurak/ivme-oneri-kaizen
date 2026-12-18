@@ -2,7 +2,7 @@
 import { mergeDelta } from "../lib/delta";
 import { Field } from "./field";
 import ReportsPage from "./reports-page";
-import { getLocale, intlLocale, translate } from "../lib/i18n";
+import { getLocale, intlLocale, translate, gunYaz, anYaz } from "../lib/i18n";
 import React, { useEffect, useState } from "react";
 import {
   ArrowUpRight,
@@ -438,6 +438,16 @@ export default function App() {
     [modal, setModal] = useState<any>(null),
     [draft, setDraft] = useState<any>({}),
     [commentText, setCommentText] = useState("");
+  // Odaktaki sayı alanında fare tekerleği değeri sessizce değiştirmesin: tekerlek dönünce alan odaktan çıkar,
+  // sayfa kayar, değer aynı kalır (hata defteri "Sayfayı kaydırınca sayı alanındaki değer değişti").
+  useEffect(() => {
+    const tekerlek = (e: WheelEvent) => {
+      const el = e.target as HTMLInputElement | null;
+      if (el?.tagName === "INPUT" && el.type === "number" && document.activeElement === el) el.blur();
+    };
+    document.addEventListener("wheel", tekerlek, { passive: true, capture: true });
+    return () => document.removeEventListener("wheel", tekerlek, { capture: true } as any);
+  }, []);
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -1143,6 +1153,13 @@ export default function App() {
         return;
       }
     }
+    // En fazla 3 dosya: sığmayanlar sessizce atılmaz, adlarıyla söylenir (hata defteri "Fazla seçilen fotoğraflar söylenmeden atıldı").
+    const room = Math.max(0, 3 - form.attachments.length);
+    const dropped = items.slice(room).map((x) => x.name);
+    if (dropped.length)
+      setError(
+        "En fazla 3 dosya eklenebilir. Eklenmeyen dosyalar: " + dropped.join(", ") + ".",
+      );
     setForm((form) => ({
       ...form,
       attachments: [...form.attachments, ...items].slice(0, 3),
@@ -1756,7 +1773,7 @@ export default function App() {
                                           {" · "}
                                           {actor}
                                           {" · "}
-                                          {new Date(tk.last.at).toLocaleDateString(intlLocale())}
+                                          {gunYaz(tk.last.at)}
                                         </span>
                                       )}
                                       {!tk.closed && (
@@ -3677,7 +3694,7 @@ export default function App() {
                               return (
                                 <tr key={key}>
                                   <td>
-                                    {new Date(t.at).toLocaleString(intlLocale())}
+                                    {anYaz(t.at)}
                                   </td>
                                   <td>
                                     {kinds[t.kind] || t.kind}
@@ -4263,7 +4280,7 @@ export default function App() {
                           </p>
                           <small>
                             {who(h.actor)} ·{" "}
-                            {new Date(h.at).toLocaleDateString(intlLocale())}
+                            {gunYaz(h.at)}
                           </small>
                         </div>
                       </div>
@@ -4344,7 +4361,7 @@ export default function App() {
                           <div>
                             <small>
                               <b>{who(c.actor)}</b> ·{" "}
-                              {new Date(c.at).toLocaleString(intlLocale())}
+                              {anYaz(c.at)}
                             </small>
                             <p>{c.text}</p>
                           </div>
@@ -4706,7 +4723,7 @@ export default function App() {
                       <small>3 · Onaylı (müdür)</small>
                       <b>
                         {p.gain?.valid && p.gain?.approved
-                          ? `${who(p.gain.approver)}${p.gain.approvedAt ? " · " + new Date(p.gain.approvedAt).toLocaleDateString(intlLocale()) : ""}`
+                          ? `${who(p.gain.approver)}${p.gain.approvedAt ? " · " + gunYaz(p.gain.approvedAt) : ""}`
                           : p.gain?.valid
                             ? "Onay bekliyor"
                             : "—"}
@@ -4871,7 +4888,7 @@ export default function App() {
                         <span className="timeline-dot" />
                         <div>
                           <small>
-                            {new Date(h.at).toLocaleString(intlLocale())} ·{" "}
+                            {anYaz(h.at)} ·{" "}
                             {who(h.actor)}
                           </small>
                           <p>{h.text}</p>

@@ -1,12 +1,12 @@
 "use client";
-import { intlLocale } from "../lib/i18n";
+import { gunYaz } from "../lib/i18n";
 // Yapay zekâ (MCP) erişim anahtarları: kişi kendi anahtarını oluşturur, şirket içi yapay zekâ istemcisine girer.
 // Yalnız sistem yöneticisi MCP'yi açtıysa (ve BT kilidi yoksa) görünür.
 import React, { useEffect, useState } from "react";
 import { KeyRound, Trash2 } from "lucide-react";
 import { hataMetni } from "../lib/hata-metni";
 
-const day = (t?: number) => (t ? new Date(t).toLocaleDateString(intlLocale()) : "—");
+const day = (t?: number) => (t ? gunYaz(t) : "—");
 
 export default function McpAccess() {
   const [data, setData] = useState<{

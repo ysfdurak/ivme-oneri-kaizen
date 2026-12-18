@@ -9,7 +9,8 @@ import {
   edition, wsId, showcase } from "../../../lib/server";
 import { applyCommand } from "../../../lib/workflow";
 import { runSystem } from "../../../lib/system-command";
-import { planImport } from "../../../lib/proposal-import";
+import { isSampleKey, planImport } from "../../../lib/proposal-import";
+import { getLocale, localeFrom } from "../../../lib/i18n";
 import { loadDocs, loadState, maxOneriNo, reserveNumber, saveChanges } from "../../../lib/store";
 import { migrateState } from "../../../lib/migrate";
 import { ROLES } from "../../../lib/model";
@@ -286,8 +287,11 @@ export async function POST(req: Request) {
  * Yeni kişilere tek kullanımlık rastgele şifre verilir; ilk girişte değiştirmeleri istenir. */
 async function importUsers(b: any, u: any, us: any[]) {
   if (u.role !== "admin") return json({ error: "Yetkiniz yok." }, 403);
-  const rows: any[] = Array.isArray(b.rows) ? b.rows.slice(0, 2000) : [];
+  const rows: any[] = Array.isArray(b.rows) ? b.rows : [];
   if (!rows.length) return json({ error: "Yüklenecek satır yok." }, 400);
+  // Fazla satır sessizce atılmaz (hata defteri "Söylenmeden atılan veri"): dosya bölünsün diye söylenir.
+  if (rows.length > 2000)
+    return json({ error: "Tek seferde en fazla 2000 kişi yüklenir; dosyada " + rows.length + " satır var. Dosyayı bölün." }, 400);
   const loaded = await loadState("main");
   if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
   const state = migrateState(loaded.state, us);
@@ -331,6 +335,8 @@ async function importUsers(b: any, u: any, us: any[]) {
       };
       newDepts.push(dept);
     }
+    if (isSampleKey(username))
+      return errors.push(line + "şablonun örnek satırı; yüklemeden önce silin");
     if (!String(r.name || "").trim()) return errors.push(line + "ad boş");
     if (!/^[a-z0-9._-]{3,40}$/.test(username))
       return errors.push(line + "kullanıcı adı geçersiz (" + username + ")");
@@ -475,7 +481,7 @@ async function importProposals(b: any, u: any, us: any[]) {
     const loaded = await loadState("main");
     if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
     const s = migrateState(loaded.state, us);
-    const { errors, plan, newUsers, summary } = planImport(rows, s, us);
+    const { errors, plan, newUsers, summary } = planImport(rows, s, us, localeFrom(b.lang) ?? getLocale());
     if (errors.length)
       return json(
         {
