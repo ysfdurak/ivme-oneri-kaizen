@@ -1,4 +1,4 @@
-// Vitrin verisini 2.2.0 puan tablosuna geçirir (bir kez çalıştırıldı, tekrar üretilebilsin diye duruyor).
+// Vitrin verisini 2.2.0 puan tablosuna geçirir; vitrin verisi her yeniden üretildiğinde uret.ts ardından çalıştırılır.
 //   node $(ls node_modules/.pnpm/tsx@*/node_modules/tsx/dist/cli.mjs | head -1) scripts/test-verisi/puan-tablosu-gecisi.ts
 //
 // Gerçek bir kurumun geçişini taklit eder: demo kurumu tabloyu yakın zamanda değiştirmiş.
@@ -15,8 +15,11 @@ import { DEFAULT_REWARD_SETTINGS, pickRule, shares } from "../../lib/rewards";
 import { SCORING_EN, REWARD_LABELS_EN } from "./veri-en";
 
 const LEGACY_COUNT = 4;
-const ASK = ["KZ-2026-0086", "KZ-2026-0043"];
-const QUICK = ["KZ-2026-0030", "KZ-2026-0111"];
+// Örnekler numarayla değil kurala göre seçilir; veri yeniden üretilince betik değiştirilmeden çalışır.
+// TR ve EN aynı tohumla üretildiği için iki dilde aynı öneriler seçilir.
+const opLojistik = (JSON.parse(readFileSync("lib/vitrin/users.json", "utf8")) as any[]).find(
+  (u) => u.username === "op.lojistik",
+)!.id;
 
 function convert(file: string, scoring: Scoring, en: boolean) {
   const s = JSON.parse(readFileSync(file, "utf8"));
@@ -32,9 +35,30 @@ function convert(file: string, scoring: Scoring, en: boolean) {
     .sort((a: any, b: any) => a.stageAt.localeCompare(b.stageAt));
   const legacy = new Set(scored.slice(0, LEGACY_COUNT).map((p: any) => p.id));
   let switchAt = "";
+  const ESKI_AD = en
+    ? ["Impact of the improvement", "Sustainability of the change", "Transferability"]
+    : ["İyileştirmenin etkisi", "Uygulamanın kalıcılığı", "Yaygınlaştırılabilirlik"];
   for (const p of scored) {
     if (legacy.has(p.id)) {
       switchAt = p.stageAt;
+      // Üretici puanı yeni tabloyla verir; en eski dört puan eski formüle (1–5 ölçek, eşit ağırlık) çevrilir.
+      if (p.score.table === 2) {
+        const values: number[] = p.score.values;
+        const total = Math.round((values.reduce((a, b) => a + b, 0) / values.length / 5) * 100);
+        p.score = {
+          previous: p.score.previous || [],
+          values,
+          total,
+          scale: 5,
+          criteria: ESKI_AD.map((name, i) => ({ name, weight: 1, value: values[i] })),
+          valid: p.score.valid,
+          actor: p.score.actor,
+          at: p.score.at,
+        };
+        for (const h of p.history)
+          if (typeof h.text === "string" && h.text.startsWith("Puanlama: "))
+            h.text = "Puanlama: " + total + "/100 · " + ESKI_AD.map((n, i) => n + " " + values[i] + "/5").join(", ");
+      }
       continue;
     }
     const old = p.score;
@@ -92,7 +116,7 @@ function convert(file: string, scoring: Scoring, en: boolean) {
     ...(s.audit || []),
     {
       at,
-      actor: "u1",
+      actor: "admin",
       text:
         "Puan tablosu güncellendi · tavanlar: " +
         scoring.criteria.map((c) => c.name + " " + c.max).join(", ") +
@@ -102,7 +126,23 @@ function convert(file: string, scoring: Scoring, en: boolean) {
     },
   ].sort((a: any, b: any) => b.at.localeCompare(a.at));
 
-  // Hızlı kaizen: öneren "zaten uyguladım" dedi, bölüm sorumlusunun kararı bekliyor.
+  // Hızlı kaizen: öneren "zaten uyguladım" dedi, bölüm sorumlusunun (op.lojistik) kararı bekliyor.
+  const ASK = s.proposals
+    .filter((p: any) => p.status === "Bölüm değerlendirmesi" && p.owner === opLojistik)
+    .map((p: any) => p.id)
+    .sort()
+    .slice(0, 2);
+  // Hızlı kaizen örneği: eski tabloda kalmayan, bölüm değerlendirmesi ve kazanç girişi kaydı olan en yeni iki öneri.
+  const QUICK = scored
+    .filter(
+      (p: any) =>
+        !legacy.has(p.id) &&
+        p.stageLog?.some((l: any) => l.stage === "Bölüm değerlendirmesi") &&
+        p.stageLog?.some((l: any) => l.stage === "Kazanç girişi"),
+    )
+    .slice(-2)
+    .map((p: any) => p.id);
+  if (ASK.length < 2 || QUICK.length < 2) throw new Error("hızlı kaizen adayı yetmedi");
   for (const id of ASK) {
     const p = s.proposals.find((x: any) => x.id === id);
     if (!p || p.status !== "Bölüm değerlendirmesi") throw new Error("aday değil: " + id);

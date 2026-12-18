@@ -16,9 +16,11 @@ import { DEFAULT_REWARD_SETTINGS } from "../../lib/rewards";
 import { VERI_EN, FIRST_EN, LAST_EN, LISTS_EN, SCORING_EN, REWARD_LABELS_EN } from "./veri-en";
 import { DEFAULT_LISTS } from "../../lib/definitions";
 import { CATALOG, LONG_ENTRY, ACTIONS_EN, type Entry } from "./katalog";
+import { EK, EK_EN } from "./katalog-ek";
+import { destekBirimi, talepOnEki } from "./destek";
 // IVME_DIL=en: İngilizce canlı demo verisi (lib/vitrin/en). Veri metinleri İngilizce, sistem kodları Türkçe kalır.
 const EN = process.env.IVME_DIL === "en";
-const L = (x: string) => (EN ? (VERI_EN[x] ?? ACTIONS_EN[x] ?? x) : x);
+const L = (x: string) => (EN ? (VERI_EN[x] ?? ACTIONS_EN[x] ?? EK_EN[x] ?? x) : x);
 const B = (x: [string, string]) => (EN ? x[1] : x[0]);
 let seed = 42;
 const rnd = () =>
@@ -160,7 +162,9 @@ const LOCATIONS_BY_OP: Record<string, string[]> = {
 };
 const byRole: Record<string, U[]> = {};
 const add = (r: string, u: U) => ((byRole[r] ||= []).push(u), u);
-// değerlendiriciler: her müdürlükte ön değerlendirici, operasyon sorumluları, kazanç ve puanlama
+// Değerlendiriciler: her müdürlükte ön değerlendirici. Bölüm sorumluları Süreç Geliştirme'dedir; iyileştirmelerin
+// çoğu sistemsel olduğu için öneriyi değerlendiren, aksiyonu planlayan ve kazancı giren aynı süreç geliştirmecidir
+// (kör test, saha 18.12.2026). Aksiyonlar sahadaki çalışanlara atanır.
 for (const dir of [
   L("Lojistik Müdürlüğü"),
   L("Üretim Müdürlüğü"),
@@ -170,21 +174,33 @@ for (const dir of [
     "pre:" + dir,
     mk("pre", dir, DIRS[dir][DIRS[dir].length - 1], managers[dir].id),
   );
-  for (let i = 0; i < 3; i++)
-    add(
-      "operation:" + dir,
-      mk("operation", dir, pick(DIRS[dir]), managers[dir].id),
-    );
 }
-const gain = add(
-  "gain",
-  mk(
-    "gain",
-    L("Süreç Geliştirme Müdürlüğü"),
-    L("Süreç Geliştirme"),
-    managers[L("Süreç Geliştirme Müdürlüğü")].id,
-  ),
-);
+// Süreç geliştirmeciler bağlı oldukları operasyon müdürüne raporlar (kullanıcı, 18.12.2026): kazancı süreç geliştirmeci
+// girer, operasyon müdürü onaylar; dört göz iki ayrı kişi, fayda da onu kendi rakamlarında görecek müdürde.
+const SG_BIRIM: Record<string, string> = {
+  [L("Lojistik Müdürlüğü")]: L("Lojistik Süreç Geliştirme"),
+  [L("Üretim Müdürlüğü")]: L("Üretim Süreç Geliştirme"),
+  [L("Satın Alma ve Tedarik Zinciri Müdürlüğü")]: L("Tedarik Süreç Geliştirme"),
+};
+const bolumSorumlusu = (dir: string) =>
+  add("operation:" + dir, mk("operation", dir, SG_BIRIM[dir], managers[dir].id));
+const sg1 = bolumSorumlusu(L("Lojistik Müdürlüğü"));
+const sg2 = bolumSorumlusu(L("Lojistik Müdürlüğü"));
+const sg3 = bolumSorumlusu(L("Üretim Müdürlüğü"));
+const sg4 = bolumSorumlusu(L("Üretim Müdürlüğü"));
+const sg5 = bolumSorumlusu(L("Satın Alma ve Tedarik Zinciri Müdürlüğü"));
+// Bölüm → sorumlu süreç geliştirmeci. sg4 (Bakım) demo sonunda işten ayrılır: açık işleri üzerinde kalan uç durum.
+const SORUMLU: Record<string, U> = {
+  [L("Mal Kabul")]: sg1,
+  [L("Depolama")]: sg1,
+  [L("Toplama")]: sg1,
+  [L("Sevkiyat")]: sg2,
+  [L("Nakliye")]: sg2,
+  [L("Montaj Hattı")]: sg3,
+  [L("Kalite Kontrol")]: sg3,
+  [L("Bakım")]: sg4,
+  [L("Satın Alma")]: sg5,
+};
 const score = add(
   "score",
   mk(
@@ -227,6 +243,26 @@ for (let i = 0; i < 26; i++) {
   ]);
   employees.push(mk("employee", dir, pick(DIRS[dir]), managers[dir].id));
 }
+// Ekip lideri ve bilgisayarı olmayan ekibi (kör test, saha 18.12.2026): lider ekibi adına öneri girebilir.
+// Adları sabittir ki demo rehberi ve testler aynı kişiyi bulsun; rastgele sıra bozulmasın diye mk() kullanılmaz.
+{
+  const ekipAd = EN
+    ? ["Ryan Cooper", "Grace Hill", "Noah Turner", "Ella Brooks"]
+    : ["Kerem Ateş", "Sinan Uçar", "Hatice Polat", "Barış Ekinci"];
+  const dir = L("Üretim Müdürlüğü");
+  ["ekip", "ekip1", "ekip2", "ekip3"].forEach((id, i) =>
+    users.push({
+      id,
+      username: id === "ekip" ? "ekip.lideri" : id,
+      name: ekipAd[i],
+      department: L("Bakım Onarım"),
+      directorate: dir,
+      role: "employee",
+      manager: id === "ekip" ? managers[dir].id : "ekip",
+      active: 1,
+    }),
+  );
+}
 employees[0].id = "calisan";
 employees[0].username = "calisan";
 // Demoda girilen çalışanın adı başka kimseyle karışmasın (ör. "Michael Thompson" ile ödülü onaylayan "Michael Hughes").
@@ -241,7 +277,7 @@ employees[0].username = "calisan";
 }
 // kullanıcı adları sabit: admin, calisan, on.lojistik, op.lojistik1, mudur.lojistik
 byRole["pre:" + L("Lojistik Müdürlüğü")][0].username = "on.lojistik";
-byRole["operation:" + L("Lojistik Müdürlüğü")][0].username = "op.lojistik";
+sg1.username = "op.lojistik";
 managers[L("Lojistik Müdürlüğü")].username = "mudur.lojistik";
 managers[L("Üretim Müdürlüğü")].username = "mudur.uretim";
 // Direktör ve genel müdür: unvan birimi "directorate" alanında tutulur.
@@ -260,8 +296,9 @@ director.manager = gmUser.id;
 const matrix = Object.entries(OPS).map(([operation, dir]) => ({
   operation,
   pre: byRole["pre:" + dir][0].id,
-  operationOwner: pick(byRole["operation:" + dir]).id,
-  gain: gain.id,
+  operationOwner: SORUMLU[operation].id,
+  // Kazancı, öneriyi değerlendiren bölüm sorumlusu girer (giriş onun onayı sayılır).
+  gain: SORUMLU[operation].id,
   score: score.id,
   directorate: dir,
 }));
@@ -305,7 +342,7 @@ const s: any = {
     // Hiyerarşi: Departman → Müdürlük → Direktörlük → Genel Müdürlük (üst iki seviye açık).
     org: {
       departments: Object.entries(DIRS).flatMap(([dir, depts]) =>
-        [...depts, depts[0] + L(" Yönetimi")].map((name) => ({
+        [...depts, ...(SG_BIRIM[dir] ? [SG_BIRIM[dir]] : []), depts[0] + L(" Yönetimi")].map((name) => ({
           name,
           directorate: dir,
         })),
@@ -328,8 +365,9 @@ const s: any = {
 const get = (id: string) => users.find((u) => u.id === id);
 const call = (b: any, u: U) => applyCommand(s, b, u, users);
 // Her bölümün öneri kataloğu (katalog.ts): başlık, sınıf, sorun, çözüm, fayda ve kazanç ölçümü birbiriyle uyumlu.
-const ENTRIES: Record<string, Entry[]> = Object.fromEntries(
-  Object.entries(CATALOG).map(([op, list]) => [L(op), list]),
+// Kör test 18.12.2026: öneriler katalogdan geri koymadan çekilir; demo kadar öneri tekildir (önceden 120 öneride 31 başlık).
+const POOL: [string, Entry][] = Object.entries(CATALOG).flatMap(([op, list]) =>
+  [...list, ...(EK[op] || [])].map((en) => [L(op), en] as [string, Entry]),
 );
 // Kazanç hesabı: tutar ölçümden çıkar, açıklama aynı hesabı anlatır. İngilizce demo dolar kullanır (≈ 1/20).
 const FX = EN ? 1 / 20 : 1;
@@ -372,6 +410,20 @@ const gainOf = (en: Entry) => {
   const price = g.price * FX;
   const d = g.before - g.after;
   const unit = B(g.unit);
+  // Enerji tasarrufu aylık faturada izlenir: kazanç dönemi "Aylık" girilir (ilk yıl = aylık × 12).
+  if (g.unit[0] === "kWh") {
+    const ay = roundTo(d * price);
+    return {
+      amount: ay,
+      type: "Parasal",
+      before: EN ? `${fmt(g.before)} kWh a month` : `Ayda ${fmt(g.before)} kWh`,
+      after: EN ? `${fmt(g.after)} kWh a month` : `Ayda ${fmt(g.after)} kWh`,
+      explanation: EN
+        ? `${fmt(d)} kWh less a month × ${money(price)} per unit = ${money(ay)} a month (monthly gain; first year ${money(ay * 12)}).`
+        : `Ayda ${fmt(d)} kWh daha az × birim başına ${money(price)} = ayda ${money(ay)} (aylık kazanç; ilk yıl ${money(ay * 12)}).`,
+      period: "Aylık",
+    };
+  }
   return {
     amount: roundTo(d * 12 * price),
     type: "Parasal",
@@ -404,11 +456,15 @@ const targets = [
 const smallPng =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 targets.sort(() => rnd() - 0.5);
+// Uzun başlıklı örnek (arayüzde taşma denemesi) bir kez, Sevkiyat bölümünde. Diğerleri karıştırılmış havuzdan sırayla
+// çekilir; havuz biterse (yalnız tam ölçekli yük verisinde) yeniden karıştırılır.
+let pool: [string, Entry][] = [];
+const longAt = Math.floor(rnd() * targets.length);
+let drawn = 0;
 for (const target of targets) {
-  const long = rnd() < 0.03;
-  // Uzun başlıklı örnek her zaman Sevkiyat bölümündedir.
-  const op = long ? L("Sevkiyat") : pick(Object.keys(OPS));
-  const entry: Entry = long ? LONG_ENTRY : pick(ENTRIES[op]);
+  const long = drawn++ === longAt;
+  if (!long && !pool.length) pool = [...POOL].sort(() => rnd() - 0.5);
+  const [op, entry]: [string, Entry] = long ? [L("Sevkiyat"), LONG_ENTRY] : pool.pop()!;
   const author =
     rnd() < 0.15 ? pick(Object.values(byRole).flat()) : pick(employees);
   const id = call(
@@ -511,10 +567,8 @@ for (const target of targets) {
       continue;
     }
     const nAct = int(1, entry.actions.length);
-    const actionOwners = [
-      ...byRole["operation:" + OPS[op]],
-      ...employees.filter((e) => e.directorate === OPS[op]),
-    ];
+    const sahadan = employees.filter((e) => e.directorate === OPS[op]);
+    const actionOwners = sahadan.length ? sahadan : employees;
     for (let i = 0; i < nAct; i++)
       call(
         {
@@ -548,9 +602,11 @@ for (const target of targets) {
             as(p.owner),
           );
       if (rnd() < 0.35) {
-        const unit = pick(["IT", L("Teknik İşler"), L("Satın Alma")]);
-        call({ action: "supportFlag", id, unit, selected: true }, as(p.owner));
-        const item: any = p.support.find(
+        // Destek birimi açık kalan ilk aksiyonun içeriğinden gelir; uymayan aksiyonda destek beklenmez.
+        const birim = destekBirimi(entry.actions[0]);
+        const unit = birim ? (birim === "IT" ? "IT" : L(birim)) : "";
+        if (unit) call({ action: "supportFlag", id, unit, selected: true }, as(p.owner));
+        const item: any = (p.support || []).find(
           (x: any) => x.unit === unit && x.status === "Bekliyor",
         );
         if (item) {
@@ -564,12 +620,7 @@ for (const target of targets) {
                 action: "supportTicket",
                 id,
                 itemId: item.id,
-                ticket:
-                  (unit === "IT"
-                    ? "INC-"
-                    : unit === L("Teknik İşler")
-                      ? (EN ? "WO-2026-" : "İE-2026-")
-                      : "SAT-") + Math.floor(rnd() * 90000 + 10000),
+                ticket: talepOnEki(birim!, EN) + Math.floor(rnd() * 90000 + 10000),
               },
               as(p.owner),
             );
@@ -694,7 +745,7 @@ for (const p of s.proposals) {
   if (p.gain?.approvedAt) p.gain.approvedAt = p.stageAt;
 }
 // bir kullanıcı ayrıldı: açık işleri üzerinde kalmış (uç durum)
-const leaver = byRole["operation:" + L("Üretim Müdürlüğü")][0];
+const leaver = sg4;
 leaver.active = 0;
 s.proposals.sort((a: any, b: any) => b.created.localeCompare(a.created));
 // Ödül örnekleri: bir kısmı İK tarafından onaylanmış, bir kısmı ödenmiş.

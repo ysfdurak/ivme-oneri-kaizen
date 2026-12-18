@@ -124,4 +124,43 @@ for (const f of ["lib/vitrin/state.json", "lib/vitrin/en/state.json"]) {
   assert.ok(/\{!isEmployee && \(\s*<button\s+className=\{"secondary " \+ \(filters/.test(page), "çalışanda Filtreler yok");
   assert.ok(page.includes("sıfır sayılı süzgeçler gösterilmez"), "boş süzgeç gizli");
 }
+// 11. Demo verisi tutarlı (saha 18.12.2026): öneriler tekil; destek birimi aksiyonun içeriğinden; bölüm sorumlusu
+// süreç geliştirmeci, kazancı da o girer; onun müdürü bölümün bağlı olduğu müdürlüğün müdürüdür.
+{
+  const yukle = (d: string) => ({
+    s: JSON.parse(readFileSync(`lib/vitrin/${d}state.json`, "utf8")),
+    u: JSON.parse(readFileSync(`lib/vitrin/${d}users.json`, "utf8")) as any[],
+  });
+  const tr = yukle(""), en = yukle("en/");
+  for (const { s } of [tr, en]) {
+    const t = s.proposals.map((p: any) => p.title);
+    assert.equal(new Set(t).size, t.length, "aynı başlıkla iki öneri yok");
+  }
+  const DESTEK: Record<string, string> = {};
+  for (const f of ["scripts/test-verisi/destek.ts", "scripts/test-verisi/katalog-ek.ts"]) {
+    const src = readFileSync(f, "utf8");
+    for (const m of src.matchAll(/"([^"]+)": "(IT|Teknik İşler|Satın Alma)"/g)) DESTEK[m[1]] = m[2];
+    for (const m of src.matchAll(/\["([^"]+)", "[^"]+", "(IT|Teknik İşler|Satın Alma)"\]/g)) DESTEK[m[1]] = m[2];
+  }
+  const onEk: Record<string, RegExp> = { IT: /^INC-/, "Teknik İşler": /^İE-2026-/, "Satın Alma": /^SAT-/ };
+  let n = 0;
+  for (const p of tr.s.proposals)
+    for (const d of p.support || []) {
+      n++;
+      const acik = p.actions.find((a: any) => !["Tamamlandı", "Yapılamadı"].includes(a.status));
+      assert.ok(acik, p.id + ": destek bekleyen öneride açık aksiyon var");
+      assert.equal(d.unit, DESTEK[acik.title], p.id + ": " + acik.title + " için destek birimi");
+      if (d.ticket) assert.match(d.ticket, onEk[d.unit], p.id + ": talep no ön eki birimin sistemi");
+      const e = en.s.proposals.find((x: any) => x.id === p.id);
+      assert.equal((e.support || []).length, (p.support || []).length, p.id + ": EN aynı destek kaydı");
+    }
+  assert.ok(n > 0, "demoda destek bekleyen örnek var");
+  for (const { s, u } of [tr, en])
+    for (const r of s.matrix) {
+      const sorumlu = u.find((x) => x.id === r.operationOwner);
+      assert.equal(r.gain, r.operationOwner, r.operation + ": kazancı bölüm sorumlusu girer");
+      const mudur = u.find((x) => x.id === sorumlu.manager);
+      assert.equal(mudur.directorate, r.directorate, r.operation + ": onaylayan, bölümün müdürlüğünün müdürü");
+    }
+}
 console.log("kor-test-saha: tamam");

@@ -15,12 +15,22 @@ Giriş: tüm hesaplarda şifre `Kaizen123!`. Örnek kullanıcı adları: `admin`
 
 İçerik: 49 kullanıcı, 6 müdürlük, 9 operasyon, 300 öneri; her durumda kayıt, yorumlar, standart ret nedenleri, geciken aksiyonlar, uzun başlık, aynı isimli kişiler, işleri üzerinde kalmış pasif bir kullanıcı.
 
-Öneri içerikleri `katalog.ts` dosyasından gelir: her başlığın sınıfı, sorunu, çözümü, beklenen faydası, aksiyonları ve kazanç ölçümü birbiriyle uyumludur. Parasal kazanç tutarı ölçümden hesaplanır (zaman: vardiya başına dakika × 2 vardiya × 250 gün × dakika maliyeti; hata: aylık azalma × 12 × hata maliyeti; malzeme: aylık azalma × 12 × birim fiyat) ve açıklama aynı hesabı anlatır. İngilizce demo aynı ölçümleri dolarla (yaklaşık 1/20) kullanır.
+Öneri içerikleri `katalog.ts` ve `katalog-ek.ts` dosyalarından gelir (128 farklı öneri, her bölümde en az 14). Üretici katalogdan geri koymadan çeker: canlı demonun 120 önerisi tekildir, havuz yalnız tam ölçekte (300 öneri) yeniden karıştırılır. Destek bekleyen önerilerde birim, açık aksiyonun içeriğinden gelir (`destek.ts`: tedarik ve temin Satın Alma, terminal ve sistem BT, montaj ve işaretleme Teknik İşler); talep numarası ön eki de o birimin sistemindendir. Bölüm sorumluları operasyon müdürüne bağlı süreç geliştirmecilerdir ve kazancı da onlar girer. Öneri içerikleri: her başlığın sınıfı, sorunu, çözümü, beklenen faydası, aksiyonları ve kazanç ölçümü birbiriyle uyumludur. Parasal kazanç tutarı ölçümden hesaplanır (zaman: vardiya başına dakika × 2 vardiya × 250 gün × dakika maliyeti; hata: aylık azalma × 12 × hata maliyeti; malzeme: aylık azalma × 12 × birim fiyat) ve açıklama aynı hesabı anlatır. İngilizce demo aynı ölçümleri dolarla (yaklaşık 1/20) kullanır.
 
 
 ## Vitrin verisinde puan tablosu geçişi (2.2.0)
 
 `lib/vitrin` verisi 2.2.0'da `puan-tablosu-gecisi.ts` ile puan tablosuna geçirildi: en eski 4 tamamlanan önerinin puanı
 "eski tablo" olarak kaldı, diğerleri aynı basamak seçimleriyle yeni tabloya taşındı, ödül kuralları sınıfa bağlandı,
-iki öneri hızlı kaizen oldu, iki öneride "zaten uyguladım" kararı bölüm sorumlusunu bekliyor. Betik öneri numaralarını
-sabit kullanır; vitrin verisi `uret.ts` ile yeniden üretilirse numaralar betikte güncellenmeli.
+iki öneri hızlı kaizen oldu, iki öneride "zaten uyguladım" kararı bölüm sorumlusunu bekliyor. Örnekleri numarayla değil
+kurala göre seçer (eski tablo: en eski 4 puan; hızlı kaizen: op.lojistik'teki ve en yeni tamamlanan ikişer öneri);
+vitrin verisi `uret.ts` ile yeniden üretildikten sonra değiştirilmeden çalıştırılır:
+
+```sh
+IVME_OLCEK=0.4 IVME_CIKTI=lib/vitrin npx tsx scripts/test-verisi/uret.ts
+IVME_OLCEK=0.4 IVME_DIL=en IVME_CIKTI=lib/vitrin/en npx tsx scripts/test-verisi/uret.ts
+npx tsx scripts/test-verisi/puan-tablosu-gecisi.ts
+```
+
+Tutarlılık `tests/kor-test-saha.test.ts` bölüm 11'de denetlenir: başlıklar tekil, destek birimi ve talep ön eki aksiyona
+uygun, kazancı bölüm sorumlusu girer, onaylayan bölümün müdürlüğünün müdürüdür.
