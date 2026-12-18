@@ -2142,9 +2142,11 @@ export default function App() {
                   </div>
                   {!preOnly && (
                   <div className="buttons">
-                    <button className="secondary" onClick={download}>
-                      <Download size={17} /> Excel'e aktar (CSV)
-                    </button>
+                    {!isEmployee && (
+                      <button className="secondary" onClick={download}>
+                        <Download size={17} /> Excel'e aktar (CSV)
+                      </button>
+                    )}
                     <button className="primary" onClick={() => navigate("new")}>
                       <Plus size={18} /> Yeni öneri
                     </button>
@@ -2173,7 +2175,7 @@ export default function App() {
                               .map((st) => [st, st] as [string, string]),
                             ["__late", "Geciken"],
                           ]
-                        : [
+                        : ([
                             ["", "Tüm öneriler"],
                             ["Ön değerlendirme", "Ön değerlendirme"],
                             ["Bölüm değerlendirmesi", "Bölüm değerlendirmesi"],
@@ -2184,7 +2186,13 @@ export default function App() {
                             [NOT_IMPLEMENTED, NOT_IMPLEMENTED],
                             [SAFETY, SAFETY],
                             ["__late", "Geciken"],
-                          ];
+                          ] as [string, string][]).filter(
+                            // Kör test: sıfır sayılı süzgeçler gösterilmez (seçili olan hariç).
+                            ([v]) =>
+                              !v ||
+                              v === statusFilter ||
+                              base.some((p) => (v === "__late" ? overdueDays(p) > 0 : p.status === v)),
+                          );
                     return chips.map(([v, l]) => (
                       <button
                         key={l}
@@ -2283,12 +2291,18 @@ export default function App() {
                           <option value="created:1">En eski önce</option>
                           <option value="wait:-1">En uzun bekleyen önce</option>
                           <option value="status:1">Aşamaya göre</option>
-                          <option value="owner:1">Sorumluya göre (A–Z)</option>
-                          <option value="author:1">Önerene göre (A–Z)</option>
-                          <option value="id:1">Numaraya göre</option>
-                          <option value="title:1">Başlığa göre (A–Z)</option>
+                          {!isEmployee && (
+                            <>
+                              <option value="owner:1">Sorumluya göre (A–Z)</option>
+                              <option value="author:1">Önerene göre (A–Z)</option>
+                              <option value="id:1">Numaraya göre</option>
+                              <option value="title:1">Başlığa göre (A–Z)</option>
+                            </>
+                          )}
                         </select>
                       </label>
+                      {/* Kör test: çalışan birkaç önerisini görür; departman, müdürlük, sorumlu süzgeçleri ona gereksiz. */}
+                      {!isEmployee && (
                       <button
                         className={"secondary " + (filters ? "pressed" : "")}
                         onClick={() => setFilters(!filters)}
@@ -2300,6 +2314,7 @@ export default function App() {
                           </span>
                         )}
                       </button>
+                      )}
                       </>
                       )}
                     </div>
@@ -6719,6 +6734,9 @@ export default function App() {
                 <span>{item.operation}</span>
                 <span>·</span>
                 <span>{who(item.author)}</span>
+                <span>·</span>
+                {/* Kör test: "en yeni önce" sıralaması tarih görünmeden doğrulanamıyordu. */}
+                <span className="card-date">{date(item.created)}</span>
               </div>
               {waiting(item).length > 0 && (
                 <div className="mobile-card-wait">
@@ -6826,7 +6844,7 @@ export default function App() {
                   )}
                   <td>
                     <small className="proposal-id">
-                      {p.id} <span>· {p.operation}</span>
+                      {p.id} <span>· {p.operation} · {date(p.created)}</span>
                     </small>
                     <b className="proposal-title">{p.title}</b>
                   </td>

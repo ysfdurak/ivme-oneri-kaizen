@@ -66,10 +66,12 @@ export const SHOWCASE_USERNAMES = new Set(
 );
 
 const DAY = 86400000;
-/** JSON metnindeki tüm tarihleri delta kadar ileri kaydırır (ISO zaman ve YYYY-AA-GG biçimleri). */
+/** JSON metnindeki tüm tarihleri tam gün sayısı kadar ileri kaydırır (ISO zaman ve YYYY-AA-GG biçimleri).
+ * Tam gün: saatler korunur. Kör test 18.12.2026: kayma milisaniye olunca örnek kayıtların saati sıfırlamanın yapıldığı
+ * saate göre kayıyor, mesai içindeki işler gece yarısına düşüyordu. Aşağı yuvarlanır: hiçbir kayıt gelecekte kalmaz. */
 export function rebase(raw: string, from: string, now = Date.now()) {
-  const delta = now - Date.parse(from);
-  const days = Math.round(delta / DAY);
+  const days = Math.floor((now - Date.parse(from)) / DAY);
+  const delta = days * DAY;
   return raw.replace(
     /"(\d{4}-\d\d-\d\d)(T\d\d:\d\d:\d\d(?:\.\d+)?Z)?"/g,
     (_m, d: string, t?: string) =>
@@ -120,7 +122,17 @@ export async function resetShowcase(now = Date.now()) {
     db()
       .prepare("INSERT INTO kv (k,v) VALUES ('vitrin_sifirlama',?)")
       .bind(new Date(now).toISOString()),
+    db().prepare("INSERT INTO kv (k,v) VALUES ('vitrin_veri',?)").bind(await veriSurumu()),
   ]);
+}
+
+/** Örnek verinin parmak izi. Yayınla örnek veri değişince (ör. 18.12.2026 geçmiş saatleri) gece sıfırlamasını beklemeden
+ * ilk girişte demo yenilenir; yoksa düzeltme ziyaretçiye ancak ertesi gün görünürdü. */
+let _veriSurumu: Promise<string> | null = null;
+export function veriSurumu() {
+  return (_veriSurumu ??= crypto.subtle
+    .digest("SHA-256", new TextEncoder().encode(JSON.stringify(showcaseData().state) + JSON.stringify(showcaseData().users)))
+    .then((b) => [...new Uint8Array(b)].slice(0, 8).map((x) => x.toString(16).padStart(2, "0")).join("")));
 }
 
 /** Örnek kişi listesine yeni kişi eklenip yayınlanınca (ör. 18.12.2026 "Ekip lideri") gece sıfırlamasını beklemeden
@@ -194,6 +206,8 @@ async function ipKey(ip: string, now: number) {
 export async function ensureVisitorWorkspace(scope: string, ip = "", now = Date.now()) {
   const id = "v:" + scope;
   await ensureStore();
+  const kayitli = await db().prepare("SELECT v FROM kv WHERE k='vitrin_veri'").first<any>();
+  if (kayitli?.v !== (await veriSurumu())) await resetShowcase(now);
   if (await db().prepare("SELECT id FROM workspace WHERE id=?").bind(id).first()) return "ok";
   if ((await countWorkspaces("v:")) >= maxVisitorSpacesDay()) return "full";
   if (ip) {

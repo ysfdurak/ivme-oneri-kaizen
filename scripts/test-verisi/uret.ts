@@ -2,6 +2,7 @@
 // Süreç komutlarıyla (applyCommand) gerçekçi geçmiş oluşturur: 49 kullanıcı, 6 müdürlük, 9 operasyon, 300 öneri,
 // her durumda kayıt, yorumlar, retler, geciken aksiyonlar, aynı isimli kişiler ve işleri üzerinde kalmış pasif bir kullanıcı.
 // Çalıştırma: bkz. scripts/test-verisi/README.md
+import { zamanla } from "./zaman";
 import { applyCommand } from "../../lib/workflow";
 import {
   STAGES,
@@ -684,19 +685,9 @@ for (const p of s.proposals) {
     times.push(t);
   });
   p.stageAt = new Date(t).toISOString();
-  // geçmiş: en yeni başta; zamanları aralığa yay
-  const h = p.history.slice().reverse();
-  h.forEach(
-    (x: any, i: number) =>
-      (x.at = new Date(
-        times[
-          Math.min(
-            times.length - 1,
-            Math.round((i / Math.max(1, h.length - 1)) * (times.length - 1)),
-          )
-        ],
-      ).toISOString()),
-  );
+  // Aşama sınırlarını mesaiye çek, geçişleri kendi sınırına, diğer kayıtları önlerine yay (scripts/test-verisi/zaman.ts).
+  zamanla(p, rnd, now);
+  t = Date.parse(p.stageAt);
   (p.comments || []).forEach(
     (c: any) => (c.at = new Date(Math.min(now, t + DAY)).toISOString()),
   );
