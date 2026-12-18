@@ -31,6 +31,11 @@ export const SHOWCASE_ROLES: {
     hint: "Öneri ver, durumunu izle, teşekkür al",
   },
   {
+    username: "ekip.lideri",
+    label: "Ekip lideri",
+    hint: "Bilgisayarı olmayan ekip arkadaşın adına öneri gir",
+  },
+  {
     username: "on.lojistik",
     label: "Ön değerlendirme",
     hint: "Gelen önerileri kabul et, yönlendir ya da reddet",
@@ -118,6 +123,20 @@ export async function resetShowcase(now = Date.now()) {
   ]);
 }
 
+/** Örnek kişi listesine yeni kişi eklenip yayınlanınca (ör. 18.12.2026 "Ekip lideri") gece sıfırlamasını beklemeden
+ * eksik kişiler eklenir; var olanlara dokunulmaz. Yoksa yeni rol düğmesi gece yarısına kadar "hazırlanıyor" derdi. */
+export async function ensureShowcaseUsers() {
+  const { users } = showcaseData();
+  await db().batch(
+    users.map((u: any) =>
+      db()
+        .prepare(
+          "INSERT OR IGNORE INTO users (id,username,name,department,directorate,role,manager,password,must_change,active,failures,locked_until,email,notify) VALUES (?,?,?,?,?,?,?,?,0,?,0,0,NULL,'instant')",
+        )
+        .bind(u.id, u.username, u.name, u.department, u.directorate, u.role, u.manager || "", "vitrin:yok", u.active ?? 1),
+    ),
+  );
+}
 // ---- Ziyaretçiye özel çalışma alanı ----
 // Ortak vitrinde bir ziyaretçinin yazdığı öneri ve eklediği fotoğraf başka ziyaretçiye görünüyordu. Artık her ziyaretçi
 // kendi alanında çalışır: "main" kaydı yalnız şablondur; ziyaretçiye ondan küçültülmüş bir kopya (VISITOR_PROPOSALS öneri)

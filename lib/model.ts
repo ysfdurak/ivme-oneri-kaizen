@@ -454,14 +454,16 @@ export const kisiEtiketi = (
   const ayni = users.filter((x) => x.name === u.name).length > 1;
   return ayni && u.department ? u.name + " · " + u.department : u.name;
 };
-/** Başkası adına öneri girme (saha kararı 18.12.2026: "kendi ekibinden birine öneri girebilir").
+/** Başkası adına öneri girme (saha kararı 18.12.2026: "kendi ekibinden birine öneri girebilir"; saha turu:
+ * yalnız Çalışan rolündekiler, çünkü özellik bilgisayarı olmayan çalışan için; değerlendirici ve yönetici sistemi kendi kullanır).
  * Ekip: aynı departmandaki çalışma arkadaşı ya da yöneticisi giren kişi olan çalışan. Kişi kendisi, pasif ya da başka
  * ekipten biri olamaz. Sunucu (lib/workflow.ts › create) ve form aynı işlevi kullanır. */
 export const canEnterFor = (
   u: { id: string; department: string },
-  target: { id: string; department: string; manager?: string; active?: number } | undefined,
+  target: { id: string; department: string; manager?: string; active?: number; role?: string } | undefined,
 ) =>
   !!target &&
+  target.role === "employee" &&
   target.id !== u.id &&
   target.active !== 0 &&
   (target.department === u.department || target.manager === u.id);

@@ -17,7 +17,7 @@ const users = JSON.parse(readFileSync(new URL("../lib/vitrin/users.json", import
 assert.ok(state._builtAt);
 assert.ok(state.proposals.length >= 100 && state.proposals.length <= 150);
 assert.ok(JSON.stringify(state).length < 600_000, "vitrin verisi ücretsiz plan için küçük kalmalı");
-for (const u of ["calisan", "on.lojistik", "op.lojistik", "mudur.lojistik", "ik", "admin"])
+for (const u of ["calisan", "ekip.lideri", "on.lojistik", "op.lojistik", "mudur.lojistik", "ik", "admin"])
   assert.ok(users.some((x: any) => x.username === u && x.active), u + " vitrinde olmalı");
 assert.ok(!JSON.stringify(users).includes("Yusuf"), "vitrinde gerçek kişi adı yok");
 // Sunucu vitrinde myPrefs'i reddeder; arayüz bildirim tercihi düğmesini vitrinde göstermemeli.

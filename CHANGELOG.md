@@ -28,6 +28,8 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - Yazım: anonim öneri kutusu "Adımı göstermeden gönder"; gönderim iletisi "Ön değerlendirmeyi … yapacak"; kabul penceresindeki fazladan nokta.
 
 ### Değişti
+- **Başkası adına öneri listesinde yalnız Çalışan rolündeki ekip arkadaşları** (saha turu): değerlendirici, bölüm sorumlusu ve yönetici sistemi kendisi kullanır; sunucu da reddeder.
+- **Canlı demoda "Ekip lideri" rolü:** Bakım Onarım'da üç kişilik ekibi var; bilgisayarı olmayan ekip arkadaşı adına öneri girmeyi gösterir. Yayından sonra eklenen örnek kişi gece sıfırlamasını beklemeden girişte eklenir.
 - **Başkası adına öneri yalnız kendi ekibinden biri için** (saha kararı): aynı departmandaki çalışma arkadaşı ya da yöneticisi sen olan çalışan. Ekibinde kimse yoksa alan görünmez; sunucu da başka ekipten birini reddeder.
 - **Fikre destek kaldırıldı** (saha kararı: "bu fikri destekliyorum diye bir alana ihtiyaç yok"). Öneri detayındaki ve benzer öneri panelindeki düğmeler, sayı ve MCP'deki alan kalktı; eski kayıtlardaki destek listesi hiçbir yere gönderilmez.
 - Raporlar › Hazır tablolar: bu bölümün kendi süzgeçleri olduğu ve üstteki rapor ayarlarının uygulanmadığı yazıyor.

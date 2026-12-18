@@ -25,6 +25,24 @@ const TIPS: Record<string, { title: string; tips: Tip[] }> = {
       },
     ],
   },
+  lead: {
+    title: "Ekip lideri olarak deneyebileceklerin",
+    tips: [
+      {
+        text: "Yeni öneride “Ekibinden biri adına” alanından bilgisayarı olmayan bir ekip arkadaşını seç; öneri ve ödül onun olur, girenin sen olduğun görünür.",
+        page: "new",
+        cta: "Öneri ver",
+      },
+      {
+        text: "Listede yalnız Çalışan rolündeki ekip arkadaşların çıkar; değerlendirici ve yöneticiler sistemi kendisi kullanır.",
+      },
+      {
+        text: "Adına girdiğin önerinin durumunu Öneriler'de izle; karar senden değil değerlendiriciden çıkar.",
+        page: "list",
+        cta: "Öneriler",
+      },
+    ],
+  },
   pre: {
     title: "Ön değerlendirici olarak deneyebileceklerin",
     tips: [

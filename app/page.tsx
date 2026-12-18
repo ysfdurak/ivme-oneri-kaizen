@@ -1629,7 +1629,7 @@ export default function App() {
                   </button>
                 </div>
                 {showcase && (
-                  <DemoGuide role={user.role} onNavigate={navigate} />
+                  <DemoGuide role={user.username === "ekip.lideri" ? "lead" : user.role} onNavigate={navigate} />
                 )}
                 {admin && !showcase && (
                   <IlkKurulumHatirlatma state={state} users={users} go={navigate} />
@@ -2589,7 +2589,7 @@ export default function App() {
                   </div>
                 </section>
                 {preOnly && page === "tasks" && showcase && (
-                  <DemoGuide role={user.role} onNavigate={navigate} />
+                  <DemoGuide role={user.username === "ekip.lideri" ? "lead" : user.role} onNavigate={navigate} />
                 )}
               </>
             )}
