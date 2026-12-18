@@ -2014,13 +2014,16 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       "Bu aşamada aksiyon değiştirilemez.",
     );
     if (b.status === "Başlamadı") {
+      // Yeniden açmak işi geri çeviren bir karardır: "Yapılamadı" gibi nedeni yazılır (kör test, saha 18.12.2026).
+      reason();
+      const why = String(b.reason).trim().slice(0, 1000);
       a.status = b.status;
       a.evidence = undefined;
       a.doneAt = undefined;
-      log(p, "Aksiyon yeniden açıldı: " + a.title);
+      log(p, "Aksiyon yeniden açıldı: " + a.title + " · Neden: " + why);
       if (p.status === STAGES[4]) setStage(p, STAGES[3]);
       else advance(p);
-      return;
+      return { status: p.status, owner: p.owner };
     }
     if (b.status === "Yapılamadı") {
       // Aksiyon kapanışı zorunlu seçimdir: yapıldı ya da yapılamadı; yapılamadıysa nedeni yazılır.
@@ -2030,7 +2033,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       a.doneAt = now;
       log(p, "Aksiyon: " + a.title + " · Yapılamadı · Neden: " + a.evidence);
       advance(p);
-      return;
+      return { status: p.status, owner: p.owner };
     }
     a.status = b.status;
     if (
@@ -2052,7 +2055,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
           : ""),
     );
     advance(p);
-    return;
+    return { status: p.status, owner: p.owner };
   }
   if (b.action === "finish") {
     // "notImplemented": uygulanamadı olarak kapatır. "implemented": normalde gerekmez, aşama kendiliğinden ilerler;

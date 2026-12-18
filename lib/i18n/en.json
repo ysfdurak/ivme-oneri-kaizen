@@ -2777,5 +2777,17 @@
  "Listede yalnız Çalışan rolündeki ekip arkadaşların çıkar; değerlendirici ve yöneticiler sistemi kendisi kullanır.": "Only teammates with the Employee role are listed; evaluators and managers use the system themselves.",
  "Adına girdiğin önerinin durumunu Öneriler'de izle; karar senden değil değerlendiriciden çıkar.": "Follow the proposal you entered in Proposals; the decision comes from the evaluator, not from you.",
  "Ekip lideri": "Team lead",
- "Bilgisayarı olmayan ekip arkadaşın adına öneri gir": "Enter a proposal for a teammate without a computer"
+ "Bilgisayarı olmayan ekip arkadaşın adına öneri gir": "Enter a proposal for a teammate without a computer",
+ "Aksiyonu yeniden aç": "Reopen action",
+ "Bu son açık aksiyon. Kapanınca öneri kazanç girişine geçer: kazancı {0} hesaplayıp girer, sonra bölüm sorumlusu ve müdürü onaylar.": "This is the last open action. When it is closed the proposal moves to gain entry: {0} calculates and enters the gain, then the department owner and their manager approve it.",
+ "Açık {0} aksiyon daha var; hepsi kapanınca öneri kazanç girişine geçer ({1}).": "{0} more open {0|action|actions}; when all are closed the proposal moves to gain entry ({1}).",
+ "“{0}” yeniden açılırsa öneri Uygulamada aşamasına döner; bekleyen kazanç girişi işi aksiyon yeniden kapanana kadar durur.": "If “{0}” is reopened, the proposal goes back to In implementation; the pending gain entry waits until the action is closed again.",
+ "“{0}” yeniden açılır; aksiyon sahibi işi tekrar kapatana kadar açık kalır.": "“{0}” will be reopened and stays open until the action owner closes it again.",
+ "Neden yeniden açıyorsun? *": "Why are you reopening it? *",
+ "Örn. Etiketler yanlış ölçüde basılmış, yeniden basılacak.": "E.g. The labels were printed in the wrong size and will be reprinted.",
+ "Neden önerinin geçmişine yazılır; önceki sonuç notu da geçmişte kalır.": "The reason is written to the proposal history; the earlier result note also stays there.",
+ "Aksiyon yeniden açıldı; öneri Uygulamada aşamasına döndü. Neden geçmişe yazıldı.": "Action reopened; the proposal is back In implementation. The reason was written to the history.",
+ "Aksiyon yeniden açıldı. Neden geçmişe yazıldı.": "Action reopened. The reason was written to the history.",
+ "Tüm aksiyonlar kapandı. Kazancı {0} girecek; sonra bölüm sorumlusu ve müdürü onaylayacak.": "All actions are closed. {0} will enter the gain; then the department owner and their manager will approve it.",
+ "Aksiyon yeniden açıldı: {0} · Neden: {1}": "Action reopened: {0} · Reason: {1}"
 }
