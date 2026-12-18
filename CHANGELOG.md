@@ -7,6 +7,11 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 ## [Yayınlanmadı]
 
 ### Düzeltildi
+- Arama kutusu 481–700 px genişlikte sekmelerin yanında 144 px'e iniyordu; artık her genişlikte en az 220 px, sığmazsa alt satıra.
+- Telefonda Tanımlar'daki birim adları ve ödül kuralındaki ödül adı kesiliyordu ("Satın Alm", "Yarım maa"): birim satırları iki katlı, ödül adı en az 170 px.
+- Ekran testine "okunmayacak kadar dar yazı alanı" denetimi eklendi.
+
+### Düzeltildi
 - Revizyon için önerene dönen öneride öneren, destek birimi (IT, Teknik İşler) seçebiliyor ve talep numarası girebiliyordu. Artık yalnız metni düzeltip geri gönderir; birimleri değerlendirici seçer.
 - Revizyonda fotoğraf ya da belge eklenemiyordu; değerlendirici fotoğraf istese bile alan yoktu. Artık "Düzenle ve tekrar gönder" penceresinden eklenir (önceki ekler silinmez).
 - "Sonraki adım" yazısı, aksiyon planı eklendikten sonra da "Aksiyon planı bekleniyor" diyordu. Artık aksiyonların gerçek durumunu söyler.

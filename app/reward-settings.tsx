@@ -203,6 +203,7 @@ export default function RewardSettings({
                   <td>
                     <input
                       aria-label={"Kural " + (i + 1) + " ödül adı"}
+                      className="rule-name"
                       maxLength={60}
                       value={r.label}
                       onChange={(e) => set(i, { label: e.target.value })}

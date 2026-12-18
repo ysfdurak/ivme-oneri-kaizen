@@ -100,7 +100,7 @@ function LevelTable<T extends { name: string }>({
                   {note && <small className="cell-sub">{note(r)}</small>}
                 </td>
                 {parentKey && (
-                  <td>
+                  <td data-baslik={parentLabel}>
                     <select
                       aria-label={r.name + " · " + parentLabel}
                       value={String(r[parentKey] || "")}
