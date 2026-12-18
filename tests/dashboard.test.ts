@@ -64,7 +64,8 @@ assert.equal(
 );
 
 const a0 = open.find((p) => p.actions.length)!;
-a0.actions[0].due = new Date(Date.now() - 4 * day).toISOString().slice(0, 10);
+// Türkiye günüyle (UTC+3): UTC tarihi 21:00-24:00 UTC arasında bir gün geride kalıp 5 sayılıyordu (Tur 2, 19 Aralık 2026)
+a0.actions[0].due = new Date(Date.now() + 3 * 3600000 - 4 * day).toISOString().slice(0, 10);
 a0.actions[0].status = "Devam ediyor";
 assert.equal(actionLateDays(a0.actions[0]), 4);
 const acts = actionSummary(s.proposals, users);

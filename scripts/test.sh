@@ -50,3 +50,4 @@ node tests/olcum.integration.cjs
 node tests/kurulum.integration.cjs
 node tests/kurum-ilk.integration.cjs
 node tests/satir-depolama.integration.cjs
+node tests/pasif-oturum.integration.cjs
