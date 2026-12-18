@@ -14,9 +14,12 @@ const by = (id: string) => users.find((u) => u.id === id)!;
 // 1. Başkası adına giriş yalnız kendi ekibinden biri için; sunucu da reddeder.
 {
   const ben = by("calisan");
-  const ayniDept = { id: "x1", department: ben.department, manager: "", active: 1 };
-  const bagli = { id: "x2", department: "Başka", manager: ben.id, active: 1 };
-  const baska = { id: "x3", department: "Başka", manager: "", active: 1 };
+  const ayniDept = { id: "x1", department: ben.department, manager: "", active: 1, role: "employee" };
+  const bagli = { id: "x2", department: "Başka", manager: ben.id, active: 1, role: "employee" };
+  const baska = { id: "x3", department: "Başka", manager: "", active: 1, role: "employee" };
+  // Saha turu: ekipteki değerlendirici ya da yönetici listede çıkmaz (sistemi kendisi kullanır).
+  assert.equal(canEnterFor(ben, { ...ayniDept, role: "pre" }), false);
+  assert.equal(canEnterFor(ben, { ...ayniDept, role: "manager" }), false);
   assert.equal(canEnterFor(ben, ayniDept), true);
   assert.equal(canEnterFor(ben, bagli), true);
   assert.equal(canEnterFor(ben, baska), false);
@@ -74,5 +77,15 @@ for (const f of ["lib/dashboard.ts", "app/page.tsx", "lib/mcp-tools.ts"])
     assert.ok(aramaKatla(a).includes(aramaKatla(b)), a + " / " + b);
   for (const f of ["app/page.tsx", "app/person-picker.tsx"])
     assert.ok(readFileSync(f, "utf8").includes("aramaKatla"), f);
+}
+// 7. Demoda "Ekip lideri" rolü var ve ekibinde adına öneri girebileceği en az üç çalışan bulunur (TR ve EN).
+{
+  assert.ok(/username: "ekip\.lideri"/.test(readFileSync("lib/vitrin.ts", "utf8")), "vitrin rol düğmesi");
+  for (const f of ["lib/vitrin/users.json", "lib/vitrin/en/users.json"]) {
+    const us = JSON.parse(readFileSync(f, "utf8"));
+    const lider = us.find((u: any) => u.username === "ekip.lideri");
+    assert.ok(lider, f);
+    assert.ok(us.filter((u: any) => canEnterFor(lider, u)).length >= 3, f + ": ekip lideri için en az 3 kişi");
+  }
 }
 console.log("kor-test-saha: tamam");

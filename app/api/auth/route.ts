@@ -15,7 +15,7 @@ import {
   SetupError,
   scopeCookie,
 } from "../../../lib/server";
-import { SHOWCASE_ROLES, SHOWCASE_USERNAMES, ensureVisitorWorkspace } from "../../../lib/vitrin";
+import { SHOWCASE_ROLES, SHOWCASE_USERNAMES, ensureShowcaseUsers, ensureVisitorWorkspace } from "../../../lib/vitrin";
 import { env } from "cloudflare:workers";
 import { localeFrom } from "../../../lib/i18n";
 /** Vitrinde öteki dildeki demoya bağlantı (IVME_ALT_DEMO_URL). Bağlantı metni o demonun dilindedir. */
@@ -87,10 +87,15 @@ export async function POST(req: Request) {
         .prepare("UPDATE users SET active=1, must_change=0 WHERE username=?")
         .bind(name)
         .run();
-      const u = await db()
+      let u = await db()
         .prepare("SELECT * FROM users WHERE username=?")
         .bind(name)
         .first<any>();
+      if (!u) {
+        // Yayından sonra eklenen örnek kişi: gece sıfırlamasını beklemeden eklenir.
+        await ensureShowcaseUsers();
+        u = await db().prepare("SELECT * FROM users WHERE username=?").bind(name).first<any>();
+      }
       if (!u)
         return json(
           {

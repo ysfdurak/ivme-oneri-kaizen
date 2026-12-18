@@ -48,6 +48,12 @@ function visitor(ip = '198.51.100.1') {
   [r, b] = await A.req('state');
   assert.ok(b.state.proposals.some(p => p.id === aId), 'rol değişince alan aynı');
 
+  // Yayından sonra eklenen örnek kişi (ör. Ekip lideri) gece sıfırlamasını beklemeden girebilir.
+  sqlite.exec("DELETE FROM users WHERE username='ekip.lideri'");
+  [r, b] = await A.req('auth', { action: 'showcase', username: 'ekip.lideri' });
+  assert.equal(r.status, 200, 'eksik örnek kişi girişte eklenir: ' + JSON.stringify(b));
+  assert.equal(b.user.username, 'ekip.lideri');
+  [r] = await A.req('auth', { action: 'showcase', username: 'admin' });
   [r, b] = await V.req('auth', { action: 'showcase', username: 'admin' });
   assert.equal(r.status, 200);
   assert.notEqual(V.jar.ivme_alan, A.jar.ivme_alan);

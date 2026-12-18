@@ -2771,5 +2771,11 @@
  "Yalnız kendi ekibinden biri adına öneri girebilirsin.": "You can only enter a proposal for someone in your own team.",
  "Fikre destek kaldırıldı.": "Idea support has been removed.",
  "numaralı önerin gönderildi. Ön değerlendirmeyi": "has been submitted. Pre-review by",
- "Bu bölümün süzgeçleri aşağıdadır; yukarıdaki rapor ayarları buraya uygulanmaz.": "This section has its own filters below; the report settings above do not apply here."
+ "Bu bölümün süzgeçleri aşağıdadır; yukarıdaki rapor ayarları buraya uygulanmaz.": "This section has its own filters below; the report settings above do not apply here.",
+ "Ekip lideri olarak deneyebileceklerin": "What you can try as a team lead",
+ "Yeni öneride “Ekibinden biri adına” alanından bilgisayarı olmayan bir ekip arkadaşını seç; öneri ve ödül onun olur, girenin sen olduğun görünür.": "In a new proposal, use “Entering for someone in your team” to pick a teammate without a computer; the proposal and reward are theirs, and it shows that you entered it.",
+ "Listede yalnız Çalışan rolündeki ekip arkadaşların çıkar; değerlendirici ve yöneticiler sistemi kendisi kullanır.": "Only teammates with the Employee role are listed; evaluators and managers use the system themselves.",
+ "Adına girdiğin önerinin durumunu Öneriler'de izle; karar senden değil değerlendiriciden çıkar.": "Follow the proposal you entered in Proposals; the decision comes from the evaluator, not from you.",
+ "Ekip lideri": "Team lead",
+ "Bilgisayarı olmayan ekip arkadaşın adına öneri gir": "Enter a proposal for a teammate without a computer"
 }
