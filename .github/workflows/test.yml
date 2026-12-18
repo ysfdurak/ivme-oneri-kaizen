@@ -26,6 +26,33 @@ jobs:
         run: ./scripts/test.sh
       - name: Öğrenme soru bankası kaynakları yerinde
         run: node tools/ogrenme-kontrol.mjs
+  ekran:
+    # Ekran testleri (kör test, 18 Aralık 2026): uygulama yerelde vitrin kipinde açılır; telefon ve bilgisayar genişliğinde,
+    # iki dilde taşma, tekerlekle değişen sayı alanı, kaybolan taslak ve dokunulmamış form denetlenir.
+    # Araç: ysfdurak.com/sablonlar/ekran-testleri (kopya değiştirilmez); ayar: tests/ekran/ekran.json.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Derle
+        run: pnpm build
+      - name: Uygulamayı başlat (yerel D1, vitrin)
+        run: |
+          nohup pnpm start --port 8799 > /tmp/ivme.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8799/ >/dev/null && break; sleep 2; done
+          curl -sf http://127.0.0.1:8799/ >/dev/null || { tail -50 /tmp/ivme.log; exit 1; }
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Playwright
+        run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Ekran testleri
+        run: python tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8799 --ayar tests/ekran/ekran.json
   docker:
     # Kurulum kiti: imaj kaynak koddan derlenir ve AĞSIZ, salt okunur başlatılarak denenir (kurulum/duman-testi.sh).
     runs-on: ubuntu-24.04

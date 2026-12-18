@@ -15,6 +15,8 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - Öneri aktarımında 200 karakterden uzun başlık ve 6000 karakterden uzun metin söylenmeden kısaltılıyordu; artık satır söylenir.
 - Yeni öneri formunda 3'ten fazla dosya seçilince fazlası söylenmeden atılıyordu; artık eklenmeyen dosyalar adıyla yazılır.
 - Sayı alanı odaktayken fare tekerleği değeri değiştiriyordu (ödül tutarı, puan, eşik); artık alan odaktan çıkar, değer aynı kalır.
+- Telefonda (360 px) yedi ekranda yazı kutusundan taştı: ana sayfa kazanç kutusu, pano katılım ve çubuklar, Tanınma rozetleri (bilgisayarda da), Ödüller kartı, Raporlar süzgeçleri, Kullanıcılar düğmeleri, Tanımlar kampanya satırı. Artık satır kırar ya da alta iner.
+- **Ekran testleri** (`tests/ekran/`, her PR'da): iki dilde ve iki genişlikte taşma ve tekerlek, yeni öneri taslağının yenileme ve dil değişiminden sonra kalması, boş formun kaydedilmemesi.
 - İngilizce ekranda tarihler ay adıyla yazılır ("18 Dec 2026"); 18/12/2026 okura göre farklı okunuyordu.
 - Telefonun (ya da tarayıcının) geri tuşu uygulamadan çıkarıyordu. Artık önce açık pencereyi, sonra öneriyi kapatır; benzer öneriden ilk öneriye, oradan listeye döner. Öneri penceresinde de "←" düğmesi var.
 

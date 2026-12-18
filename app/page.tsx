@@ -1457,6 +1457,7 @@ export default function App() {
           ).map(([id, label, Icon]) => (
             <button
               key={id}
+              data-ekran={id}
               className={page === id ? "active" : ""}
               onClick={() => navigate(id)}
             >
@@ -1468,7 +1469,7 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <button className="sidebar-new" onClick={() => navigate("new")}>
+        <button className="sidebar-new" data-ekran="new" onClick={() => navigate("new")}>
           <Plus size={19} /> Yeni öneri oluştur
         </button>
         <div className="sidebar-bottom">
