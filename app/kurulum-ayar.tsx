@@ -3,7 +3,7 @@
 // Onaylı kurulum bildirimi ve varsayılan kapalı sürüm kontrolü: lib/kurulum.ts, kurulum/KURULUM.md → "Haberleşme".
 import React, { useEffect, useState } from "react";
 import { PackageCheck } from "lucide-react";
-import { intlLocale } from "../lib/i18n";
+import { gunYaz } from "../lib/i18n";
 import { Field } from "./field";
 
 type Durum = {
@@ -16,7 +16,7 @@ type Durum = {
   };
 };
 
-const gun = (t?: number) => (t ? new Date(t).toLocaleDateString(intlLocale()) : "");
+const gun = (t?: number) => (t ? gunYaz(t) : "");
 const EPOSTA = "iletisim@ysfdurak.com";
 
 export default function KurulumAyar({ orgName }: { orgName?: string }) {

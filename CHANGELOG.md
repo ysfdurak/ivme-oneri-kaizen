@@ -10,6 +10,12 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - Revizyon için önerene dönen öneride öneren, destek birimi (IT, Teknik İşler) seçebiliyor ve talep numarası girebiliyordu. Artık yalnız metni düzeltip geri gönderir; birimleri değerlendirici seçer.
 - Revizyonda fotoğraf ya da belge eklenemiyordu; değerlendirici fotoğraf istese bile alan yoktu. Artık "Düzenle ve tekrar gönder" penceresinden eklenir (önceki ekler silinmez).
 - "Sonraki adım" yazısı, aksiyon planı eklendikten sonra da "Aksiyon planı bekleniyor" diyordu. Artık aksiyonların gerçek durumunu söyler.
+- **Kör test ön kontrolü (hata defteri):** Türkçe Excel'den kaydedilen CSV (Windows-1254) UTF-8 okunuyor, "Ayşe" adı "Ay�e" kaydediliyordu; artık kodlama tanınır. İngilizce aktarımda "1,500" 1,5 okunuyordu, ay/gün sırası belirsiz tarih ("03/04/2025") sessizce bir yöne çevriliyordu; artık sayı dosyanın diline göre okunur, belirsiz tarih satır numarasıyla sorulur. Okunamayan tutar 0 sayılmaz.
+- Kullanıcı yüklemede 2000. satırdan sonrası söylenmeden atılıyordu; artık dosyayı bölmeniz söylenir. Şablonların örnek satırları silinmeden yüklenirse gerçek kayıt oluyordu; artık "örnek satır" diye reddedilir. "EMAIL" gibi büyük harfli İngilizce başlık tanınmıyordu (e-postalar boş kalıyordu).
+- Öneri aktarımında 200 karakterden uzun başlık ve 6000 karakterden uzun metin söylenmeden kısaltılıyordu; artık satır söylenir.
+- Yeni öneri formunda 3'ten fazla dosya seçilince fazlası söylenmeden atılıyordu; artık eklenmeyen dosyalar adıyla yazılır.
+- Sayı alanı odaktayken fare tekerleği değeri değiştiriyordu (ödül tutarı, puan, eşik); artık alan odaktan çıkar, değer aynı kalır.
+- İngilizce ekranda tarihler ay adıyla yazılır ("18 Dec 2026"); 18/12/2026 okura göre farklı okunuyordu.
 - Telefonun (ya da tarayıcının) geri tuşu uygulamadan çıkarıyordu. Artık önce açık pencereyi, sonra öneriyi kapatır; benzer öneriden ilk öneriye, oradan listeye döner. Öneri penceresinde de "←" düğmesi var.
 
 ### Değişti
@@ -20,6 +26,7 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - Panodaki aksiyon dağılımında "Yapılamadı" olanlar da sayılır.
 
 ### Changed (English)
+- Blind-test pre-check: CSV files saved by Turkish Excel (Windows-1254) are decoded correctly; English imports read "1,500" as 1500 and ask about ambiguous dates such as 03/04/2025; unreadable amounts are rejected instead of becoming 0; template sample rows are rejected; user uploads over 2000 rows and over-long imported texts are reported instead of being cut silently; upper-case English headers such as EMAIL are recognised; extra attachments are named instead of being dropped; the mouse wheel no longer changes a focused number field; English dates use month names.
 - While a proposal is back with its author for revision, the author can no longer select support units or enter ticket numbers; only the evaluator can. The author can now add photos or a PDF when revising.
 - The phone/browser back button now closes the dialog, then the proposal, instead of leaving the app. Pre-evaluators, gain, scoring, support and reward owners land on the work waiting for them and no longer see dashboards, reports or exports; they can read similar proposals in place.
 - There are no separate "start" and "finish" steps any more: the first action moves a proposal to implementation, and closing the last open action moves it on to gain entry. An action is either open or closed (done / could not be done) and can be reopened.

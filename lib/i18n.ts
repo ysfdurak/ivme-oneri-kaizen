@@ -28,6 +28,17 @@ export const getLocale = () => current;
 export const setLocale = (l: Locale) => void (current = l);
 /** Sayı ve tarih biçimi için Intl dil kodu. */
 export const intlLocale = (l: Locale = current) => (l === "en" ? "en-GB" : "tr-TR");
+/** Tarih ekranda: İngilizcede ay adıyla ("18 Dec 2026"), çünkü 18/12/2026 ile 12/18/2026 okura göre değişir
+ * (hata defteri "İngilizce sürümde tarih gg/aa/yyyy çıktı"). Türkçede 18.12.2026. */
+const GUN_EN: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
+export const gunYaz = (v: string | number | Date) =>
+  new Date(v).toLocaleDateString(intlLocale(), current === "en" ? GUN_EN : undefined);
+/** Tarih ve saat ekranda (aynı kural). */
+export const anYaz = (v: string | number | Date) =>
+  new Date(v).toLocaleString(
+    intlLocale(),
+    current === "en" ? { ...GUN_EN, hour: "2-digit", minute: "2-digit" } : undefined,
+  );
 
 const dict: Record<string, string> = en as any;
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
