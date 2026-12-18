@@ -2763,5 +2763,13 @@
  "başlık 200 karakterden uzun (": "title is longer than 200 characters (",
  "{0} 6000 karakterden uzun ({1})": "{0} is longer than 6000 characters ({1})",
  "kazanç tutarı okunamadı (": "savings amount could not be read (",
- "maliyet okunamadı (": "cost could not be read ("
+ "maliyet okunamadı (": "cost could not be read (",
+ "{0} numaralı önerin gönderildi. Ön değerlendirmeyi {1} yapacak.": "Your proposal {0} has been submitted. {1} will do the pre-review.",
+ "yapacak.": ".",
+ "Adımı göstermeden gönder (anonim öneri)": "Hide my name (anonymous proposal)",
+ "Ekibinden biri adına giriyorsan kimin önerisi?": "Entering for someone in your team? Whose proposal is it?",
+ "Yalnız kendi ekibinden biri adına öneri girebilirsin.": "You can only enter a proposal for someone in your own team.",
+ "Fikre destek kaldırıldı.": "Idea support has been removed.",
+ "numaralı önerin gönderildi. Ön değerlendirmeyi": "has been submitted. Pre-review by",
+ "Bu bölümün süzgeçleri aşağıdadır; yukarıdaki rapor ayarları buraya uygulanmaz.": "This section has its own filters below; the report settings above do not apply here."
 }

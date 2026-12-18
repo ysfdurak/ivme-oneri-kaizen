@@ -1,6 +1,7 @@
 "use client";
 // Kişi seçici: yazdıkça ad, departman veya kullanıcı adına göre süzülen liste (ad · departman · rol).
 // Tek kişi veya çoklu seçim yapılabilir; klavyeyle (↑ ↓ Enter Esc) kullanılabilir.
+import { aramaKatla } from "../lib/baslik";
 import React, { useId, useMemo, useRef, useState } from "react";
 import { X, Search } from "lucide-react";
 import { ROLES, User } from "../lib/model";
@@ -17,7 +18,8 @@ type Props = {
   label?: string;
 };
 
-const norm = (s: string) => s.toLocaleLowerCase("tr");
+// Arama katlaması uygulamanın her yerinde aynı (lib/baslik.ts › aramaKatla).
+const norm = (s: string) => aramaKatla(s);
 
 export default function PersonPicker({
   users,

@@ -20,6 +20,7 @@ import {
   endorseView,
   gainFigures,
   supportWaits,
+  todayTR,
 } from "./model";
 import { isLegacyScore, scoreGrade, scoringOf } from "./definitions";
 import { findSimilarSafe } from "./similarity";
@@ -153,7 +154,6 @@ export async function runTool(
   const brief = (p: Proposal) => ({
     id: p.id,
     baslik: p.title,
-    destek: p.endorseCount || 0,
     bolum: p.operation,
     durum: p.status,
     asamada_gun: stageDays(p.stageAt),
@@ -177,7 +177,7 @@ export async function runTool(
         (x, y) =>
           y.gecikme_gun - x.gecikme_gun || y.asamada_gun - x.asamada_gun,
       );
-      const today = new Date().toISOString().slice(0, 10);
+      const today = todayTR();
       const actions = visible.flatMap((p) =>
         CLOSED.includes(p.status)
           ? []

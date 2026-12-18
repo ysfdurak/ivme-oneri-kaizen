@@ -22,8 +22,7 @@ import {
   gainFigures,
   DAY_COUNT,
   daysBetween,
-  dayUnit,
-  } from "../lib/model";
+  dayUnit, kisiEtiketi } from "../lib/model";
 import {
   isLegacyScore,
   listOf,
@@ -88,6 +87,10 @@ export default function ReportsPage({
           userId={user.id}
         />
         <h2 className="section-title">Hazır tablolar</h2>
+        {/* Kör test 18.12.2026: üstte "Tamamlanan" seçiliyken alttaki dağılım hepsini sayıyordu; iki süzgeç takımı ayrı. */}
+        <p className="muted section-note">
+          Bu bölümün süzgeçleri aşağıdadır; yukarıdaki rapor ayarları buraya uygulanmaz.
+        </p>
         <div className="report-controls panel">
           <Field label="Departman">
             <select
@@ -123,7 +126,7 @@ export default function ReportsPage({
               <option value="">Tüm kişiler</option>
               {users.map((x) => (
                 <option key={x.id} value={x.id}>
-                  {x.name}
+                  {kisiEtiketi(x, users)}
                 </option>
               ))}
             </select>

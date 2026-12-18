@@ -9,3 +9,7 @@ export const baslikKatla = (s: any) =>
     .replace(/i̇/g, "i")
     .replace(/ı/g, "i")
     .replace(/\s+/g, " ");
+
+/** Arama için katlama: "irsaliye" aramasında "Irsaliye", "İrsaliye", "IRSALIYE" bulunur (hata defteri "Her arama kutusu
+ * aynı katlama fonksiyonunu kullanır"; kör test 18.12.2026). Başlık katlamasıyla aynı kural. */
+export const aramaKatla = baslikKatla;

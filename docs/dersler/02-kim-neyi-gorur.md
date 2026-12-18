@@ -30,7 +30,7 @@ flowchart LR
     A[(workspace<br/>tüm öneriler<br/>gerçek kimliklerle)] --> B{canSee?}
     B -- hayır --> X[listeye girmez]
     B -- evet --> C[redactProposal<br/>anonimse önereni 'anonim' yap]
-    C --> D[endorseView<br/>destekleyenlerin kimliği yerine sayı]
+    C --> D[endorseView<br/>eski destek listesi silinir]
     D --> E[ek dosya: içerik değil<br/>yalnız ad ve boyut]
     E --> F[Tarayıcıya giden kopya]
     A --> G[redactSideRecords<br/>ödül + devir kayıtları]

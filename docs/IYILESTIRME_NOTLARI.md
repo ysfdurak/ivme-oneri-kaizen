@@ -530,6 +530,8 @@ Tanımlar → **Eski önerileri aktar** (yalnız sistem yöneticisi). Ayrıntıl
 
 ## Fikre destek ve kod bölme (20 Kasım 2026)
 
+> **18 Aralık 2026: fikre destek kaldırıldı.** Kör testte saha kararı: "Bu fikri destekliyorum diye bir alana ihtiyaç yok." Düğmeler, sayı ve `endorse` komutu kaldırıldı; eski kayıtlardaki liste silinmedi ama hiçbir yere gönderilmez (`endorseView`). Aşağıdaki bölüm tarihçe olarak duruyor.
+
 - **Ne var?** Çalışan yeni öneri yazarken "Buna benzer öneriler var" panelinde her benzer kaydın yanında **Destekle** düğmesi görür. Aynı fikir zaten varsa yeniden göndermek yerine onu destekler; mükerrer kayıt azalır, değerlendirici hangi sorunun çok kişiyi etkilediğini görür. Öneri detayında (Özet sekmesi) "Fikre destek: N kişi destekliyor" ve öneriyi görebilen, öneren olmayan kişiler için **Bu fikri destekliyorum / Desteği geri al**. MCP'de `destek` alanı (sayı).
 - **Kurallar** (`lib/workflow.ts › endorse`, `lib/model.ts › canEndorse`): yalnızca açık öneri; öneren ve ortak öneren kendini destekleyemez; aç/kapa, aynı kişi iki kez sayılmaz. Görme yetkisi **gerekmez**: çalışan başkasının önerisini açamaz ama benzer listesinde başlığını gördüğü fikri destekleyebilir. Destek geçmişe yazılmaz (gürültü olmasın), yalnız kaydın sürümü artar.
 - **Gizlilik:** Kayıtta destekleyenlerin kimliği (`endorsements`) tutulur ama **kimseye gitmez**; `endorseView` dışarı giden kopyada listeyi siler, yalnızca `endorseCount` ve `endorsedByMe` bırakır (`/api/state`, `/api/similar`, MCP). Destek gizli oy gibidir: öneren, yönetici ve sistem yöneticisi kimin desteklediğini görmez. Böylece "amirimin fikrini desteklemezsem ne olur" baskısı oluşmaz.

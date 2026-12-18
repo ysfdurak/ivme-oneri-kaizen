@@ -12,6 +12,7 @@ import {
   overdueDays,
   IMPLEMENTATION_DONE,
   IN_IMPLEMENTATION,
+  todayTR,
 } from "./model";
 
 /** Panodaki raporlar. Yönetici bunları tek tek pasife çekebilir. */
@@ -245,7 +246,7 @@ export const ACTION_STATUSES = [
 /** Aksiyonun hedef tarihi geçmiş ve tamamlanmamışsa kaç gün geciktiği. */
 export function actionLateDays(
   a: any,
-  today = new Date().toISOString().slice(0, 10),
+  today = todayTR(),
 ) {
   if (
     !a.due ||

@@ -40,8 +40,10 @@ type Props = {
 };
 
 // Para, uygulamanın geri kalanıyla aynı biçimde: sembol önde (₺1.670.500 / $1,670,500).
-const fmt = (n: number, money?: boolean) =>
-  money
+const fmt = (n: number | null | undefined, money?: boolean) =>
+  n === null || n === undefined
+    ? "—"
+    : money
     ? currency() + n.toLocaleString(intlLocale(), { maximumFractionDigits: 0 })
     : n.toLocaleString(intlLocale(), { maximumFractionDigits: 1 });
 
@@ -160,9 +162,9 @@ export default function ReportBuilder({
       [groupLabel, ...result.columns.map((x) => x.label)],
       ...result.rows.map((r) => [
         r.label,
-        ...result.columns.map((x) => r.values[x.id]),
+        ...result.columns.map((x) => r.values[x.id] ?? ""),
       ]),
-      ["Toplam", ...result.columns.map((x) => result.total[x.id])],
+      ["Toplam", ...result.columns.map((x) => result.total[x.id] ?? "")],
     ]);
   const select = (
     label: string,
@@ -478,7 +480,8 @@ export default function ReportBuilder({
           }
         >
           {result.rows.map((r) => {
-            const v = r.values[primary.id] || 0;
+            const ham = r.values[primary.id];
+            const v = ham || 0;
             return (
               <li key={r.key}>
                 <div className="hbar-static">
@@ -497,7 +500,7 @@ export default function ReportBuilder({
                           .join(" · ")}
                       </small>
                     </span>
-                    <span className="hbar-value">{fmt(v, primary.money)}</span>
+                    <span className="hbar-value">{fmt(ham, primary.money)}</span>
                   </span>
                   <span className="hbar-track" aria-hidden="true">
                     <i

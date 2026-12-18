@@ -41,7 +41,6 @@ import {
   Settings2,
   FileText,
   TrendingUp,
-  ThumbsUp,
   LoaderCircle,
   MessageSquare,
   Bell,
@@ -80,10 +79,11 @@ import {
   dayUnit,
   stageDays,
   setCurrency,
-  canEndorse,
   canEvaluate,
   MAX_FORWARDS,
   MAX_REVISION_FILES,
+  canEnterFor,
+  todayTR,
 } from "../lib/model";
 import { nextStep } from "../lib/next-step";
 import DashboardPage from "./dashboard-page";
@@ -110,6 +110,7 @@ import {
 import RewardsPage from "./rewards-page";
 import { DemoGuide } from "./demo-guide";
 import { useBackButton } from "./use-back-button";
+import { aramaKatla } from "../lib/baslik";
 import { geriBildirimBaslat, olc, olcumBaslat, type OlcumAyari } from "./olcum";
 import { pickRule, rewardText } from "../lib/rewards";
 import { REPORTS } from "../lib/dashboard";
@@ -793,15 +794,6 @@ export default function App() {
       setBusy(false);
     }
   }
-  /** Benzer öneri listesinden fikre destek: başarılıysa panel kendi satırını günceller. */
-  async function endorseSimilar(id: string, on: boolean) {
-    const b = await command(
-      { action: "endorse", id, on },
-      false,
-      on ? "Bu fikri desteklediğin kaydedildi." : "Desteğin geri alındı.",
-    );
-    return !!b;
-  }
   function open(type: string, data: any = {}) {
     setError("");
     setDraft(data);
@@ -908,8 +900,8 @@ export default function App() {
           p.location || "",
         ]
           .join(" ")
-          .toLocaleLowerCase("tr")
-          .includes(search.toLocaleLowerCase("tr"))) &&
+          .replace(/[\s\S]+/, aramaKatla)
+          .includes(aramaKatla(search))) &&
       (!statusFilter ||
         (statusFilter === "__late"
           ? overdueDays(p) > 0
@@ -1165,6 +1157,8 @@ export default function App() {
       attachments: [...form.attachments, ...items].slice(0, 3),
     }));
   }
+  // Başkası adına giriş yalnız kendi ekibinden biri için (lib/model.ts › canEnterFor, sunucu da aynı kuralı uygular).
+  const ekipArkadaslari = user ? sortedUsers.filter((x) => canEnterFor(user, x)) : [];
   // Kişi seçimleri yazdıkça süzülen listeyle yapılır (ad · departman · rol).
   const userSelect = (
     value: string,
@@ -2634,9 +2628,9 @@ export default function App() {
                           form.urgent
                             ? b.id + " numaralı acil risk İSG'ye iletildi."
                             : b.id +
-                          " numaralı önerin gönderildi. Ön değerlendirme için " +
+                          " numaralı önerin gönderildi. Ön değerlendirmeyi " +
                           pre +
-                          " kişisine iletildi.",
+                          " yapacak.",
                       );
                       if (result) {
                         clearDraft();
@@ -2761,13 +2755,11 @@ export default function App() {
                               </small>
                             </span>
                           </label>
-                          {!form.anonymous && (
+                          {!form.anonymous && ekipArkadaslari.length > 0 && (
                             <div className="field" style={{ marginTop: 16 }}>
-                              <span>Başkası adına giriyorsan kimin önerisi?</span>
+                              <span>Ekibinden biri adına giriyorsan kimin önerisi?</span>
                               <PersonPicker
-                                users={sortedUsers.filter(
-                                  (x) => x.active !== 0 && x.id !== user.id,
-                                )}
+                                users={ekipArkadaslari}
                                 value={form.onBehalfOf || ""}
                                 onChange={(v: string) =>
                                   setForm({
@@ -2977,7 +2969,7 @@ export default function App() {
                               }
                             />
                             <span>
-                              <b>Adımı gizle (anonim öneri)</b>
+                              <b>Adımı göstermeden gönder (anonim öneri)</b>
                               <small>
                                 Değerlendiriciler ve yöneticiler adını görmez;
                                 departmanın raporlarda görünür. Sen önerini
@@ -3174,7 +3166,6 @@ export default function App() {
                               operation: form.operation,
                               category: form.category,
                             }}
-                            onEndorse={endorseSimilar}
                           />
                         </>
                       )}
@@ -3510,8 +3501,8 @@ export default function App() {
                                 " " +
                                 ROLES[u.role]
                               )
-                                .toLocaleLowerCase("tr")
-                                .includes(userSearch.toLocaleLowerCase("tr")),
+                                .replace(/[\s\S]+/, aramaKatla)
+                                .includes(aramaKatla(userSearch)),
                           )
                           .map((u) => {
                             const w = workload(u.id);
@@ -4006,35 +3997,6 @@ export default function App() {
                         <b>{p.location}</b>
                       </div>
                     )}
-                    <div className="endorse-meta">
-                      <small>Fikre destek</small>
-                      <b>
-                        <ThumbsUp size={14} aria-hidden="true" />{" "}
-                        {p.endorseCount || 0} kişi destekliyor
-                      </b>
-                      {canEndorse(p, user.id) && (
-                        <button
-                          type="button"
-                          className={
-                            "text-button endorse-button" +
-                            (p.endorsedByMe ? " on" : "")
-                          }
-                          aria-pressed={!!p.endorsedByMe}
-                          disabled={busy}
-                          onClick={() =>
-                            command(
-                              { action: "endorse", id: p.id, on: !p.endorsedByMe },
-                              false,
-                              p.endorsedByMe
-                                ? "Desteğin geri alındı."
-                                : "Bu fikri desteklediğin kaydedildi.",
-                            )
-                          }
-                        >
-                          {p.endorsedByMe ? "Desteği geri al" : "Bu fikri destekliyorum"}
-                        </button>
-                      )}
-                    </div>
                     {(state?.rewards || [])
                       .filter(
                         (r) =>
@@ -4170,7 +4132,6 @@ export default function App() {
                       <SimilarPanel
                         id={p.id}
                         onOpen={(id) => selectDetail(id)}
-                        onEndorse={endorseSimilar}
                         onDuplicate={
                           p.owner === user.id || admin || manager
                             ? (x) =>
@@ -4509,7 +4470,7 @@ export default function App() {
                           <small>
                             {who(a.owner)} · Hedef: {date(a.due)}{" "}
                             {!["Tamamlandı", "Yapılamadı"].includes(a.status) &&
-                              a.due < new Date().toISOString().slice(0, 10) && (
+                              a.due < todayTR() && (
                                 <em>Gecikti</em>
                               )}
                           </small>
@@ -5546,7 +5507,6 @@ export default function App() {
                           </b>
                         </>
                       )}
-                      .
                     </div>
                     {p.status === STAGES[0] && (
                       <DuplicateGate

@@ -10,6 +10,7 @@ import {
   Proposal,
   Transfer,
   TransferChange,
+  canEnterFor,
   canSee,
   managesProposal,
   Campaign,
@@ -302,6 +303,10 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     assert(
       !onBehalf || (validUser(onBehalf) && onBehalf !== u.id),
       "Adına giriş yaptığın kişiyi aktif kullanıcılardan seç.",
+    );
+    assert(
+      !onBehalf || canEnterFor(u, us.find((x) => x.id === onBehalf)),
+      "Yalnız kendi ekibinden biri adına öneri girebilirsin.",
     );
     assert(
       !onBehalf || !b.anonymous,
@@ -1585,20 +1590,9 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     return;
   }
   assert(!CLOSED.includes(p.status), "Kapalı kayıtta işlem yapılamaz.");
-  if (b.action === "endorse") {
-    // Fikre destek: görme yetkisi gerekmez (çalışan, benzer öneri uyarısında başkasının fikrini görür ve
-    // aynısını yeniden göndermek yerine destekleyebilir). Kimlik dışarı verilmez; geçmişe yazılmaz.
-    assert(
-      p.author !== u.id && !(p.coAuthors || []).includes(u.id),
-      "Kendi önerini destekleyemezsin.",
-    );
-    const list = new Set(p.endorsements || []);
-    if (b.on === false) list.delete(u.id);
-    else list.add(u.id);
-    p.endorsements = Array.from(list);
-    (p as any)._touched = true;
-    return;
-  }
+  // Fikre destek (18.12.2026 saha kararı) kaldırıldı: öneri sayısı ve puanlama dışında bir oy alanı istenmedi.
+  // Eski kayıtlardaki destek listesi silinmez ama hiçbir yere gönderilmez (endorseView) ve yeni destek alınmaz.
+  assert(b.action !== "endorse", "Fikre destek kaldırıldı.");
   if (b.action === "forward") {
     assert(responsible, "Yönlendirme yetkiniz yok.");
     assert(

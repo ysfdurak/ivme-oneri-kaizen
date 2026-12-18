@@ -20,7 +20,17 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - İngilizce ekranda tarihler ay adıyla yazılır ("18 Dec 2026"); 18/12/2026 okura göre farklı okunuyordu.
 - Telefonun (ya da tarayıcının) geri tuşu uygulamadan çıkarıyordu. Artık önce açık pencereyi, sonra öneriyi kapatır; benzer öneriden ilk öneriye, oradan listeye döner. Öneri penceresinde de "←" düğmesi var.
 
+- Raporda puanlanmış öneri yokken "Ortalama puan 0" (ve "Ort. sonuçlanma 0") yazıyordu; müdür bunu "o ay kötü geçmiş" diye okuyabilirdi. Artık "—" yazar, CSV'de boş hücre olur ve sıralamada sona gider.
+- Raporda aynı adlı iki kişi ayırt edilemiyordu; artık adın yanında departman yazar.
+- Sayfa yenilenince açık ekran ve öneri kayboluyor, ana sayfaya dönülüyordu; artık aynı yere dönülür.
+- Öneri ve kullanıcı aramasında "irsaliye" yazınca "Irsaliye" bulunmuyordu (Türkçe küçük harf "ı"); artık büyük-küçük harf ve ı/i farkı aramayı etkilemez.
+- Gece 00.00–03.00 arasında aksiyonların gecikmesi bir gün eksik hesaplanıyordu (UTC günü); artık Türkiye saatiyle.
+- Yazım: anonim öneri kutusu "Adımı göstermeden gönder"; gönderim iletisi "Ön değerlendirmeyi … yapacak"; kabul penceresindeki fazladan nokta.
+
 ### Değişti
+- **Başkası adına öneri yalnız kendi ekibinden biri için** (saha kararı): aynı departmandaki çalışma arkadaşı ya da yöneticisi sen olan çalışan. Ekibinde kimse yoksa alan görünmez; sunucu da başka ekipten birini reddeder.
+- **Fikre destek kaldırıldı** (saha kararı: "bu fikri destekliyorum diye bir alana ihtiyaç yok"). Öneri detayındaki ve benzer öneri panelindeki düğmeler, sayı ve MCP'deki alan kalktı; eski kayıtlardaki destek listesi hiçbir yere gönderilmez.
+- Raporlar › Hazır tablolar: bu bölümün kendi süzgeçleri olduğu ve üstteki rapor ayarlarının uygulanmadığı yazıyor.
 - **Tek adımı yapan rollerin (ön değerlendirici, kazanç, puanlama, destek ve ödül sorumlusu) ekranı sadeleşti:** giriş doğrudan bekleyen işlerine (İK için ödüllere) açılır. Kazanç toplamı, birim bekleme kartı, süreç dağılımı, Raporlar ve Excel aktarımı gösterilmez; öneride yalnız Özet ve Geçmiş sekmeleri durur (sonraki aşamada ona iş düşerse ilgili sekme açılır).
 - Karar veren kişi benzer önerinin metnini öneriden çıkmadan "Oku" ile açar; görme yetkisi olmayan benzer önerilerin de metnini (kimlik olmadan) okuyabilir.
 - **"Uygulamayı başlat" ve "Uygulamayı sonuçlandır" adımları kalktı.** İlk aksiyon yazılınca öneri uygulamaya, son açık aksiyon kapanınca (en az biri yapıldıysa ve beklenen destek birimi yoksa) kazanç girişine kendiliğinden geçer. Hiçbiri yapılamadıysa karar sorumludadır: yeni aksiyon ekler ya da "Uygulanamadı olarak kapat" der.
@@ -28,6 +38,7 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - Panodaki aksiyon dağılımında "Yapılamadı" olanlar da sayılır.
 
 ### Changed (English)
+- Entering a proposal on someone's behalf is limited to your own team. "Idea support" was removed. Report averages show "—" instead of 0 when nothing was scored; same-name people show their department; reloading keeps the open screen; search ignores Turkish dotted/dotless i; overdue actions use Turkey time.
 - Blind-test pre-check: CSV files saved by Turkish Excel (Windows-1254) are decoded correctly; English imports read "1,500" as 1500 and ask about ambiguous dates such as 03/04/2025; unreadable amounts are rejected instead of becoming 0; template sample rows are rejected; user uploads over 2000 rows and over-long imported texts are reported instead of being cut silently; upper-case English headers such as EMAIL are recognised; extra attachments are named instead of being dropped; the mouse wheel no longer changes a focused number field; English dates use month names.
 - While a proposal is back with its author for revision, the author can no longer select support units or enter ticket numbers; only the evaluator can. The author can now add photos or a PDF when revising.
 - The phone/browser back button now closes the dialog, then the proposal, instead of leaving the app. Pre-evaluators, gain, scoring, support and reward owners land on the work waiting for them and no longer see dashboards, reports or exports; they can read similar proposals in place.
