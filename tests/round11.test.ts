@@ -277,7 +277,6 @@ step({
   owner: "teknik",
   due: today,
 });
-step({ action: "start" });
 call(
   {
     action: "actionUpdate",
@@ -287,7 +286,6 @@ call(
   },
   by("teknik"),
 );
-step({ action: "finish", outcome: "implemented" });
 // Kazanç türü listeden; yeni tür eklenebilir, "Parasal" kilitli.
 const gt = listOf(s, "gainTypes").map((x) => ({ ...x }));
 assert.throws(

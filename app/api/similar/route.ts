@@ -1,6 +1,6 @@
 import { current, db, json, users, sameOrigin, wsId } from "../../../lib/server";
 import { loadState } from "../../../lib/store";
-import { canEndorse, canSee } from "../../../lib/model";
+import { STAGES, canEndorse, canSee } from "../../../lib/model";
 import { migrateState } from "../../../lib/migrate";
 import { findSimilarSafe } from "../../../lib/similarity";
 import { possibleDuplicates } from "../../../lib/similar";
@@ -19,10 +19,15 @@ async function run(req: Request, input: any) {
   const state = migrateState(loaded.state, allUsers);
   const ctx = { users: allUsers, matrix: state.matrix, org: state.settings?.org };
   let target = input;
+  // Karar veren kişi (değerlendirme aşamasındaki sorumlu) benzer önerinin metnini de okur: mükerrer kararı başlıkla verilmez.
+  let decider = false;
   if (input.id) {
     const p = state.proposals.find((x: any) => x.id === input.id);
     if (!p || !canSee(p, u, ctx)) return json({ error: "Öneri bulunamadı." }, 404);
     target = p;
+    decider =
+      u.role === "admin" ||
+      (p.owner === u.id && [STAGES[0], STAGES[1]].includes(p.status));
   }
   if (!target?.title) return json({ items: [] });
   const { hits } = await findSimilarSafe(target, state.proposals, state.settings?.synonyms || []);
@@ -45,6 +50,16 @@ async function run(req: Request, input: any) {
       score: h.score,
       shared: h.shared,
       sameOperation: h.sameOperation,
+      ...(decider
+        ? {
+            problem: h.proposal.problem,
+            solution: h.proposal.solution,
+            rejectReason:
+              h.proposal.status === "Reddedildi"
+                ? h.proposal.rejectReason || ""
+                : "",
+          }
+        : {}),
       canOpen: canSee(h.proposal, u, ctx),
       // Destek: kimlik değil, yalnızca sayı ve görüntüleyenin kendi durumu.
       endorseCount: (h.proposal.endorsements || []).length,

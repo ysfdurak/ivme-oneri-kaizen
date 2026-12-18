@@ -1,6 +1,7 @@
 import { applyImport } from "./proposal-import";
 import { possibleDuplicates } from "./similar";
 import {
+  implementationState,
   STAGES,
   CLOSED,
   REJECT_REASONS,
@@ -18,6 +19,9 @@ import {
   NOT_IMPLEMENTED_REASONS,
   MANAGER_ROLES,
   MAX_FORWARDS,
+  MAX_REVISION_FILES,
+  MAX_FILES_TOTAL,
+  filesTotal,
   SAFETY,
   canEvaluate,
   leaveOf,
@@ -262,6 +266,13 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
           : ""),
     );
   };
+  // Uygulamanın ayrı "başlat / bitir" adımı yok (saha kuralı, 17.12.2026): ilk aksiyon yazılınca uygulama başlar,
+  // son açık aksiyon kapanınca (en az biri yapıldıysa ve beklenen birim yoksa) öneri kazanç girişine geçer.
+  const advance = (p: Proposal) => {
+    if (p.status === STAGES[2] && p.actions.length) setStage(p, STAGES[3]);
+    if (p.status === STAGES[3] && implementationState(p) === "ready")
+      setStage(p, STAGES[4]);
+  };
   // Öneri geri alınır ya da iptal edilirse ödenmemiş ödülleri de iptal edilir.
   const cancelRewards = (p: Proposal, why: string) => {
     for (const r of s.rewards || [])
@@ -322,6 +333,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         ),
       "En fazla 3 adet, her biri 500 KB altında PNG/JPG/WebP/PDF eklenebilir.",
     );
+    assert(filesTotal(attachments) <= MAX_FILES_TOTAL, "Dosyalar toplamda çok büyük. Daha küçük bir PDF seç ya da daha az dosya ekle.");
     const coAuthors: string[] = Array.isArray(b.coAuthors)
       ? Array.from(new Set(b.coAuthors as string[]))
       : [];
@@ -1481,7 +1493,10 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
   const ctx = { users: us, matrix: s.matrix, org: s.settings?.org };
   const admin = u.role === "admin",
     manager = managesProposal(p, u, ctx);
-  const responsible = admin || p.owner === u.id;
+  // Revizyonda öneri öneren kişidedir ama o yalnız metni düzeltip geri gönderir (resubmit); destek birimi seçmek,
+  // talep numarası girmek gibi sorumlu işlemleri değerlendiricinindir.
+  const responsible =
+    admin || (p.owner === u.id && p.status !== "Revizyon bekliyor");
   if (b.action === "cancel") {
     assert(admin || manager, "İptal yetkiniz yok.");
     assert(
@@ -1723,6 +1738,38 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       b.problem?.length >= 10 && b.solution?.length >= 5,
       "Açıklamaları tamamlayın.",
     );
+    // Değerlendirici çoğu zaman fotoğraf ister; revizyonda da eklenebilmeli.
+    const files = Array.isArray(b.attachments) ? b.attachments : [];
+    assert(
+      files.length <= 3 &&
+        files.every(
+          (a: any) =>
+            a?.name &&
+            /^data:(image\/(png|jpeg|webp)|application\/pdf);base64,/.test(
+              a.data,
+            ) &&
+            a.data.length < 700000,
+        ),
+      "En fazla 3 adet, her biri 500 KB altında PNG/JPG/WebP/PDF eklenebilir.",
+    );
+    assert(
+      !files.length || p.attachments.length + files.length <= MAX_REVISION_FILES,
+      "Bu öneride revizyonla birlikte en fazla 5 ek olabilir.",
+    );
+    assert(
+      !files.length ||
+        filesTotal(p.attachments) + filesTotal(files) <= MAX_FILES_TOTAL,
+      "Dosyalar toplamda çok büyük. Daha küçük bir PDF seç ya da daha az dosya ekle.",
+    );
+    for (const a of files)
+      p.attachments.push({
+        name: String(a.name).slice(0, 120),
+        data: a.data,
+        kind: /^data:image\//.test(a.data) ? "before" : "",
+        at: now,
+        by: u.id,
+      });
+    if (files.length) log(p, "Revizyonda dosya eklendi: " + files.length);
     log(
       p,
       "Öneri revize edildi. Önceki mevcut durum: " +
@@ -1886,9 +1933,13 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       log(p, "Kabul notu: " + b.note.trim().slice(0, 1000));
     return;
   }
+  // Kazanç girişinde iş başka birine geçmiş olabilir; aksiyonları yine değerlendiren düzeltir.
+  const actionLead =
+    responsible || (p.status === STAGES[4] && p.evaluator === u.id);
   if (b.action === "addAction") {
     assert(
-      responsible && [STAGES[2], STAGES[3]].includes(p.status),
+      (responsible && [STAGES[2], STAGES[3]].includes(p.status)) ||
+        (actionLead && p.status === STAGES[4] && !p.quickKaizen),
       "Aksiyon ekleme yetkiniz yok.",
     );
     assert(
@@ -1913,6 +1964,9 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       proposalId: p.id,
       actionId: p.actions[p.actions.length - 1].id,
     });
+    // Unutulan iş kazanç girişindeyken eklenirse öneri uygulamaya döner.
+    if (p.status === STAGES[4]) setStage(p, STAGES[3]);
+    else advance(p);
     return;
   }
   if (b.action === "editWork") {
@@ -1955,13 +2009,25 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
   }
   if (b.action === "actionUpdate") {
     const a = p.actions.find((a) => a.id === b.itemId);
-    assert(a && (responsible || a.owner === u.id), "Aksiyon yetkiniz yok.");
+    assert(a && (actionLead || a.owner === u.id), "Aksiyon yetkiniz yok.");
+    // Aksiyonun ara durumu yok: açıktır ya da kapanmıştır. "Başlamadı" = açık (yanlış kapatılan yeniden açılır).
     assert(
-      ["Başlamadı", "Devam ediyor", "Tamamlandı", "Yapılamadı"].includes(
-        b.status,
-      ),
+      ["Başlamadı", "Tamamlandı", "Yapılamadı"].includes(b.status),
       "Geçersiz durum.",
     );
+    assert(
+      [STAGES[2], STAGES[3], STAGES[4]].includes(p.status),
+      "Bu aşamada aksiyon değiştirilemez.",
+    );
+    if (b.status === "Başlamadı") {
+      a.status = b.status;
+      a.evidence = undefined;
+      a.doneAt = undefined;
+      log(p, "Aksiyon yeniden açıldı: " + a.title);
+      if (p.status === STAGES[4]) setStage(p, STAGES[3]);
+      else advance(p);
+      return;
+    }
     if (b.status === "Yapılamadı") {
       // Aksiyon kapanışı zorunlu seçimdir: yapıldı ya da yapılamadı; yapılamadıysa nedeni yazılır.
       reason();
@@ -1969,6 +2035,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       a.evidence = String(b.reason).trim().slice(0, 1000);
       a.doneAt = now;
       log(p, "Aksiyon: " + a.title + " · Yapılamadı · Neden: " + a.evidence);
+      advance(p);
       return;
     }
     a.status = b.status;
@@ -1990,18 +2057,12 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
           ? " · Sonuç: " + a.evidence
           : ""),
     );
-    return;
-  }
-  if (b.action === "start") {
-    assert(
-      responsible && p.status === STAGES[2] && p.actions.length,
-      "Önce aksiyon planı ekleyin.",
-    );
-    setStage(p, STAGES[3]);
+    advance(p);
     return;
   }
   if (b.action === "finish") {
-    // Uygulama sonucu zorunlu seçim: "implemented" (uygulandı) ya da "notImplemented" (uygulanamadı).
+    // "notImplemented": uygulanamadı olarak kapatır. "implemented": normalde gerekmez, aşama kendiliğinden ilerler;
+    // aksiyonları kapalıyken bu aşamaya geri alınan (ya da eski sürümden kalan) öneri için durur.
     // Uygulanamayan öneri kazanç adımına gitmez; nedeniyle "Uygulanamadı" durumunda kapanır.
     assert(
       ["implemented", "notImplemented"].includes(b.outcome),
@@ -2047,7 +2108,10 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       });
       return;
     }
-    assert(responsible && p.status === STAGES[3], "Yetkiniz yok.");
+    assert(
+      responsible && [STAGES[2], STAGES[3]].includes(p.status),
+      "Yetkiniz yok.",
+    );
     assert(
       p.actions.length &&
         p.actions.every((a) =>
@@ -2093,6 +2157,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     } else if (open.length) {
       for (const a of open) a.status = "Tamamlandı";
       log(p, b.unit + " bekleme işareti kaldırıldı.");
+      advance(p);
     }
     return;
   }
@@ -2119,6 +2184,10 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       "500 KB altında PNG/JPG/WebP/PDF ekleyin.",
     );
     assert(p.attachments.length < 6, "Bir öneride en fazla 6 ek olabilir.");
+    assert(
+      filesTotal(p.attachments) + a.data.length <= MAX_FILES_TOTAL,
+      "Dosyalar toplamda çok büyük. Daha küçük bir PDF seç ya da daha az dosya ekle.",
+    );
     p.attachments.push({
       name: String(a.name).slice(0, 120),
       data: a.data,
@@ -2161,6 +2230,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     );
     a.status = b.status;
     log(p, a.unit + " · " + a.title + " · " + b.status);
+    advance(p);
     return;
   }
   if (b.action === "gain") {

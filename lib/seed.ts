@@ -165,7 +165,7 @@ export function initialState(): State {
                   title: "Pilot uygulamayı tamamla ve sonucu ölç",
                   owner: "operasyon",
                   due: "2026-11-02",
-                  status: n >= 4 ? "Tamamlandı" : "Devam ediyor",
+                  status: n >= 4 ? "Tamamlandı" : "Başlamadı",
                 },
               ]
             : [],

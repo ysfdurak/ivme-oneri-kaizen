@@ -1,6 +1,7 @@
 // Durum panosu hesaplamaları. Saf fonksiyonlardır: aynı veriyle her zaman aynı sonucu verir,
 // arayüzden bağımsız test edilir ve ileride MCP aracı olarak da aynen kullanılabilir.
 import {
+  actionClosed,
   CLOSED,
   countsAsProposal,
   STAGES,
@@ -236,9 +237,9 @@ export function statusSummary(ps: Proposal[]) {
 }
 
 export const ACTION_STATUSES = [
-  "Başlamadı",
-  "Devam ediyor",
+  "Açık",
   "Tamamlandı",
+  "Yapılamadı",
   "İptal edildi",
 ];
 /** Aksiyonun hedef tarihi geçmiş ve tamamlanmamışsa kaç gün geciktiği. */
@@ -260,7 +261,8 @@ export function actionSummary(ps: Proposal[], users: User[]) {
   );
   const byStatus = ACTION_STATUSES.map((st) => ({
     status: st,
-    count: items.filter((a) => a.status === st).length,
+    count: items.filter((a) => (actionClosed(a) ? a.status : "Açık") === st)
+      .length,
   }));
   const late = items
     .filter((a) => actionLateDays(a) > 0)

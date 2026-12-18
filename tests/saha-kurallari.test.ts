@@ -7,6 +7,8 @@ import { NOT_A_PROPOSAL, SAFETY, STAGES, canSee, countsAsProposal, leaveOf, toda
 import { activeNames, listOf, validateList } from "../lib/definitions";
 import { participation } from "../lib/dashboard";
 import { buildRecognition } from "../lib/recognition";
+import { nextMove, type Place } from "../lib/nav-history";
+import { nextStep } from "../lib/next-step";
 import { findSimilar } from "../lib/similar";
 import { buildMessages, buildReminders } from "../lib/notify";
 import { setLocale, translate } from "../lib/i18n";
@@ -171,10 +173,9 @@ const uygula = (title: string) => {
   const x = yeni("calisan", { title });
   for (const [b, k] of [
     [{ action: "accept", notDuplicate: "Farklı konu" }, "on"], [{ action: "accept" }, "operasyon"],
-    [{ action: "addAction", title: "Dene", owner: "operasyon", due: "2026-12-30" }, "operasyon"], [{ action: "start" }, "operasyon"],
+    [{ action: "addAction", title: "Dene", owner: "operasyon", due: "2026-12-30" }, "operasyon"],
   ] as any) call({ ...b, id: x }, k);
   call({ action: "actionUpdate", id: x, itemId: get(x).actions[0].id, status: "Tamamlandı" }, "operasyon");
-  call({ action: "finish", id: x, outcome: "implemented" }, "operasyon");
   return x;
 };
 const kazanc = { action: "gain", amount: 12000, cost: 0, period: "Yıllık", type: "Parasal", before: "100 dk", after: "60 dk", explanation: "Yıllık işlem sayısıyla hesaplandı." };
@@ -281,4 +282,122 @@ assert.ok(s.proposals.every((p: any) => !p.owner || by(p.owner).active));
 
 // 16) Benzerlik oranı %100'ü geçmez.
 assert.ok(findSimilar(get(m1), [{ ...get(m1), id: "kopya" }])[0].score <= 1);
+// 17) Revizyonda öneren yalnız metni düzeltir: destek birimi, talep no ve değerlendirme işlemleri yapamaz (kör test).
+s = initialState();
+s.proposals = [];
+const v1 = yeni("calisan", { title: "Revizyona dönen öneri" });
+call({ action: "supportFlag", id: v1, unit: "IT", selected: true }, "on");
+const birim = get(v1).support[0].id;
+call({ action: "revision", id: v1, reason: "Ölçüm ekle" }, "on");
+assert.equal(get(v1).owner, "calisan");
+for (const b of [
+  { action: "supportFlag", unit: "Teknik İşler", selected: true },
+  { action: "supportFlag", unit: "IT", selected: false },
+  { action: "supportTicket", itemId: birim, ticket: "INC-1" },
+  { action: "supportUpdate", itemId: birim, status: "Tamamlandı" },
+  { action: "accept" }, { action: "reject", reason: "Olmaz", reasonCode: "Diğer" },
+  { action: "forward", toUser: "on2", reason: "bak" }, { action: "safety", reason: "Risk" },
+  { action: "addAction", title: "Dene", owner: "calisan", due: "2026-12-30" },
+])
+  assert.throws(() => call({ ...b, id: v1 }, "calisan"), Error, "öneren yapamamalı: " + b.action);
+assert.equal(get(v1).support.length, 1);
+call({ action: "resubmit", id: v1, problem: "Ölçüldü, günde 30 dakika kayıp var.", solution: "Çizgi çekilsin." }, "calisan");
+assert.equal(get(v1).owner, "on");
+call({ action: "supportFlag", id: v1, unit: "Teknik İşler", selected: true }, "on");
+// 18) Revizyonda fotoğraf eklenebilir; eskiler silinmez, "sonra" fotoğrafına yer kalır (kör test).
+const foto = (n: string) => ({ name: n + ".jpg", data: "data:image/jpeg;base64,AAAA" });
+const metin = { problem: "Ölçüldü, günde 30 dakika kayıp var.", solution: "Çizgi çekilsin." };
+const f1 = yeni("calisan", { title: "Fotoğraf istenen öneri", attachments: [foto("ilk")] });
+call({ action: "revision", id: f1, reason: "Fotoğraf ekleyin." }, "on");
+assert.throws(() => call({ action: "resubmit", id: f1, ...metin, attachments: [{ name: "x.exe", data: "data:application/x-msdownload;base64,AAAA" }] }, "calisan"), /PNG/);
+assert.equal(get(f1).status, "Revizyon bekliyor", "hatalı dosyada hiçbir şey değişmez");
+call({ action: "resubmit", id: f1, ...metin, attachments: [foto("a"), foto("b")] }, "calisan");
+assert.deepEqual(get(f1).attachments.map((a: any) => a.name), ["ilk.jpg", "a.jpg", "b.jpg"]);
+assert.equal(get(f1).attachments[1].kind, "before");
+call({ action: "revision", id: f1, reason: "Bir tane daha" }, "on");
+assert.throws(() => call({ action: "resubmit", id: f1, ...metin, attachments: [foto("c"), foto("d"), foto("e")] }, "calisan"), /en fazla 5/);
+call({ action: "resubmit", id: f1, ...metin }, "calisan");
+assert.equal(get(f1).attachments.length, 3, "dosyasız revizyon eskisi gibi çalışır");
+// Toplam boyut veritabanı satırına (2 MB) sığar; sığmayan dosya açık iletiyle reddedilir.
+const buyuk = (n: string) => ({ name: n + ".pdf", data: "data:application/pdf;base64," + "A".repeat(690_000) });
+assert.throws(() => yeni("calisan", { title: "Üç büyük belge", attachments: [buyuk("1"), buyuk("2"), buyuk("3")] }), /toplamda çok büyük/);
+// 19) "Sonraki adım" yazısı yapılan işi görür: plan varken "plan bekleniyor" denmez (kör test).
+const n1 = yeni("calisan", { title: "Sonraki adım yazısı" });
+call({ action: "accept", id: n1, notDuplicate: "Farklı konu" }, "on");
+call({ action: "accept", id: n1 }, "operasyon");
+assert.equal(nextStep(get(n1), "calisan").title, "Aksiyon planı bekleniyor");
+call({ action: "addAction", id: n1, title: "Dene", owner: "operasyon", due: "2026-12-30" }, "operasyon");
+// 20) Başlat / bitir düğmesi ve ara durum yok: aksiyon yazılır, kapatılır, öneri sonraki aşamaya geçer (saha kuralı).
+const kapat = (id: string, n: number, kim: string, ek: any = {}) =>
+  call({ action: "actionUpdate", id, itemId: get(id).actions[n].id, status: "Tamamlandı", ...ek }, kim);
+assert.equal(get(n1).status, "Uygulamada", "ilk aksiyonla uygulama başlar");
+assert.equal(nextStep(get(n1), "calisan").title, "Uygulama sürüyor");
+assert.equal(nextStep(get(n1), "operasyon").title, "Aksiyonları kapat");
+assert.throws(() => kapat(n1, 0, "operasyon", { status: "Devam ediyor" }), /Geçersiz durum/);
+call({ action: "addAction", id: n1, title: "İkinci iş", owner: "teknik", due: "2026-12-30" }, "operasyon");
+kapat(n1, 0, "operasyon");
+assert.equal(get(n1).status, "Uygulamada", "açık aksiyon varken ilerlemez");
+(s as any)._events = [];
+kapat(n1, 1, "teknik");
+assert.equal(get(n1).status, "Kazanç girişi", "son aksiyon kapanınca ilerler");
+assert.equal(get(n1).owner, "kazanc", "aksiyonu kim kapatırsa kapatsın iş kazanç sorumlusuna gider");
+assert.ok((s as any)._events.some((e: any) => e.type === "stage" && e.to === "Kazanç girişi"), "sorumluya haber gider");
+// Yanlış kapatılan aksiyon yeniden açılır, unutulan iş sonradan eklenir: ikisi de uygulamaya döndürür.
+assert.throws(() => kapat(n1, 1, "calisan", { status: "Başlamadı" }), /yetkiniz yok/);
+kapat(n1, 1, "operasyon", { status: "Başlamadı" });
+assert.equal(get(n1).status, "Uygulamada");
+kapat(n1, 1, "teknik");
+call({ action: "addAction", id: n1, title: "Unutulan iş", owner: "teknik", due: "2026-12-30" }, "operasyon");
+assert.equal(get(n1).status, "Uygulamada");
+// Beklenen birim varken ilerlemez; işaret kalkınca kendiliğinden geçer.
+call({ action: "supportFlag", id: n1, unit: "IT", selected: true }, "operasyon");
+kapat(n1, 2, "teknik");
+assert.equal(get(n1).status, "Uygulamada");
+assert.equal(nextStep(get(n1), "calisan").title, "Aksiyonlar bitti · destek birimi bekleniyor");
+call({ action: "supportFlag", id: n1, unit: "IT", selected: false }, "operasyon");
+assert.equal(get(n1).status, "Kazanç girişi");
+call({ action: "gain", id: n1, amount: 1000, cost: 0, period: "Yıllık", type: "Parasal", before: "a", after: "b", explanation: "ölçüm açıklaması" }, "kazanc");
+assert.throws(() => kapat(n1, 0, "operasyon", { status: "Başlamadı" }), /değiştirilemez/, "kazanç girildikten sonra aksiyon açılmaz");
+// Hiçbiri yapılamadıysa kendiliğinden ilerlemez; karar sorumlunundur.
+const n2 = yeni("calisan", { title: "Yapılamayan iş" });
+call({ action: "accept", id: n2, notDuplicate: "Farklı konu" }, "on");
+call({ action: "accept", id: n2 }, "operasyon");
+call({ action: "addAction", id: n2, title: "Dene", owner: "operasyon", due: "2026-12-30" }, "operasyon");
+kapat(n2, 0, "operasyon", { status: "Yapılamadı", reason: "Malzeme yok" });
+assert.equal(get(n2).status, "Uygulamada");
+assert.equal(nextStep(get(n2), "operasyon").title, "Yeni aksiyon ekle ya da uygulanamadı olarak kapat");
+// Aksiyonları kapalıyken uygulamaya geri alınan öneri takılı kalmaz.
+const n3 = uygula("Geri alınan öneri");
+assert.equal(get(n3).status, "Kazanç girişi");
+call({ action: "rollback", id: n3, target: "Uygulamada", reason: "Yeniden bakılacak" }, "admin");
+assert.equal(nextStep(get(n3), get(n3).owner).title, "Kazanç girişine geç");
+call({ action: "finish", id: n3, outcome: "implemented" }, get(n3).owner);
+assert.equal(get(n3).status, "Kazanç girişi");
+// 21) Geri tuşu (kör test): öneri → benzeri → geri = ilk öneri → geri = liste; kapatılan öneri geri tuşuyla yeniden açılmaz.
+{
+  const gecmis: Place[] = [];
+  let yer = { user: "on", page: "tasks", detail: null as string | null, top: false };
+  const isle = (): void => {
+    const m = nextMove(gecmis.at(-1), yer);
+    if (m.type === "replace") gecmis.splice(-1, 1, m.place);
+    if (m.type === "push") gecmis.push(...m.places);
+    if (m.type === "back") gecmis.splice(-m.steps);
+    if (m.type !== "none") isle();
+  };
+  const git = (x: Partial<typeof yer>) => { yer = { ...yer, ...x }; isle(); };
+  const geri = () => { gecmis.pop(); yer = { ...yer, page: gecmis.at(-1)!.page, detail: gecmis.at(-1)!.detail, top: !!gecmis.at(-1)!.top }; isle(); };
+  isle(); git({ top: true }); assert.equal(gecmis.length, 2, "ilk ekranda menü açıkken geri tuşu uygulamadan çıkmaz");
+  geri(); assert.deepEqual([yer.page, yer.top, gecmis.length], ["tasks", false, 1]);
+  git({ detail: "A" }); git({ top: true }); git({ top: false, detail: null });
+  assert.equal(gecmis.length, 1, "pencereyle birlikte öneri de kapanınca adım kalmaz");
+  git({ detail: "A" }); git({ detail: "B" });
+  geri(); assert.equal(yer.detail, "A", "benzerinden geri: ilk öneri");
+  geri(); assert.deepEqual([yer.page, yer.detail], ["tasks", null], "öneriden geri: liste");
+  git({ detail: "A" }); git({ detail: "B" }); git({ detail: null });
+  assert.equal(gecmis.length, 1, "kapatınca açılış adımları kalmaz");
+  git({ page: "list" }); git({ detail: "C" }); git({ detail: null, page: "new" });
+  geri(); assert.deepEqual([yer.page, yer.detail], ["list", null]);
+  git({ page: "list", detail: "D" }); yer = { user: "mudur", page: "overview", detail: null, top: false }; isle();
+  assert.equal(gecmis.at(-1)!.user, "mudur", "başka kullanıcının ekranına dönülmez");
+}
 console.log("Saha kuralları geçti: yetki, dolaşma, kendi önerisi, sayım, ayrılan kişi, mükerrer, kazanç onayı, acil risk, adına giriş, izin, bölüm birleşmesi.");

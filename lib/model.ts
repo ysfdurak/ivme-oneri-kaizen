@@ -9,6 +9,12 @@ export const STAGES = [
   "Puanlama",
   "Tamamlandı",
 ];
+/** Revizyonla birlikte en çok bu kadar ek olur; toplam sınır 6, biri "sonra" fotoğrafına kalır. */
+export const MAX_REVISION_FILES = 5;
+/** Bir önerinin bütün ekleri (base64 karakter). Ekler önerinin satırında durur; D1'de satır en çok 2 MB olabilir. */
+export const MAX_FILES_TOTAL = 1_750_000;
+export const filesTotal = (list: { data?: string }[]) =>
+  list.reduce((n, a) => n + (a?.data?.length || 0), 0);
 /** Öneri iyileştirme alanları. */
 export const CATEGORY_LIST = [
   "Verimlilik",
@@ -249,6 +255,23 @@ export const withCurrency = (s: string) => (CURRENCY === "₺" || !s.includes("�
 export const money = (v: number) => CURRENCY + fmt(v);
 export const date = (v: string) =>
   v ? new Date(v).toLocaleDateString(intlLocale()) : "—";
+/** Kapanmış aksiyon: yapıldı, yapılamadı ya da iptal edildi. Kalan her durum "açık"tır. */
+export const actionClosed = (a: { status: string }) =>
+  ["Tamamlandı", "Yapılamadı", "İptal edildi"].includes(a.status);
+/** Uygulamanın durumu aksiyonlardan okunur: plan yok, açık iş var, hiçbiri yapılamadı, destek bekliyor, hazır. */
+export const implementationState = (p: Proposal) =>
+  !p.actions.length
+    ? "empty"
+    : p.actions.some((a) => !actionClosed(a))
+      ? "open"
+      : !p.actions.some((a) => a.status === "Tamamlandı")
+        ? "noneDone"
+        : p.support.some(
+              (a) =>
+                a.blocking && !["Tamamlandı", "İptal edildi"].includes(a.status),
+            )
+          ? "blocked"
+          : "ready";
 export const waiting = (p: Proposal) =>
   CLOSED.includes(p.status)
     ? []

@@ -29,12 +29,10 @@ const TIPS: Record<string, { title: string; tips: Tip[] }> = {
     title: "Ön değerlendirici olarak deneyebileceklerin",
     tips: [
       {
-        text: "İşlerim'deki yeni bir öneriyi aç: kabul et, doğru bölüme yönlendir ya da gerekçeyle reddet.",
-        page: "tasks",
-        cta: "İşlerim",
+        text: "Listeden bir öneriyi aç: kabul et, doğru bölüme yönlendir ya da gerekçeyle reddet.",
       },
       {
-        text: "Önerinin altındaki benzer öneri uyarısına bak; mükerrer kararını sen verirsin.",
+        text: "Önerinin altındaki benzer önerileri “Oku” ile karşılaştır; mükerrer kararını sen verirsin.",
       },
       {
         text: "Önerenin adı anonim önerilerde sana gösterilmez; bunu bir anonim öneri açarak gör.",
@@ -50,7 +48,7 @@ const TIPS: Record<string, { title: string; tips: Tip[] }> = {
         cta: "İşlerim",
       },
       {
-        text: "Uygulama aşamasında her aksiyonu “yapıldı / yapılamadı” diye sonuçlandır; uygulanamayan öneri kazanç adımına geçmeden kapanır.",
+        text: "Her aksiyonu “yapıldı / yapılamadı” diye kapat; sonuncusu kapanınca öneri kendiliğinden kazanç girişine geçer.",
       },
       {
         text: "“Hangi birimi bekliyoruz?” kartında IT veya Satın Alma desteği bekleyen önerileri gör.",

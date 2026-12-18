@@ -123,9 +123,7 @@ const kazanc = (amount: number, period: string, type = "Parasal") => ({
     step({ action: "accept" });
     step({ action: "accept" });
     step({ action: "addAction", title: "Zemin çizgisi", owner: "teknik", due: "2026-12-30" });
-    step({ action: "start" });
     call({ action: "actionUpdate", id, itemId: p.actions[0].id, status: "Tamamlandı" }, by("teknik"));
-    step({ action: "finish", outcome: "implemented" });
     step({ action: "gain", amount: 150000, cost: 0, period: "Yıllık", type: "Parasal", before: "a", after: "b", explanation: "ölçüm açıklaması" });
     // 2.1.0 saha kuralları: kazanç önce değerlendirici, sonra müdür onayıyla (iki adım).
     for (let i = 0; i < 3 && p.status === "Kazanç onayı"; i++) step({ action: "gainApprove" });

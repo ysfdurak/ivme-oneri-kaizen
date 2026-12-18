@@ -1630,6 +1630,12 @@ tbody tr:last-child td {
   padding: 7px;
   font-size: 13px;
 }
+.action-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
 .task-check {
   width: 26px;
   height: 26px;
@@ -2776,7 +2782,9 @@ summary {
   .task-card > div {
     min-width: 210px;
   }
-  .task-card select {
+  .task-card select,
+  .task-card > .action-state,
+  .task-card > .secondary {
     margin-left: 37px;
   }
   .task-card small {
@@ -7487,6 +7495,7 @@ b.overdue {
 }
 .similar-panel li {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 10px;
   background: #fff;
@@ -7495,6 +7504,7 @@ b.overdue {
   padding: 10px 12px;
 }
 .similar-main {
+  flex: 1;
   display: grid;
   gap: 2px;
   min-width: 0;
@@ -7511,6 +7521,18 @@ b.overdue {
   align-items: flex-end;
   gap: 4px;
   flex-shrink: 0;
+}
+.similar-content {
+  flex-basis: 100%;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.similar-content small {
+  color: var(--muted);
+}
+.similar-content p {
+  margin: 2px 0 10px;
+  overflow-wrap: anywhere;
 }
 .empty-similar {
   background: #fff;
@@ -7539,6 +7561,10 @@ b.overdue {
 @media (max-width: 760px) {
   .similar-panel li {
     flex-direction: column;
+  }
+  .similar-main,
+  .similar-content {
+    flex: none;
   }
   .similar-actions {
     flex-direction: row;

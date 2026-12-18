@@ -2,7 +2,7 @@
 // Benzer öneriler listesi: ön değerlendirmede önerinin altında ve çalışan gönderim öncesinde gösterilir.
 // Uyarı amaçlıdır; gönderimi ya da değerlendirmeyi durdurmaz. Mükerrer kararını insan verir.
 import React, { useEffect, useState } from "react";
-import { Copy, ExternalLink, Layers, ThumbsUp } from "lucide-react";
+import { Copy, ExternalLink, FileText, Layers, ThumbsUp } from "lucide-react";
 
 export type SimilarItem = {
   id: string;
@@ -14,6 +14,10 @@ export type SimilarItem = {
   shared: string[];
   sameOperation: boolean;
   canOpen: boolean;
+  /** Yalnız karar veren kişiye gelir: karşılaştırmak için benzer önerinin metni. */
+  problem?: string;
+  solution?: string;
+  rejectReason?: string;
   /** Fikre destek: yalnızca sayı ve görüntüleyenin kendi durumu gelir (kimlik gelmez). */
   endorseCount?: number;
   endorsedByMe?: boolean;
@@ -31,9 +35,13 @@ type Props = {
   compact?: boolean;
 };
 
+// Benzerinden geri dönünce liste yeniden aranırken ekran boşalıp kaymasın.
+const seen = new Map<string, SimilarItem[]>();
+
 export default function SimilarPanel({ id, draft, onOpen, onDuplicate, onEndorse, compact }: Props) {
-  const [items, setItems] = useState<SimilarItem[] | null>(null);
+  const [items, setItems] = useState<SimilarItem[] | null>(() => (id && seen.get(id)) || null);
   const key = id || JSON.stringify(draft);
+  const [openId, setOpenId] = useState("");
   const [pending, setPending] = useState("");
   const endorse = async (x: SimilarItem) => {
     if (!onEndorse || pending) return;
@@ -52,7 +60,7 @@ export default function SimilarPanel({ id, draft, onOpen, onDuplicate, onEndorse
   };
   useEffect(() => {
     let alive = true;
-    setItems(null);
+    setItems((id && seen.get(id)) || null);
     const req = id
       ? fetch("/api/similar?id=" + encodeURIComponent(id), { cache: "no-store" })
       : fetch("/api/similar", {
@@ -62,7 +70,11 @@ export default function SimilarPanel({ id, draft, onOpen, onDuplicate, onEndorse
         });
     req
       .then((r) => r.json())
-      .then((b: any) => alive && setItems(b.items || []))
+      .then((b: any) => {
+        if (!alive) return;
+        if (id) seen.set(id, b.items || []);
+        setItems(b.items || []);
+      })
       .catch(() => alive && setItems([]));
     return () => {
       alive = false;
@@ -121,14 +133,45 @@ export default function SimilarPanel({ id, draft, onOpen, onDuplicate, onEndorse
             )}
             {!compact && (
               <div className="similar-actions">
-                {x.canOpen && onOpen && (
-                  <button type="button" className="text-button" onClick={() => onOpen(x.id)}>
-                    <ExternalLink size={14} /> Aç
+                {x.problem ? (
+                  <button
+                    type="button"
+                    className="text-button"
+                    aria-expanded={openId === x.id}
+                    onClick={() => setOpenId(openId === x.id ? "" : x.id)}
+                  >
+                    <FileText size={14} /> {openId === x.id ? "Gizle" : "Oku"}
                   </button>
+                ) : (
+                  x.canOpen &&
+                  onOpen && (
+                    <button type="button" className="text-button" onClick={() => onOpen(x.id)}>
+                      <ExternalLink size={14} /> Aç
+                    </button>
+                  )
                 )}
                 {onDuplicate && x.status !== "Reddedildi" && (
                   <button type="button" className="text-button" onClick={() => onDuplicate(x)}>
                     <Copy size={14} /> Mükerrer işaretle
+                  </button>
+                )}
+              </div>
+            )}
+            {!compact && openId === x.id && (
+              <div className="similar-content">
+                <small>Mevcut durum / problem</small>
+                <p>{x.problem}</p>
+                <small>Çözüm önerisi</small>
+                <p>{x.solution}</p>
+                {x.rejectReason && (
+                  <>
+                    <small>Ret nedeni</small>
+                    <p>{x.rejectReason}</p>
+                  </>
+                )}
+                {x.canOpen && onOpen && (
+                  <button type="button" className="text-button" onClick={() => onOpen(x.id)}>
+                    <ExternalLink size={14} /> Tüm kaydı aç
                   </button>
                 )}
               </div>

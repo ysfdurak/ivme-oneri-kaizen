@@ -52,6 +52,8 @@ import {
   Trash2,
 } from "lucide-react";
 import {
+  actionClosed,
+  implementationState,
   STAGES,
   CLOSED,
   ROLES,
@@ -81,7 +83,9 @@ import {
   canEndorse,
   canEvaluate,
   MAX_FORWARDS,
+  MAX_REVISION_FILES,
 } from "../lib/model";
+import { nextStep } from "../lib/next-step";
 import DashboardPage from "./dashboard-page";
 import LanguageSwitch from "./language-switch";
 import PersonPicker from "./person-picker";
@@ -105,6 +109,7 @@ import {
 } from "../lib/definitions";
 import RewardsPage from "./rewards-page";
 import { DemoGuide } from "./demo-guide";
+import { useBackButton } from "./use-back-button";
 import { geriBildirimBaslat, olc, olcumBaslat, type OlcumAyari } from "./olcum";
 import { pickRule, rewardText } from "../lib/rewards";
 import { REPORTS } from "../lib/dashboard";
@@ -122,6 +127,10 @@ const NAV = [
   ["users", "Kullanıcılar", Users],
   ["definitions", "Tanımlar", Settings2],
 ] as const;
+/** Akışta tek adımı yapan roller yalnız kendi işini görür: bekleyen işler ve kendi geçmişi (saha kuralı, 18.12.2026).
+ * Pano, kazanç toplamı, raporlar ve dışa aktarım yönetimin işidir. */
+const TASK_ROLES = ["pre", "gain", "score", "support", "reward"];
+const TASK_NAV = ["tasks", "rewards", "list", "recognition"];
 const initialForm = {
   title: "",
   problem: "",
@@ -143,7 +152,8 @@ const CATEGORIES = CATEGORY_LIST;
 const draftKey = (userId: string) => "ivme-taslak-" + userId;
 // Sunucu tarafındaki sınır: base64 olarak 700.000 karakter ≈ 500 KB dosya.
 const MAX_ATTACHMENT = 500_000;
-const MAX_DATA_URL = 680_000;
+// Fotoğraf ~220 KB'a küçültülür: revizyon ve "sonra" fotoğraflarıyla birlikte 6 ek tek satıra sığsın (lib/model.ts › MAX_FILES_TOTAL).
+const MAX_PHOTO_URL = 290_000;
 function readAsDataUrl(f: Blob) {
   return new Promise<string>((res, rej) => {
     const r = new FileReader();
@@ -174,7 +184,7 @@ async function shrinkImage(f: File) {
       ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       for (const quality of [0.82, 0.7, 0.58]) {
         const data = canvas.toDataURL("image/jpeg", quality);
-        if (data.length <= MAX_DATA_URL) return data;
+        if (data.length <= MAX_PHOTO_URL) return data;
       }
       longest = Math.round(longest * 0.75);
     }
@@ -241,71 +251,6 @@ async function prepareFile(f: File) {
   if (isImage && f.size > 25_000_000)
     throw Error("Fotoğraf çok büyük (25 MB üstü).");
   return isImage ? shrinkImage(f) : readAsDataUrl(f);
-}
-/** Kaydın sıradaki adımı. Sıra kullanıcıdaysa emir kipinde ("Öneriyi değerlendir"),
- * başkasındaysa durum bildiren ifadeyle ("Bölüm değerlendirmesi bekleniyor") gösterilir. */
-function nextStep(p: Proposal, id: string) {
-  if (
-    p.owner !== id &&
-    p.support.some(
-      (a) =>
-        a.owner === id &&
-        !["Tamamlandı", "İptal edildi", "Yapılamadı"].includes(a.status),
-    )
-  )
-    return { title: "Destek işini güncelle", tab: "support", mine: true };
-  if (
-    p.owner !== id &&
-    p.actions.some(
-      (a) =>
-        a.owner === id &&
-        !["Tamamlandı", "İptal edildi", "Yapılamadı"].includes(a.status),
-    )
-  )
-    return { title: "Aksiyonunu güncelle", tab: "actions", mine: true };
-  const steps: Record<string, [string, string, string]> = {
-    "Ön değerlendirme": [
-      "Ön değerlendirme yap",
-      "Ön değerlendirme bekleniyor",
-      "summary",
-    ],
-    "Bölüm değerlendirmesi": [
-      "Öneriyi değerlendir",
-      "Bölüm değerlendirmesi bekleniyor",
-      "summary",
-    ],
-    "Aksiyon planlama": [
-      "Aksiyon planını oluştur",
-      "Aksiyon planı bekleniyor",
-      "actions",
-    ],
-    Uygulamada: ["Aksiyonları tamamla", "Uygulama sürüyor", "actions"],
-    "Kazanç girişi": [
-      "Kazanç bilgisini gir",
-      "Kazanç girişi bekleniyor",
-      "gain",
-    ],
-    "Kazanç düzeltmesi bekliyor": [
-      "Kazanç bilgisini düzelt",
-      "Kazanç düzeltmesi bekleniyor",
-      "gain",
-    ],
-    "Kazanç onayı": [
-      "Kazancı incele ve onayla",
-      "Kazanç onayı bekleniyor",
-      "gain",
-    ],
-    Puanlama: ["Puanla ve tamamla", "Puanlama bekleniyor", "gain"],
-    "Revizyon bekliyor": [
-      "Önerini düzenle",
-      "Öneri sahibinin düzeltmesi bekleniyor",
-      "summary",
-    ],
-  };
-  const st = steps[p.status];
-  if (!st) return { title: "Sonucu incele", tab: "summary", mine: false };
-  const mine = p.owner === id;
-  return { title: mine ? st[0] : st[1], tab: st[2], mine };
 }
 /** Öneri sahibine tek satırda: son işlem, sıradaki sorumlu, bu aşamada bekleme süresi.
  * Düzeltme istenen, reddedilen ya da uygulanamayan öneride gerekçe de aynı yerde okunur. */
@@ -486,6 +431,8 @@ export default function App() {
     [filters, setFilters] = useState(false),
     [selected, setSelected] = useState<string[]>([]);
   const [detail, setDetail] = useState<string | null>(null),
+    // Öneriden benzerine geçilince "Geri" düğmesi için açılış sırası.
+    [detailStack, setDetailStack] = useState<string[]>([]),
     [detailTab, setDetailTab] = useState("summary"),
     [form, setForm] = useState(initialForm),
     [modal, setModal] = useState<any>(null),
@@ -584,12 +531,18 @@ export default function App() {
       ).length,
     };
   };
+  /** Destek birimini sorumlu seçer; revizyondaki öneri önerende olsa da o seçemez (sunucu aynı kuralı uygular). */
+  const canPickUnits = (p: Proposal) =>
+    user?.role === "admin" ||
+    (p.owner === user?.id && p.status !== "Revizyon bekliyor");
   const strandedUsers = users
     .filter((u) => u.active === 0)
     .map((u) => ({ u, w: workload(u.id) }))
     .filter(({ w }) => w.proposals + w.actions + w.matrix > 0);
   const [userSearch, setUserSearch] = useState("");
   const [importOpen, setImportOpen] = useState(false);
+  const preOnly = TASK_ROLES.includes(user?.role || "");
+  const isPre = user?.role === "pre";
   const admin = user?.role === "admin",
     manager = MANAGER_ROLES.includes(user?.role || ""),
     canManage = admin || manager;
@@ -848,6 +801,12 @@ export default function App() {
   const geriBildirimAc = (yer: string) =>
     olcumHazir ? olc("geriBildirimAc", yer) : window.geriBildirim?.ac();
   function navigate(p: string) {
+    if (preOnly && (p === "overview" || p === "reports"))
+      p =
+        user?.role === "reward" &&
+        (!!state?.settings?.rewards?.enabled || (state?.rewards || []).length > 0)
+          ? "rewards"
+          : "tasks";
     window.scrollTo({ top: 0, behavior: "instant" });
     if (p === "new") setFormStep(1);
     setPage(p);
@@ -870,9 +829,35 @@ export default function App() {
     setFromFilter("");
     setToFilter("");
     setSelected([]);
-    setListTab("all");
+    setListTab(preOnly && p === "list" ? "reviewed" : "all");
     setError("");
   }
+  // Giriş yapılınca herkes kendi başlangıç ekranına gelir (önceki kullanıcının ekranı kalmaz).
+  useEffect(() => {
+    if (user) navigate("overview");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız kullanıcı değişince
+  }, [user?.id]);
+  useBackButton({
+    user: user?.id,
+    ready: !!state && !!user && !user.mustChange,
+    page,
+    detail,
+    top: !!modal || mobile,
+    closeTop: () => {
+      setModal(null);
+      setMobile(false);
+      setError("");
+    },
+    go: (to, id) => {
+      if (to !== page) navigate(to);
+      if (id && state?.proposals.some((x) => x.id === id)) {
+        selectDetail(id);
+        setDetailStack((s) => (s.includes(id) ? s.slice(0, s.indexOf(id) + 1) : [id]));
+      } else {
+        setDetail(null);
+      }
+    },
+  });
   const proposals = state?.proposals || [],
     p = proposals.find((x) => x.id === detail),
     active = proposals.filter((p) => !CLOSED.includes(p.status)),
@@ -1002,15 +987,41 @@ export default function App() {
   function openWork(item: Proposal) {
     setCommentText("");
     setDetail(item.id);
+    setDetailStack([item.id]);
     setDetailTab(nextStep(item, user?.id || "").tab);
     setError("");
   }
   function selectDetail(id: string) {
     setCommentText("");
     setDetail(id);
+    setDetailStack((s) => (detail && detail !== id ? [...s, id] : [id]));
     setDetailTab("summary");
     setError("");
   }
+  const riskCard = () => {
+                  const risk = proposals.filter(
+                    (x) =>
+                      x.status === SAFETY &&
+                      x.safety &&
+                      !x.safety.done &&
+                      (admin || x.safety.to === user?.id),
+                  );
+                  return risk.length > 0 ? (
+                    <button
+                      className="draft-resume stranded-alert"
+                      onClick={() => selectDetail(risk[0].id)}
+                    >
+                      <span className="metric-icon pale-orange">
+                        <AlertCircle size={20} />
+                      </span>
+                      <div>
+                        <b>{risk.length} acil güvenlik riski bekliyor</b>
+                        <small>{risk[0].title}</small>
+                      </div>
+                      <ArrowRight size={18} />
+                    </button>
+                  ) : null;
+  };
   function showList(status = "", unit = "") {
     navigate("list");
     setStatusFilter(status);
@@ -1413,7 +1424,10 @@ export default function App() {
         </div>
         <span className="nav-caption">MENÜ</span>
         <nav>
-          {NAV.filter(
+          {(preOnly
+            ? TASK_NAV.map((id) => NAV.find((n) => n[0] === id)!)
+            : NAV
+          ).filter(
             ([id]) =>
               (admin || !["matrix", "users", "definitions"].includes(id)) &&
               (canManage || id !== "dashboard") &&
@@ -1608,30 +1622,7 @@ export default function App() {
                 {admin && !showcase && (
                   <IlkKurulumHatirlatma state={state} users={users} go={navigate} />
                 )}
-                {(() => {
-                  const risk = proposals.filter(
-                    (x) =>
-                      x.status === SAFETY &&
-                      x.safety &&
-                      !x.safety.done &&
-                      (admin || x.safety.to === user.id),
-                  );
-                  return risk.length > 0 ? (
-                    <button
-                      className="draft-resume stranded-alert"
-                      onClick={() => selectDetail(risk[0].id)}
-                    >
-                      <span className="metric-icon pale-orange">
-                        <AlertCircle size={20} />
-                      </span>
-                      <div>
-                        <b>{risk.length} acil güvenlik riski bekliyor</b>
-                        <small>{risk[0].title}</small>
-                      </div>
-                      <ArrowRight size={18} />
-                    </button>
-                  ) : null;
-                })()}
+                {riskCard()}
                 {admin && strandedUsers.length > 0 && (
                   <button
                     className="draft-resume stranded-alert"
@@ -2117,6 +2108,7 @@ export default function App() {
             )}
             {(page === "list" || page === "tasks") && (
               <>
+                {preOnly && page === "tasks" && riskCard()}
                 <div className="page-heading">
                   <div>
                     <span className="eyebrow">FİKİRDEN SONUCA</span>
@@ -2126,10 +2118,17 @@ export default function App() {
                     </h1>
                     <p>
                       {page === "tasks"
-                        ? "Senden işlem bekleyen öneriler, aksiyonlar ve destek işleri. En uzun bekleyen en üstte."
-                        : "Görebildiğin tüm öneriler: aşama, sorumlu ve bekleyen birimlerle."}
+                        ? isPre
+                          ? "Değerlendirmeni bekleyen öneriler. En uzun bekleyen en üstte."
+                          : preOnly
+                            ? "Senden işlem bekleyen işler. En uzun bekleyen en üstte."
+                            : "Senden işlem bekleyen öneriler, aksiyonlar ve destek işleri. En uzun bekleyen en üstte."
+                        : preOnly
+                          ? "Daha önce işlem yaptığın öneriler ve kendi önerilerin."
+                          : "Görebildiğin tüm öneriler: aşama, sorumlu ve bekleyen birimlerle."}
                     </p>
                   </div>
+                  {!preOnly && (
                   <div className="buttons">
                     <button className="secondary" onClick={download}>
                       <Download size={17} /> Excel'e aktar (CSV)
@@ -2138,7 +2137,9 @@ export default function App() {
                       <Plus size={18} /> Yeni öneri
                     </button>
                   </div>
+                  )}
                 </div>
+                {!preOnly && (
                 <div
                   className="list-counts"
                   role="group"
@@ -2193,6 +2194,7 @@ export default function App() {
                     ));
                   })()}
                 </div>
+                )}
                 {ownerFilter && (
                   <div className="info-strip filter-chip">
                     Sorumlusu <b>{who(ownerFilter)}</b> olan açık öneriler
@@ -2214,6 +2216,7 @@ export default function App() {
                         role="tablist"
                         aria-label="Öneri kapsamı"
                       >
+                        {!preOnly && (
                         <button
                           role="tab"
                           aria-selected={listTab === "all"}
@@ -2222,6 +2225,7 @@ export default function App() {
                         >
                           Tümü
                         </button>
+                        )}
                         <button
                           role="tab"
                           aria-selected={listTab === "mine"}
@@ -2252,6 +2256,8 @@ export default function App() {
                           onChange={(e) => setSearch(e.target.value)}
                         />
                       </div>
+                      {!preOnly && (
+                      <>
                       <label className="sort-select">
                         <span className="sr-only">Sırala</span>
                         <select
@@ -2282,6 +2288,8 @@ export default function App() {
                           </span>
                         )}
                       </button>
+                      </>
+                      )}
                     </div>
                   </div>
                   {filters && (
@@ -2568,6 +2576,9 @@ export default function App() {
                     </div>
                   </div>
                 </section>
+                {preOnly && page === "tasks" && showcase && (
+                  <DemoGuide role={user.role} onNavigate={navigate} />
+                )}
               </>
             )}
             {page === "new" && (
@@ -3810,6 +3821,7 @@ export default function App() {
         className="mobile-bottom-nav"
         aria-label="Mobil menü"
       >
+        {!preOnly && (
         <button
           className={page === "overview" ? "active" : ""}
           onClick={() => navigate("overview")}
@@ -3817,6 +3829,7 @@ export default function App() {
           <LayoutDashboard size={21} />
           <span>Ana sayfa</span>
         </button>
+        )}
         <button
           className={page === "tasks" ? "active" : ""}
           onClick={() => navigate("tasks")}
@@ -3846,10 +3859,20 @@ export default function App() {
             aria-modal="true"
             aria-labelledby="drawer-title"
             className="drawer"
+            key={p.id}
             onClick={(e) => e.stopPropagation()}
           >
             <header className="drawer-header">
-              <span className="eyebrow">{p.id}</span>
+              {detailStack.length > 1 ? (
+                <button
+                  className="text-button"
+                  onClick={() => history.back()}
+                >
+                  <ArrowLeft size={16} /> {detailStack.at(-2)}
+                </button>
+              ) : (
+                <span className="eyebrow">{p.id}</span>
+              )}
               <button
                 className="icon-button"
                 aria-label="Detayı kapat"
@@ -3860,6 +3883,9 @@ export default function App() {
             </header>
             <div className="drawer-title">
               <Badge status={p.status} />
+              {detailStack.length > 1 && (
+                <span className="eyebrow">{p.id}</span>
+              )}
               <h2 id="drawer-title">{p.title}</h2>
               <div className="detail-person">
                 <Avatar name={who(p.author)} small />
@@ -3902,7 +3928,20 @@ export default function App() {
                 ["support", "Destek"],
                 ["gain", "Kazanç"],
                 ["history", "Geçmiş"],
-              ].map(([id, l]) => (
+              ]
+                // Ön değerlendiricinin işi öneriyi okuyup karar vermektir; sonraki aşamaların sekmeleri ona iş düşerse görünür.
+                .filter(
+                  ([id]) =>
+                    !preOnly ||
+                    ["summary", "history", detailTab].includes(id) ||
+                    p.author === user.id ||
+                    (p.owner === user.id && p.status !== STAGES[0]) ||
+                    (id === "actions" &&
+                      p.actions.some((a) => a.owner === user.id)) ||
+                    (id === "support" &&
+                      p.support.some((a) => a.owner === user.id)),
+                )
+                .map(([id, l]) => (
                 <button
                   className={detailTab === id ? "active" : ""}
                   key={id}
@@ -4272,6 +4311,7 @@ export default function App() {
                           open("resubmit", {
                             problem: p.problem,
                             solution: p.solution,
+                            attachments: [],
                           })
                         }
                       >
@@ -4405,11 +4445,14 @@ export default function App() {
                             ["Tamamlandı", "Yapılamadı"].includes(a.status),
                           ).length
                         }{" "}
-                        / {p.actions.length} iş sonuçlandı
+                        / {p.actions.length} aksiyon kapandı
                       </p>
                     </div>
-                    {(admin || p.owner === user.id) &&
-                      [STAGES[2], STAGES[3]].includes(p.status) && (
+                    {(admin ||
+                      p.owner === user.id ||
+                      (p.status === STAGES[4] && p.evaluator === user.id)) &&
+                      ([STAGES[2], STAGES[3]].includes(p.status) ||
+                        (p.status === STAGES[4] && !p.quickKaizen)) && (
                         <button
                           className="secondary"
                           onClick={() =>
@@ -4456,45 +4499,58 @@ export default function App() {
                         {!CLOSED.includes(p.status) &&
                         (admin ||
                           p.owner === user.id ||
+                          (p.status === STAGES[4] &&
+                            p.evaluator === user.id) ||
                           a.owner === user.id) ? (
-                          <select
-                            aria-label="Aksiyon durumu"
-                            disabled={busy}
-                            value={a.status}
-                            onChange={(e) =>
-                              e.target.value === "__close"
-                                ? open("actionDone", {
-                                    itemId: a.id,
-                                    title: a.title,
-                                    status: "",
-                                    evidence: "",
-                                    reason: "",
-                                  })
-                                : command({
-                                    action: "actionUpdate",
-                                    id: p.id,
-                                    itemId: a.id,
-                                    status: e.target.value,
-                                  })
-                            }
-                          >
-                            {[
-                              "Başlamadı",
-                              "Devam ediyor",
-                              ...(["Tamamlandı", "Yapılamadı"].includes(
-                                a.status,
-                              )
-                                ? [a.status]
-                                : []),
-                            ].map((x) => (
-                              <option key={x}>{x}</option>
-                            ))}
-                            <option value="__close">
-                              Sonuçlandır (yapıldı / yapılamadı)…
-                            </option>
-                          </select>
+                          actionClosed(a) ? (
+                            <span className="action-state">
+                              {a.status === "Tamamlandı" ? "Yapıldı" : a.status}
+                              {[STAGES[3], STAGES[4]].includes(p.status) && (
+                                <button
+                                  className="text-button"
+                                  disabled={busy}
+                                  onClick={() =>
+                                    command(
+                                      {
+                                        action: "actionUpdate",
+                                        id: p.id,
+                                        itemId: a.id,
+                                        status: "Başlamadı",
+                                      },
+                                      true,
+                                      "Aksiyon yeniden açıldı.",
+                                    )
+                                  }
+                                >
+                                  Yeniden aç
+                                </button>
+                              )}
+                            </span>
+                          ) : (
+                            <button
+                              className="secondary"
+                              disabled={busy}
+                              onClick={() =>
+                                open("actionDone", {
+                                  itemId: a.id,
+                                  title: a.title,
+                                  status: "",
+                                  evidence: "",
+                                  reason: "",
+                                })
+                              }
+                            >
+                              <Check size={15} /> Kapat
+                            </button>
+                          )
                         ) : (
-                          <span>{a.status}</span>
+                          <span>
+                            {!actionClosed(a)
+                              ? "Açık"
+                              : a.status === "Tamamlandı"
+                                ? "Yapıldı"
+                                : a.status}
+                          </span>
                         )}
                         {!CLOSED.includes(p.status) &&
                           (admin || manager || p.owner === user.id) && (
@@ -4522,7 +4578,7 @@ export default function App() {
                       <p>
                         {(admin || p.owner === user.id) &&
                         p.status === STAGES[2]
-                          ? "Uygulamayı başlatmak için önce “Aksiyon” ile yapılacak işleri, sorumlusunu ve hedef tarihini ekle."
+                          ? "“Aksiyon” ile yapılacak işi, sorumlusunu ve hedef tarihini ekle. Son aksiyon kapanınca öneri kazanç girişine geçer."
                           : "Aksiyon planı, bölüm değerlendirmesi kabul edildikten sonra oluşturulur."}
                       </p>
                     </div>
@@ -4535,8 +4591,9 @@ export default function App() {
                     <div>
                       <h3>Beklenen destek birimleri</h3>
                       <p>
-                        Yalnızca ilgili birimleri işaretle. Bekleme bittiğinde
-                        işareti kaldır.
+                        {canPickUnits(p)
+                          ? "Yalnızca ilgili birimleri işaretle. Bekleme bittiğinde işareti kaldır."
+                          : "Birimleri yalnız değerlendirici seçer; burada neyin beklendiğini görürsün."}
                       </p>
                     </div>
                   </div>
@@ -4557,7 +4614,7 @@ export default function App() {
                             disabled={
                               busy ||
                               CLOSED.includes(p.status) ||
-                              !(admin || p.owner === user.id)
+                              !canPickUnits(p)
                             }
                             onChange={(e) =>
                               command({
@@ -4591,7 +4648,7 @@ export default function App() {
                         <TicketRow
                           key={w.id}
                           wait={w}
-                          disabled={busy || !(admin || p.owner === user.id)}
+                          disabled={busy || !canPickUnits(p)}
                           onSave={(ticket) =>
                             command(
                               {
@@ -4610,12 +4667,14 @@ export default function App() {
                       ))}
                     </div>
                   )}
-                  <p className="support-selection-note">
-                    Seçimler otomatik kaydedilir ve bekleme raporlarına yansır.
-                    Destek biriminin kendi sistemindeki talep / iş emri
-                    numarasını yazarsan takip oradan yapılır; gecikme
-                    e-postaları bu numarayla gider.
-                  </p>
+                  {canPickUnits(p) && (
+                    <p className="support-selection-note">
+                      Seçimler otomatik kaydedilir ve bekleme raporlarına
+                      yansır. Destek biriminin kendi sistemindeki talep / iş
+                      emri numarasını yazarsan takip oradan yapılır; gecikme
+                      e-postaları bu numarayla gider.
+                    </p>
+                  )}
                   {CLOSED.includes(p.status) && (
                     <p className="support-selection-note">
                       Kapalı önerilerde destek seçimi değiştirilemez.
@@ -4871,42 +4930,25 @@ export default function App() {
                       </button>
                     </>
                   )}
-                {(admin || p.owner === user.id) && p.status === STAGES[2] && (
-                  <button
-                    className="primary"
-                    disabled={busy || !p.actions.length}
-                    title={
-                      p.actions.length
-                        ? undefined
-                        : "Önce en az bir aksiyon ekleyin."
-                    }
-                    onClick={() =>
-                      command(
-                        { action: "start", id: p.id },
-                        true,
-                        "Uygulama başladı.",
-                      )
-                    }
-                  >
-                    Uygulamayı başlat <ArrowRight size={16} />
-                  </button>
-                )}
-                {(admin || p.owner === user.id) && p.status === STAGES[3] && (
-                  <button
-                    className="primary"
-                    disabled={busy}
-                    onClick={() =>
-                      open("finish", {
-                        outcome: "",
-                        reasonCode: "",
-                        reason: "",
-                      })
-                    }
-                  >
-                    Uygulamayı sonuçlandır <Check size={16} />
-                  </button>
-                )}
-                {(admin || p.owner === user.id) && p.status === STAGES[2] && (
+                {(admin || p.owner === user.id) &&
+                  [STAGES[2], STAGES[3]].includes(p.status) &&
+                  implementationState(p) === "ready" && (
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      onClick={() =>
+                        command(
+                          { action: "finish", id: p.id, outcome: "implemented" },
+                          true,
+                          "Öneri kazanç girişine geçti.",
+                        )
+                      }
+                    >
+                      Kazanç girişine geç <ArrowRight size={16} />
+                    </button>
+                  )}
+                {(admin || p.owner === user.id) &&
+                  [STAGES[2], STAGES[3]].includes(p.status) && (
                   <button
                     className="secondary"
                     disabled={busy}
@@ -5029,7 +5071,7 @@ export default function App() {
                     reports: "Durum panosu raporları",
                     org: "Kurum / birim adı",
                     reassign: "Kullanıcının işlerini devret",
-                    actionDone: "Aksiyonu sonuçlandır",
+                    actionDone: "Aksiyonu kapat",
                     finish: "Uygulama sonucu",
                     undoTransfer: "Devri geri al",
                     deleteImported: draft.batch
@@ -5813,40 +5855,18 @@ export default function App() {
                         />
                       </Field>
                     )}
+                    <p className="task-note">
+                      Son açık aksiyon kapanınca öneri kendiliğinden kazanç
+                      girişine geçer.
+                    </p>
                   </>
                 )}
                 {modal.type === "finish" && (
                   <>
-                    <fieldset className="choice-list">
-                      <legend>Öneri uygulandı mı? *</legend>
-                      {[
-                        [
-                          "implemented",
-                          "Uygulandı",
-                          "Kazanç girişine geçer. Tüm aksiyonlar yapıldı ya da yapılamadı olarak sonuçlanmış, en az biri yapılmış olmalı.",
-                        ],
-                        [
-                          "notImplemented",
-                          "Uygulanamadı",
-                          'Kazanç adımına gitmez; nedeniyle "Uygulanamadı" olarak kapanır. Öneren bilgilendirilir.',
-                        ],
-                      ].map(([v, t, d]) => (
-                        <label key={v} className="choice">
-                          <input
-                            type="radio"
-                            name="finish-outcome"
-                            required
-                            value={v}
-                            checked={draft.outcome === v}
-                            onChange={() => setDraft({ ...draft, outcome: v })}
-                          />
-                          <span>
-                            <b>{t}</b>
-                            <small>{d}</small>
-                          </span>
-                        </label>
-                      ))}
-                    </fieldset>
+                    <div className="info-strip">
+                      Öneri kazanç adımına gitmez; nedeniyle “Uygulanamadı”
+                      olarak kapanır. Öneren bilgilendirilir.
+                    </div>
                     {draft.outcome === "notImplemented" && (
                       <>
                         <Field label="Uygulanamama nedeni *">
@@ -6437,6 +6457,93 @@ export default function App() {
                         }
                       />
                     </Field>
+                    {(() => {
+                      const files: { name: string; data: string }[] =
+                        draft.attachments || [];
+                      const room = Math.min(
+                        3,
+                        MAX_REVISION_FILES - (p?.attachments.length || 0),
+                      );
+                      return (
+                        <>
+                          <div className="upload">
+                            <span className="upload-icon">
+                              <Paperclip size={23} />
+                            </span>
+                            <div>
+                              <b>Fotoğraf veya belge ekle</b>
+                              <small>
+                                {room > 0
+                                  ? "İsteğe bağlı · en fazla " +
+                                    room +
+                                    " dosya · öncekiler silinmez"
+                                  : "Bu öneride ek sınırına ulaşıldı."}
+                              </small>
+                            </div>
+                            <label className="secondary">
+                              {files.length >= room
+                                ? "Sınıra ulaşıldı"
+                                : "Fotoğraf çek / dosya seç"}
+                              <input
+                                type="file"
+                                multiple
+                                hidden
+                                disabled={files.length >= room}
+                                accept="image/png,image/jpeg,image/webp,application/pdf"
+                                onChange={async (e) => {
+                                  const list = Array.from(e.target.files || []);
+                                  e.target.value = "";
+                                  setError("");
+                                  try {
+                                    const added: { name: string; data: string }[] = [];
+                                    for (const f of list.slice(
+                                      0,
+                                      room - files.length,
+                                    ))
+                                      added.push({
+                                        name: f.name,
+                                        data: await prepareFile(f),
+                                      });
+                                    setDraft((d: any) => ({
+                                      ...d,
+                                      attachments: [
+                                        ...(d.attachments || []),
+                                        ...added,
+                                      ].slice(0, room),
+                                    }));
+                                  } catch (err: any) {
+                                    setError(
+                                      err?.message ||
+                                        "Dosya okunamadı. Başka bir dosya dene.",
+                                    );
+                                  }
+                                }}
+                              />
+                            </label>
+                          </div>
+                          {files.map((a, i) => (
+                            <div className="attachment" key={i}>
+                              <FileText size={17} />
+                              {a.name}
+                              <button
+                                type="button"
+                                aria-label={a.name + " dosyasını kaldır"}
+                                onClick={() =>
+                                  setDraft({
+                                    ...draft,
+                                    attachments: files.filter(
+                                      (_, j) => j !== i,
+                                    ),
+                                  })
+                                }
+                              >
+                                <X size={15} />
+                              </button>
+                            </div>
+                          ))}
+                        </>
+                      );
+                    })()}
                   </>
                 )}
                 {modal.type === "process" && p && (
@@ -6878,8 +6985,8 @@ export default function App() {
       reports: "Pano rapor ayarları kaydedildi.",
       org: "Kurum adı güncellendi.",
       reassign: "İşler devredildi.",
-      actionDone: "Aksiyon sonucu kaydedildi.",
-      finish: "Uygulama sonucu kaydedildi.",
+      actionDone: "Aksiyon kapatıldı.",
+      finish: "Öneri uygulanamadı olarak kapatıldı.",
       undoTransfer: "Devir geri alındı.",
       duplicate:
         "Öneri mükerrer olarak işaretlendi ve önceki öneriye bağlandı.",

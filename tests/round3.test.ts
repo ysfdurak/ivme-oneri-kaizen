@@ -215,7 +215,6 @@ assert.equal(p.owner, "op2");
 assert.equal(p2.owner, "mud2");
 
 // Aksiyon kanıtı ve kurum adı
-call({ action: "start", id }, by("op2"));
 call(
   {
     action: "actionUpdate",
