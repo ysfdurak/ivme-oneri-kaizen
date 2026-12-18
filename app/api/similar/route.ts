@@ -1,6 +1,6 @@
 import { current, db, json, users, sameOrigin, wsId } from "../../../lib/server";
 import { loadState } from "../../../lib/store";
-import { STAGES, canEndorse, canSee } from "../../../lib/model";
+import { STAGES, canSee } from "../../../lib/model";
 import { migrateState } from "../../../lib/migrate";
 import { findSimilarSafe } from "../../../lib/similarity";
 import { possibleDuplicates } from "../../../lib/similar";
@@ -61,10 +61,6 @@ async function run(req: Request, input: any) {
           }
         : {}),
       canOpen: canSee(h.proposal, u, ctx),
-      // Destek: kimlik değil, yalnızca sayı ve görüntüleyenin kendi durumu.
-      endorseCount: (h.proposal.endorsements || []).length,
-      endorsedByMe: (h.proposal.endorsements || []).includes(u.id),
-      canEndorse: canEndorse(h.proposal, u.id),
     })),
   });
 }

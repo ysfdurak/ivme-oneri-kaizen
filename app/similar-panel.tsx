@@ -2,7 +2,7 @@
 // Benzer öneriler listesi: ön değerlendirmede önerinin altında ve çalışan gönderim öncesinde gösterilir.
 // Uyarı amaçlıdır; gönderimi ya da değerlendirmeyi durdurmaz. Mükerrer kararını insan verir.
 import React, { useEffect, useState } from "react";
-import { Copy, ExternalLink, FileText, Layers, ThumbsUp } from "lucide-react";
+import { Copy, ExternalLink, FileText, Layers } from "lucide-react";
 
 export type SimilarItem = {
   id: string;
@@ -18,10 +18,6 @@ export type SimilarItem = {
   problem?: string;
   solution?: string;
   rejectReason?: string;
-  /** Fikre destek: yalnızca sayı ve görüntüleyenin kendi durumu gelir (kimlik gelmez). */
-  endorseCount?: number;
-  endorsedByMe?: boolean;
-  canEndorse?: boolean;
 };
 
 type Props = {
@@ -30,34 +26,17 @@ type Props = {
   draft?: { title: string; problem: string; solution: string; operation: string; category: string };
   onOpen?: (id: string) => void;
   onDuplicate?: (item: SimilarItem) => void;
-  /** Fikre destek ver / geri al; başarılıysa true döner. */
-  onEndorse?: (id: string, on: boolean) => Promise<boolean>;
   compact?: boolean;
 };
 
 // Benzerinden geri dönünce liste yeniden aranırken ekran boşalıp kaymasın.
 const seen = new Map<string, SimilarItem[]>();
 
-export default function SimilarPanel({ id, draft, onOpen, onDuplicate, onEndorse, compact }: Props) {
+export default function SimilarPanel({ id, draft, onOpen, onDuplicate, compact }: Props) {
   const [items, setItems] = useState<SimilarItem[] | null>(() => (id && seen.get(id)) || null);
   const key = id || JSON.stringify(draft);
   const [openId, setOpenId] = useState("");
-  const [pending, setPending] = useState("");
-  const endorse = async (x: SimilarItem) => {
-    if (!onEndorse || pending) return;
-    const on = !x.endorsedByMe;
-    setPending(x.id);
-    const ok = await onEndorse(x.id, on);
-    setPending("");
-    if (ok)
-      setItems((list) =>
-        (list || []).map((i) =>
-          i.id === x.id
-            ? { ...i, endorsedByMe: on, endorseCount: Math.max(0, (i.endorseCount || 0) + (on ? 1 : -1)) }
-            : i,
-        ),
-      );
-  };
+
   useEffect(() => {
     let alive = true;
     setItems((id && seen.get(id)) || null);
@@ -117,20 +96,6 @@ export default function SimilarPanel({ id, draft, onOpen, onDuplicate, onEndorse
                 </small>
               )}
             </div>
-            {onEndorse && x.canEndorse && (
-              <div className="similar-actions">
-                <button
-                  type="button"
-                  className={"text-button endorse-button" + (x.endorsedByMe ? " on" : "")}
-                  aria-pressed={!!x.endorsedByMe}
-                  disabled={pending === x.id}
-                  onClick={() => endorse(x)}
-                >
-                  <ThumbsUp size={14} aria-hidden="true" /> {x.endorsedByMe ? "Destekledin" : "Destekle"}
-                  {(x.endorseCount || 0) > 0 && <small>{x.endorseCount}</small>}
-                </button>
-              </div>
-            )}
             {!compact && (
               <div className="similar-actions">
                 {x.problem ? (

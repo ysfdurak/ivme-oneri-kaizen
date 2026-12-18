@@ -231,6 +231,12 @@ assert.equal(get(a0).status, STAGES[0]);
 assert.equal(get(a0).safety, undefined);
 
 // 12) Başkası adına: öneri çalışanın, giren kişi karar veremez.
+// 18.12.2026 saha kararı: yalnız kendi ekibinden biri adına (aynı departman ya da yöneticisi giren kişi).
+const calisan2Ekip = { department: calisan2.department, manager: calisan2.manager };
+if (by("on").department !== calisan2.department) {
+  assert.throws(() => yeni("on", { title: "Başka ekipten", onBehalfOf: "calisan2" }), /kendi ekibinden/);
+}
+calisan2.manager = "on";
 const b1 = yeni("on", { title: "Bilgisayarı olmayan çalışan", onBehalfOf: "calisan2" });
 assert.equal(get(b1).author, "calisan2");
 assert.equal(get(b1).enteredBy, "on");
@@ -238,6 +244,7 @@ assert.equal(get(b1).owner, "mudur", "giren kişi ön değerlendiriciyse karar �
 assert.ok(canSee(get(b1), by("on") as any));
 assert.throws(() => yeni("on", { onBehalfOf: "calisan2", anonymous: true }), /anonim olamaz/);
 assert.throws(() => yeni("on", { onBehalfOf: "yok" }), /aktif kullanıcılardan/);
+Object.assign(calisan2, calisan2Ekip);
 
 // 13) İşten ayrılanın ödenmemiş ödülü: İK'ya haber gider, ödül değişmez.
 users.push({ ...by("it"), id: "ik", username: "ik", name: "İK Kişisi", role: "reward" });

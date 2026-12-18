@@ -153,12 +153,8 @@ export type Proposal = {
   campaign?: string;
   /** Öneri alt sınıfı (sınıfın alt sınıfı tanımlıysa). */
   subcategory?: string;
-  /** Fikri destekleyen çalışanlar (kullanıcı id). Kimlikler istemciye gitmez; yalnızca sayı ve
-   * görüntüleyenin destekleyip desteklemediği gider (endorseView). */
+  /** Eski "fikre destek" kayıtları (18.12.2026'da özellik kaldırıldı). Silinmez, istemciye ve MCP'ye gitmez (endorseView). */
   endorsements?: string[];
-  /** Yalnızca istemciye giden kopyada: destek sayısı ve görüntüleyen destekledi mi. */
-  endorseCount?: number;
-  endorsedByMe?: boolean;
   /** Uygulanamadı kapanışının nedeni (NOT_IMPLEMENTED_REASONS) ve açıklaması. */
   notImplemented?: { reason: string; note: string; at: string; by: string };
   /** Öneren "Zaten uyguladım" dedi (hızlı kaizen). Bölüm sorumlusu yerinde doğrularsa aksiyon planlama ve
@@ -448,6 +444,27 @@ export const leaveOf = (
   const l = s?.settings?.leaves?.[id];
   return l && l.from <= day && day <= l.to ? l : undefined;
 };
+/** Kişi etiketi: ad tekil değilse departman eklenir ("Mehmet Özkan · Depo Operasyonları").
+ * Kör test 18.12.2026: rapor süzgecinde iki "Mehmet Özkan" ayırt edilemiyordu. Gruplama anahtarı yine kimliktir. */
+export const kisiEtiketi = (
+  u: { id: string; name: string; department?: string } | undefined,
+  users: { id: string; name: string }[],
+) => {
+  if (!u) return "—";
+  const ayni = users.filter((x) => x.name === u.name).length > 1;
+  return ayni && u.department ? u.name + " · " + u.department : u.name;
+};
+/** Başkası adına öneri girme (saha kararı 18.12.2026: "kendi ekibinden birine öneri girebilir").
+ * Ekip: aynı departmandaki çalışma arkadaşı ya da yöneticisi giren kişi olan çalışan. Kişi kendisi, pasif ya da başka
+ * ekipten biri olamaz. Sunucu (lib/workflow.ts › create) ve form aynı işlevi kullanır. */
+export const canEnterFor = (
+  u: { id: string; department: string },
+  target: { id: string; department: string; manager?: string; active?: number } | undefined,
+) =>
+  !!target &&
+  target.id !== u.id &&
+  target.active !== 0 &&
+  (target.department === u.department || target.manager === u.id);
 /** Öneri sayısına giren kayıt: iptal edilen ve "öneri değil" diye reddedilen girmez. */
 export const countsAsProposal = (p: {
   status: string;
@@ -615,19 +632,12 @@ export function redactSideRecords(
   return { rewards, transfers };
 }
 
-/** Destek bilgisini dışarı giden kopya için gizler: kimlik listesi silinir, sayı ve "ben destekledim mi" kalır.
- * Destek gizli oy gibidir; öneren, değerlendirici ve yönetici kimin desteklediğini görmez. */
-export function endorseView<T extends Proposal>(p: T, viewerId: string): T {
-  const list = p.endorsements || [];
+/** Eski "fikre destek" kimlik listesini dışarı giden kopyadan siler (özellik 18.12.2026'da kaldırıldı; veri kalır). */
+export function endorseView<T extends Proposal>(p: T, _viewerId?: string): T {
   const { endorsements: _gizli, ...rest } = p;
   void _gizli;
-  return { ...(rest as T), endorseCount: list.length, endorsedByMe: list.includes(viewerId) };
+  return rest as T;
 }
-/** Bir kullanıcının öneriyi destekleyip destekleyemeyeceği: açık öneri, kendi (ya da ortak) önerisi değil. */
-export const canEndorse = (p: Proposal, userId: string) =>
-  !CLOSED.includes(p.status) &&
-  p.author !== userId &&
-  !(p.coAuthors || []).includes(userId);
 
 export type Campaign = {
   id: string;

@@ -244,7 +244,7 @@ r = run({
   measures: ["avgScore", "avgDays"],
 });
 assert.equal(r.total.avgScore, 70);
-assert.ok(r.total.avgDays > 0);
+assert.ok((r.total.avgDays ?? 0) > 0);
 // Hazır raporlar ve özet metni.
 assert.equal(presets("2026").length, 5);
 assert.ok(

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { nextMove, type Place } from "../lib/nav-history";
+import { nextMove, restorePlace, type Place } from "../lib/nav-history";
 
 const KEY = "ivme";
 const read = (): Place | undefined => (history.state || {})[KEY];
@@ -39,8 +39,19 @@ export function useBackButton(o: {
       else m.places.forEach((x) => write("pushState", x));
     }
   });
+  // Yenilemeden sonra ilk hazır olunca: geçmiş kaydındaki ekran ve öneri geri açılır, sonra eşitleme sürer.
+  const restored = useRef(false);
   useEffect(() => {
-    if (o.ready) sync.current();
+    if (!o.ready) return;
+    if (!restored.current && o.user) {
+      restored.current = true;
+      const to = restorePlace(read(), { user: o.user, page: o.page, detail: o.detail });
+      if (to) {
+        o.go(to.page, to.detail);
+        return;
+      }
+    }
+    sync.current();
   }, [o.ready, o.user, o.page, o.detail, o.top]);
   useEffect(() => {
     const onPop = () => {

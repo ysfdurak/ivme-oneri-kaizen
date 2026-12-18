@@ -10,8 +10,7 @@ import {
   User,
   countsAsProposal,
   gainFigures,
-  hasApprovedGain,
-} from "./model";
+  hasApprovedGain, kisiEtiketi } from "./model";
 import { getLocale } from "./i18n";
 import { isLegacyScore } from "./definitions";
 
@@ -334,7 +333,7 @@ function groupKey(
         return { key: ANON, label: "Anonim öneriler" };
       return {
         key: p.author,
-        label: users.find((u) => u.id === p.author)?.name || "—",
+        label: kisiEtiketi(users.find((u) => u.id === p.author), users),
       };
     }
     case "campaign": {
@@ -375,7 +374,9 @@ function groupKey(
   }
 }
 
-function measure(id: MeasureId, ps: Proposal[]): number {
+/** Ortalama ölçüler boş kümede null döner: "hesaplanamadı" sıfır değildir (kör test, 18.12.2026: puanlanmış öneri
+ * yokken "Ortalama puan 0" yazıyor, müdür bunu "o ay kötü geçmiş" diye okuyordu). Ekran "—", CSV boş hücre yazar. */
+function measure(id: MeasureId, ps: Proposal[]): number | null {
   switch (id) {
     case "count":
       return ps.length;
@@ -427,7 +428,7 @@ function measure(id: MeasureId, ps: Proposal[]): number {
         ? Math.round(
             (s.reduce((a, p) => a + p.score.total, 0) / s.length) * 10,
           ) / 10
-        : 0;
+        : null;
     }
     case "quickKaizen":
       return ps.filter((p) => !!p.quickKaizen).length;
@@ -445,7 +446,7 @@ function measure(id: MeasureId, ps: Proposal[]): number {
               s.length) *
               10,
           ) / 10
-        : 0;
+        : null;
     }
     case "nonMonetary":
       return ps.filter((p) => {
@@ -457,8 +458,8 @@ function measure(id: MeasureId, ps: Proposal[]): number {
 
 export type ReportResult = {
   columns: { id: MeasureId; label: string; money?: boolean }[];
-  rows: { key: string; label: string; values: Record<string, number> }[];
-  total: Record<string, number>;
+  rows: { key: string; label: string; values: Record<string, number | null> }[];
+  total: Record<string, number | null>;
   /** Rapora giren öneri sayısı. */
   matched: number;
 };
@@ -482,7 +483,7 @@ export function runReport(
     label: g.label,
     values: Object.fromEntries(
       measures.map((m) => [m, measure(m, g.items)]),
-    ) as Record<string, number>,
+    ) as Record<string, number | null>,
   }));
   const timeGroup = ["month", "quarter", "year"].includes(c.groupBy);
   if (timeGroup) rows.sort((a, b) => a.key.localeCompare(b.key));
@@ -492,8 +493,10 @@ export function runReport(
     const by = measures.includes(c.sortBy as MeasureId)
       ? (c.sortBy as MeasureId)
       : measures[0];
+    // Hesaplanamayan (null) değer sıralamada sona gider; sıfırla karışmaz.
     rows.sort(
       (a, b) =>
+        Number(a.values[by] === null) - Number(b.values[by] === null) ||
         (b.values[by] || 0) - (a.values[by] || 0) ||
         a.label.localeCompare(b.label, "tr"),
     );

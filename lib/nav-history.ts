@@ -40,3 +40,14 @@ export function nextMove(
     places: [{ ...root, detail: now.detail, depth: last.depth + 1 }],
   };
 }
+
+/** Sayfa yenilenince geri kurulacak yer (kör test 18.12.2026, hata defteri kuralı "sayfayı yeniden yükleyen her eylem
+ * yeri geri kurar"): tarayıcı geçmiş kaydını yenilemede korur; aynı kullanıcının kaydıysa o ekran ve öneri açılır. */
+export function restorePlace(
+  last: Place | undefined,
+  now: { user: string; page: string; detail: string | null },
+): { page: string; detail: string | null } | null {
+  if (!last || last.user !== now.user) return null;
+  if (last.page === now.page && last.detail === now.detail) return null;
+  return { page: last.page, detail: last.detail };
+}
