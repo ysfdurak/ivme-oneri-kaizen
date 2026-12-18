@@ -1,0 +1,260 @@
+{
+ "_aciklama": "İvme ekran testleri (kör test, 18 Aralık 2026). Araç: ysfdurak.com/sablonlar/ekran-testleri. Ekranlar URL'siz; menü düğmeleri data-ekran ile açılır. Giriş: vitrin rol düğmesi (Sistem yöneticisi).",
+ "diller": {
+  "tr": "?lang=tr",
+  "en": "?lang=en"
+ },
+ "gorunum": [
+  390,
+  844
+ ],
+ "bekle_ms": 2500,
+ "hazirla": [
+  {
+   "js": "() => { const b=[...document.querySelectorAll('button')].find(x=>/Tanımlar, raporlar|Definitions, reports/.test(x.innerText)); if(!b) throw new Error('Vitrin giriş ekranı yok: rol düğmesi bulunamadı'); b.click(); }"
+  },
+  {
+   "bekle": 3500
+  },
+  {
+   "js": "() => { if(!document.querySelector('[data-ekran=definitions]')) throw new Error('Yönetici menüsü açılmadı'); }"
+  }
+ ],
+ "duzen": [
+  {
+   "ad": "Çalışma merkezim",
+   "sayfa": "",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('[data-ekran=overview]').click()"
+    },
+    {
+     "bekle": 900
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "Öneriler",
+   "sayfa": "",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('[data-ekran=list]').click()"
+    },
+    {
+     "bekle": 900
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "İşlerim",
+   "sayfa": "",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('[data-ekran=tasks]').click()"
+    },
+    {
+     "bekle": 900
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "Durum panosu",
+   "sayfa": "",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('[data-ekran=dashboard]').click()"
+    },
+    {
+     "bekle": 900
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "Tanınma",
+   "sayfa": "",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('[data-ekran=recognition]').click()"
+    },
+    {
+     "bekle": 900
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "Ödüller",
+   "sayfa": "",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('[data-ekran=rewards]').click()"
+    },
+    {
+     "bekle": 900
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "Raporlar",
+   "sayfa": "",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('[data-ekran=reports]').click()"
+    },
+    {
+     "bekle": 900
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "Atama matrisi",
+   "sayfa": "",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('[data-ekran=matrix]').click()"
+    },
+    {
+     "bekle": 900
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "Kullanıcılar",
+   "sayfa": "",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('[data-ekran=users]').click()"
+    },
+    {
+     "bekle": 900
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "Tanımlar",
+   "sayfa": "",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('[data-ekran=definitions]').click()"
+    },
+    {
+     "bekle": 900
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  },
+  {
+   "ad": "Yeni öneri",
+   "sayfa": "",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('[data-ekran=new]').click()"
+    },
+    {
+     "bekle": 900
+    },
+    {
+     "ac_hepsi": 1
+    }
+   ]
+  }
+ ],
+ "olcek_haric": "",
+ "taslak": [
+  {
+   "ad": "Yeni öneri: sorun metni",
+   "sayfa": "",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('[data-ekran=new]').click()"
+    },
+    {
+     "bekle": 900
+    }
+   ],
+   "alan": "main form textarea",
+   "deger": "Kör test taslak denemesi: etiketler elle kontrol ediliyor",
+   "olaylar": [
+    "yenile",
+    "dil_menu"
+   ],
+   "geri_don": [
+    {
+     "js": "() => document.querySelector('[data-ekran=new]').click()"
+    },
+    {
+     "bekle": 900
+    }
+   ],
+   "olay_adimlari": {
+    "dil_menu": [
+     {
+      "tikla": "button[aria-label='Menüyü aç']"
+     },
+     {
+      "bekle": 400
+     },
+     {
+      "tikla": "button:text-is('EN'):visible"
+     },
+     {
+      "bekle": 1500
+     }
+    ]
+   }
+  }
+ ],
+ "bos": [
+  {
+   "ad": "Yeni öneri",
+   "sayfa": "",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('[data-ekran=new]').click()"
+    },
+    {
+     "bekle": 900
+    }
+   ],
+   "gonder": "button:has-text(\"Devam et\"):visible",
+   "degismez": "async () => (await (await fetch('/api/state')).json()).state.proposals.length"
+  }
+ ],
+ "yok": {
+  "dil": "Türkçe ve İngilizce demo ayrı örnek şirketle çalışır (lib/vitrin ve lib/vitrin/en); sayıların eşit olması beklenmez. İngilizce eksik metin tests/i18n.test.ts ve scripts/i18n/anahtarlar.mjs --strict ile her PR'da denetlenir.",
+  "esit": "Pano, liste ve rapor sayıları tek fonksiyondan (lib/dashboard.ts, lib/report-builder.ts) ve tests/yontem-uygunlugu.test.ts bölüm 2 ve 4'te ekranlar arası eşitlikle denetlenir; tarayıcı bölümü kör test tamamlamasında yazılacak (2027-01-15).",
+  "gecersiz": "Sayı alanlarının sunucu doğrulaması tests/yontem-kararlari.test.ts ve tests/saha-kurallari.test.ts'te; tarayıcı bölümü kör test tamamlamasında yazılacak (2027-01-15).",
+  "rastgele": "Akış kuralları tests/workflow.test.ts ve tests/saha-kurallari.test.ts'te; tohumlu rastgele tarayıcı bölümü kör test tamamlamasında yazılacak (2027-01-15).",
+  "dosya": "Excel/CSV çıktıları tests/csv.test.ts ve tests/round9.test.ts'te; tarayıcıdan indirme bölümü kör test tamamlamasında yazılacak (2027-01-15)."
+ },
+ "ortak_oturum": true,
+ "dil_dugmesi": "button:text-is(\"EN\"):visible"
+}

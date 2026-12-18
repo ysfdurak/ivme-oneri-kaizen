@@ -9179,3 +9179,89 @@ b.overdue {
     min-width: 150px;
   }
 }
+
+/* Telefon genişliği (kör test, 18 Aralık 2026): ekran testi (tests/ekran, duzen) 360 px'te yedi ekranda taşma buldu.
+   İçerik kutudan taşmaz: uzun ad ve başlıklar satır kırar, düğme ve süzgeç satırları alta iner, küçük tablolar
+   kendi içinde yana kayar. */
+@media (max-width: 480px) {
+  .participation,
+  .participation > *,
+  .reward-head > div,
+  .kpi > div,
+  .badge span {
+    min-width: 0;
+  }
+  .part-controls .compact-field,
+  .participation .compact-field {
+    min-width: 0;
+    max-width: none;
+    flex: 1 1 140px;
+  }
+  .part-buckets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .badges {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .badge span,
+  .badge span b,
+  .badge span small {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .reward-head h2,
+  .reward-head h2 .text-button,
+  .reward-head p {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+  .reward-card .mini-table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .heading-actions > * {
+    white-space: normal;
+  }
+  .report-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kpi strong,
+  .kpi b {
+    overflow-wrap: anywhere;
+  }
+  .campaign-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .campaign-row > *,
+  .campaign-row .field input,
+  .campaign-row .field select {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .def-panel .section-heading {
+    flex-wrap: wrap;
+  }
+  .def-panel .section-heading > * {
+    min-width: 0;
+  }
+  /* Yatay çubukta değer yazısı ("4 proposals · 1 in implementation") ada kendi satırını bırakır. */
+  .hbars li > button,
+  .hbars li > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hbar-value {
+    white-space: normal;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+/* Tanınma rozetleri: genel .badge "nowrap" kuralı rozet kartının açıklamasını kutudan taşırıyordu (1366 px'te de). */
+.badges .badge {
+  white-space: normal;
+  min-width: 0;
+}
+.badges .badge span {
+  min-width: 0;
+}
