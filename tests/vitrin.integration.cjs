@@ -104,5 +104,18 @@ function visitor(ip = '198.51.100.1') {
   assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM workspace WHERE id='main'").get().n, 1);
   [r] = await A.req('state');
   assert.equal(r.status, 401);
+  // Örnek veri değişip yayınlanınca (parmak izi farklı) ilk girişte demo yenilenir; aynıysa yenilenmez.
+  [r] = await A.req('auth', { action: 'showcase', username: 'calisan' });
+  assert.equal(r.status, 200);
+  const alan = sqlite.prepare("SELECT COUNT(*) AS n FROM workspace WHERE id LIKE 'v:%'").get().n;
+  [r] = await A.req('auth', { action: 'showcase', username: 'admin' });
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM workspace WHERE id LIKE 'v:%'").get().n, alan, 'parmak izi aynıysa sıfırlanmaz');
+  const once = sqlite.prepare("SELECT v FROM kv WHERE k='vitrin_sifirlama'").get().v;
+  sqlite.exec("UPDATE kv SET v='eski' WHERE k='vitrin_veri'");
+  await new Promise((res) => setTimeout(res, 5));
+  [r] = await A.req('auth', { action: 'showcase', username: 'calisan' });
+  assert.equal(r.status, 200);
+  assert.notEqual(sqlite.prepare("SELECT v FROM kv WHERE k='vitrin_sifirlama'").get().v, once, 'veri değişince giriş demoyu yeniler');
+  assert.equal(sqlite.prepare("SELECT v FROM kv WHERE k='vitrin_veri'").get().v, await vitrin.veriSurumu());
   console.log('Vitrin integration passed: visitor-private workspaces (proposals and attachments), role switch keeps space, shared user table locked, scope cookie required, per-IP space limit, nightly reset.');
 })().catch(e => { console.error(e); process.exitCode = 1; }).finally(() => sqlite.close());

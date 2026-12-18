@@ -28,6 +28,8 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - Yazım: anonim öneri kutusu "Adımı göstermeden gönder"; gönderim iletisi "Ön değerlendirmeyi … yapacak"; kabul penceresindeki fazladan nokta.
 
 ### Değişti
+- **Öneri listesi (saha turu):** kartta ve satırda gönderim tarihi görünür ("en yeni önce" sıralaması artık doğrulanabilir). Sayısı 0 olan durum süzgeçleri gösterilmez. Çalışanda "Filtreler", CSV dışa aktarım ve sorumlu/önerene göre sıralama yok. Telefonda arama kutusu sıfır genişliğe iniyordu.
+- **Demo zaman çizelgesi:** örnek kayıtlarda farklı kişilerin iki adımı aynı saniyedeydi ve saatler gece yarısına dağılıyordu. Aşama geçişleri kendi aşamasının bitişine, notlar ve aksiyonlar yanındaki işe yazılır; saatler mesai içinde. Demo sıfırlaması artık tam gün kaydırır (saat korunur). Örnek veri değişip yayınlanınca demo, gece beklemeden ilk girişte yenilenir.
 - **Başkası adına öneri listesinde yalnız Çalışan rolündeki ekip arkadaşları** (saha turu): değerlendirici, bölüm sorumlusu ve yönetici sistemi kendisi kullanır; sunucu da reddeder.
 - **Canlı demoda "Ekip lideri" rolü:** Bakım Onarım'da üç kişilik ekibi var; bilgisayarı olmayan ekip arkadaşı adına öneri girmeyi gösterir. Yayından sonra eklenen örnek kişi gece sıfırlamasını beklemeden girişte eklenir.
 - **Başkası adına öneri yalnız kendi ekibinden biri için** (saha kararı): aynı departmandaki çalışma arkadaşı ya da yöneticisi sen olan çalışan. Ekibinde kimse yoksa alan görünmez; sunucu da başka ekipten birini reddeder.

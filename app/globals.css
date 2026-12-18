@@ -9229,6 +9229,13 @@ b.overdue {
     justify-content: flex-start;
     flex-wrap: wrap;
   }
+  /* Öneri listesinde arama kutusu sıralama ve süzgeç düğmesinin yanında sıfır genişliğe iniyordu (kör test). */
+  .list-toolbar .buttons {
+    flex-wrap: wrap;
+  }
+  .list-toolbar .search {
+    flex: 1 1 100%;
+  }
 }
 /* Tanınma rozetleri: genel .badge "nowrap" kuralı rozet kartının açıklamasını kutudan taşırıyordu (1366 px'te de). */
 .badges .badge {

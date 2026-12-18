@@ -88,4 +88,40 @@ for (const f of ["lib/dashboard.ts", "app/page.tsx", "lib/mcp-tools.ts"])
     assert.ok(us.filter((u: any) => canEnterFor(lider, u)).length >= 3, f + ": ekip lideri için en az 3 kişi");
   }
 }
+// 8. Demo geçmişi: farklı adımlar aynı saniyeye düşmez, sıra korunur, saatler mesaiye yakın (TR 06–19).
+for (const f of ["lib/vitrin/state.json", "lib/vitrin/en/state.json"]) {
+  const st = JSON.parse(readFileSync(f, "utf8"));
+  let gece = 0,
+    toplam = 0;
+  for (const p of st.proposals) {
+    const gecis = p.history.filter((h: any) => / → /.test(h.text)).map((h: any) => h.at);
+    assert.equal(new Set(gecis).size, gecis.length, f + " " + p.id + ": iki geçiş aynı anda");
+    const at = p.history.map((h: any) => h.at);
+    assert.deepEqual(at, [...at].sort().reverse(), f + " " + p.id + ": geçmiş sırası");
+    for (const h of p.history) {
+      toplam++;
+      const saat = (new Date(h.at).getUTCHours() + 3) % 24;
+      if (saat < 6 || saat > 19) gece++;
+    }
+  }
+  assert.ok(gece / toplam < 0.03, f + ": mesai dışı kayıt oranı " + gece + "/" + toplam);
+}
+
+// 9. Demo sıfırlaması tam gün kaydırır: kayıtların saati, sıfırlamanın yapıldığı saate göre değişmez.
+{
+  const src = readFileSync("lib/vitrin.ts", "utf8");
+  const body = src.slice(src.indexOf("export function rebase"), src.indexOf("\n}\n", src.indexOf("export function rebase")) + 3);
+  const rebase = new Function("DAY", body.replace("export function rebase", "return function rebase").replace(/: string|: number|\?: string/g, ""))(86400000);
+  const out = JSON.parse(rebase(JSON.stringify({ a: "2026-01-10T09:15:00.000Z" }), "2026-01-01T16:00:00.000Z", Date.parse("2026-01-11T00:00:00.000Z")));
+  assert.equal(out.a, "2026-01-19T09:15:00.000Z", "saat korunur, kayıt gelecekte kalmaz");
+}
+
+// 10. Öneri listesi: tarih görünür; çalışanda gereksiz süzgeç ve dışa aktarım yok; sıfır sayılı süzgeç gösterilmez.
+{
+  const page = readFileSync("app/page.tsx", "utf8");
+  assert.ok(page.includes('className="card-date"') && page.includes("{date(p.created)}"), "listede gönderim tarihi");
+  assert.ok(/\{!isEmployee && \(\s*<button className="secondary" onClick=\{download\}>/.test(page), "çalışanda CSV yok");
+  assert.ok(/\{!isEmployee && \(\s*<button\s+className=\{"secondary " \+ \(filters/.test(page), "çalışanda Filtreler yok");
+  assert.ok(page.includes("sıfır sayılı süzgeçler gösterilmez"), "boş süzgeç gizli");
+}
 console.log("kor-test-saha: tamam");
