@@ -7,6 +7,11 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 ## [Yayınlanmadı]
 
 ### Değişti
+- Demo verisi tutarlı: 120 önerinin her biri farklı (önceden 31 başlık tekrar ediyordu, biri 9 kez); destek birimi açık aksiyonun içeriğinden geliyor (kasa tedariki Satın Alma'yı, el terminali ekranı BT'yi bekler) ve talep numarası o birimin sisteminden.
+- Demoda bölüm sorumluları operasyon müdürüne bağlı süreç geliştirmeciler; kazancı da onlar giriyor, operasyon müdürü onaylıyor.
+- Atama matrisinde kazanç girişi, bölüm sorumlusuyla aynıysa sorumlu değişince birlikte değişir; alan notu bunu anlatır.
+
+### Değişti
 - Aksiyonu yeniden açmak artık neden ister; neden geçmişe yazılır ve pencere sonucunu söyler (öneri kazanç girişindeyse Uygulamada'ya döner).
 - Aksiyon kapatma penceresi ve bildirimi sonraki kişiyi adıyla söyler: kazancı kim girecek, sonra kim onaylayacak.
 

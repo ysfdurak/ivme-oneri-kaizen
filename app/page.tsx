@@ -6199,9 +6199,25 @@ export default function App() {
                       ["gain", "Kazanç girişi"],
                       ["score", "Puanlama"],
                     ].map(([key, label]) => (
-                      <Field key={key} label={label}>
+                      <Field
+                        key={key}
+                        label={label}
+                        hint={
+                          key === "gain"
+                            ? "Genelde bölüm sorumlusuyla aynı kişidir: öneriyi değerlendiren kazancı da hesaplar, müdürü onaylar. Kazancı başka bir birim (ör. finans) hesaplıyorsa değiştir."
+                            : undefined
+                        }
+                      >
                         {userSelect(draft[key], (v) =>
-                          setDraft({ ...draft, [key]: v }),
+                          setDraft({
+                            ...draft,
+                            [key]: v,
+                            // Kazanç girişi bölüm sorumlusuyla aynıysa sorumlu değişince birlikte değişir.
+                            ...(key === "operationOwner" &&
+                            draft.gain === draft.operationOwner
+                              ? { gain: v }
+                              : {}),
+                          }),
                         )}
                       </Field>
                     ))}

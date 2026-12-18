@@ -87,7 +87,7 @@ Tablolar uygulamanın ilk açılışında `CREATE TABLE IF NOT EXISTS` ile kendi
 {
   "operations": ["Mal Kabul", "Depolama", "Toplama", "Sevkiyat", "Satın Alma", "..."],
   "matrix": [
-    { "operation": "Mal Kabul", "pre": "u8", "operationOwner": "u9", "gain": "u20", "score": "u21",
+    { "operation": "Mal Kabul", "pre": "u8", "operationOwner": "u9", "gain": "u9", "score": "u21",
       "directorate": "Lojistik Müdürlüğü" }
   ],
   "proposals": [
@@ -109,7 +109,7 @@ Tablolar uygulamanın ilk açılışında `CREATE TABLE IF NOT EXISTS` ile kendi
 
 Alan alan:
 
-- **`matrix`**: Atama matrisi. "Mal Kabul'e gelen önerinin ön değerlendiricisi u8, bölüm sorumlusu u9, kazanç girişini u20 yapar, puanı u21 verir." `ownerFor` (Ders 1) sorumluyu buradan bulur. **Senin "her bölümün tek sorumlusu var" kuralın tam olarak bu tablo.**
+- **`matrix`**: Atama matrisi. "Mal Kabul'e gelen önerinin ön değerlendiricisi u8, bölüm sorumlusu u9, kazanç girişini de u9 yapar, puanı u21 verir." `ownerFor` (Ders 1) sorumluyu buradan bulur. **Senin "her bölümün tek sorumlusu var" kuralın tam olarak bu tablo.** Demoda bölüm sorumlusu süreç geliştirmecidir (iyileştirmelerin çoğu sistemsel) ve operasyon müdürüne bağlıdır: öneriyi değerlendiren kazancı da girer, girişi onun onayı sayılır, kazancı onun müdürü, yani faydayı kendi rakamlarında görecek operasyon müdürü onaylar. Kazancı başka bir birim (ör. finans) hesaplıyorsa `gain` başka kişiye verilir; o zaman önce değerlendirici, sonra müdürü onaylar.
 - **`proposals[].owner`**: Topun şu an kimde olduğu. Durum panosundaki "bekleyen işlerim" buna bakar.
 - **`proposals[].rev`**: Önerinin en son değiştiği `version`. Kayıt bazlı çakışma kontrolü (Ders 1, Adım 4).
 - **`proposals[].stageLog`**: Her aşamaya ne zaman girip ne zaman çıktığı. "Aşama ortalama süresi" raporu bundan hesaplanır.

@@ -2789,5 +2789,6 @@
  "Aksiyon yeniden açıldı; öneri Uygulamada aşamasına döndü. Neden geçmişe yazıldı.": "Action reopened; the proposal is back In implementation. The reason was written to the history.",
  "Aksiyon yeniden açıldı. Neden geçmişe yazıldı.": "Action reopened. The reason was written to the history.",
  "Tüm aksiyonlar kapandı. Kazancı {0} girecek; sonra bölüm sorumlusu ve müdürü onaylayacak.": "All actions are closed. {0} will enter the gain; then the department owner and their manager will approve it.",
- "Aksiyon yeniden açıldı: {0} · Neden: {1}": "Action reopened: {0} · Reason: {1}"
+ "Aksiyon yeniden açıldı: {0} · Neden: {1}": "Action reopened: {0} · Reason: {1}",
+ "Genelde bölüm sorumlusuyla aynı kişidir: öneriyi değerlendiren kazancı da hesaplar, müdürü onaylar. Kazancı başka bir birim (ör. finans) hesaplıyorsa değiştir.": "Usually the same person as the department owner: whoever evaluates the proposal also calculates the gain and their manager approves it. Change it if another unit (e.g. finance) calculates gains."
 }

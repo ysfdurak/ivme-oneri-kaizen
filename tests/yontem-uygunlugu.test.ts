@@ -10,6 +10,7 @@ import {
 } from "../lib/rewards";
 import {
   IMPLEMENTATION_DONE,
+  countsAsProposal,
   IN_IMPLEMENTATION,
   approvedGainTotals,
   lateLabel,
@@ -138,20 +139,24 @@ assert.equal(r9.net, 360000, "net yalnız parasal kazançtan: 360.000 (eskisi 34
 assert.match(MEASURES.find((m) => m.id === "net")!.hint!, /parasal olmayan/i);
 
 // ---------------------------------------------------------------------------------------------
-// 4) Uygulaması süren ile biten ayrı sayılır (B7). Demo: biten 39/117 (%33), süren 25.
+// 4) Uygulaması süren ile biten ayrı sayılır (B7). Demo sayıları veriden bağımsız sayılır (veri yeniden üretilebilir;
+// 18.12.2026'da öneriler tekilleşince sabit 39/25 bozuldu): biten = uygulaması tamamlanmış aşamalar, süren = Uygulamada.
 assert.deepEqual(IN_IMPLEMENTATION, ["Uygulamada"]);
 assert.ok(!IMPLEMENTATION_DONE.includes("Uygulamada"));
 {
   const ps = JSON.parse(fs.readFileSync("lib/vitrin/state.json", "utf8")).proposals;
   const t = runReport(ps, { ...tumu, measures: ["count", "implemented", "inImplementation"] }, []).total;
-  assert.equal(t.count, 117);
-  assert.equal(t.implemented, 39, "uygulaması biten 39 (eskisi 61)");
-  assert.equal(t.inImplementation, 25, "uygulaması süren 25");
-  assert.equal(Math.round((t.implemented / t.count) * 100), 33);
+  const sayilan = ps.filter((p: any) => countsAsProposal(p));
+  const biten = sayilan.filter((p: any) => ["Kazanç girişi", "Kazanç onayı", "Kazanç düzeltmesi bekliyor", "Puanlama", "Tamamlandı"].includes(p.status)).length;
+  const suren = sayilan.filter((p: any) => p.status === "Uygulamada").length;
+  assert.equal(t.count, sayilan.length);
+  assert.ok(biten > 0 && suren > 0, "demoda iki durum da var");
+  assert.equal(t.implemented, biten, "uygulaması biten");
+  assert.equal(t.inImplementation, suren, "uygulaması süren");
+  // "Uygulaması biten" süzgeci de aynı kuralla.
+  assert.equal(runReport(ps, { ...tumu, status: "implemented", measures: ["count"] }, []).total.count, biten);
   assert.equal(MEASURES.find((m) => m.id === "implemented")!.label, "Uygulaması biten");
   assert.equal(MEASURES.find((m) => m.id === "inImplementation")!.label, "Uygulaması süren");
-  // "Uygulaması biten" süzgeci de aynı kuralla.
-  assert.equal(runReport(ps, { ...tumu, status: "implemented", measures: ["count"] }, []).total.count, 39);
 }
 // Katılım tablosu ve tanınma rozeti: "Uygulamada" bekleyen öneri uygulanmış sayılmaz.
 {
