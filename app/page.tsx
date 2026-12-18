@@ -4504,16 +4504,13 @@ export default function App() {
                                   className="text-button"
                                   disabled={busy}
                                   onClick={() =>
-                                    command(
-                                      {
-                                        action: "actionUpdate",
-                                        id: p.id,
-                                        itemId: a.id,
-                                        status: "Başlamadı",
-                                      },
-                                      true,
-                                      "Aksiyon yeniden açıldı.",
-                                    )
+                                    open("actionReopen", {
+                                      itemId: a.id,
+                                      title: a.title,
+                                      status: "Başlamadı",
+                                      reason: "",
+                                      was: p.status,
+                                    })
                                   }
                                 >
                                   Yeniden aç
@@ -5066,6 +5063,7 @@ export default function App() {
                     org: "Kurum / birim adı",
                     reassign: "Kullanıcının işlerini devret",
                     actionDone: "Aksiyonu kapat",
+                    actionReopen: "Aksiyonu yeniden aç",
                     finish: "Uygulama sonucu",
                     undoTransfer: "Devri geri al",
                     deleteImported: draft.batch
@@ -5849,8 +5847,45 @@ export default function App() {
                       </Field>
                     )}
                     <p className="task-note">
-                      Son açık aksiyon kapanınca öneri kendiliğinden kazanç
-                      girişine geçer.
+                      {(() => {
+                        const p = state?.proposals.find((x) => x.id === detail);
+                        const acik = (p?.actions || []).filter(
+                          (x) => !actionClosed(x),
+                        ).length;
+                        const kazanc = who(
+                          state?.matrix.find((r) => r.operation === p?.operation)
+                            ?.gain || "",
+                        );
+                        return acik === 1
+                          ? `Bu son açık aksiyon. Kapanınca öneri kazanç girişine geçer: kazancı ${kazanc} hesaplayıp girer, sonra bölüm sorumlusu ve müdürü onaylar.`
+                          : `Açık ${acik - 1} aksiyon daha var; hepsi kapanınca öneri kazanç girişine geçer (${kazanc}).`;
+                      })()}
+                    </p>
+                  </>
+                )}
+                {modal.type === "actionReopen" && (
+                  <>
+                    <div className="info-strip">
+                      {draft.was === "Kazanç girişi"
+                        ? `“${draft.title}” yeniden açılırsa öneri Uygulamada aşamasına döner; bekleyen kazanç girişi işi aksiyon yeniden kapanana kadar durur.`
+                        : `“${draft.title}” yeniden açılır; aksiyon sahibi işi tekrar kapatana kadar açık kalır.`}
+                    </div>
+                    <Field label="Neden yeniden açıyorsun? *">
+                      <textarea
+                        rows={2}
+                        required
+                        minLength={3}
+                        maxLength={1000}
+                        value={draft.reason || ""}
+                        onChange={(e) =>
+                          setDraft({ ...draft, reason: e.target.value })
+                        }
+                        placeholder="Örn. Etiketler yanlış ölçüde basılmış, yeniden basılacak."
+                      />
+                    </Field>
+                    <p className="task-note">
+                      Neden önerinin geçmişine yazılır; önceki sonuç notu da
+                      geçmişte kalır.
                     </p>
                   </>
                 )}
@@ -6637,6 +6672,7 @@ export default function App() {
                         reports: "Kaydet",
                         reassign: "Devret",
                         actionDone: "Kaydet",
+                        actionReopen: "Yeniden aç",
                         finish: "Sonucu kaydet",
                         undoTransfer: "Geri al",
                         deleteImported: "Kalıcı olarak sil",
@@ -6999,6 +7035,7 @@ export default function App() {
     };
     const settingsAction: Record<string, string> = {
       actionDone: "actionUpdate",
+      actionReopen: "actionUpdate",
       reports: "reportSettings",
       org: "orgSettings",
       reassign: "reassignUser",
@@ -7014,7 +7051,8 @@ export default function App() {
         ...draft,
         action,
         id:
-          settingsAction[modal.type] && modal.type !== "actionDone"
+          settingsAction[modal.type] &&
+          !["actionDone", "actionReopen"].includes(modal.type)
             ? undefined
             : detail,
       },
@@ -7036,6 +7074,18 @@ export default function App() {
               " aksiyon, " +
               (b.id?.matrixSlots ?? 0) +
               " matris görevi. Devir geçmişinden geri alabilirsin."
+          : modal.type === "actionDone" || modal.type === "actionReopen"
+            ? (b: any) => {
+                const st = b.id?.status,
+                  kim = b.id?.owner ? who(b.id.owner) : "";
+                if (modal.type === "actionReopen")
+                  return draft.was === "Kazanç girişi"
+                    ? "Aksiyon yeniden açıldı; öneri Uygulamada aşamasına döndü. Neden geçmişe yazıldı."
+                    : "Aksiyon yeniden açıldı. Neden geçmişe yazıldı.";
+                return st === "Kazanç girişi"
+                  ? `Tüm aksiyonlar kapandı. Kazancı ${kim} girecek; sonra bölüm sorumlusu ve müdürü onaylayacak.`
+                  : messages.actionDone;
+              }
           : modal.type === "mergeOperation"
             ? (b: any) =>
                 "Bölüm birleştirildi; " +

@@ -6,6 +6,10 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ## [Yayınlanmadı]
 
+### Değişti
+- Aksiyonu yeniden açmak artık neden ister; neden geçmişe yazılır ve pencere sonucunu söyler (öneri kazanç girişindeyse Uygulamada'ya döner).
+- Aksiyon kapatma penceresi ve bildirimi sonraki kişiyi adıyla söyler: kazancı kim girecek, sonra kim onaylayacak.
+
 ### Düzeltildi
 - Arama kutusu 481–700 px genişlikte sekmelerin yanında 144 px'e iniyordu; artık her genişlikte en az 220 px, sığmazsa alt satıra.
 - Telefonda Tanımlar'daki birim adları ve ödül kuralındaki ödül adı kesiliyordu ("Satın Alm", "Yarım maa"): birim satırları iki katlı, ödül adı en az 170 px.

@@ -351,8 +351,11 @@ assert.equal(get(n1).owner, "kazanc", "aksiyonu kim kapatırsa kapatsın iş kaz
 assert.ok((s as any)._events.some((e: any) => e.type === "stage" && e.to === "Kazanç girişi"), "sorumluya haber gider");
 // Yanlış kapatılan aksiyon yeniden açılır, unutulan iş sonradan eklenir: ikisi de uygulamaya döndürür.
 assert.throws(() => kapat(n1, 1, "calisan", { status: "Başlamadı" }), /yetkiniz yok/);
-kapat(n1, 1, "operasyon", { status: "Başlamadı" });
+assert.throws(() => kapat(n1, 1, "operasyon", { status: "Başlamadı" }), /gerekçe/, "yeniden açmanın nedeni yazılır");
+const geri = kapat(n1, 1, "operasyon", { status: "Başlamadı", reason: "Etiketler yanlış basılmış" });
 assert.equal(get(n1).status, "Uygulamada");
+assert.deepEqual(geri, { status: "Uygulamada", owner: get(n1).owner }, "arayüz sonraki aşamayı ve sorumluyu söyleyebilsin");
+assert.ok(get(n1).history.some((h: any) => /yeniden açıldı: .* · Neden: Etiketler yanlış basılmış/.test(h.text)), "neden geçmişe yazılır");
 kapat(n1, 1, "teknik");
 call({ action: "addAction", id: n1, title: "Unutulan iş", owner: "teknik", due: "2026-12-30" }, "operasyon");
 assert.equal(get(n1).status, "Uygulamada");
