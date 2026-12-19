@@ -1583,6 +1583,32 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     log(p, "Geri alma gerekçesi: " + b.reason);
     return;
   }
+  // Ortak öneren onayı (19 Aralık 2026 kararı B): öneren birini ortak önerene ekleyince kişiye haber gider; kişi
+  // "Evet, varım" ya da "Ben yokum" der. "Ben yokum" kişiyi listeden çıkarır (ödül ve "kendi önerisi" sayımı dahil).
+  if (b.action === "coAuthorAnswer") {
+    assert(
+      (p.coAuthors || []).includes(u.id),
+      "Bu önerinin ortak önerenleri arasında değilsin.",
+    );
+    if (b.answer === "yes") {
+      p.coAuthorAck = Array.from(new Set([...(p.coAuthorAck || []), u.id]));
+      log(p, "Ortak öneren olduğunu onayladı: " + nameOf(u.id));
+      return;
+    }
+    assert(b.answer === "no", "Yanıt geçersiz.");
+    // Ödül kaydı kişileri o anki listeden alır; ödül oluştuktan sonra listeden çıkmak ödülü sessizce değiştirmez.
+    assert(
+      !(s.rewards || []).some(
+        (r) => r.proposalId === p.id && r.status !== "İptal edildi" && r.status !== "Reddedildi",
+      ),
+      "Bu önerinin ödülü oluşturuldu; listeden çıkmak için sistem yöneticisine yaz.",
+    );
+    p.coAuthors = (p.coAuthors || []).filter((id) => id !== u.id);
+    p.coAuthorAck = (p.coAuthorAck || []).filter((id) => id !== u.id);
+    log(p, "Öneride yer almadığını bildirdi, ortak önerenlerden çıktı: " + nameOf(u.id));
+    emit({ type: "coAuthorLeft", proposalId: p.id });
+    return;
+  }
   if (b.action === "comment") {
     assert(canSee(p, u, ctx), "Bu öneriye yorum yazma yetkiniz yok.");
     const text = String(b.text || "").trim();
@@ -1960,6 +1986,9 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       "İş, sorumlu ve hedef tarih zorunlu.",
     );
     isKontrol(b);
+    // Plan ileriye yapılır (19 Aralık 2026 kararı B): yeni aksiyon doğduğu an "Gecikti" sayılmasın. Eski öneri
+    // aktarımı bu komuttan geçmez, eski tarihleri korunur; düzenlemede (editWork) tarih gerekçeyle değişir.
+    assert(b.due >= todayTR(), "Yeni aksiyonun hedef tarihi bugünden önce olamaz.");
     p.actions.push({
       id: crypto.randomUUID(),
       title: b.title,

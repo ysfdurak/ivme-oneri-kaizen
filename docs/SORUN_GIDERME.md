@@ -124,11 +124,15 @@ journalctl -u caddy --since "1 hour ago" | grep -i -E "certificate|acme|error"
 
 **Cloudflare proxy açıksa** (turuncu bulut): Tarayıcı sertifikayı Cloudflare'den görür. Hata Cloudflare ile sunucu arasındaysa Cloudflare 525/526 sayfası gösterir. **SSL/TLS → Overview** ayarının "Full (strict)" olması önerilir.
 
-## 9. Hesap kilitlendi
+## 9. "Çok sık deneme yapıldı. N saniye sonra tekrar deneyin."
 
-**Neden:** Art arda 5 hatalı şifre → 5 dakika kilit (`app/api/auth/route.ts`). Kaba kuvvet (şifre deneme) saldırısına karşı.
+**Neden (19 Aralık 2026'dan beri):** Hesap kilitlenmez. Aynı kullanıcı adına art arda 3 hatalı denemeden sonra her
+hatalı deneme bir sonrakini 1, 2, 4… saniye (en çok 1 dakika) bekletir (`lib/giris-siniri.ts`). Ayrıca aynı ağdan
+(IP) 15 dakikada 100'den çok hatalı deneme gelirse o ağdan gelen hatalı denemelerde bekleme hemen başlar; doğru şifre
+yine girer. Kendi sunucusunda Caddy, istemcinin adresini `X-Forwarded-For` ile iletir; ayrı bir ayar gerekmez.
 
-**Çözüm:** 5 dakika bekle. Şifre unutulduysa yönetici **Kullanıcılar → Şifre sıfırla** ile geçici şifre verir. Kilit de kalkar, açık oturumlar kapanır. (Demoda kapalı.)
+**Çözüm:** Yazan süre kadar bekleyip yeniden dene (en çok 1 dakika). Şifre unutulduysa yönetici **Kullanıcılar → Şifre
+sıfırla** ile geçici şifre verir; bekleme de kalkar, açık oturumlar kapanır. (Demoda kapalı.)
 
 ## 10. Demo verisi gece sıfırlanmadı
 

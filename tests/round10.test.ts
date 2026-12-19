@@ -28,7 +28,7 @@ const events = () => {
   delete (s as any)._events;
   return e;
 };
-const today = new Date().toISOString().slice(0, 10);
+const today = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10); // TR günü (todayTR): yeni aksiyon bugünden önce olamaz
 const make = (title: string) => {
   const id = call(
     {

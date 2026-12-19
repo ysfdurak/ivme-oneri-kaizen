@@ -23,6 +23,19 @@ import { destekBirimi, talepOnEki } from "./destek";
 const EN = process.env.IVME_DIL === "en";
 const L = (x: string) => (EN ? (VERI_EN[x] ?? ACTIONS_EN[x] ?? EK_EN[x] ?? x) : x);
 const B = (x: [string, string]) => (EN ? x[1] : x[0]);
+/**
+ * Geçmiş kayıt üretimi: yeni aksiyonun hedef tarihi bugünden önce olamaz (19 Aralık 2026 kararı), ama üretici eski
+ * öneri aktarımı gibi geçmişi yazar. "Bugün" bu çağrı süresince 2026-08-01'e alınır (yalnız bu yerel betikte).
+ */
+function gecmisGunde<T>(f: () => T): T {
+  const gercek = Date.now;
+  Date.now = () => Date.parse("2026-08-01T09:00:00Z");
+  try {
+    return f();
+  } finally {
+    Date.now = gercek;
+  }
+}
 let seed = 42;
 const rnd = () =>
   (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -612,7 +625,7 @@ for (const target of targets) {
     const sahadan = employees.filter((e) => e.directorate === OPS[op]);
     const actionOwners = sahadan.length ? sahadan : employees;
     for (let i = 0; i < nAct; i++)
-      call(
+      gecmisGunde(() => call(
         {
           action: "addAction",
           id,
@@ -625,7 +638,7 @@ for (const target of targets) {
             String(int(1, 28)).padStart(2, "0"),
         },
         as(p.owner),
-      );
+      ));
     if (target === "İptal edildi") {
       call({ action: "cancel", id, reason: L("Proje kapsamı değişti.") }, admin);
       continue;

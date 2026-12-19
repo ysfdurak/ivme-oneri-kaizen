@@ -36,6 +36,7 @@ node "$TSX" tests/yontem-kararlari.test.ts
 node "$TSX" tests/kor-test-on-kontrol.test.ts
 node "$TSX" tests/kor-test-saha.test.ts
 node "$TSX" tests/evren.test.ts
+node "$TSX" tests/kararlar-19-aralik.test.ts
 rm -rf /tmp/kaizen-server-tests
 node_modules/.bin/tsc --ignoreConfig --ignoreDeprecations 6.0 lib/*.ts app/api/*/route.ts --outDir /tmp/kaizen-server-tests --module commonjs --target es2022 --moduleResolution node --skipLibCheck --esModuleInterop --types @cloudflare/workers-types,node >/dev/null || true
 mkdir -p /tmp/kaizen-server-tests/lib/vitrin /tmp/kaizen-server-tests/lib/i18n && cp lib/vitrin/*.json /tmp/kaizen-server-tests/lib/vitrin/ && mkdir -p /tmp/kaizen-server-tests/lib/vitrin/en && cp lib/vitrin/en/*.json /tmp/kaizen-server-tests/lib/vitrin/en/ && cp lib/i18n/*.json /tmp/kaizen-server-tests/lib/i18n/
@@ -52,3 +53,4 @@ node tests/kurulum.integration.cjs
 node tests/kurum-ilk.integration.cjs
 node tests/satir-depolama.integration.cjs
 node tests/pasif-oturum.integration.cjs
+node tests/giris-siniri.integration.cjs

@@ -13,7 +13,7 @@ const id = call({ action: 'create', title: 'Denetim izi önerisi', problem: 'Mal
 const p: any = s.proposals.find((x: any) => x.id === id);
 call({ action: 'accept', id }, by('on'));
 call({ action: 'accept', id }, operation);
-call({ action: 'addAction', id, title: 'Pilot', owner: 'operasyon', due: '2026-11-02' }, operation);
+call({ action: 'addAction', id, title: 'Pilot', owner: 'operasyon', due: '2099-11-02' }, operation);
 call({ action: 'actionUpdate', id, itemId: p.actions[0].id, status: 'Tamamlandı' }, operation);
 call({ action: 'gain', id, amount: 2000, cost: 3000, period: 'Aylık', type: 'Parasal', before: '2 sayım', after: '1 sayım', explanation: 'Ayda 40 saat × 50 ₺ işçilik.' }, by('kazanc'));
 call({ action: 'gainApprove', id }, operation);

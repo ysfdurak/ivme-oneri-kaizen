@@ -47,14 +47,15 @@ assert.equal(r.status,200,JSON.stringify(b));assert.equal(b.released.proposals,a
 sqlite.prepare("UPDATE users SET active=1 WHERE id='on'").run();cookie=calisanCookie;[r,b]=await req('state');}
 // Yeni öneri, arada başka kayıtlar değişti diye 409 almaz (eski sürümle gönderilse de)
 {const ops=b.state?.operations;[r,b]=await req('state');const v=b.version;[r,b]=await req('command',{action:'create',title:'Eski sürümle öneri',problem:'Sorun metni.',solution:'Çözüm metni.',operation:b.state.operations[0],version:v-1});assert.equal(r.status,200,JSON.stringify(b));}
-// Aynı anda gönderilen denemeler tek tek sayılır: kilit yarışla aşılamaz, en sondaki doğru şifre de geçmez (17 Aralık 2026)
-{cookie='';sqlite.prepare("UPDATE users SET failures=0,locked_until=0 WHERE id='admin'").run();
+// Aynı anda gönderilen denemeler ilk hakları yarışla aşamaz, en sondaki doğru şifre de geçmez (17 Aralık 2026);
+// 19 Aralık 2026'dan beri kilit yok, artan bekleme var (lib/giris-siniri.ts)
+{cookie='';
 const denemeler=[...Array.from({length:40},(_,i)=>'yanlis-sifre-'+i),nextPassword];
 const kodlar=await Promise.all(denemeler.map(async password=>(await auth.POST(new Request(origin+'/api/auth',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({username:'admin',password})}))).status));
-assert.ok(kodlar.every(k=>k===401),'eşzamanlı denemelerde doğru şifre kilitten geçmez: '+kodlar.at(-1));
-const kilit=sqlite.prepare("SELECT failures,locked_until FROM users WHERE id='admin'").get();assert.ok(kilit.failures>=5&&kilit.locked_until>Date.now(),'hesap kilitlenir');
-// Kilit süresi dolunca doğru şifre yine girer ve sayaç sıfırlanır
-sqlite.prepare("UPDATE users SET locked_until=1 WHERE id='admin'").run();[r,b]=await req('auth',{username:'admin',password:nextPassword});assert.equal(r.status,200);assert.equal(sqlite.prepare("SELECT failures FROM users WHERE id='admin'").get().failures,0);}
+assert.ok(kodlar.every(k=>k===401||k===429),'eşzamanlı denemelerde doğru şifre geçmez: '+kodlar.at(-1));
+assert.ok(kodlar.filter(k=>k===401).length<=3,'yarışta en çok 3 deneme değerlendirilir: '+kodlar.filter(k=>k===401).length);
+// Bekleme dolunca doğru şifre yine girer ve sayaç sıfırlanır
+sqlite.prepare("UPDATE giris_siniri SET until=0").run();[r,b]=await req('auth',{username:'admin',password:nextPassword});assert.equal(r.status,200);assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM giris_siniri WHERE k='u:admin'").get().n,0);}
 const foreign=new Request(origin+'/api/auth',{method:'POST',headers:{Origin:'https://foreign.test','Content-Type':'application/json'},body:JSON.stringify({username:'admin',password:'x'})});assert.equal((await auth.POST(foreign)).status,403);
 console.log('Server integration passed: real SQLite persistence, login, forced password change, hashed passwords, cookie sessions, stale version rejection, logout, role access and cross-origin rejection.');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>sqlite.close());

@@ -13,7 +13,7 @@ assert.throws(()=>call({action:'accept',id},employee));
 call({action:'accept',id},users.find(u=>u.id==='on'));assert.equal(p.owner,'operasyon');
 call({action:'forward',id,operation:'Toplama',reason:'İlgili operasyon Toplama'},operation);assert.equal(p.status,STAGES[1]);
 call({action:'accept',id},operation);assert.equal(p.evaluator,'operasyon');
-call({action:'addAction',id,title:'Pilot ölçüm',owner:'operasyon',due:'2026-11-02'},operation);
+call({action:'addAction',id,title:'Pilot ölçüm',owner:'operasyon',due:'2099-11-02'},operation);
 call({action:'supportFlag',id,unit:'IT',selected:true},operation);assert.equal(p.support[0].owner,undefined);assert.equal(p.support[0].due,undefined);
 call({action:'supportFlag',id,unit:'Teknik İşler',selected:true},operation);assert.deepEqual(waiting(p),['IT','Teknik İşler']);assert.throws(()=>call({action:'supportFlag',id,unit:'IT',selected:false},employee));assert.throws(()=>call({action:'supportFlag',id,unit:'Tanımsız',selected:true},operation));
 call({action:'supportFlag',id,unit:'IT',selected:false},operation);assert.deepEqual(waiting(p),['Teknik İşler']);call({action:'supportFlag',id,unit:'IT',selected:true},operation);call({action:'supportFlag',id,unit:'Teknik İşler',selected:false},operation);
