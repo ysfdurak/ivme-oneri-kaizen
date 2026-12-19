@@ -757,6 +757,8 @@
  "Elle yapılan kontrol, yanlış etiketlerin yüklemeye ulaşmasına neden olabiliyor.": "Manual checks can let wrong labels reach loading.",
  "En az 10 karakter; başlangıç şifresinden farklı olmalı.": "At least 10 characters; must differ from the initial password.",
  "En az 3 karakterlik gerekçe yazın.": "Write a reason of at least 3 characters.",
+ "Hedef tarih geçerli bir gün olmalı (2000–2100).": "The target date must be a real day (2000–2100).",
+ "İşin adı en çok 200 karakter olabilir.": "The task name can be at most 200 characters.",
  "En az 5 karakter": "At least 5 characters",
  "En az kaç gün gecikmiş olsun (varsayılan 0)": "Minimum days overdue (default 0)",
  "en az net kazanç": "minimum net savings",
