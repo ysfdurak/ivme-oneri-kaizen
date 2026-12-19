@@ -6,6 +6,13 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ## [Yayınlanmadı]
 
+- **Kullanıcı kararları (19 Aralık 2026, Tur 2 soruları):**
+  - **Giriş: kilit yerine artan bekleme + ağ sınırı.** Hesap artık kilitlenmez: aynı kullanıcı adına art arda 3 hatalı denemeden sonra her hata bir sonraki deneme için 1, 2, 4… saniye (en çok 1 dakika) bekletir; beklemedeki deneme değerlendirilmeden 429 alır. Aynı ağdan (IP) 15 dakikada 100'den çok hatalı deneme gelirse o ağdan gelen hatalı denemelerde bekleme hemen başlar; doğru şifre ağ sınırında da girer. Var olmayan kullanıcı adı da aynı muameleyi görür (hesabın varlığı anlaşılmaz). Yönetici "Şifre sıfırla" ile beklemeyi de kaldırır. Kendi sunucusunda adres `X-Forwarded-For`'dan okunur. Kod: `lib/giris-siniri.ts` (yeni), `app/api/auth/route.ts`. Test: `tests/giris-siniri.integration.cjs` (eski kodda kırmızı), `tests/server.integration.cjs` (yarış testi yeni kurala uyarlandı).
+  - **Ortak öneren haberdar olur, "Ben yokum" diyebilir.** Ortak önerene eklenen kişiye e-posta gider; öneri onun İşlerim listesinde "Ortak öneren misin? Yanıtla" adımıyla görünür. "Evet, bu öneride varım" onaylar; "Ben yokum" kişiyi ortak önerenlerden (ve ödül paylaşımından) çıkarır, geçmişe yazar ve önerene haber verir. Ödül oluştuktan sonra listeden çıkmak sistem yöneticisine kalır. Kod: `lib/workflow.ts` (`coAuthorAnswer`), `lib/notify.ts`, `lib/next-step.ts`, `app/page.tsx`.
+  - **Yeni aksiyonun hedef tarihi bugünden önce olamaz** (Türkiye günü); eski öneri aktarımı ve düzenleme (gerekçeyle) muaf. Formda en erken tarih bugün.
+  - **Vitrinde "Puanlama sorumlusu" rol kartı** (Gül Tuna; örnekte 4 öneri Puanlama'da onu bekler).
+  - Test: `tests/kararlar-19-aralik.test.ts` (eski kodda kırmızı). `tests/round8/10/11.test.ts` "bugün"ü Türkiye günüyle alıyor (UTC günü gece 21:00–24:00 arasında dünü veriyordu).
+
 - **Pasife alınan kişinin oturumu ve MCP anahtarı silinir (19 Aralık 2026, Tur 2 kötü niyet testi):** Pasife alma oturumu ve kişisel MCP anahtarını yalnız askıya alıyordu; kişi yeniden aktif edilince eski (belki çalınmış cihazdaki) oturum ve anahtar kendiliğinden geri geliyordu. Artık ikisi de silinir, kişi yeniden giriş yapar. Ayrıca `tests/dashboard.test.ts` 21:00–24:00 UTC arasında (Türkiye'de ertesi gün) kırmızı oluyordu: test UTC tarihiyle termin yazıyordu, ürün doğru (Türkiye günü). Test: `tests/pasif-oturum.integration.cjs` (eski kodda kırmızı).
 
 ### Değişti

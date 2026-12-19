@@ -1231,6 +1231,14 @@ tbody tr:last-child td {
   font-size: 13px;
   margin-top: 2px;
 }
+/* Ortak öneren sorusu: iki düğme dar ekranda alt alta kırılır */
+.co-author-ask .button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  margin-top: 10px;
+}
 .units-panel,
 .audit-panel {
   margin-top: 24px;

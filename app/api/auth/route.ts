@@ -18,6 +18,7 @@ import {
 import { SHOWCASE_ROLES, SHOWCASE_USERNAMES, ensureShowcaseUsers, ensureVisitorWorkspace } from "../../../lib/vitrin";
 import { env } from "cloudflare:workers";
 import { localeFrom } from "../../../lib/i18n";
+import { kapiyiAl, hataliDeneme, hesabiAc, istemciIp } from "../../../lib/giris-siniri";
 /** Vitrinde öteki dildeki demoya bağlantı (IVME_ALT_DEMO_URL). Bağlantı metni o demonun dilindedir. */
 function altDemo() {
   const url = String((env as any).IVME_ALT_DEMO_URL || "").trim();
@@ -42,8 +43,12 @@ function geriBildirim() {
   return adres ? { adres } : {};
 }
 // Kullanıcı adının var olup olmadığı veya hesabın kilitli olduğu dışarıdan anlaşılmasın diye tek mesaj kullanılır.
+// Hesap kilitlenmez (19 Aralık 2026 kararı): art arda hatalı denemede bir sonraki deneme için artan süre beklenir.
 const LOGIN_FAILED =
-  "Kullanıcı adı veya şifre yanlış. Art arda 5 hatalı denemede hesap 5 dakika kilitlenir.";
+  "Kullanıcı adı veya şifre yanlış. Art arda 3 hatalı denemeden sonra her denemede bekleme süresi artar (1, 2, 4… sn, en çok 1 dk).";
+const WAIT = (s: number) => `Çok sık deneme yapıldı. ${s} saniye sonra tekrar deneyin.`;
+const NETWORK = (s: number) =>
+  `Bu ağdan çok sayıda hatalı giriş denemesi geldi. Kullanıcı adı veya şifre yanlış; ${s} saniye sonra tekrar deneyin.`;
 export async function GET(req: Request) {
   try {
     await seed();
@@ -155,31 +160,23 @@ export async function POST(req: Request) {
         "Set-Cookie": cookie(token),
       });
     }
+    const ad = String(b.username || "").toLowerCase();
+    // Bekleme süresindeki deneme değerlendirilmez (şifre hesaplanmaz); var olmayan kullanıcı adı da aynı muameleyi görür.
+    const kapi = await kapiyiAl(ad);
+    if (!kapi.ok) return json({ error: WAIT(kapi.kalan) }, 429, { "Retry-After": String(kapi.kalan) });
     const u = await db()
       .prepare("SELECT * FROM users WHERE username=? AND active=1")
-      .bind(String(b.username || "").toLowerCase())
+      .bind(ad)
       .first<any>();
-    // Kullanıcı yoksa ya da kilitliyse de aynı süre harcanır: yanıt süresi hesabın varlığını ele vermesin.
-    const usable = u && u.locked_until <= Date.now();
-    const computed = await password(String(b.password || ""), usable ? u.password.split(":")[0] : "yok");
-    if (!usable) return json({ error: LOGIN_FAILED }, 401);
-    if (computed !== u.password) {
-      // Sayaç veritabanında tek adımda artar. Okunan değere 1 ekleyip yazmak, aynı anda gönderilen onlarca denemeyi tek
-      // deneme sayıyordu (güvenlik turu, 17 Aralık 2026). Süresi dolmuş kilitten sonra sayaç 1'den başlar.
-      const now = Date.now();
-      const next = "CASE WHEN locked_until>0 AND locked_until<=? THEN 1 ELSE failures+1 END";
-      await db()
-        .prepare(`UPDATE users SET failures=${next}, locked_until=CASE WHEN ${next}>=5 THEN ? ELSE 0 END WHERE id=?`)
-        .bind(now, now, now + 300000, u.id)
-        .run();
+    // Kullanıcı yoksa da aynı süre harcanır: yanıt süresi hesabın varlığını ele vermesin.
+    const computed = await password(String(b.password || ""), u ? u.password.split(":")[0] : "yok");
+    if (!u || computed !== u.password) {
+      const h = await hataliDeneme(ad, istemciIp(req));
+      if (h.agAsildi) return json({ error: NETWORK(Math.max(1, h.kalan)) }, 429, { "Retry-After": String(Math.max(1, h.kalan)) });
       return json({ error: LOGIN_FAILED }, 401);
     }
-    // Doğru şifre de yalnız hesap o an kilitli değilse geçer (şifre hesaplanırken eşzamanlı denemeler kilitlemiş olabilir).
-    const opened = await db()
-      .prepare("UPDATE users SET failures=0,locked_until=0 WHERE id=? AND locked_until<=?")
-      .bind(u.id, Date.now())
-      .run();
-    if (!opened.meta.changes) return json({ error: LOGIN_FAILED }, 401);
+    // Doğru şifre ağ sınırında da geçer; hesabın sayacı sıfırlanır.
+    await hesabiAc(ad);
     // Süresi dolmuş oturum satırları birikmesin (şirket kurulumunda gece sıfırlaması yok).
     await db().prepare("DELETE FROM sessions WHERE expires<?").bind(Date.now()).run();
     const token = crypto.randomUUID() + crypto.randomUUID();

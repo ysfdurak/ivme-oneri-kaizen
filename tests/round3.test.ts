@@ -178,7 +178,7 @@ call(
     id,
     title: "Sayaç tak",
     owner: "op2",
-    due: "2026-12-01",
+    due: "2099-12-01",
     description: "Tüm tork anahtarlarına",
   },
   by("op2"),

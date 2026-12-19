@@ -29,7 +29,7 @@ const s = migrateState(initialState(), users);
 const call = (b: any, u: any) => applyCommand(s, b, u, users);
 const admin = by("admin");
 const op = s.operations[0];
-const today = new Date().toISOString().slice(0, 10);
+const today = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10); // TR günü (todayTR): yeni aksiyon bugünden önce olamaz
 const create = (o: any = {}) =>
   call(
     {

@@ -20,7 +20,10 @@ export function nextStep(p: Proposal, id: string) {
     )
   )
     return { title: "Aksiyonunu kapat", tab: "actions", mine: true };
-  const steps: Record<string, [string, string, string]> = {
+  // Ortak önerene eklenen kişi önce "varım / ben yokum" der (19 Aralık 2026 kararı)
+  if (p.owner !== id && (p.coAuthors || []).includes(id) && !(p.coAuthorAck || []).includes(id))
+    return { title: "Ortak öneren misin? Yanıtla", tab: "summary", mine: true };
+    const steps: Record<string, [string, string, string]> = {
     "Ön değerlendirme": [
       "Ön değerlendirme yap",
       "Ön değerlendirme bekleniyor",

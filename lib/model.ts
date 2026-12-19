@@ -142,6 +142,9 @@ export type Proposal = {
   stageLog?: { stage: string; from: string; to: string }[];
   /** Öneriyi birlikte verenler (kullanıcı id). */
   coAuthors?: string[];
+  /** Ortak önerenlerden "evet, bu öneride varım" diyenler (19 Aralık 2026 kararı). Onaylamayan kişi İşlerim'de
+   *  "Ortak öneren olarak eklendin" sorusunu görür; "Ben yokum" derse listeden çıkar. */
+  coAuthorAck?: string[];
   /** Lokasyon (Tanımlar'daki listeden) ve önerenin beklediği fayda. */
   location?: string;
   expectedBenefit?: string;

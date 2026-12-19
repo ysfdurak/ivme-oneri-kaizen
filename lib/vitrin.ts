@@ -51,6 +51,12 @@ export const SHOWCASE_ROLES: {
     hint: "Kazanç onayı, ekibin gecikmeleri, pano",
   },
   {
+    // Akışın son halkası (19 Aralık 2026 kararı): örnekte 4 öneri Puanlama aşamasında bu kişide bekler.
+    username: "k16",
+    label: "Puanlama sorumlusu",
+    hint: "Kazancı onaylanmış öneriyi puanla",
+  },
+  {
     username: "ik",
     label: "İK · ödül",
     hint: "Ödül önerilerini onayla, ödendi işaretle",

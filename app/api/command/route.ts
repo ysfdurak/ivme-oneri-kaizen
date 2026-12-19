@@ -7,6 +7,7 @@ import {
   tempPassword,
   sameOrigin,
   edition, wsId, showcase } from "../../../lib/server";
+import { hesabiAc } from "../../../lib/giris-siniri";
 import { applyCommand } from "../../../lib/workflow";
 import { runSystem } from "../../../lib/system-command";
 import { isSampleKey, planImport } from "../../../lib/proposal-import";
@@ -86,6 +87,8 @@ export async function POST(req: Request) {
           .bind(await password(temp), t.id),
         db().prepare("DELETE FROM sessions WHERE user_id=?").bind(t.id),
       ]);
+      // Şifre sıfırlama giriş beklemesini de kaldırır (yönetici "kilidi açar"; 19 Aralık 2026 kararı)
+      await hesabiAc(String(t.username || "").toLowerCase());
       return json({ ok: true, temp: { name: t.name, username: t.username, password: temp } });
     }
     if (b.action === "user") {

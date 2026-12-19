@@ -28,7 +28,8 @@ export type NotifyEvent = {
     | "gainSecond"
     | "safety"
     | "safetyDone"
-    | "notImplemented";
+    | "notImplemented"
+    | "coAuthorLeft";
   proposalId: string;
   actor: string;
   from?: string;
@@ -43,7 +44,7 @@ export const NOTIFY_RULES = [
   {
     key: "created",
     title: "Öneri gönderildi",
-    to: "Öneren (alındı bilgisi) ve ön değerlendirici",
+    to: "Öneren (alındı bilgisi), ortak önerenler (\"Ben yokum\" diyebilir) ve ön değerlendirici",
   },
   {
     key: "stage",
@@ -71,6 +72,11 @@ export const NOTIFY_RULES = [
     to: "Öneriyle ilgili diğer kişiler",
   },
   { key: "transfer", title: "Devir / yönlendirme", to: "Eski ve yeni sorumlu" },
+  {
+    key: "coAuthorLeft",
+    title: "Ortak öneren listeden çıktı",
+    to: "Öneren (\"Ben yokum\" diyen kişinin adıyla)",
+  },
   { key: "action", title: "Aksiyon atandı", to: "Aksiyon sorumlusu" },
   {
     key: "notImplemented",
@@ -228,6 +234,13 @@ export function buildMessages(
           ],
           true,
         );
+        // Ortak önerene eklenen kişi haberdar olur ve "Ben yokum" diyebilir (19 Aralık 2026 kararı)
+        for (const c of p.coAuthors || [])
+          add(c, ev, p, "Ortak öneren olarak eklendin", [
+            head,
+            "Ekleyen: " + name(p.enteredBy || p.author),
+            "Bu öneride yer almadıysan öneriyi açıp “Ben yokum” de; listeden çıkarsın.",
+          ]);
         add(p.owner, ev, p, "Değerlendirmeni bekleyen yeni öneri", [
           head,
           "Öneren: " + (p.anonymous ? "Anonim (adı gizli)" : name(p.author)),
@@ -349,6 +362,12 @@ export function buildMessages(
           ]);
         break;
       }
+      case "coAuthorLeft":
+        add(p.author, ev, p, "Ortak öneren listeden çıktı", [
+          head,
+          "Öneride yer almadığını bildirdi, ortak önerenlerden çıktı: " + name(ev.actor),
+        ]);
+        break;
       case "transfer":
         add(ev.prevOwner, ev, p, "Öneri senden devredildi", [
           head,

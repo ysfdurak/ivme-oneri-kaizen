@@ -866,6 +866,9 @@ export default function App() {
     myTasks = active.filter(
       (p) =>
         p.owner === user?.id ||
+        // Ortak önerene eklenen kişi onay ya da "Ben yokum" diyene kadar İşlerim'de görür (19 Aralık 2026 kararı)
+        ((p.coAuthors || []).includes(user?.id || "") &&
+          !(p.coAuthorAck || []).includes(user?.id || "")) ||
         p.actions.some(
           (a) =>
             a.owner === user?.id &&
@@ -3986,6 +3989,49 @@ export default function App() {
               {error && !modal && <div className="error">{error}</div>}
               {detailTab === "summary" && (
                 <>
+                  {(p.coAuthors || []).includes(user.id) &&
+                    !(p.coAuthorAck || []).includes(user.id) && (
+                      <div className="info-strip co-author-ask" role="note">
+                        <ShieldCheck size={20} />
+                        <div>
+                          <b>Ortak öneren olarak eklendin</b>
+                          <span>{"Ekleyen: " + who(p.enteredBy || p.author)}</span>
+                          <span>
+                            Öneride yer aldıysan onayla. Yer almadıysan “Ben
+                            yokum” de; ortak önerenlerden ve ödül
+                            paylaşımından çıkarsın.
+                          </span>
+                          <div className="button-row">
+                            <button
+                              className="secondary"
+                              disabled={busy}
+                              onClick={() =>
+                                command(
+                                  { action: "coAuthorAnswer", id: p.id, answer: "yes" },
+                                  false,
+                                  "Ortak öneren olduğun onaylandı.",
+                                )
+                              }
+                            >
+                              Evet, bu öneride varım
+                            </button>
+                            <button
+                              className="text-button danger-text"
+                              disabled={busy}
+                              onClick={() =>
+                                command(
+                                  { action: "coAuthorAnswer", id: p.id, answer: "no" },
+                                  false,
+                                  "Ortak önerenlerden çıkarıldın.",
+                                ).then((b) => b && setDetail(null))
+                              }
+                            >
+                              Ben yokum
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   <div className="detail-meta">
                     <div>
                       <small>Bölüm</small>
@@ -5561,11 +5607,18 @@ export default function App() {
                         setDraft({ ...draft, owner: v }),
                       )}
                     </Field>
-                    <Field label="Hedef tarih *">
+                    <Field
+                      label="Hedef tarih *"
+                      hint={
+                        modal.type === "addAction"
+                          ? "Yeni aksiyonun hedefi bugünden önce olamaz."
+                          : undefined
+                      }
+                    >
                       <input
                         required
                         type="date"
-                        min="2000-01-01"
+                        min={modal.type === "addAction" ? todayTR() : "2000-01-01"}
                         max="2100-12-31"
                         value={draft.due}
                         onChange={(e) =>

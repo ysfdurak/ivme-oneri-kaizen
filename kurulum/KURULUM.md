@@ -69,7 +69,7 @@ docker compose -f compose.yml ps          # "healthy" görünmeli (ilk açılı�
 Uygulama yalnız sunucunun içinden açılır: `http://127.0.0.1:8787`. Kullanıcıların erişmesi için önüne HTTPS ters vekil koyun:
 
 - **Caddy:** `Caddyfile.ornek` dosyasındaki alan adını değiştirip kullanın.
-- **nginx / IIS / kurumun yük dengeleyicisi:** `127.0.0.1:8787` adresine yönlendirin. Ters vekil **Host başlığını olduğu gibi iletmeli** (uygulama başka siteden gelen isteği bu başlıkla ayırt eder) ve `/cdn-cgi/` ile başlayan yolları dışarıya kapatmalıdır.
+- **nginx / IIS / kurumun yük dengeleyicisi:** `127.0.0.1:8787` adresine yönlendirin. Ters vekil **Host başlığını olduğu gibi iletmeli** (uygulama başka siteden gelen isteği bu başlıkla ayırt eder) ve `/cdn-cgi/` ile başlayan yolları dışarıya kapatmalıdır. İstemcinin adresini `X-Forwarded-For` başlığıyla iletmelidir (Caddy bunu kendiliğinden yapar): giriş denemesi sınırı ağ (IP) başına tutulur; başlık yoksa bütün kullanıcılar tek ağdan gelmiş sayılır. Doğru şifre bu sınırda da girer; yanlış denemelerde bekleme süresi artar (en çok 1 dakika), hesap kilitlenmez.
 
 HTTPS zorunludur: oturum çerezi `Secure` işaretlidir, düz HTTP üzerinden giriş yapılamaz (yalnız `127.0.0.1` üzerinden denemek için tarayıcılar izin verir).
 
