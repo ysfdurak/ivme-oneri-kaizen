@@ -59,6 +59,23 @@ import {
 /** Pasife alınan kişinin işlerinin otomatik geçişinde devir kaydının nedeni. */
 const LEFT = "Kullanıcı pasife alındı";
 const NOTIFY_KEYS: string[] = NOTIFY_RULES.map((r) => r.key);
+/**
+ * Aksiyon ve destek işinin adı ve hedef tarihi (ek tur, 19 Aralık 2026): takvimde olan bir gün, 2000–2100 arası; ad en çok
+ * 200 harf. Eskiden "0001-01-01" ("01.01.1 Gecikti"), "9999-12-31" ve düzenlemede "yarın" kabul ediliyordu.
+ */
+function isKontrol(b: any) {
+  const assert = (v: any, m: string) => {
+    if (!v) throw new Error(m);
+  };
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(b.due || ""));
+  const d = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+  assert(
+    !!m && !!d && d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] && +m[1] >= 2000 && +m[1] <= 2100,
+    "Hedef tarih geçerli bir gün olmalı (2000–2100).",
+  );
+  assert(String(b.title).trim().length <= 200, "İşin adı en çok 200 karakter olabilir.");
+}
+
 export function applyCommand(s: State, b: any, u: User, us: User[]) {
   const now = new Date().toISOString();
   const assert = (v: any, m: string) => {
@@ -1942,6 +1959,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         /^\d{4}-\d{2}-\d{2}$/.test(b.due),
       "İş, sorumlu ve hedef tarih zorunlu.",
     );
+    isKontrol(b);
     p.actions.push({
       id: crypto.randomUUID(),
       title: b.title,
@@ -1977,6 +1995,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       validUser(b.owner) && b.due && b.title?.trim(),
       "İş, sorumlu ve tarih zorunlu.",
     );
+    isKontrol(b);
     log(
       p,
       "İş güncellendi: " +

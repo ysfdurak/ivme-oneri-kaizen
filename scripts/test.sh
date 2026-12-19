@@ -28,6 +28,7 @@ node "$TSX" tests/round16.test.ts
 node "$TSX" tests/eposta-kalibi.test.ts
 node "$TSX" tests/anonimlik.test.ts
 node "$TSX" tests/puanlama-izi.test.ts
+node "$TSX" tests/ek-tur-aksiyon.test.ts
 node "$TSX" tests/saha-kurallari.test.ts
 node "$TSX" tests/delta.test.ts
 node "$TSX" tests/yontem-uygunlugu.test.ts
@@ -50,3 +51,4 @@ node tests/olcum.integration.cjs
 node tests/kurulum.integration.cjs
 node tests/kurum-ilk.integration.cjs
 node tests/satir-depolama.integration.cjs
+node tests/pasif-oturum.integration.cjs

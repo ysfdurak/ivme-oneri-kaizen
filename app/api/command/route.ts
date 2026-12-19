@@ -14,6 +14,7 @@ import { getLocale, localeFrom } from "../../../lib/i18n";
 import { loadDocs, loadState, maxOneriNo, reserveNumber, saveChanges } from "../../../lib/store";
 import { migrateState } from "../../../lib/migrate";
 import { ROLES } from "../../../lib/model";
+import { ensureTokenSchema } from "../../../lib/tokens";
 import { ensureSchema, notifyEvents } from "../../../lib/outbox";
 import { env } from "cloudflare:workers";
 const appUrl = (req: Request) =>
@@ -169,6 +170,13 @@ export async function POST(req: Request) {
             b.userId,
           )
           .run();
+        if (b.active === false) {
+          // Pasife alma oturumları ve kişisel MCP anahtarlarını siler (Tur 2, 19 Aralık 2026): yalnız askıya alınıyorlardı,
+          // kişi yeniden aktif edilince eski (belki çalınmış cihazdaki) oturum kendiliğinden geri geliyordu.
+          await db().prepare("DELETE FROM sessions WHERE user_id=?").bind(b.userId).run();
+          await ensureTokenSchema();
+          await db().prepare("DELETE FROM api_tokens WHERE user_id=?").bind(b.userId).run();
+        }
         if (old.active && b.active === false)
           return json({
             ok: true,

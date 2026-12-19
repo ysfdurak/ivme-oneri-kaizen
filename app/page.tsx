@@ -5549,6 +5549,7 @@ export default function App() {
                     <Field label="Yapılacak iş *">
                       <input
                         required
+                        maxLength={200}
                         value={draft.title}
                         onChange={(e) =>
                           setDraft({ ...draft, title: e.target.value })
@@ -5564,6 +5565,8 @@ export default function App() {
                       <input
                         required
                         type="date"
+                        min="2000-01-01"
+                        max="2100-12-31"
                         value={draft.due}
                         onChange={(e) =>
                           setDraft({ ...draft, due: e.target.value })

@@ -6,6 +6,8 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ## [Yayınlanmadı]
 
+- **Pasife alınan kişinin oturumu ve MCP anahtarı silinir (19 Aralık 2026, Tur 2 kötü niyet testi):** Pasife alma oturumu ve kişisel MCP anahtarını yalnız askıya alıyordu; kişi yeniden aktif edilince eski (belki çalınmış cihazdaki) oturum ve anahtar kendiliğinden geri geliyordu. Artık ikisi de silinir, kişi yeniden giriş yapar. Ayrıca `tests/dashboard.test.ts` 21:00–24:00 UTC arasında (Türkiye'de ertesi gün) kırmızı oluyordu: test UTC tarihiyle termin yazıyordu, ürün doğru (Türkiye günü). Test: `tests/pasif-oturum.integration.cjs` (eski kodda kırmızı).
+
 ### Değişti
 - Demo verisi tutarlı: 120 önerinin her biri farklı (önceden 31 başlık tekrar ediyordu, biri 9 kez); destek birimi açık aksiyonun içeriğinden geliyor (kasa tedariki Satın Alma'yı, el terminali ekranı BT'yi bekler) ve talep numarası o birimin sisteminden.
 - Demoda bölüm sorumluları operasyon müdürüne bağlı süreç geliştirmeciler; kazancı da onlar giriyor, operasyon müdürü onaylıyor.
