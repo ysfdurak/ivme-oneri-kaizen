@@ -36,6 +36,7 @@ export default function QrSheet({
   const [bolum, setBolum] = useState("");
   const [lokasyon, setLokasyon] = useState("");
   const [cards, setCards] = useState<Card[]>([]);
+  const [qrHata, setQrHata] = useState("");
 
   useEffect(() => setBase(window.location.origin), []);
 
@@ -65,6 +66,7 @@ export default function QrSheet({
               url: qrUrl(base, bolum, l),
             }));
     let live = true;
+    setQrHata("");
     Promise.all(
       list.map(async (c) => ({
         ...c,
@@ -75,7 +77,14 @@ export default function QrSheet({
           color: { dark: "#222a42", light: "#ffffff" },
         }),
       })),
-    ).then((x) => live && setCards(x));
+    )
+      .then((x) => live && setCards(x))
+      // Adres QR'a sığmıyorsa eski kartlar (eski adresle) kalmasın, neden söylensin (ek tur, hoyrat 19 Aralık 2026)
+      .catch(() => {
+        if (!live) return;
+        setCards([]);
+        setQrHata("Bu adres QR koduna sığmayacak kadar uzun. Uygulamanın kısa adresini yazın.");
+      });
     return () => {
       live = false;
     };
@@ -141,10 +150,16 @@ export default function QrSheet({
           <span>Uygulama adresi</span>
           <input
             value={base}
+            maxLength={300}
             onChange={(e) => setBase(e.target.value.trim())}
             inputMode="url"
           />
         </label>
+        {qrHata && (
+          <p className="form-error" role="alert">
+            {qrHata}
+          </p>
+        )}
       </div>
       <div className="qr-print" aria-label="Yazdırılacak QR kartları">
         {cards.map((c) => (

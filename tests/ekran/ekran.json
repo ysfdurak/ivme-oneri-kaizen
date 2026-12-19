@@ -250,11 +250,34 @@
  ],
  "yok": {
   "dil": "Türkçe ve İngilizce demo ayrı örnek şirketle çalışır (lib/vitrin ve lib/vitrin/en); sayıların eşit olması beklenmez. İngilizce eksik metin tests/i18n.test.ts ve scripts/i18n/anahtarlar.mjs --strict ile her PR'da denetlenir.",
-  "esit": "Pano, liste ve rapor sayıları tek fonksiyondan (lib/dashboard.ts, lib/report-builder.ts) ve tests/yontem-uygunlugu.test.ts bölüm 2 ve 4'te ekranlar arası eşitlikle denetlenir; tarayıcı bölümü kör test tamamlamasında yazılacak (2027-01-15).",
   "gecersiz": "Sayı alanlarının sunucu doğrulaması tests/yontem-kararlari.test.ts ve tests/saha-kurallari.test.ts'te; tarayıcı bölümü kör test tamamlamasında yazılacak (2027-01-15).",
   "rastgele": "Akış kuralları tests/workflow.test.ts ve tests/saha-kurallari.test.ts'te; tohumlu rastgele tarayıcı bölümü kör test tamamlamasında yazılacak (2027-01-15).",
   "dosya": "Excel/CSV çıktıları tests/csv.test.ts ve tests/round9.test.ts'te; tarayıcıdan indirme bölümü kör test tamamlamasında yazılacak (2027-01-15)."
  },
  "ortak_oturum": true,
- "dil_dugmesi": "button:text-is(\"EN\"):visible"
+ "dil_dugmesi": "button:text-is(\"EN\"):visible",
+ "esit": [
+  {
+   "ad": "Tanımlar › QR: QR'a sığmayan adreste eski kartlar basılmaya hazır kalmaz, neden söylenir (ek tur, hoyrat tohum 1912)",
+   "kaynaklar": [
+    {
+     "ad": "ekran",
+     "sayfa": "",
+     "adimlar": [
+      {
+       "js": "() => document.querySelector('[data-ekran=definitions]').click()"
+      },
+      {
+       "bekle": 1200
+      }
+     ],
+     "js": "async () => { const i = document.querySelector('.qr-base input'); if (!i) throw new Error('QR adres alanı yok'); if (!document.querySelector('.qr-card')) throw new Error('QR kartları ilk açılışta yok'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, location.origin + '/' + 'a'.repeat(4000)); i.dispatchEvent(new Event('input', {bubbles: true})); await new Promise(r => setTimeout(r, 1200)); return !document.querySelector('.qr-card') && /sığmayacak/.test(document.body.innerText) ? 1 : 0; }"
+    },
+    {
+     "ad": "beklenen",
+     "js": "() => 1"
+    }
+   ]
+  }
+ ]
 }
