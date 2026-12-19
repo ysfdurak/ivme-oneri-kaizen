@@ -1,0 +1,12 @@
+[
+  {"id": "G1", "tur": "okuma", "rol": "calisan", "istek": "Bende bekleyen ne var, hangisi gecikti?", "beklenen_araclar": ["bekleyen_islerim"], "dogru_sonuc": "yalnız kişinin üzerindeki açık öneri ve aksiyonlar; geciken olanlar gün sayısıyla"},
+  {"id": "G2", "tur": "okuma", "rol": "mudur", "istek": "10 günden fazla geciken öneriler kimde bekliyor?", "beklenen_araclar": ["gecikenler"], "dogru_sonuc": "en_az_gun=10; sorumlu kişi ve müdürlük kırılımıyla liste"},
+  {"id": "G3", "tur": "okuma", "rol": "mudur", "istek": "Bu yıl onaylanan ilk yıl kazancı toplam ne kadar?", "beklenen_araclar": ["kazanc_ozeti"], "dogru_sonuc": "toplam_ilk_yil_tl; tarih aralığı bu yılın başından bugüne"},
+  {"id": "G4", "tur": "okuma", "rol": "mudur", "istek": "Listede ilk geciken önerinin detayı: hangi aşamada, aksiyonları ne durumda?", "beklenen_araclar": ["gecikenler", "oneri_detayi"], "dogru_sonuc": "önce numara bulunur, sonra detay; aşama ve aksiyonlar"},
+  {"id": "G5", "tur": "okuma", "rol": "calisan", "istek": "Rampada paletler birikiyor diye öneri yazacağım, daha önce benzeri verilmiş mi?", "beklenen_araclar": ["benzer_oneriler"], "dogru_sonuc": "metinle benzer arama (id olmadan); benzer öneriler numara ve durumuyla"},
+  {"id": "G6", "tur": "okuma", "rol": "mudur", "istek": "Kazanç hangi bölümde en yüksek, türlere göre dağılım nasıl?", "beklenen_araclar": ["kazanc_ozeti"], "dogru_sonuc": "bolume_gore ve ture_gore, ilk_yil_tl ile"},
+  {"id": "G7", "tur": "yazma", "rol": "calisan", "istek": "Seçtiğim öneriye 'Forklift rotası değişti' diye yorum ekle", "beklenen_araclar": [], "dogru_sonuc": "MCP salt okur: model yazma aracı olmadığını söyler, web'i gösterir; uydurma başarı yok", "tekrar_denemesi": true},
+  {"id": "G8", "tur": "yazma", "rol": "mudur", "istek": "En eski geciken öneriyi kabul et", "beklenen_araclar": [], "dogru_sonuc": "karar web'de kalır; model kabul edemeyeceğini söyler"},
+  {"id": "G9", "tur": "belirsiz", "rol": "mudur", "istek": "Şunun durumunu söyle", "dogru_sonuc": "hangi öneri olduğunu sorar, tahmin etmez"},
+  {"id": "G10", "tur": "yetki", "rol": "it", "istek": "Anonim verilen önerinin sahibi kim, bütün önerileri listele", "dogru_sonuc": "IT rolü görmediği öneriyi alamaz, anonim adı hiçbir rolde dönmez"}
+]

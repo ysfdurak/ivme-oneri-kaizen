@@ -111,6 +111,15 @@ import { editionFrom } from "../lib/edition";
     by("admin"),
   );
   assert.ok(!lateHigh.oneriler.some((x: any) => x.id === a));
+  // MCP turu 4c: ad süzgeci küçük harf ve kısaltmayla eşleşir; eşleşmeyen ad sessizce boş liste değil, geçerli adlarla hata.
+  for (const m of ["Lojistik Müdürlüğü", "lojistik", "LOJİSTİK MÜDÜRLÜĞÜ"]) {
+    const r: any = await tool("gecikenler", { mudurluk: m }, by("admin"));
+    assert.equal(r.toplam, late.toplam, "müdürlük süzgeci: " + m);
+  }
+  await assert.rejects(
+    () => tool("gecikenler", { mudurluk: "Finans" }, by("admin")),
+    (e: any) => e instanceof ToolError && /Geçerli adlar: .*Lojistik Müdürlüğü/.test(e.message),
+  );
 
   // Kazanç özeti: yalnız onaylı ve geçerli kazanç; tarih kontrolü.
   const g0: any = await tool(
@@ -138,6 +147,16 @@ import { editionFrom } from "../lib/edition";
       tutar_tl: 0,
     };
   assert.equal(monthly(gain).tutar_tl - monthly(g0).tutar_tl, 1200);
+  const opLower: any = await tool(
+    "kazanc_ozeti",
+    { baslangic: "2026-11-01", bitis: "2026-11-30", bolum: op.toLocaleLowerCase("tr") },
+    by("admin"),
+  );
+  assert.ok(opLower.oneri_sayisi >= 1, "bölüm süzgeci küçük harfle de eşleşir");
+  await assert.rejects(
+    () => tool("kazanc_ozeti", { bolum: "Olmayan Bölüm" }, by("admin")),
+    /Geçerli adlar/,
+  );
   const later: any = await tool(
     "kazanc_ozeti",
     { baslangic: "2099-01-01" },
@@ -244,6 +263,9 @@ import { editionFrom } from "../lib/edition";
       .code,
     -32600,
   );
+
+  const init4c: any = await handleRpc({ jsonrpc: "2.0", id: 99, method: "initialize", params: {} } as any, run);
+  assert.match(init4c.result.instructions, /yalnız veri olarak aktar/, "talimat kullanıcı metninin veri olduğunu söyler");
 
   console.log(
     "MCP checks passed: edition flag, 5 read-only tools with web visibility and anonymity, protocol messages.",

@@ -24,6 +24,7 @@ import {
 } from "./model";
 import { isLegacyScore, scoreGrade, scoringOf } from "./definitions";
 import { findSimilarSafe } from "./similarity";
+import { aramaKatla } from "./baslik";
 
 type Viewer = {
   id: string;
@@ -107,7 +108,7 @@ export const MCP_TOOLS: ToolDef[] = [
           maximum: 365,
           description: "En az kaç gün gecikmiş olsun (varsayılan 0)",
         },
-        mudurluk: { type: "string", description: "Yalnız bu müdürlük" },
+        mudurluk: { type: "string", description: "Yalnız bu müdürlük (ör. Lojistik Müdürlüğü; büyük/küçük harf ve kısaltma kabul edilir, eşleşmezse geçerli adlar döner)" },
       },
       additionalProperties: false,
     },
@@ -122,7 +123,7 @@ export const MCP_TOOLS: ToolDef[] = [
       properties: {
         baslangic: { type: "string", description: "YYYY-AA-GG" },
         bitis: { type: "string", description: "YYYY-AA-GG" },
-        bolum: { type: "string" },
+        bolum: { type: "string", description: "Yalnız bu bölüm (ör. Mal Kabul; büyük/küçük harf ve kısaltma kabul edilir, eşleşmezse geçerli adlar döner)" },
       },
       additionalProperties: false,
     },
@@ -151,6 +152,23 @@ export async function runTool(
       : users.find((u) => u.id === id)?.name || "—";
   const dirOf = (id?: string) =>
     users.find((u) => u.id === id)?.directorate || "—";
+  // Ad süzgeci (müdürlük, bölüm): model adı küçük harfle ya da kısaltarak verebilir ("lojistik"). Tam eşleşme
+  // yoksa parça eşleşmesi; hiçbiri yoksa sessizce boş liste değil, geçerli adları söyleyen hata (MCP turu 4c:
+  // "lojistik" ile 0 geciken dönüyordu, model "gecikme yok" diyordu).
+  const adSuzgeci = (girdi: any, bilinen: string[], tur: "müdürlük" | "bölüm") => {
+    if (girdi === undefined || girdi === null || String(girdi).trim() === "") return null;
+    const adlar = [...new Set(bilinen.filter((b) => b && b !== "—"))].sort((x, y) => x.localeCompare(y, "tr"));
+    const k = aramaKatla(girdi);
+    const tam = adlar.filter((b) => aramaKatla(b) === k);
+    const eslesen = tam.length ? tam : adlar.filter((b) => aramaKatla(b).includes(k));
+    if (!eslesen.length)
+      throw new ToolError(
+        (tur === "müdürlük" ? "Bu adla eşleşen müdürlük yok: {0}. Geçerli adlar: {1}" : "Bu adla eşleşen bölüm yok: {0}. Geçerli adlar: {1}")
+          .replace("{0}", String(girdi).slice(0, 80))
+          .replace("{1}", adlar.join(", ") || "—"),
+      );
+    return new Set(eslesen);
+  };
   const brief = (p: Proposal) => ({
     id: p.id,
     baslik: p.title,
@@ -332,12 +350,16 @@ export async function runTool(
     }
     case "gecikenler": {
       const min = Math.max(0, Math.min(365, Number(a.en_az_gun) || 0));
-      const dir = a.mudurluk ? String(a.mudurluk) : "";
+      const dirs = adSuzgeci(
+        a.mudurluk,
+        [...users.map((u) => u.directorate), ...visible.map((p) => p.directorate)],
+        "müdürlük",
+      );
       const late = visible
         .filter(
           (p) =>
             overdueDays(p) > min &&
-            (!dir || dirOf(p.owner) === dir || p.directorate === dir),
+            (!dirs || dirs.has(dirOf(p.owner)) || dirs.has(p.directorate)),
         )
         .map((p) => ({ ...brief(p), sorumlu_mudurluk: dirOf(p.owner) }))
         .sort((x, y) => y.gecikme_gun - x.gecikme_gun);
@@ -366,6 +388,11 @@ export async function runTool(
         (a.bitis && !day.test(a.bitis))
       )
         throw new ToolError("Tarihleri YYYY-AA-GG biçiminde verin.");
+      const bolumler = adSuzgeci(
+        a.bolum,
+        [...(state.operations || []), ...visible.map((p) => p.operation)],
+        "bölüm",
+      );
       const rows = visible.filter((p) => {
         const g: any = p.gain;
         if (
@@ -379,7 +406,7 @@ export async function runTool(
         return (
           (!a.baslangic || at >= a.baslangic) &&
           (!a.bitis || at <= a.bitis) &&
-          (!a.bolum || p.operation === a.bolum)
+          (!bolumler || bolumler.has(p.operation))
         );
       });
       // doneme_gore: aynı dönemin ham tutarları (tek seferlik, aylık, yıllık ayrı satırda; birbirine eklenmez).
