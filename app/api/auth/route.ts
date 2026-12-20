@@ -18,7 +18,7 @@ import {
 import { SHOWCASE_ROLES, SHOWCASE_USERNAMES, ensureShowcaseUsers, ensureVisitorWorkspace } from "../../../lib/vitrin";
 import { env } from "cloudflare:workers";
 import { localeFrom } from "../../../lib/i18n";
-import { kapiyiAl, hataliDeneme, hesabiAc, istemciIp } from "../../../lib/giris-siniri";
+import { kapiyiAl, hataliDeneme, hesabiAcKomutu, istemciIp } from "../../../lib/giris-siniri";
 /** Vitrinde öteki dildeki demoya bağlantı (IVME_ALT_DEMO_URL). Bağlantı metni o demonun dilindedir. */
 function altDemo() {
   const url = String((env as any).IVME_ALT_DEMO_URL || "").trim();
@@ -175,15 +175,18 @@ export async function POST(req: Request) {
       if (h.agAsildi) return json({ error: NETWORK(Math.max(1, h.kalan)) }, 429, { "Retry-After": String(Math.max(1, h.kalan)) });
       return json({ error: LOGIN_FAILED }, 401);
     }
-    // Doğru şifre ağ sınırında da geçer; hesabın sayacı sıfırlanır.
-    await hesabiAc(ad);
-    // Süresi dolmuş oturum satırları birikmesin (şirket kurulumunda gece sıfırlaması yok).
-    await db().prepare("DELETE FROM sessions WHERE expires<?").bind(Date.now()).run();
+    // Doğru şifre ağ sınırında da geçer; hesabın sayacı sıfırlanır. Süresi dolmuş oturum satırları birikmesin (şirket
+    // kurulumunda gece sıfırlaması yok; silme sessions_expires dizininden). Üç yazma tek toplu yazmada: ayrı ayrı üç
+    // gidiş-dönüş ve üç işlemdi (Kalkan gece yük testi, 19-20 Aralık 2026; tests/oturum-dizin.integration.cjs).
     const token = crypto.randomUUID() + crypto.randomUUID();
-    await db()
-      .prepare("INSERT INTO sessions (token,user_id,expires) VALUES (?,?,?)")
-      .bind(await hash(token), u.id, Date.now() + 43200000)
-      .run();
+    const tokenHash = await hash(token);
+    await db().batch([
+      await hesabiAcKomutu(ad),
+      db().prepare("DELETE FROM sessions WHERE expires<?").bind(Date.now()),
+      db()
+        .prepare("INSERT INTO sessions (token,user_id,expires) VALUES (?,?,?)")
+        .bind(tokenHash, u.id, Date.now() + 43200000),
+    ]);
     return json({ user: publicUser(u) }, 200, { "Set-Cookie": cookie(token) });
   } catch (e) {
     if (e instanceof SetupError) return json({ error: e.message }, 503);

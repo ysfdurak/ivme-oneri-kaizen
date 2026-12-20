@@ -15,6 +15,13 @@
       "when": 1794460800000,
       "tag": "0001_bildirimler",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797724800000,
+      "tag": "0002_oturum_bitis",
+      "breakpoints": true
     }
   ]
 }

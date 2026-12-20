@@ -81,6 +81,10 @@ export async function hataliDeneme(ad: string, ip: string, now = Date.now()) {
 
 /** Başarılı giriş ya da yöneticinin şifre sıfırlaması: hesabın sayacı ve beklemesi kalkar. */
 export async function hesabiAc(ad: string) {
+  await (await hesabiAcKomutu(ad)).run();
+}
+/** hesabiAc'ın yazması, çağıranın toplu yazmasına (batch) eklenmek üzere: girişte oturumla aynı işlemde yazılır. */
+export async function hesabiAcKomutu(ad: string) {
   await tablo();
-  await db().prepare("DELETE FROM giris_siniri WHERE k=?").bind(hesapAnahtari(ad)).run();
+  return db().prepare("DELETE FROM giris_siniri WHERE k=?").bind(hesapAnahtari(ad));
 }

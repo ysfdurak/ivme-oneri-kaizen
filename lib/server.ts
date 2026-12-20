@@ -72,6 +72,10 @@ export async function ensureBaseSchema() {
     db().prepare(
       "CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (username)",
     ),
+    // Her girişte süresi geçmiş oturumlar silinir (DELETE … WHERE expires<?): dizinsiz her girişte tablo baştan sona
+    // taranıyordu (Kalkan gece yük testi, 19-20 Aralık 2026; drizzle/0002, tests/oturum-dizin.integration.cjs).
+    // IF NOT EXISTS: göç uygulanmamış eski veritabanında da ilk istekte kurulur.
+    db().prepare("CREATE INDEX IF NOT EXISTS sessions_expires ON sessions (expires)"),
     db().prepare(
       "CREATE TABLE IF NOT EXISTS workspace (id TEXT PRIMARY KEY NOT NULL, data TEXT NOT NULL, version INTEGER DEFAULT 1 NOT NULL)",
     ),
