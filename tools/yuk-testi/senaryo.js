@@ -210,7 +210,7 @@ function gezin(rol) {
       if (r.status !== 200 && r.status !== 409)
         hata.add(1, { islem: "oneri", kod: String(r.status) });
     }
-    bekle(25, 35); // sekme açık: arayüz 30 sn'de bir değişiklik sorar (app/page.tsx)
+    bekle(25, 35); // sekme açık: arayüz 30 sn'de bir değişiklik sorar (app/uygulama.tsx)
     durum(false);
   }
 }

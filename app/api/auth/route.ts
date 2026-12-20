@@ -19,29 +19,7 @@ import { SHOWCASE_ROLES, SHOWCASE_USERNAMES, ensureShowcaseUsers, ensureVisitorW
 import { env } from "cloudflare:workers";
 import { localeFrom } from "../../../lib/i18n";
 import { kapiyiAl, hataliDeneme, hesabiAcKomutu, istemciIp } from "../../../lib/giris-siniri";
-/** Vitrinde öteki dildeki demoya bağlantı (IVME_ALT_DEMO_URL). Bağlantı metni o demonun dilindedir. */
-function altDemo() {
-  const url = String((env as any).IVME_ALT_DEMO_URL || "").trim();
-  if (!/^https:\/\//.test(url)) return null;
-  const lang = localeFrom((env as any).IVME_LANG) === "en" ? "tr" : "en";
-  return { url, lang, label: lang === "en" ? "English demo with English sample data →" : "Türkçe örnek veriyle Türkçe demo →" };
-}
-/** Vitrin demosunda ortak ölçüm servisi (OLCUM_URL, OLCUM_PROJE). Şirket kurulumunda hiç gönderilmez. */
-function olcum() {
-  const url = String((env as any).OLCUM_URL || "").trim();
-  const proje = String((env as any).OLCUM_PROJE || "").trim();
-  return /^https:\/\/[a-z0-9.-]+$/i.test(url) && /^[a-z0-9-]{1,40}$/.test(proje) ? { url, proje } : null;
-}
-/**
- * Vitrin dışında (kurum kurulumu) ağ isteği göndermeyen "Geri bildirim ver" (public/geri-bildirim.js,
- * ysfdurak.com/sablonlar/geri-bildirim). IVME_GERI_BILDIRIM_ADRES kurumun adresine yönlendirir (GitHub ve geliştirici
- * adresi gizlenir), IVME_GERI_BILDIRIM=kapali düğmeyi kaldırır (null). Adres yalnız [A-Za-z0-9.@_+-] karakterleriyle.
- */
-function geriBildirim() {
-  if (String((env as any).IVME_GERI_BILDIRIM || "").trim() === "kapali") return null;
-  const adres = String((env as any).IVME_GERI_BILDIRIM_ADRES || "").trim().replace(/[^A-Za-z0-9.@_+-]/g, "");
-  return adres ? { adres } : {};
-}
+import { altDemo, olcum, geriBildirim } from "../../../lib/giris-bilgisi";
 // Kullanıcı adının var olup olmadığı veya hesabın kilitli olduğu dışarıdan anlaşılmasın diye tek mesaj kullanılır.
 // Hesap kilitlenmez (19 Aralık 2026 kararı): art arda hatalı denemede bir sonraki deneme için artan süre beklenir.
 const LOGIN_FAILED =

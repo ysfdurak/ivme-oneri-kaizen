@@ -53,6 +53,8 @@ jobs:
         run: pip install playwright && python -m playwright install --with-deps chromium
       - name: Ekran testleri
         run: python tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8799 --ayar tests/ekran/ekran.json
+      - name: Açılış hızı ve kayma (telefon, yavaş ağ; LCP ≤ 2500 ms, CLS ≤ 0,1)
+        run: python tests/ekran/kayma_testi.py http://127.0.0.1:8799
   docker:
     # Kurulum kiti: imaj kaynak koddan derlenir ve AĞSIZ, salt okunur başlatılarak denenir (kurulum/duman-testi.sh).
     runs-on: ubuntu-24.04

@@ -114,7 +114,7 @@ const base = (o: Record<string, any> = {}) => ({
 
 // 8. Fazla dosya ve tekerlek: arayüz kuralları kaynakta durur (ekran testi tests/ekran/ekran.json → duzen de dener).
 {
-  const page = readFileSync("app/page.tsx", "utf8");
+  const page = readFileSync("app/uygulama.tsx", "utf8");
   assert.ok(page.includes("Eklenmeyen dosyalar"), "fazla dosya adıyla söylenir");
   assert.ok(/addEventListener\("wheel"/.test(page), "sayı alanında tekerlek koruması");
 }

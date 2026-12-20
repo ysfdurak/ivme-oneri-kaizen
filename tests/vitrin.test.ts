@@ -21,7 +21,7 @@ for (const u of ["calisan", "ekip.lideri", "on.lojistik", "op.lojistik", "mudur.
   assert.ok(users.some((x: any) => x.username === u && x.active), u + " vitrinde olmalı");
 assert.ok(!JSON.stringify(users).includes("Yusuf"), "vitrinde gerçek kişi adı yok");
 // Sunucu vitrinde myPrefs'i reddeder; arayüz bildirim tercihi düğmesini vitrinde göstermemeli.
-const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+const page = readFileSync(new URL("../app/uygulama.tsx", import.meta.url), "utf8");
 const prefsButton = page.indexOf('aria-label="Bildirim tercihim"');
 assert.ok(prefsButton > 0);
 assert.ok(page.lastIndexOf("{!showcase && (", prefsButton) > page.lastIndexOf("</div>", prefsButton), "bildirim tercihi düğmesi vitrinde gizli olmalı");

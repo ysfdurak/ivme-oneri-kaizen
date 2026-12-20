@@ -9,5 +9,5 @@ assert.equal(hataMetni(new Error("")), "İşlem tamamlanamadı. Tekrar deneyin."
 assert.equal(hataMetni(undefined), "İşlem tamamlanamadı. Tekrar deneyin.");
 // İstemcide hata iletisi yalnız bu işlevden geçer (ham e.message ekrana yazılmaz)
 import { readFileSync } from "node:fs";
-assert.doesNotMatch(readFileSync("app/page.tsx", "utf8"), /setError\([^)]*\.message\)/, "app/page.tsx: setError(e.message) yerine hataMetni(e)");
+assert.doesNotMatch(readFileSync("app/uygulama.tsx", "utf8"), /setError\([^)]*\.message\)/, "app/uygulama.tsx: setError(e.message) yerine hataMetni(e)");
 console.log("hata-metni: ok");
