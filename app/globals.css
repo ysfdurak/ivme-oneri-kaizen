@@ -9303,3 +9303,22 @@ b.overdue {
   margin: -6px 0 14px;
   font-size: 14px;
 }
+
+/* Tanımlar'da boşluksuz uzun sözcük (yapıştırılan kod, adres) sayfayı yana taşırmasın: grid sütunu içerikle genişlemez,
+   fieldset en dar içeriğe kilitlenmez, adı yansıtan başlıklar satır kırar (20 Aralık 2026, ekran testi duzen › uzun sözcük). */
+.def-body,
+.campaign-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.campaign-row {
+  min-width: 0;
+}
+.def-subs summary,
+.campaign-row legend,
+.def-panel .warn-text,
+.def-panel .muted {
+  overflow-wrap: anywhere;
+}
+.def-panel select {
+  max-width: 100%;
+}

@@ -88,12 +88,29 @@ export default function ReportBuilder({
   const [saveName, setSaveName] = useState("");
   const [showFilters, setShowFilters] = useState(true);
   const key = "ivme-raporlarim-" + userId;
-  useEffect(() => {
+  // Kayıtlı raporlar her değişiklikte depodan taze okunur ve öbür sekmenin yazdığı dinlenir: iki sekme açıkken
+  // sonradan kaydeden sekme, ekranındaki eski listeyle öbürünün raporunu silmesin (20 Aralık 2026, ekran testi iki_sekme).
+  const oku = (): ReportConfig[] | null => {
     try {
-      setSaved(JSON.parse(localStorage.getItem(key) || "[]"));
-    } catch {}
+      return JSON.parse(localStorage.getItem(key) || "[]");
+    } catch {
+      return null;
+    }
+  };
+  useEffect(() => {
+    const l = oku();
+    if (l) setSaved(l);
+    const dinle = (e: StorageEvent) => {
+      if (e.key !== key) return;
+      const y = oku();
+      if (y) setSaved(y);
+    };
+    window.addEventListener("storage", dinle);
+    return () => window.removeEventListener("storage", dinle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- oku yalnız key'e bağlı
   }, [key]);
-  const persist = (list: ReportConfig[]) => {
+  const persist = (degis: (list: ReportConfig[]) => ReportConfig[]) => {
+    const list = degis(oku() ?? saved);
     setSaved(list);
     try {
       localStorage.setItem(key, JSON.stringify(list));
@@ -238,7 +255,7 @@ export default function ReportBuilder({
               type="button"
               className="chip-x"
               aria-label={s.name + " raporunu sil"}
-              onClick={() => persist(saved.filter((_, j) => j !== i))}
+              onClick={() => persist((l) => l.filter((x) => x.name !== s.name))}
             >
               <Trash2 size={13} />
             </button>
@@ -563,10 +580,8 @@ export default function ReportBuilder({
           e.preventDefault();
           const name = saveName.trim();
           if (!name) return;
-          persist(
-            [...saved.filter((s) => s.name !== name), { ...c, name }].slice(
-              -20,
-            ),
+          persist((l) =>
+            [...l.filter((s) => s.name !== name), { ...c, name }].slice(-20),
           );
           setC({ ...c, name });
           setSaveName("");
