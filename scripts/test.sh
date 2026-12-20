@@ -54,3 +54,4 @@ node tests/kurum-ilk.integration.cjs
 node tests/satir-depolama.integration.cjs
 node tests/pasif-oturum.integration.cjs
 node tests/giris-siniri.integration.cjs
+node tests/oturum-dizin.integration.cjs
