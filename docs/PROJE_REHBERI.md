@@ -80,7 +80,7 @@ Bu rehber bir **eğitim dokümanı**: Okuyup geçmek için değil, sonunda proje
 ## 3. Mimari ve veri akışı
 
 ```
-Telefon / tarayıcı (React arayüzü, app/page.tsx)
+Telefon / tarayıcı (React arayüzü, app/uygulama.tsx)
         │  fetch  /api/state  /api/command  /api/attachment ...
         ▼
 Cloudflare Worker (worker/index.ts)
@@ -136,7 +136,7 @@ Bu tablo bir **harita**: hangi dosya ne iş görüyor. Asıl öğrenme derslerde
 | `lib/proposal-import.ts` | Eski önerileri Excel/CSV ile aktarma: önce kontrol, sonra onay, sonradan geri alma | CSV formül enjeksiyonuna karşı `csvSafe` |
 | `lib/mcp-tools.ts`, `app/api/mcp/route.ts` | 5 salt okuma MCP aracı: bekleyen_islerim, oneri_detayi, benzer_oneriler, gecikenler, kazanc_ozeti | Kişisel erişim anahtarı (özetli saklanır, iptal edilebilir). Model, anahtar sahibinin web'de gördüğünden fazlasını göremez |
 | `lib/i18n.ts`, `lib/i18n/en.json` | TR/EN metinler | Yeni metin ekleme kuralı: [DIL_DESTEGI.md](DIL_DESTEGI.md) |
-| `app/page.tsx` (≈6500 satır) | Arayüzün büyük kısmı | Fazla büyük; bkz. 8. bölüm |
+| `app/uygulama.tsx` (≈6500 satır) | Arayüzün büyük kısmı | Fazla büyük; bkz. 8. bölüm |
 
 ## 5a. "Şunu değiştirmek istersem" haritası
 
@@ -144,8 +144,8 @@ Yaygın değişiklikler için hangi dosyalara, hangi sırayla dokunulur. Sıra h
 
 | İstek | Dokunulacak yerler (sırayla) | Dikkat |
 |---|---|---|
-| **Bir aşamaya yeni bir kural** (ör. "kabulde not zorunlu olsun") | `lib/workflow.ts` ilgili `b.action` bloğuna `assert(...)` → `app/page.tsx` ilgili penceredeki form doğrulaması → `tests/workflow.test.ts`'e hem başarılı hem hatalı durum | Kural yalnız arayüze yazılırsa güvenlik değildir ([Ders 1](dersler/01-bir-komutun-yolculugu.md), bölüm 5). Örnek: [Laboratuvar 5](LAB_BOZARAK_OGREN.md#laboratuvar-5-serbest-kendi-kuralını-ekle-kendi-testini-yaz) |
-| **Öneriye yeni bir alan** (ör. "tahmini maliyet") | `lib/model.ts` → `Proposal` türü → `lib/workflow.ts` → `create` (ve düzenleme) doğrulaması → `app/page.tsx` öneri formu ve detay → rapor/pano gerekiyorsa `lib/dashboard.ts`, `lib/report-builder.ts` → `lib/i18n/en.json` → test | Anonim öneride kişi kimliği taşıyan bir alansa `redactProposal`'a da eklenmeli; `tests/anonimlik.test.ts` yakalar |
+| **Bir aşamaya yeni bir kural** (ör. "kabulde not zorunlu olsun") | `lib/workflow.ts` ilgili `b.action` bloğuna `assert(...)` → `app/uygulama.tsx` ilgili penceredeki form doğrulaması → `tests/workflow.test.ts`'e hem başarılı hem hatalı durum | Kural yalnız arayüze yazılırsa güvenlik değildir ([Ders 1](dersler/01-bir-komutun-yolculugu.md), bölüm 5). Örnek: [Laboratuvar 5](LAB_BOZARAK_OGREN.md#laboratuvar-5-serbest-kendi-kuralını-ekle-kendi-testini-yaz) |
+| **Öneriye yeni bir alan** (ör. "tahmini maliyet") | `lib/model.ts` → `Proposal` türü → `lib/workflow.ts` → `create` (ve düzenleme) doğrulaması → `app/uygulama.tsx` öneri formu ve detay → rapor/pano gerekiyorsa `lib/dashboard.ts`, `lib/report-builder.ts` → `lib/i18n/en.json` → test | Anonim öneride kişi kimliği taşıyan bir alansa `redactProposal`'a da eklenmeli; `tests/anonimlik.test.ts` yakalar |
 | **Yeni bir öneri sınıfı / ret nedeni** | Kod değişmez: **Tanımlar** ekranından eklenir (`settings.lists`) | `lib/model.ts → CATEGORY_LIST` yalnız yeni kurulumun varsayılanı; mevcut kurulumu etkilemez |
 | **Kim neyi görür kuralı** | Yalnız `lib/model.ts → canSee` (ve yönetici kapsamı için `managesProposal`) | Web, ek dosya, benzer öneri, tanınma ve MCP otomatik uyar. Test: `tests/anonimlik.test.ts`, `tests/mcp.integration.cjs` |
 | **Yeni bir e-posta bildirimi** | `lib/workflow.ts` içinde `emit({...})` → `lib/notify.ts` → `NOTIFY_RULES` ve mesaj metni → Tanımlar → "E-posta bildirimleri" bölümünde görünür | E-posta yalnız yazma başarılı olunca gider ([Ders 1](dersler/01-bir-komutun-yolculugu.md), Adım 6) |
@@ -330,7 +330,7 @@ Veri 10 kat, sunucu çökerse, e-posta servisi çökerse, sorumlu işten ayrıl�
 ## 8. Bilinen sınırlar ve sonraki adımlar
 
 - **Ölçek:** 2.0.0'da veri satırlara ayrıldı ([Ders 3](dersler/03-veri-modeli.md) bölüm 6). İşlem yolu hâlâ bütün alanı bellekte kurar (iş kuralları değişmesin diye); okuma yolu yalnız değişeni gönderir. Kurumdaki bin kişilik ölçüm: [YUK_TESTI.md](YUK_TESTI.md). Sonraki adım ölçüme göre: işlem yolunda yalnız ilgili öneriyi okumak, kurum kabında `wrangler dev` yerine üretim çalışma zamanı.
-- **`app/page.tsx` çok büyük** (≈6500 satır). Ekranlara bölünmesi bakımı kolaylaştırır. Raporlar sayfası ayrıldı; diğerleri sırada.
+- **`app/uygulama.tsx` çok büyük** (≈6500 satır). Ekranlara bölünmesi bakımı kolaylaştırır. Raporlar sayfası ayrıldı; diğerleri sırada.
 - **Arama motoru görünürlüğü:** Sayfa içeriği tarayıcıda çiziliyor. Meta etiketleri var, ama ham HTML'de içerik yok.
 - **Anonimlik sınırı:** Küçük ekipte içerikten tahmin engellenemez; arayüzde bu açıkça yazıyor.
 - **KVKK:** Cloudflare yurt dışında veri işleyebilir; kurum karar vermeli. KVKK şablonu hukukçu onayı bekliyor.

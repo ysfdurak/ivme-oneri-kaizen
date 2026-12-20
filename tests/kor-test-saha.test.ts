@@ -67,7 +67,7 @@ const by = (id: string) => users.find((u) => u.id === id)!;
 }
 
 // 5. "Bugün" Türkiye saatiyle: gecikme ve aksiyon tarihi UTC günüyle hesaplanmaz.
-for (const f of ["lib/dashboard.ts", "app/page.tsx", "lib/mcp-tools.ts"])
+for (const f of ["lib/dashboard.ts", "app/uygulama.tsx", "lib/mcp-tools.ts"])
   assert.ok(!readFileSync(f, "utf8").includes("new Date().toISOString().slice(0, 10)"), f + " UTC günü kullanıyor");
 
 // 6. Arama Türkçe ve İngilizce büyük harfte aynı katlamayı kullanır.
@@ -75,7 +75,7 @@ for (const f of ["lib/dashboard.ts", "app/page.tsx", "lib/mcp-tools.ts"])
   const { aramaKatla } = await import("../lib/baslik");
   for (const [a, b] of [["Irsaliye kontrolü", "irsaliye"], ["İRSALİYE", "irsaliye"], ["IŞIK", "ışık"]])
     assert.ok(aramaKatla(a).includes(aramaKatla(b)), a + " / " + b);
-  for (const f of ["app/page.tsx", "app/person-picker.tsx"])
+  for (const f of ["app/uygulama.tsx", "app/person-picker.tsx"])
     assert.ok(readFileSync(f, "utf8").includes("aramaKatla"), f);
 }
 // 7. Demoda "Ekip lideri" rolü var ve ekibinde adına öneri girebileceği en az üç çalışan bulunur (TR ve EN).
@@ -118,7 +118,7 @@ for (const f of ["lib/vitrin/state.json", "lib/vitrin/en/state.json"]) {
 
 // 10. Öneri listesi: tarih görünür; çalışanda gereksiz süzgeç ve dışa aktarım yok; sıfır sayılı süzgeç gösterilmez.
 {
-  const page = readFileSync("app/page.tsx", "utf8");
+  const page = readFileSync("app/uygulama.tsx", "utf8");
   assert.ok(page.includes('className="card-date"') && page.includes("{date(p.created)}"), "listede gönderim tarihi");
   assert.ok(/\{!isEmployee && \(\s*<button className="secondary" onClick=\{download\}>/.test(page), "çalışanda CSV yok");
   assert.ok(/\{!isEmployee && \(\s*<button\s+className=\{"secondary " \+ \(filters/.test(page), "çalışanda Filtreler yok");

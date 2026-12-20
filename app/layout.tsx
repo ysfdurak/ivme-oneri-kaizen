@@ -67,9 +67,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export const viewport: Viewport = { themeColor: "#6352d7" };
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Giriş ekranı HTML'de hazır geldiğinden (app/page.tsx) yazı tipleri CSS'i bekleyip geç gelince metin kayıyordu
+  // (DM Sans gelince başlık 33 → 38 px). Latin yazı tipleri önceden istenir (20 Aralık 2026, tests/ekran/kayma_testi.py).
   // Tarayıcıdaki çeviri (app/i18n-jsx.ts) dili bu lang değerinden okur.
   return (
     <html lang={await pageLocale()}>
+      <head>
+        <link rel="preload" href="/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      </head>
       <body>{children}</body>
     </html>
   );
