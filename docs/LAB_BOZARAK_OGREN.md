@@ -178,7 +178,7 @@ AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
 ```
 
 3. Testi çalıştır. Beklenen: `Workflow checks passed: 35 commands; ...` (34'ten 35'e çıktı, çünkü senin komutun da sayıldı). Sonra 1. adımı geri al (1000 yap). Test kırmızı olmalı: `812 !== 512` (800 karakterin tamamı yazıldı). **Test, kuralı gerçekten sınıyor mu, kendin kanıtlamış ol.**
-4. Arayüzdeki `maxLength={1000}` (`app/page.tsx`, kabul penceresi) ne olmalı? Neden ikisi de değişmeli?
+4. Arayüzdeki `maxLength={1000}` (`app/uygulama.tsx`, kabul penceresi) ne olmalı? Neden ikisi de değişmeli?
 
 > **Not:** Bu görev, rehberdeki eski "Elle yapılacak alıştırma"nın (kategori ekleme) yerine önerildi. Eski alıştırmada `CATEGORY_LIST` değiştiriliyordu, ama öneri sınıfları artık **Tanımlar** ekranından yönetiliyor. `CATEGORY_LIST` yalnız yeni kurulumların varsayılanı. Değiştirmek mevcut demoyu etkilemez, alıştırma yanıltıcı olurdu.
 

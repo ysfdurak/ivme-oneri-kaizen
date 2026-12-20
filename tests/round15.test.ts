@@ -29,7 +29,7 @@ assert.equal(v.endorseCount, undefined);
 assert.ok(!JSON.stringify(v).includes("endorse"));
 
 // Arayüzde, benzer öneri panelinde ve MCP'de destek kalmadı.
-for (const f of ["app/page.tsx", "app/similar-panel.tsx", "app/api/similar/route.ts", "lib/mcp-tools.ts"]) {
+for (const f of ["app/uygulama.tsx", "app/similar-panel.tsx", "app/api/similar/route.ts", "lib/mcp-tools.ts"]) {
   const t = readFileSync(f, "utf8");
   assert.ok(!/destekliyorum|Destekle\b|endorseCount|endorsedByMe|destek: p\./.test(t), f + " hâlâ fikre destek içeriyor");
 }

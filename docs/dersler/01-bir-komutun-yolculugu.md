@@ -38,7 +38,7 @@ Sunucu bu komutu **tek bir fonksiyona** verir: `applyCommand`. Yetki, aşama kur
 ```mermaid
 sequenceDiagram
     autonumber
-    participant T as Telefon (app/page.tsx)
+    participant T as Telefon (app/uygulama.tsx)
     participant W as Worker (worker/index.ts)
     participant R as Komut ucu (app/api/command/route.ts)
     participant C as Çekirdek (lib/workflow.ts → applyCommand)
@@ -58,7 +58,7 @@ sequenceDiagram
 
 ## 3. İçeride ne oluyor? (Adım adım, gerçek kodla)
 
-### Adım 1 · Tarayıcı komutu gönderir — `app/page.tsx` (≈757. satır)
+### Adım 1 · Tarayıcı komutu gönderir — `app/uygulama.tsx` (≈757. satır)
 
 ```ts
 async function command(data: any, close = true, success?: ...) {
