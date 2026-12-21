@@ -1,6 +1,6 @@
 // Giriş ekranının sunucudan gelen ayarları: GET /api/auth ve sayfanın sunucuda çizilen ilk hâli (app/page.tsx) aynı yerden okur.
 import { env } from "cloudflare:workers";
-import { localeFrom, LANG_COOKIE } from "./i18n";
+import { localeFrom } from "./i18n";
 import { demoMode, edition, showcase } from "./server";
 import { SHOWCASE_ROLES } from "./vitrin";
 
@@ -41,12 +41,11 @@ export type IlkGiris = {
  * HTML'de yalnız "İvme açılıyor…" vardı, ilk ekran ~340 KB betik ve /api/auth yanıtından sonra çiziliyordu (telefon +
  * yavaş 4G'de LCP 4,7 sn). Bilgi GET /api/auth'un oturumsuz yanıtıyla aynıdır; veri tabanına gidilmez.
  * Çerezler app/page.tsx'te okunur (bu dosya next/headers'a bağlı değil; API testleri derleyip yükler).
- * Oturum çerezi varsa, kurum kurulumunda ya da dil Türkçe değilse null döner ve sayfa eskisi gibi /api/auth'u bekler
- * (sunucu Türkçe çizer, tarayıcı çevirir: başka dilde hazır HTML yanlış dilde görünürdü).
+ * Oturum çerezi varsa ya da kurum kurulumunda null döner ve sayfa eskisi gibi /api/auth'u bekler.
+ * 21 Aralık 2026: İngilizce de hazır gelir; sayfa sunucuda isteğin diliyle çizilir (lib/sayfa-dili.ts, app/i18n-jsx.ts).
+ * Önceden yalnız Türkçe hazırdı ve İngilizce giriş ekranı betik ve /api/auth'tan sonra geliyordu (testte LCP 3,5–3,7 sn).
  */
 export function vitrinIlkGiris(cerez: (ad: string) => string | undefined): IlkGiris | null {
   if (!showcase() || cerez("ivme_session")) return null;
-  const dil = localeFrom(cerez(LANG_COOKIE)) ?? localeFrom((env as any)?.IVME_LANG) ?? "tr";
-  if (dil !== "tr") return null;
   return { user: null, demo: demoMode(), edition: edition(), showcase: SHOWCASE_ROLES, altDemo: altDemo(), olcum: olcum() };
 }

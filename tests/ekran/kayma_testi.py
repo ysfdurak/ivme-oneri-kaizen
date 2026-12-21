@@ -3,7 +3,8 @@
 Gece ölçümünün bütçesi LCP 4000 ms, CLS 0,25 (ysfdurak.com istemci-performans.yml). Burada sıkıştırma ve CDN yok, ağ
 yavaşlatması kaba; sınırlar pay bırakır: telefonda LCP 2500 ms, CLS 0,1.
 20 Aralık 2026: giriş ekranı HTML'de yoktu ("İvme açılıyor…"), ~340 KB betik ve /api/auth yanıtından sonra çiziliyordu;
-canlıda LCP 4736 ms, bu testte 2,8–3,7 sn. Uygulama vitrin kipinde açık olmalı (CI: pnpm start).
+canlıda LCP 4736 ms, bu testte 2,8–3,7 sn. 21 Aralık 2026: İngilizce giriş ekranı da HTML'de hazır (sayfa isteğin diliyle
+çizilir, lib/sayfa-dili.ts); önceden 3,5–3,7 sn. Uygulama vitrin kipinde açık olmalı (CI: pnpm start).
 Kullanım: python3 tests/ekran/kayma_testi.py http://127.0.0.1:8799"""
 import sys
 from playwright.sync_api import sync_playwright
@@ -20,17 +21,24 @@ DIS = "**/olcum.ysfdurak.com/**"  # ortak ölçüm servisi testte çağrılmaz
 adres, hata = sys.argv[1].rstrip("/"), 0
 with sync_playwright() as p:
     t = p.chromium.launch()
-    # 1) Giriş ekranı betiksiz de görünür: ilk ekran betiği ve API yanıtını beklemez
-    b = t.new_context(java_script_enabled=False)
-    s = b.new_page()
-    s.goto(adres + "/")
-    if not s.locator(".showcase-login h2").is_visible() or s.locator(".showcase-roles button").count() < 3:
-        print("Giriş ekranı HTML'de yok: ilk ekran betik ve /api/auth yanıtını bekliyor")
-        hata += 1
-    b.close()
-    # 2) Yavaş ağda telefon ve masaüstü: kayma ve ilk boyama; hidrasyon hatası yok
-    for en, boy in [(412, 823), (1280, 900)]:
+    # 1) Giriş ekranı iki dilde de betiksiz görünür ve o dildedir: ilk ekran betiği ve API yanıtını beklemez
+    for dil, baslik in [("tr", "Bir rol seç"), ("en", "Pick a role")]:
+        b = t.new_context(java_script_enabled=False)
+        b.add_cookies([{"name": "ivme_lang", "value": dil, "url": adres}])
+        s = b.new_page()
+        s.goto(adres + "/")
+        h2 = s.locator(".showcase-login h2")
+        if not h2.is_visible() or s.locator(".showcase-roles button").count() < 3:
+            print(f"Giriş ekranı HTML'de yok ({dil}): ilk ekran betik ve /api/auth yanıtını bekliyor")
+            hata += 1
+        elif baslik not in h2.inner_text():
+            print(f"Hazır giriş ekranı yanlış dilde ({dil}): {h2.inner_text()!r}")
+            hata += 1
+        b.close()
+    # 2) Yavaş ağda telefon (iki dil) ve masaüstü: kayma ve ilk boyama; hidrasyon hatası yok
+    for en, boy, dil in [(412, 823, "tr"), (412, 823, "en"), (1280, 900, "tr")]:
         b = t.new_context(viewport={"width": en, "height": boy}, is_mobile=en < 500, has_touch=en < 500)
+        b.add_cookies([{"name": "ivme_lang", "value": dil, "url": adres}])
         s = b.new_page()
         s.route(DIS, lambda r: r.abort())
         hatalar = []
@@ -49,7 +57,7 @@ with sync_playwright() as p:
         lcp = l[-1] if l else {"t": 0, "el": "?"}
         kotu_cls, kotu_lcp = toplam > CLS_SINIR, en < 500 and lcp["t"] > LCP_SINIR
         hata += kotu_cls + kotu_lcp + bool(hatalar)
-        print(f"{en} px: CLS {toplam:.3f}, LCP {lcp['t']:.0f} ms ({lcp['el']})"
+        print(f"{en} px {dil}: CLS {toplam:.3f}, LCP {lcp['t']:.0f} ms ({lcp['el']})"
               + (f" CLS SINIRI AŞILDI: {max(k, key=lambda x: x['v'])['n']}" if kotu_cls else "")
               + (" LCP SINIRI AŞILDI" if kotu_lcp else "")
               + (f" SAYFA HATASI: {hatalar}" if hatalar else ""))

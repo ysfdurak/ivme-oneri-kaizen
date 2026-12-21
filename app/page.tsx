@@ -1,5 +1,6 @@
 // Sayfa sunucuda çizilir; uygulamanın kendisi tarayıcı bileşenidir (app/uygulama.tsx).
 // Vitrinde oturumsuz ziyaretçinin giriş ekranı HTML'de hazır gelir (lib/giris-bilgisi.ts, 20 Aralık 2026 istemci performansı).
+// 21 Aralık 2026: İngilizcede de; sayfa isteğin diliyle çizilir (lib/sayfa-dili.ts).
 import { cookies } from "next/headers";
 import App from "./uygulama";
 import { vitrinIlkGiris } from "../lib/giris-bilgisi";

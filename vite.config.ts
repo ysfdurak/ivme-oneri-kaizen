@@ -7,13 +7,14 @@ import { sites } from "./scripts/vite/sites-vite-plugin";
 import { connectorPreview } from "./scripts/vite/connector-preview-plugin.mjs";
 import { fileURLToPath } from "node:url";
 
-// Dil desteği: tarayıcı derlemesinde React JSX çalışma zamanı app/i18n-jsx.ts ile sarılır (lib/i18n.ts).
-// Yalnız "client" ortamında; sunucu tarafı (rsc, ssr) değişmez. Sarmalayıcının kendi içe aktarması gerçek modüle gider.
+// Dil desteği: tarayıcı ve sayfa çizimi (ssr) derlemesinde React JSX çalışma zamanı app/i18n-jsx.ts ile sarılır
+// (lib/i18n.ts). Sayfa sunucuda isteğin diliyle çizilir (lib/sayfa-dili.ts; 21 Aralık 2026, İngilizce giriş ekranı HTML'de
+// hazır). Sunucu bileşenleri (rsc) değişmez. Sarmalayıcının kendi içe aktarması gerçek modüle gider.
 const I18N_JSX = fileURLToPath(new URL("./app/i18n-jsx.ts", import.meta.url));
 const i18nJsx = () => ({
   name: "ivme-i18n-jsx",
   enforce: "pre" as const,
-  applyToEnvironment: (environment: { name: string }) => environment.name === "client",
+  applyToEnvironment: (environment: { name: string }) => environment.name === "client" || environment.name === "ssr",
   resolveId(id: string, importer?: string) {
     if ((id === "react/jsx-runtime" || id === "react/jsx-dev-runtime") && importer && importer !== I18N_JSX)
       return I18N_JSX;
