@@ -384,7 +384,7 @@ function Avatar({ name, small = false }: { name: string; small?: boolean }) {
   );
 }
 /**
- * Uygulamanın tamamı (tarayıcı bileşeni). app/page.tsx sunucuda çağırır: vitrinde oturumsuz Türkçe ziyaretçi için
+ * Uygulamanın tamamı (tarayıcı bileşeni). app/page.tsx sunucuda çağırır: vitrinde oturumsuz ziyaretçi için (her iki dilde)
  * `ilk` gelir ve giriş ekranı HTML'de hazır gelir; yoksa ilk ekran /api/auth yanıtını bekler (lib/giris-bilgisi.ts).
  */
 export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {

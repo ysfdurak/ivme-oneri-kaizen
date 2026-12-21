@@ -24,20 +24,28 @@ export function localeFrom(value: unknown): Locale | null {
 let current: Locale = "tr";
 /** Tarayıcıda <html lang> değerinden başlar (sunucu çerez ve IVME_LANG'e göre yazar). */
 if (typeof document !== "undefined") current = localeFrom(document.documentElement.lang) ?? "tr";
-export const getLocale = () => current;
+/**
+ * Sunucuda sayfa çizilirken dil istek başınadır (lib/sayfa-dili.ts, 21 Aralık 2026): worker sayfa isteğini o isteğin
+ * diliyle (çerez → IVME_LANG → Türkçe) çalıştırır; böylece İngilizce giriş ekranı da HTML'de hazır gelir. Modül düzeyindeki
+ * `current` aynı anda gelen iki isteğin dilini karıştırırdı. Depo globalThis'tedir: sayfa (ssr) ve worker (rsc) ayrı modül
+ * kopyalarıyla çalışır; tarayıcıda depo yoktur. API istekleri depoya konmaz: e-posta ve MCP metinleri kurulumun dilinde kalır.
+ */
+const SAYFA_DILI = Symbol.for("ivme.sayfaDili");
+const sayfaDili = (): Locale | undefined => (globalThis as any)[SAYFA_DILI]?.getStore?.();
+export const getLocale = (): Locale => sayfaDili() ?? current;
 export const setLocale = (l: Locale) => void (current = l);
 /** Sayı ve tarih biçimi için Intl dil kodu. */
-export const intlLocale = (l: Locale = current) => (l === "en" ? "en-GB" : "tr-TR");
+export const intlLocale = (l: Locale = getLocale()) => (l === "en" ? "en-GB" : "tr-TR");
 /** Tarih ekranda: İngilizcede ay adıyla ("18 Dec 2026"), çünkü 18/12/2026 ile 12/18/2026 okura göre değişir
  * (hata defteri "İngilizce sürümde tarih gg/aa/yyyy çıktı"). Türkçede 18.12.2026. */
 const GUN_EN: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
 export const gunYaz = (v: string | number | Date) =>
-  new Date(v).toLocaleDateString(intlLocale(), current === "en" ? GUN_EN : undefined);
+  new Date(v).toLocaleDateString(intlLocale(), getLocale() === "en" ? GUN_EN : undefined);
 /** Tarih ve saat ekranda (aynı kural). */
 export const anYaz = (v: string | number | Date) =>
   new Date(v).toLocaleString(
     intlLocale(),
-    current === "en" ? { ...GUN_EN, hour: "2-digit", minute: "2-digit" } : undefined,
+    getLocale() === "en" ? { ...GUN_EN, hour: "2-digit", minute: "2-digit" } : undefined,
   );
 
 const dict: Record<string, string> = en as any;
@@ -119,7 +127,7 @@ function composite(key: string, l: Locale): string | undefined {
 }
 
 /** Metni seçili dile çevirir. Baştaki ve sondaki boşluklar korunur. */
-export function translate(text: string, l: Locale = current): string {
+export function translate(text: string, l: Locale = getLocale()): string {
   if (l === "tr" || typeof text !== "string" || !LETTER.test(text)) return text;
   const hit = cache[l].get(text);
   if (hit !== undefined) return hit;
@@ -153,7 +161,7 @@ export function translate(text: string, l: Locale = current): string {
  * Kalıbın değişken kısımları çocuk sınırlarına denk gelmelidir; böylece kalıp, başka parçaların içine taşmaz.
  * Uyan kalıp yoksa null döner (çocuklar tek tek çevrilir).
  */
-export function translateParts(parts: string[], l: Locale = current): string | null {
+export function translateParts(parts: string[], l: Locale = getLocale()): string | null {
   if (l === "tr") return null;
   const joined = parts.join("");
   if (!LETTER.test(joined)) return null;
@@ -211,7 +219,7 @@ export function untranslate(value: string, candidates?: string[]): string {
 }
 
 /** Yüzde: Türkçede "%14", İngilizcede "14%". */
-export const pct = (v: number | string) => (current === "en" ? v + "%" : "%" + v);
+export const pct = (v: number | string) => (getLocale() === "en" ? v + "%" : "%" + v);
 
 /** Dosya çıktıları (CSV) için hücre hücre çeviri. */
 export const translateCells = (rows: unknown[][]) =>

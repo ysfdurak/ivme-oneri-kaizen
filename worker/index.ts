@@ -2,6 +2,7 @@ import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 import { LANG_COOKIE, localeFrom, setLocale } from "../lib/i18n";
+import { istekDili, sayfaDiliyle, sayfaIstegi } from "../lib/sayfa-dili";
 
 /** Sunucuda üretilen metinlerin (e-posta, MCP) dili kurulumun varsayılanıdır: IVME_LANG (tr | en). */
 const serverLocale = (env: Cloudflare.Env) => setLocale(localeFrom((env as any).IVME_LANG) ?? "tr");
@@ -103,8 +104,10 @@ async function uygulama(
         },
       };
     }
+    // Sayfa isteği o isteğin diliyle çizilir (lib/sayfa-dili.ts): İngilizce giriş ekranı da HTML'de hazır gelir.
+    const dil = sayfaIstegi(request) ? istekDili(request, (env as any).IVME_LANG) : null;
     return runWithConnectorBinding(binding, () =>
-      handler.fetch(request, env, ctx),
+      sayfaDiliyle(dil, () => handler.fetch(request, env, ctx)),
     );
 }
 
