@@ -118,7 +118,7 @@ Sonra sırasıyla: testler → Docker imajı → duman testi → imajı `ghcr.io
 ### Adım 4 · İmaj: `kurulum/Dockerfile` (iki aşamalı derleme)
 
 ```dockerfile
-FROM node:26-bookworm-slim AS derleme                    # ① 1. aşama: derleme tezgâhı
+FROM node:26.15.1-bookworm-slim AS derleme              # ① 1. aşama: derleme tezgâhı
 WORKDIR /kaynak
 RUN npm install -g corepack@0.36.0 && corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
@@ -129,7 +129,7 @@ RUN CLOUDFLARE_ENV=kurum npm run build \
              if(w.vars.IVME_VITRIN!=='0'||w.vars.IVME_DEMO!=='0'||w.vars.OLCUM_URL)
                throw Error('kurum ayarı değil')"           # ③ demo ayarıyla imaj üretilemez
 
-FROM node:26-bookworm-slim                                 # ④ 2. aşama: temiz çalışma kutusu
+FROM node:26.15.1-bookworm-slim                           # ④ 2. aşama: temiz çalışma kutusu
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /uygulama
 COPY --from=derleme /kaynak/node_modules ./node_modules
