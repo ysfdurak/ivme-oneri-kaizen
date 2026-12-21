@@ -1518,6 +1518,142 @@
           "alinti": "canSee"
         }
       ]
+    },
+    {
+      "id": "iv-sd1",
+      "unite": "u3",
+      "tur": "mulakatci",
+      "soru": "İvme 2.0.0'da veri tek JSON kaydından öneri başına satıra geçti. Bin kişilik kurum yükünde neden belge yerine satır? D1'in 2 MB satır sınırı bugün neyi belirliyor?",
+      "cevap": "Eski yapıda bütün çalışma alanı tek JSON satırındaydı (workspace.data): her liste yenilemesi bütün kaydı okuyor, her işlem bütün kaydı yeniden yazıyor, aynı anda yazan herkes aynı satırda çakışıyordu. Bin kişilik yük testinde 385 öneri kaydedilirken 2 192 sürüm çakışması oldu, kap bellekten öldü. Satır bazlı yapıda (ws_proposal: öneri başına bir satır) yalnız değişen satırlar yazılır ve iyimser kilit satır başınadır: farklı önerilere yazan iki kişi çakışmaz, aynı satıra yazan ikinci kişi yeniden dener. Okuma da hafifledi: yeni öneri var olan önerileri hiç okumaz, çalışanın durumu yalnız kimliğinin geçtiği satırlardan kurulur. 2 MB sınırı eskiden bütün kurumu yaklaşık 800 öneride durduruyordu; artık yalnız tek önerinin boyutunu sınırlar: bir öneri ekleriyle birlikte ~2 MB'ı geçemez (ekler önerinin satırında durur).",
+      "anahtar": [
+        "tek JSON|tek satır|tek kayıt",
+        "çakış",
+        "satır başına|iyimser kilit",
+        "yalnız değişen",
+        "tek öneri|bir öneri",
+        "800"
+      ],
+      "ipuclari": [
+        "lib/store.ts",
+        "Dosyanın başındaki \"Satır bazlı depolama\" açıklaması",
+        "Eskiden sınır bütün kurumdaydı, şimdi…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "lib/store.ts",
+          "alinti": "385 öneri kaydedilirken 2 192 sürüm çakışması oldu"
+        },
+        {
+          "dosya": "lib/store.ts",
+          "alinti": "D1'in 2 MB satır sınırı da ~800 öneride kurumu durduruyordu."
+        },
+        {
+          "dosya": "lib/store.ts",
+          "alinti": "farklı önerilere yazan iki kişi artık çakışmaz; aynı satıra yazan ikinci kişi yeniden dener."
+        },
+        {
+          "dosya": "lib/model.ts",
+          "alinti": "Ekler önerinin satırında durur; D1'de satır en çok 2 MB olabilir."
+        }
+      ]
+    },
+    {
+      "id": "iv-sd2",
+      "unite": "u9",
+      "tur": "senaryo",
+      "soru": "Kurum 1.x'ten 2.0.0'a yükseltiyor. Eski veri ne olur, yükseltmeden önce ne yapılmalı? Yükseltmeden sonraki ilk dakikada iki istek aynı anda gelirse veri iki kez bölünür mü?",
+      "cevap": "1.x verisi (workspace.data içinde bütün JSON) ilk açılışta kendiliğinden öneri başına satırlara bir kez bölünür. Ana sürüm: veri biçimi değişti ve 1.x 2.0.0 verisini okuyamaz, bu yüzden geri dönüş için yükseltmeden önce yedek alınır. Aynı anda iki istek bölmeye kalkarsa ikincisinin toplu yazması bekçiye takılır (satırlar zaten var) ve sessizce geçer; veri çiftlenmez.",
+      "anahtar": [
+        "kendiliğinden|ilk açılış",
+        "bir kez",
+        "yedek",
+        "okuyamaz|geri dönülemez",
+        "bekçi"
+      ],
+      "ipuclari": [
+        "lib/store.ts › eski biçimi bölen fonksiyonun açıklaması",
+        "CHANGELOG.md › 2.0.0",
+        "1.x cannot read…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "lib/store.ts",
+          "alinti": "Aynı anda iki istek bölmeye kalkarsa"
+        },
+        {
+          "dosya": "CHANGELOG.md",
+          "alinti": "1.x data is split automatically on first start; back up before upgrading, 1.x cannot read 2.0.0 data."
+        }
+      ]
+    },
+    {
+      "id": "iv-ko1",
+      "unite": "u9",
+      "tur": "senaryo",
+      "soru": "Kazanç sorumlusu bir önerinin kazancını 12.000 ₺/yıl olarak girdi. Kim onaylar? Müdür ilk onayı beklemeden onaylamaya kalkarsa ne olur? Kazancı değerlendiren kişi kendisi girseydi ne değişirdi?",
+      "cevap": "Kazancı yazan ile onaylayan ayrıdır (görevler ayrılığı): uygulayan kendi kazancını tek başına geçirmesin, puan ve ödül bu tutara bağlı. Kazancı değerlendiren girmediyse gain.evaluatorPending işaretlenir: önce değerlendirici onaylar (evaluatorApproval kaydı), sonra iş değerlendiricinin müdürüne geçer ve müdür onaylar; tek onayla gain.approved false kalır. Müdür sırası gelmeden onaylarsa \"Yetkiniz yok.\" alır, çünkü iş o an onun üzerinde değil. Değerlendirici kazancı kendisi girdiyse girişi onayı sayılır ve iş doğrudan müdüre gider: aynı kişiden iki imza istenmez, ikinci göz yine başka biridir. Değerlendirici ayrıldıysa iş zaten müdüre geçmiştir, aynı kişiden ikinci onay istenmez. Öneren ya da ortak öneren hiçbir durumda kazanç onayı veremez.",
+      "anahtar": [
+        "önce değerlendirici|değerlendirici onay",
+        "müdür",
+        "tek onay",
+        "Yetkiniz yok",
+        "girişi onayı|kendisi girdiyse"
+      ],
+      "ipuclari": [
+        "lib/workflow.ts › gain ve gainApprove blokları",
+        "docs/PROJE_REHBERI.md › Saha kuralları tablosu",
+        "Kazancı değerlendiren girmediyse…"
+      ],
+      "kaynak": [
+        {
+          "dosya": "docs/PROJE_REHBERI.md",
+          "alinti": "| Kazançta iki onay | Uygulayan kendi kazancını tek başına geçirmesin | `gain`, `gainApprove` |"
+        },
+        {
+          "dosya": "lib/workflow.ts",
+          "alinti": "// Kazancı değerlendiren girmediyse önce o, sonra müdürü onaylar. Girdiyse girişi onayı sayılır."
+        },
+        {
+          "dosya": "lib/workflow.ts",
+          "alinti": "// Değerlendirici ayrıldıysa iş zaten müdürüne geçmiştir; aynı kişiden ikinci onay istenmez."
+        },
+        {
+          "dosya": "tests/saha-kurallari.test.ts",
+          "alinti": "assert.equal(get(k1).gain.approved, false, \"tek onayla kazanç sayılmaz\");"
+        }
+      ]
+    },
+    {
+      "id": "iv-ko2",
+      "unite": "u11",
+      "tur": "bozarak",
+      "soru": "lib/workflow.ts'de gain bloğunun evaluatorPending koşulundan `p.evaluator !== u.id` satırını silersen ne olur, hangi test düşer?",
+      "cevap": "Değerlendirici kazancı kendisi girdiğinde de evaluatorPending işaretlenir; ownerFor bu durumda işi değerlendiriciye verir ve kişi kendi girdiği kazancı bir de kendisi onaylar. Akış iki onaylı görünür ama ilk imza girişi yapanın kendisidir: hem gereksiz bir adım hem de \"yazan ile onaylayan ayrı\" ilkesine uymayan bir kayıt. tests/saha-kurallari.test.ts'te \"Kazancı değerlendiren girdi\" önerisinde işin müdürde olması beklenir (get(k2).owner \"mudur\"); iş değerlendiricide kaldığı için test düşer.",
+      "anahtar": [
+        "kendi girdiği|kendisi onaylar",
+        "evaluatorPending",
+        "k2|Kazancı değerlendiren girdi",
+        "mudur|müdür"
+      ],
+      "ipuclari": [
+        "lib/workflow.ts › b.action === \"gain\"",
+        "ownerFor, STAGES[5] için evaluatorPending'e bakar",
+        "tests/saha-kurallari.test.ts › 10) Kazanç"
+      ],
+      "kaynak": [
+        {
+          "dosya": "lib/workflow.ts",
+          "alinti": "      p.evaluator !== u.id &&"
+        },
+        {
+          "dosya": "tests/saha-kurallari.test.ts",
+          "alinti": "const k2 = uygula(\"Kazancı değerlendiren girdi\");"
+        },
+        {
+          "dosya": "tests/saha-kurallari.test.ts",
+          "alinti": "assert.equal(get(k2).owner, \"mudur\");"
+        }
+      ]
     }
   ]
 }
