@@ -6,6 +6,12 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ## [Yayınlanmadı]
 
+## [2.3.0] - 2026-12-22
+
+### Güncelleme notu
+- Önce yedek, sonra `.env` → `IVME_SURUM=2.3.0` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. 2.2.0 ayrıca yayımlanmadı; bu paket onun değişikliklerini de içerir, aşağıdaki 2.2.0 notunu da okuyun. 2.1.0'da girilen öneri ve kişilerin bu sürümde aynen açıldığı denendi.
+- "Uygulamayı başlat" ve "Uygulamayı sonuçlandır" adımları ile "Fikre destek" kalktı; kullanıcılara haber verin.
+
 - **Açılış hızı, İngilizce (21 Aralık 2026):** İngilizce giriş ekranı da HTML'de hazır gelir: sayfa sunucuda isteğin diliyle çizilir (`lib/sayfa-dili.ts`, istek başına dil; çeviri sarmalayıcısı `app/i18n-jsx.ts` artık sayfa çiziminde de çalışır). Testte (telefon, yavaş ağ, 4× işlemci) LCP 3,5–3,7 → 1,1–1,4 sn; `tests/ekran/ekran.json`'daki 6000 ms gevşek sınır kalktı. API, e-posta ve MCP metinleri eskisi gibi kurulumun dilinde.
 - **Güvenlik: Docker imajı Node.js 26.15.1'e sabitlendi (21 Aralık 2026):** `node:26-bookworm-slim` yerine `node:26.15.1-bookworm-slim` (derleme ve çalışma aşaması). CVE-2026-143945, `JSON.parse` açığı; 26.15.0 ve öncesi etkilenir. Genel `26` etiketi sunucudaki derleme önbelleğinde eski 26.x ile kalabiliyordu. Uygulama kodu değişmedi.
 - **Ortak geri bildirim şablonu ve ekran testi güncellendi (20 Aralık 2026):** `public/geri-bildirim.js` sürüm 4 (üst çubuk yer tutucusu), ekran testinin `kayma` bölümü düğmenin yer tutucusuz üst çubuğa girmesini de denetler. İvme'de köşe düğmesi kapalı olduğundan görünen değişiklik yok.
