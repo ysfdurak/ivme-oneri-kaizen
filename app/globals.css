@@ -1561,6 +1561,9 @@ tbody tr:last-child td {
   font-size: 12px;
   max-width: 64px;
   line-height: 1.5;
+  max-width: 100%;
+  overflow-wrap: anywhere; /* telefonda "Ön değerlendirme" komşu adımın üstüne taşıyordu, hoyrat testi */
+  hyphens: auto;
 }
 .warning {
   padding: 14px;
