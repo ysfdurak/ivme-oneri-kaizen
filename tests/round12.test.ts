@@ -19,6 +19,13 @@ assert.equal(parseDate("12.03.2025")!.slice(0, 10), "2025-03-12");
 assert.equal(parseDate("2025-03-12")!.slice(0, 10), "2025-03-12");
 assert.equal(parseDate("2025-03-12T00:00:00.000Z")!.slice(0, 10), "2025-03-12");
 assert.equal(parseDate("31.02.2025"), null);
+// Eski sistem dökümleri tarihi saatle ve kısa çizgiyle yazar (gerçek ServiceNow kaydı: "29-02-2016 01:16"); önceden her satır reddediliyordu
+for (const [v, g] of [["29-02-2016 01:16", "2016-02-29"], ["14.02.2023 13:45", "2023-02-14"], ["14/02/2023 13:45:10", "2023-02-14"], ["2023/02/14", "2023-02-14"], ["2023-02-14 23:50", "2023-02-14"]])
+  assert.equal(parseDate(v)?.slice(0, 10), g, v);
+assert.equal(parseDate("2/14/2023 1:45 PM", "en")?.slice(0, 10), "2023-02-14");
+assert.equal(parseDate("03-04-2025 08:00", "en"), null, "İngilizcede gün ve ay belirsiz: tahmin edilmez");
+assert.equal(parseDate("31.02.2025 10:00"), null);
+assert.equal(parseDate("14.02.2023 sabah"), null);
 assert.equal(parseNum("12.500,50"), 12500.5);
 assert.equal(parseNum("48.000"), 48000, "Türkçe binlik ayıracı");
 assert.equal(parseNum("₺ 6 500"), 6500);

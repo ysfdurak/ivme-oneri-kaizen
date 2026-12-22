@@ -13,7 +13,7 @@ Tanımlar → Eski önerileri aktar → **Şablonu indir** (`ivme-oneri-aktarim-
 | Sütun | Zorunlu | Not |
 |---|---|---|
 | Eski no | ✔ | Eski sistemdeki numara. Aynı numara iki kez aktarılmaz. |
-| Öneri tarihi | ✔ | GG.AA.YYYY ya da YYYY-AA-GG (Excel tarih hücresi de olur) |
+| Öneri tarihi | ✔ | GG.AA.YYYY ya da YYYY-AA-GG (Excel tarih hücresi de olur; eğik ya da kısa çizgi ve sondaki saat kabul edilir, saat atılır) |
 | Başlık, Mevcut durum, Çözüm önerisi | ✔ | |
 | Öneren kullanıcı adı | ✔ | Sistemde yoksa **Öneren adı** ve **Öneren departmanı** da gerekir → pasif kullanıcı |
 | Birlikte önerenler | | Kullanıcı adları, `;` ile (en fazla 5) |
