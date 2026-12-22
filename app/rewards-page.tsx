@@ -1,5 +1,5 @@
 "use client";
-import { intlLocale, translate } from "../lib/i18n";
+import { getLocale, intlLocale, translate } from "../lib/i18n";
 // Ödüller (ödül sorumlusu / İK ve sistem yöneticisi): puanlamadan sonra otomatik oluşan ödül kayıtları.
 // Onayla (değeri gerekçeyle değiştirerek), reddet ya da onaylananı bordro dönemiyle "ödendi" işaretle.
 // Maaş bilgisi tutulmaz: "0,5 brüt maaş" talimattır, tutarı İK kendi sisteminde hesaplar.
@@ -8,7 +8,7 @@ import { Download, Gift } from "lucide-react";
 import type { Proposal, User } from "../lib/model";
 import { currency, gainFigures } from "../lib/model";
 import { REWARD_STATUSES, Reward, rewardText } from "../lib/rewards";
-import { csvSafe } from "../lib/csv-cell";
+import { csvText } from "../lib/csv-cell";
 
 type Props = {
   rewards: Reward[];
@@ -25,21 +25,7 @@ const thisMonth = () =>
   new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 7);
 
 function download(name: string, rows: (string | number)[][]) {
-  const text =
-    "﻿" +
-    rows
-      .map((r) =>
-        r
-          .map(
-            (x) =>
-              '"' +
-              csvSafe(translate(String(x ?? "")))
-                .replace(/"/g, '""') +
-              '"',
-          )
-          .join(";"),
-      )
-      .join("\n");
+  const text = csvText(rows, getLocale() === "en", translate);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob([text], { type: "text/csv;charset=utf-8" }),

@@ -1,5 +1,5 @@
 "use client";
-import { getLocale, untranslate } from "../lib/i18n";
+import { getLocale, translate, untranslate } from "../lib/i18n";
 import { metinDosyasiOku, metniTabloyaCevir } from "../lib/metin-dosyasi";
 import { baslikKatla } from "../lib/baslik";
 // Toplu kullanıcı yükleme: Excel (.xlsx), CSV ya da Excel'den kopyala-yapıştır.
@@ -76,9 +76,9 @@ export function download(name: string, text: string, type = "text/csv;charset=ut
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-export const csvCell = (raw: string) => {
+export const csvCell = (raw: string, delimiter = ";") => {
   const v = csvSafe(raw);
-  return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  return /["\n]/.test(v) || v.includes(delimiter) ? '"' + v.replace(/"/g, '""') + '"' : v;
 };
 
 export default function UserImport({
@@ -243,8 +243,8 @@ export default function UserImport({
     getLocale() === "en"
       ? download(
           "ivme-user-template.csv",
-          "Full name;Username;E-mail;Department;Role;Manager username;Directorate\n" +
-            "Jane Smith (sample row, delete);sample.jane.smith;jane.smith@example.com;Production;Employee;;Operations\n",
+          "Full name;Username;E-mail;Department;Role;Manager username;Directorate\n".replaceAll(";", ",") +
+            '"Jane Smith (sample row, delete)",sample.jane.smith,jane.smith@example.com,Production,Employee,,Operations\n',
         )
       : download(
           "ivme-kullanici-sablonu.csv",
@@ -279,17 +279,17 @@ export default function UserImport({
               <button
                 className="primary"
                 onClick={() =>
-                  download(
-                    "ivme-gecici-sifreler.csv",
-                    "Ad soyad;Kullanıcı adı;Geçici şifre\n" +
-                      created
-                        .map((c) =>
-                          [c.name, c.username, c.password]
-                            .map(csvCell)
-                            .join(";"),
-                        )
-                        .join("\n"),
-                  )
+                  getLocale() === "en"
+                    ? download(
+                        "ivme-temporary-passwords.csv",
+                        translate("Ad soyad;Kullanıcı adı;Geçici şifre").replaceAll(";", ",") + "\n" +
+                          created.map((c) => [c.name, c.username, c.password].map((v) => csvCell(v, ",")).join(",")).join("\n"),
+                      )
+                    : download(
+                        "ivme-gecici-sifreler.csv",
+                        "Ad soyad;Kullanıcı adı;Geçici şifre\n" +
+                          created.map((c) => [c.name, c.username, c.password].map((v) => csvCell(v)).join(";")).join("\n"),
+                      )
                 }
               >
                 <Download size={16} /> Geçici şifreleri indir

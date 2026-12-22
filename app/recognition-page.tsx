@@ -1,5 +1,5 @@
 "use client";
-import { pct } from "../lib/i18n";
+import { gunYaz, pct } from "../lib/i18n";
 // Tanınma: tamamlanan iyileştirmeleri görünür kılar, departman katılımını gösterir, kişiye kendi rozetlerini verir.
 // Kişiler arası sıralama bilerek yoktur; amaç yarış değil, katkıyı görünür kılmak.
 import React, { useEffect, useState } from "react";
@@ -108,8 +108,8 @@ export default function RecognitionPage({
                     {c.status}
                   </span>
                   <small>
-                    {c.start.split("-").reverse().join(".")} –{" "}
-                    {c.end.split("-").reverse().join(".")}
+                    {gunYaz(c.start)} –{" "}
+                    {gunYaz(c.end)}
                     {c.reward && " · Ödül: " + c.reward}
                   </small>
                 </div>

@@ -1,5 +1,5 @@
 "use client";
-import { intlLocale, pct, translate } from "../lib/i18n";
+import { getLocale, intlLocale, pct, translate } from "../lib/i18n";
 // Durum panosu: açık önerilerin kimde, hangi birimde ve ne kadar süredir beklediğini gösterir.
 // Her rapor grafik veya tablo olarak görülebilir, CSV olarak indirilebilir.
 // Hesaplamalar lib/dashboard.ts içindedir; bu dosya yalnızca gösterimden sorumludur.
@@ -44,7 +44,7 @@ import {
   openOf,
   participation,
 } from "../lib/dashboard";
-import { csvSafe } from "../lib/csv-cell";
+import { csvText } from "../lib/csv-cell";
 
 type Props = {
   proposals: Proposal[];
@@ -61,21 +61,7 @@ type Props = {
 };
 
 function csv(name: string, rows: (string | number)[][]) {
-  const body =
-    "﻿" +
-    rows
-      .map((r) =>
-        r
-          .map(
-            (x) =>
-              '"' +
-              csvSafe(translate(String(x ?? "")))
-                .replace(/"/g, '""') +
-              '"',
-          )
-          .join(";"),
-      )
-      .join("\r\n");
+  const body = csvText(rows, getLocale() === "en", translate);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob([body], { type: "text/csv;charset=utf-8" }),

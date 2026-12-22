@@ -85,7 +85,7 @@ const base = (o: Record<string, any> = {}) => ({
   const sablon = readFileSync("app/proposal-import.tsx", "utf8");
   assert.ok(!/"ESKI-20|"OLD-20/.test(sablon), "şablon satırları örnek önekiyle işaretli");
   const kullanici = readFileSync("app/user-import.tsx", "utf8");
-  assert.ok(/;ornek\.ayse\.yilmaz;/.test(kullanici) && /;sample\.jane\.smith;/.test(kullanici));
+  assert.ok(/;ornek\.ayse\.yilmaz;/.test(kullanici) && /,sample\.jane\.smith,/.test(kullanici));
   const komut = readFileSync("app/api/command/route.ts", "utf8");
   assert.ok(/isSampleKey\(username\)/.test(komut), "kullanıcı aktarımı örnek satırı reddeder");
   assert.ok(!/b\.rows\.slice\(0, 2000\)/.test(komut), "kullanıcı aktarımı fazla satırı sessizce atmaz");
