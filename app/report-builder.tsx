@@ -1,5 +1,5 @@
 "use client";
-import { intlLocale, translate } from "../lib/i18n";
+import { getLocale, intlLocale, translate } from "../lib/i18n";
 // Rapor oluştur: filtre, gruplama ve ölçüleri kullanıcı seçer; hazır raporlarla başlar, kendi raporunu kaydeder.
 // Hesaplar lib/report-builder.ts içindedir. Kayıtlı raporlar bu tarayıcıda kişiye özel saklanır.
 import React, { useEffect, useMemo, useState } from "react";
@@ -26,7 +26,7 @@ import {
   presets,
   runReport,
 } from "../lib/report-builder";
-import { csvSafe } from "../lib/csv-cell";
+import { csvText } from "../lib/csv-cell";
 
 type Props = {
   proposals: Proposal[];
@@ -48,21 +48,7 @@ const fmt = (n: number | null | undefined, money?: boolean) =>
     : n.toLocaleString(intlLocale(), { maximumFractionDigits: 1 });
 
 function csv(name: string, rows: (string | number)[][]) {
-  const text =
-    "﻿" +
-    rows
-      .map((r) =>
-        r
-          .map(
-            (x) =>
-              '"' +
-              csvSafe(translate(String(x ?? "")))
-                .replace(/"/g, '""') +
-              '"',
-          )
-          .join(";"),
-      )
-      .join("\n");
+  const text = csvText(rows, getLocale() === "en", translate);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
     new Blob([text], { type: "text/csv;charset=utf-8" }),

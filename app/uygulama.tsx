@@ -116,7 +116,7 @@ import { aramaKatla } from "../lib/baslik";
 import { geriBildirimBaslat, olc, olcumBaslat, type OlcumAyari } from "./olcum";
 import { pickRule, rewardText } from "../lib/rewards";
 import { REPORTS } from "../lib/dashboard";
-import { csvSafe } from "../lib/csv-cell";
+import { csvText } from "../lib/csv-cell";
 import { BAGLANTI_HATASI, hataMetni } from "../lib/hata-metni";
 const NAV = [
   ["overview", "Çalışma merkezim", LayoutDashboard],
@@ -1089,26 +1089,12 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         overdueDays(p) || "",
       ]),
     ];
-    const csv =
-      "\uFEFF" +
-      rows
-        .map((row) =>
-          row
-            .map(
-              (x) =>
-                '"' +
-                csvSafe(translate(String(x ?? "")))
-                .replace(/"/g, '""') +
-                '"',
-            )
-            .join(";"),
-        )
-        .join("\r\n");
+    const csv = csvText(rows, getLocale() === "en", translate);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
       new Blob([csv], { type: "text/csv;charset=utf-8" }),
     );
-    a.download = "ivme-oneriler.csv";
+    a.download = getLocale() === "en" ? "ivme-suggestions.csv" : "ivme-oneriler.csv";
     a.click();
     URL.revokeObjectURL(a.href);
   }
