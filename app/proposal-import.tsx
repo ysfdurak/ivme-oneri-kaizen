@@ -1,6 +1,6 @@
 "use client";
 import { getLocale, translate, untranslate, gunYaz, anYaz } from "../lib/i18n";
-import { metinDosyasiOku } from "../lib/metin-dosyasi";
+import { metinDosyasiOku, metniTabloyaCevir } from "../lib/metin-dosyasi";
 // Eski sistemden toplu öneri aktarımı (yalnız yönetici, Tanımlar sayfası).
 // Akış: şablonu indir → dosyayı seç (.xlsx/.csv) ya da yapıştır → sunucuda kontrol (dryRun) → özet → onayla.
 // Aktarımda e-posta gitmez, ödül kaydı oluşmaz; sistemde olmayan önerenler pasif kullanıcı olarak açılır.
@@ -8,7 +8,7 @@ import React, { useState } from "react";
 import { Download, History, Undo2, Upload } from "lucide-react";
 import { IMPORT_COLUMNS, IMPORT_STATUSES } from "../lib/proposal-import";
 import type { State } from "../lib/model";
-import { download, parseText } from "./user-import";
+import { download } from "./user-import";
 
 const fold = (s: any) =>
   String(s ?? "")
@@ -135,7 +135,7 @@ export default function ProposalImport({
         // read-excel-file 9: varsayılan dışa aktarım yok; readSheet ilk sayfanın satırlarını döndürür.
         const { readSheet } = await import("read-excel-file/browser");
         load((await readSheet(f)) as any[][]);
-      } else load(parseText((await metinDosyasiOku(f)).text));
+      } else load(metniTabloyaCevir((await metinDosyasiOku(f)).text));
     } catch {
       setError("Dosya okunamadı. .xlsx ya da .csv kaydedip tekrar deneyin.");
     }
@@ -265,7 +265,7 @@ export default function ProposalImport({
             <button
               className="secondary"
               disabled={!paste.trim() || busy}
-              onClick={() => load(parseText(paste))}
+              onClick={() => load(metniTabloyaCevir(paste))}
             >
               Yapıştırılanı kontrol et
             </button>

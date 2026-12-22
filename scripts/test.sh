@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 TSX=$(ls node_modules/.pnpm/tsx@*/node_modules/tsx/dist/cli.mjs | head -1)
 node "$TSX" tests/workflow.test.ts
 node "$TSX" tests/csv.test.ts
+node "$TSX" tests/ortak-ice-aktarma.test.ts
 node "$TSX" tests/yuk-imaji.test.ts
 node "$TSX" tests/yuk-senaryo.test.ts
 node "$TSX" tests/hata-metni.test.ts
