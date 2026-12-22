@@ -118,20 +118,28 @@ export const isSampleKey = (v: any) => {
   const s = String(v ?? "").trim().toLocaleLowerCase("tr");
   return SAMPLE_PREFIXES.some((x) => s.startsWith(x));
 };
+/** Tarihin sonundaki saati atar: "14.02.2023 13:45:10", "2/14/2023 1:45 PM". Başka ek ("14.02.2023 sabah") kalır, okunmaz. */
+const dateOnly = (v: any) =>
+  String(v ?? "")
+    .trim()
+    .replace(/[ \u00a0T,]+\d{1,2}[:.]\d{2}([:.]\d{2}(\.\d+)?)?\s*([AaPp]\.?[Mm]\.?|[ÖöOo][ÖöSsOo])?$/, "")
+    .trim();
 export type ImportLocale = "tr" | "en";
 /** "12.03.2025", "2025-03-12" ya da ISO → ISO (öğlen, saat dilimi kaymasın).
- * Noktalı yazım her dilde gün.ay.yıl'dır. Eğik çizgili yazım ("03/04/2025") Türkçede gün/ay/yıl;
+ * Noktalı yazım her dilde gün.ay.yıl'dır. Eğik ya da kısa çizgili yazım ("03/04/2025", "03-04-2025") Türkçede gün/ay/yıl;
  * İngilizcede gün ve ay sırası belli değildir (ABD ay/gün yazar): biri 12'den büyükse sıra ondan anlaşılır,
  * ikisi de 12 ve altındaysa tahmin edilmez, null döner (hata defteri "ISO tarih metni 11 Şubat okundu"). */
 export function parseDate(v: any, locale: ImportLocale = "tr"): string | null {
-  const s = String(v ?? "").trim();
+  // Eski sistem dökümü çoğunlukla saatle gelir ("14.02.2023 13:45", "29-02-2016 01:16", "2/14/2023 1:45 PM"); gün yeter.
+  const s = dateOnly(v);
   if (!s) return null;
   let y: number, m: number, d: number;
-  let mm = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  let mm = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/) || s.match(/^(\d{4})[/.](\d{1,2})[/.](\d{1,2})$/);
   if (mm) [y, m, d] = [Number(mm[1]), Number(mm[2]), Number(mm[3])];
   else if ((mm = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/)))
     [d, m, y] = [Number(mm[1]), Number(mm[2]), Number(mm[3])];
-  else if ((mm = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) {
+  else if ((mm = s.match(/^(\d{1,2})([/-])(\d{1,2})\2(\d{4})$/))) {
+    mm = [mm[0], mm[1], mm[3], mm[4]] as unknown as RegExpMatchArray;
     const [a, b] = [Number(mm[1]), Number(mm[2])];
     y = Number(mm[3]);
     if (locale === "tr") [d, m] = [a, b];
@@ -152,7 +160,7 @@ export function parseDate(v: any, locale: ImportLocale = "tr"): string | null {
 }
 /** İngilizcede iki anlamlı tarih mi (ör. 03/04/2025): hata iletisinde nedeni söylemek için. */
 export const ambiguousDate = (v: any, locale: ImportLocale) => {
-  const mm = String(v ?? "").trim().match(/^(\d{1,2})\/(\d{1,2})\/\d{4}$/);
+  const mm = dateOnly(v).match(/^(\d{1,2})[/-](\d{1,2})[/-]\d{4}$/);
   return locale === "en" && !!mm && Number(mm[1]) <= 12 && Number(mm[2]) <= 12 && mm[1] !== mm[2];
 };
 /** Sayı yazımı dosyanın diline göre okunur (hata defteri "İngilizce arayüzde \"1,000\" 1,0 okundu").
