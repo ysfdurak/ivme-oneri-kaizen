@@ -63,7 +63,7 @@ Kısa mülakat kartı: [MULAKAT.md](MULAKAT.md). Bu belge onun **zor** kardeşi:
 
 **Ne yapardın:** "Önce ölçerdim: 1000 sanal kullanıcı, %90 okuma, %10 yazma; yanıt süresinin 95. yüzdelik değeri ve hata oranı. Sınır aşılırsa çözüm belli: tablolu modele geçiş (Ders 3)."
 
-> **Burada bir test daha yapalım:** Kurulum kiti VPS'te Docker ile çalıştığı için, aynı VPS'teki diğer projelerle birlikte yük testi yapılmalı (k6 ya da benzeri, demo verisiyle, gece saatinde). Sonuç bu belgeye ve [PROJE_REHBERI.md](PROJE_REHBERI.md) 7a'ya rakamla yazılmalı.
+> **Burada bir test daha yapalım:** Kurulum kiti VPS'te Docker ile çalıştığı için, aynı VPS'teki diğer projelerle birlikte yük testi yapılmalı (k6 ya da benzeri, demo verisiyle, gece saatinde). Sonuç bu belgeye ve [PROJE.md](PROJE.md) 7a'ya rakamla yazılmalı.
 </details>
 
 <details><summary><b>6. "Neden PostgreSQL değil de SQLite/D1?"</b></summary>
@@ -110,7 +110,7 @@ Somut örnekler (19 Kasım 2026 güvenlik turu):
 | **Bir bölümün sorumlusu işten ayrılsa** | Pasife alınınca işler durmaz; o kişinin müdürüne, o da yoksa yöneticiye düşer ve geçmişe yazılır | `lib/workflow.ts` → `ownerFor` |
 | **İki kişi aynı öneriyi aynı anda kabul etse** | Biri başarılı olur, öteki 409 alır ve liste tazelenir | [Ders 1](dersler/01-bir-komutun-yolculugu.md), `tests/server.integration.cjs` 19. satır |
 | **Bir bağımlılıkta güvenlik açığı çıksa** | Dependabot haftalık PR açar; testler yeşilse birleştirilir | `.github/dependabot.yml` |
-| **Kurum "verimiz yurt dışına çıkmasın" dese** | Yol B: kendi sunucusunda, internetsiz. Dışarıya hiçbir istek gitmediği izleyen vekille doğrulandı | `docs/PROJE_REHBERI.md` → 6a |
+| **Kurum "verimiz yurt dışına çıkmasın" dese** | Yol B: kendi sunucusunda, internetsiz. Dışarıya hiçbir istek gitmediği izleyen vekille doğrulandı | `docs/PROJE.md` → 6a |
 
 ---
 **İlerleme:** Her soru için ☐ Sesli cevapladım · ☐ Kaydı dinleyip düzelttim
