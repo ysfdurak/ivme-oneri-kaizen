@@ -910,7 +910,7 @@
       "unite": "u8",
       "tur": "mulakatci",
       "soru": "1000 kişi aynı anda kullanırsa ne olur?",
-      "cevap": "**Dürüst kabul:** \"Bu yük **ölçülmedi** [doğrulanacak]. Ölçmeden 'kaldırır' demem.\"\n**Yapıdan çıkarılabilen:**\n- **Okuma** (`GET /api/state`) ucuz değil: Her istek bütün JSON'u (yüzlerce KB) okuyup kişiye göre süzüyor. Ama istemci `?v=` ile sürüm gönderiyor, değişiklik yoksa sunucu kayıtları tekrar göndermiyor (`unchanged: true`). Bu yükü büyük ölçüde azaltır.\n- **Yazma** darboğaz: Bütün yazmalar tek satıra gidiyor ve sırayla oluyor. Aynı saniyede çok yazma gelirse `WHERE version=?` çakışmaları artar, 3 denemede yazamayan \"Sistem şu an yoğun\" alır.\n- Gerçekçi kullanımda 1000 kişinin hepsi aynı anda **yazmaz**. Öneri sistemi okuma ağırlıklıdır.\n**Ne yapardın:** \"Önce ölçerdim: 1000 sanal kullanıcı, %90 okuma, %10 yazma; yanıt süresinin 95. yüzdelik değeri ve hata oranı. Sınır aşılırsa çözüm belli: tablolu modele geçiş (Ders 3).\"\n> **Burada bir test daha yapalım:** Kurulum kiti VPS'te Docker ile çalıştığı için, aynı VPS'teki diğer projelerle birlikte yük testi yapılmalı (k6 ya da benzeri, demo verisiyle, gece saatinde). Sonuç bu belgeye ve [PROJE_REHBERI.md](PROJE_REHBERI.md) 7a'ya rakamla yazılmalı.",
+      "cevap": "**Dürüst kabul:** \"Bu yük **ölçülmedi** [doğrulanacak]. Ölçmeden 'kaldırır' demem.\"\n**Yapıdan çıkarılabilen:**\n- **Okuma** (`GET /api/state`) ucuz değil: Her istek bütün JSON'u (yüzlerce KB) okuyup kişiye göre süzüyor. Ama istemci `?v=` ile sürüm gönderiyor, değişiklik yoksa sunucu kayıtları tekrar göndermiyor (`unchanged: true`). Bu yükü büyük ölçüde azaltır.\n- **Yazma** darboğaz: Bütün yazmalar tek satıra gidiyor ve sırayla oluyor. Aynı saniyede çok yazma gelirse `WHERE version=?` çakışmaları artar, 3 denemede yazamayan \"Sistem şu an yoğun\" alır.\n- Gerçekçi kullanımda 1000 kişinin hepsi aynı anda **yazmaz**. Öneri sistemi okuma ağırlıklıdır.\n**Ne yapardın:** \"Önce ölçerdim: 1000 sanal kullanıcı, %90 okuma, %10 yazma; yanıt süresinin 95. yüzdelik değeri ve hata oranı. Sınır aşılırsa çözüm belli: tablolu modele geçiş (Ders 3).\"\n> **Burada bir test daha yapalım:** Kurulum kiti VPS'te Docker ile çalıştığı için, aynı VPS'teki diğer projelerle birlikte yük testi yapılmalı (k6 ya da benzeri, demo verisiyle, gece saatinde). Sonuç bu belgeye ve [PROJE.md](PROJE.md) 7a'ya rakamla yazılmalı.",
       "anahtar": [
         "?v=",
         "1000",
@@ -1206,7 +1206,7 @@
       "unite": "u9",
       "tur": "senaryo",
       "soru": "Kurum \"verimiz yurt dışına çıkmasın\" dese İvme'de ne olur, nereden biliyorsun?",
-      "cevap": "Yol B: kendi sunucusunda, internetsiz. Dışarıya hiçbir istek gitmediği izleyen vekille doğrulandı Kanıt: `docs/PROJE_REHBERI.md` → 6a",
+      "cevap": "Yol B: kendi sunucusunda, internetsiz. Dışarıya hiçbir istek gitmediği izleyen vekille doğrulandı Kanıt: `docs/PROJE.md` → 6a",
       "anahtar": [
         "Yol B",
         "internetsiz",
@@ -1601,12 +1601,12 @@
       ],
       "ipuclari": [
         "lib/workflow.ts › gain ve gainApprove blokları",
-        "docs/PROJE_REHBERI.md › Saha kuralları tablosu",
+        "docs/PROJE.md › Saha kuralları tablosu",
         "Kazancı değerlendiren girmediyse…"
       ],
       "kaynak": [
         {
-          "dosya": "docs/PROJE_REHBERI.md",
+          "dosya": "docs/PROJE.md",
           "alinti": "| Kazançta iki onay | Uygulayan kendi kazancını tek başına geçirmesin | `gain`, `gainApprove` |"
         },
         {

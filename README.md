@@ -104,7 +104,7 @@ Sürüm notları: [CHANGELOG.md](CHANGELOG.md).
 
 ## Belgeler
 
-- [docs/PROJE_REHBERI.md](docs/PROJE_REHBERI.md): projenin tamamı tek belgede (mimari, kod turu, yayın, testler, mülakat, kendini test et)
+- [docs/PROJE.md](docs/PROJE.md): projenin tamamı tek belgede (mimari, kod turu, yayın, testler, mülakat, kendini test et)
 - [docs/IYILESTIRME_NOTLARI.md](docs/IYILESTIRME_NOTLARI.md): her özelliğin neden ve nasıl eklendiği, tur tur
 - [docs/AKTARIM_REHBERI.md](docs/AKTARIM_REHBERI.md): eski önerilerin Excel ile aktarılması ve geri alınması
 - [docs/MCP_REHBERI.md](docs/MCP_REHBERI.md): yapay zekâ katmanı, kurulum ve güvenlik
