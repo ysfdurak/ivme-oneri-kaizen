@@ -1,4 +1,5 @@
 import { intlLocale, gunYaz } from "./i18n";
+import { trGunu } from "./ortak-zaman.mjs";
 export const STAGES = [
   "Ön değerlendirme",
   "Bölüm değerlendirmesi",
@@ -334,7 +335,7 @@ export const DAY_COUNT: { mode: DayCountMode; holidays: Set<string> } = {
 export const dayUnit = () => (DAY_COUNT.mode === "is" ? "iş günü" : "takvim günü");
 const DAY_MS = 86400000;
 /** Türkiye saatine göre takvim tarihi (YYYY-AA-GG). */
-const trDay = (ms: number) => new Date(ms + 3 * 3600_000).toISOString().slice(0, 10);
+const trDay = trGunu;
 /** İş günü mü? Hafta sonu ve tatil listesi düşülür (gün Türkiye saatine göre). */
 export const isWorkDay = (ymd: string, holidays: Set<string> = DAY_COUNT.holidays) => {
   const d = new Date(ymd + "T12:00:00Z").getUTCDay();
@@ -436,8 +437,7 @@ export const canEvaluate = (
   return false;
 };
 /** Türkiye saatiyle bugünün tarihi (YYYY-AA-GG). */
-export const todayTR = () =>
-  new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+export const todayTR = () => trGunu();
 /** Kişi o gün izinde mi; izindeyse tarihleri döner. */
 export const leaveOf = (
   s: { settings?: State["settings"] } | null | undefined,
@@ -660,7 +660,7 @@ export type Campaign = {
 /** Bugün (Türkiye saati) açık olan kampanyalar. */
 export const activeCampaigns = (
   campaigns: Campaign[] = [],
-  today = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10),
+  today = trGunu(),
 ) => campaigns.filter((c) => c.start <= today && today <= c.end);
 
 /** Onaylı kazancın sayıldığı kayıt mı? Geçerli, müdür onaylı ve sonuçsuz kapanmamış. Ana sayfa kutusu ve

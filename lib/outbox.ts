@@ -7,6 +7,7 @@ import { db } from "./server";
 import { sendMail, providerInfo } from "./mailer";
 import { buildMessages, buildReminders, combine, Message, NotifyEvent, Recipient } from "./notify";
 import type { Proposal, State } from "./model";
+import { trGunu } from "./ortak-zaman.mjs";
 
 let schemaReady = false;
 /** Eski kurulumlarda eksik tablo ve sütunları tamamlar (migrasyon dosyasıyla aynı yapı). */
@@ -93,7 +94,7 @@ export async function notifyEvents(events: NotifyEvent[], state: State, appUrl: 
   await processOutbox(10);
 }
 
-const trDate = (t = Date.now()) => new Date(t + 3 * 3600_000).toISOString().slice(0, 10); // Türkiye saati (UTC+3)
+const trDate = trGunu;
 const trHour = (t = Date.now()) => new Date(t + 3 * 3600_000).getUTCHours();
 
 /** Günlük işler: 07:00'den sonra günde bir kez gecikme hatırlatmaları ve özet e-postalar.

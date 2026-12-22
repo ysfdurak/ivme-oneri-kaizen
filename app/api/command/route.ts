@@ -18,6 +18,7 @@ import { ROLES } from "../../../lib/model";
 import { ensureTokenSchema } from "../../../lib/tokens";
 import { ensureSchema, notifyEvents } from "../../../lib/outbox";
 import { env } from "cloudflare:workers";
+import { adAnahtari } from "../../../lib/ortak-metin.mjs";
 const appUrl = (req: Request) =>
   String((env as any).APP_URL || new URL(req.url).origin).replace(/\/$/, "");
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -314,7 +315,7 @@ async function importUsers(b: any, u: any, us: any[]) {
   const roleByLabel = new Map(
     Object.entries(ROLES).flatMap(([k, v]) => [
       [k, k],
-      [String(v).toLocaleLowerCase("tr"), k],
+      [adAnahtari(v), k],
     ]),
   );
   const errors: string[] = [];
@@ -331,13 +332,11 @@ async function importUsers(b: any, u: any, us: any[]) {
       .toLowerCase();
     const role =
       roleByLabel.get(
-        String(r.role || "Çalışan")
-          .trim()
-          .toLocaleLowerCase("tr"),
+        adAnahtari(r.role || "Çalışan"),
       ) || roleByLabel.get(String(r.role || "").trim());
     const deptName = String(r.department || "").trim().slice(0, 80);
     const same = (d: { name: string }) =>
-      d.name.toLocaleLowerCase("tr") === deptName.toLocaleLowerCase("tr");
+      adAnahtari(d.name) === adAnahtari(deptName);
     let dept = org.departments.find(same) || newDepts.find(same);
     if (!dept && addDepts && deptName.length >= 2) {
       dept = {

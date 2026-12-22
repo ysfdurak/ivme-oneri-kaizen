@@ -116,6 +116,6 @@ const base = (o: Record<string, any> = {}) => ({
 {
   const page = readFileSync("app/uygulama.tsx", "utf8");
   assert.ok(page.includes("Eklenmeyen dosyalar"), "fazla dosya adıyla söylenir");
-  assert.ok(/addEventListener\("wheel"/.test(page), "sayı alanında tekerlek koruması");
+  assert.ok(/sayiAlaniKoru\(\)/.test(page), "sayı alanında tekerlek koruması");
 }
 console.log("kor-test-on-kontrol: tamam");

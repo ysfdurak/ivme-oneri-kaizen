@@ -1,4 +1,5 @@
 import { STAGES, State } from "./model";
+import { gunEkle, trGunu } from "./ortak-zaman.mjs";
 export const DEMO_USERS = [
   {
     id: "admin",
@@ -156,7 +157,7 @@ export function initialState(): State {
           status === "Reddedildi" ? STAGES[1] : status === "İptal edildi" ? STAGES[3] : undefined,
         created,
         stageAt,
-        due: new Date(Date.now() + ((i % 4) - 1) * 86400000).toISOString().slice(0, 10),
+        due: gunEkle(trGunu(), (i % 4) - 1),
         actions:
           n >= 3
             ? [

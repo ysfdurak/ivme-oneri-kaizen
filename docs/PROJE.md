@@ -427,6 +427,7 @@ Bu proje hakkında sorulan her soru cevabıyla birlikte: [SORU_BANKASI.md](SORU_
 
 | Tarih | Değişiklik |
 |---|---|
+| 22.12.2026 | Ortak çatının tarih, arama ve arayüz parçaları bağlandı. Bildirim ve kampanya günü Türkiye günüdür (önce gece 00.00–03.00 arası bir önceki gün sayılıyordu). |
 | 22.12.2026 | Kullanıcı ve eski öneri aktarımında CSV/yapıştırma okuması ortak pakette (`lib/ice-aktarma.mjs`; kaynağı `ysfdurak.com/sablonlar/ice-aktarma`; kopya elle değişmez). Düzelen: metinde `12"` geçince iki kayıt birleşiyordu; başlığında çok virgül olan dosya yanlış bölünüyordu; Excel "Unicode metin" kaydı okunmuyordu |
 | 12.11.2026 | İlk sürüm GitHub'a yüklendi |
 | 15.11.2026 | Canlı demo, TR/EN arayüz |
