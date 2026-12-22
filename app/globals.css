@@ -1516,19 +1516,26 @@ tbody tr:last-child td {
   display: flex;
   align-items: center;
   flex: 1;
+  min-width: 0;
   flex-direction: column;
   gap: 8px;
   text-align: center;
 }
+/* Bağlantı çizgisi iki yarımdan oluşur: komşu adımın kutusuna taşan tek çizgi, taşma denetiminde kesik yazı gibi görünüyordu. */
+.progress-steps > div:before,
 .progress-steps > div:after {
   content: "";
   height: 1px;
   background: #dfe8d8;
   position: absolute;
   left: 65%;
-  width: 70%;
+  width: 35%;
   top: 12px;
 }
+.progress-steps > div:before {
+  left: 0;
+}
+.progress-steps > div:first-child:before,
 .progress-steps > div:last-child:after {
   display: none;
 }
@@ -1559,8 +1566,10 @@ tbody tr:last-child td {
 }
 .progress-steps small {
   font-size: 12px;
-  max-width: 64px;
+  max-width: 100%;
   line-height: 1.5;
+  overflow-wrap: anywhere; /* telefonda "Ön değerlendirme" komşu adımın üstüne taşıyordu, hoyrat testi */
+  hyphens: auto;
 }
 .warning {
   padding: 14px;
@@ -2754,9 +2763,10 @@ summary {
     row-gap: 18px;
   }
   .progress-steps > div {
-    flex-basis: 25%;
+    flex: 0 0 33.33%; /* dört adım yan yana "değerlendirme" sözcüğüne yetmiyordu */
   }
-  .progress-steps > div:nth-child(4):after {
+  .progress-steps > div:nth-child(3n + 1):before,
+  .progress-steps > div:nth-child(3n):after {
     display: none;
   }
   .progress-steps small {
@@ -5845,7 +5855,7 @@ td small {
   }
   .progress-steps small {
     font-size: 13px;
-    max-width: 75px;
+    max-width: 100%;
     line-height: 1.6;
   }
   .progress-steps > div > span {
@@ -6525,6 +6535,8 @@ b.overdue {
   display: grid;
   gap: 2px;
   flex: 1;
+  grid-template-columns: minmax(0, 1fr); /* uzun başlık (boşluksuz 600 harf) telefonda sayfayı taşırıyordu, hoyrat testi */
+  overflow-wrap: anywhere;
 }
 .draft-resume b {
   font-size: 15px;
