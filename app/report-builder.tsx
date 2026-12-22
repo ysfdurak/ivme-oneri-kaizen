@@ -26,6 +26,7 @@ import {
   presets,
   runReport,
 } from "../lib/report-builder";
+import { trGunu } from "../lib/ortak-zaman.mjs";
 import { csvText } from "../lib/csv-cell";
 
 type Props = {
@@ -159,7 +160,7 @@ export default function ReportBuilder({
     set({ measures, sortBy: has && c.sortBy === id ? measures[0] : c.sortBy });
   };
   const exportCsv = () =>
-    csv("ivme-rapor-" + new Date().toISOString().slice(0, 10) + ".csv", [
+    csv("ivme-rapor-" + trGunu() + ".csv", [
       [c.name || "İvme raporu", describe(c)],
       [],
       [groupLabel, ...result.columns.map((x) => x.label)],

@@ -118,6 +118,7 @@ import { pickRule, rewardText } from "../lib/rewards";
 import { REPORTS } from "../lib/dashboard";
 import { csvText } from "../lib/csv-cell";
 import { BAGLANTI_HATASI, hataMetni } from "../lib/hata-metni";
+import { sayiAlaniKoru } from "../lib/ortak-arayuz.mjs";
 const NAV = [
   ["overview", "Çalışma merkezim", LayoutDashboard],
   ["list", "Öneriler", Lightbulb],
@@ -448,12 +449,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   // Odaktaki sayı alanında fare tekerleği değeri sessizce değiştirmesin: tekerlek dönünce alan odaktan çıkar,
   // sayfa kayar, değer aynı kalır (hata defteri "Sayfayı kaydırınca sayı alanındaki değer değişti").
   useEffect(() => {
-    const tekerlek = (e: WheelEvent) => {
-      const el = e.target as HTMLInputElement | null;
-      if (el?.tagName === "INPUT" && el.type === "number" && document.activeElement === el) el.blur();
-    };
-    document.addEventListener("wheel", tekerlek, { passive: true, capture: true });
-    return () => document.removeEventListener("wheel", tekerlek, { capture: true } as any);
+    sayiAlaniKoru();
   }, []);
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {

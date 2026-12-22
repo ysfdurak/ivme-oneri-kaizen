@@ -5,9 +5,10 @@ import React, { useEffect, useState } from "react";
 import { Megaphone, Plus, Trash2 } from "lucide-react";
 import { Campaign, State } from "../lib/model";
 import { activeNames } from "../lib/definitions";
+import { trGunu } from "../lib/ortak-zaman.mjs";
 
 const today = () =>
-  new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+  trGunu();
 const plus = (days: number) =>
   new Date(Date.now() + 3 * 3600_000 + days * 86400000)
     .toISOString()

@@ -13,6 +13,7 @@ import {
   supportWaits,
   supportWaitText,
 } from "./model";
+import { trGunu } from "./ortak-zaman.mjs";
 
 export type NotifyEvent = {
   type:
@@ -530,7 +531,7 @@ export function buildReminders(
     today?: string;
   },
 ): Message[] {
-  const today = opts.today || new Date().toISOString().slice(0, 10);
+  const today = opts.today || trGunu();
   const who = (id?: string) => users.find((u) => u.id === id);
   const waitText = (p: Proposal) =>
     supportWaits(p)
