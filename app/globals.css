@@ -1516,6 +1516,7 @@ tbody tr:last-child td {
   display: flex;
   align-items: center;
   flex: 1;
+  min-width: 0;
   flex-direction: column;
   gap: 8px;
   text-align: center;
@@ -1559,9 +1560,8 @@ tbody tr:last-child td {
 }
 .progress-steps small {
   font-size: 12px;
-  max-width: 64px;
-  line-height: 1.5;
   max-width: 100%;
+  line-height: 1.5;
   overflow-wrap: anywhere; /* telefonda "Ön değerlendirme" komşu adımın üstüne taşıyordu, hoyrat testi */
   hyphens: auto;
 }
@@ -5848,7 +5848,7 @@ td small {
   }
   .progress-steps small {
     font-size: 13px;
-    max-width: 75px;
+    max-width: min(75px, 100%);
     line-height: 1.6;
   }
   .progress-steps > div > span {

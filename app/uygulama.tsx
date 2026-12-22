@@ -565,6 +565,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   }, [modal, error]);
   // Elimizdeki sürüm sunucuya gönderilir; değişiklik yoksa kayıtlar yeniden indirilmez.
   const versionRef = React.useRef(0);
+  const gonderiliyor = React.useRef(false); // düğme ekranda pasifleşmeden gelen ikinci basış da aynı kaydı bir daha açmasın
   // Kullanıcı listesinin parmak izi: sunucu liste değişmediyse listeyi yeniden göndermez.
   const usersVersionRef = React.useRef("");
   async function refresh(force = false) {
@@ -760,6 +761,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     close = true,
     success?: string | ((b: any) => string),
   ) {
+    if (gonderiliyor.current) return null;
+    gonderiliyor.current = true;
     setBusy(true);
     setError("");
     try {
@@ -787,6 +790,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
       setError(hataMetni(e));
       return null;
     } finally {
+      gonderiliyor.current = false;
       setBusy(false);
     }
   }
@@ -7042,6 +7046,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
       return;
     }
     if (modal.type === "bulkTransfer") {
+      if (gonderiliyor.current) return;
+      gonderiliyor.current = true;
       setBusy(true);
       let currentVersion = version;
       // Aynı toplu devirdeki kayıtlar tek seferde geri alınabilsin diye ortak bir kimlik taşır.
@@ -7076,6 +7082,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         await refresh();
         setError(done + " iş devredildi. " + hataMetni(err));
       } finally {
+        gonderiliyor.current = false;
         setBusy(false);
       }
       return;
