@@ -699,3 +699,25 @@ export function gainFigures(
       cost > 0 && monthly > 0 ? Math.ceil((cost / monthly) * 10) / 10 : null,
   };
 }
+
+/** Kişinin üzerindeki işler: sorumlu olduğu açık öneriler, açık önerilerdeki açık aksiyonları ve matris görevleri. */
+export function workloadOf(
+  proposals: { status: string; owner?: string; actions: { owner?: string; status: string }[] }[],
+  matrix: Record<string, any>[],
+  id: string,
+) {
+  const open = proposals.filter((p) => !CLOSED.includes(p.status));
+  return {
+    proposals: open.filter((p) => p.owner === id).length,
+    actions: open
+      .flatMap((p) => p.actions)
+      .filter(
+        (a) =>
+          a.owner === id &&
+          !["Tamamlandı", "İptal edildi", "Yapılamadı"].includes(a.status),
+      ).length,
+    matrix: matrix.filter((r) =>
+      ["pre", "operationOwner", "gain", "score"].some((k) => r[k] === id),
+    ).length,
+  };
+}

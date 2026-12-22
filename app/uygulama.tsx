@@ -85,6 +85,7 @@ import {
   MAX_REVISION_FILES,
   canEnterFor,
   todayTR,
+  workloadOf,
 } from "../lib/model";
 import { nextStep } from "../lib/next-step";
 import DashboardPage from "./dashboard-page";
@@ -529,32 +530,18 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     levels: { division: false, group: false },
   };
   /** Kullanıcının üzerindeki açık iş sayısı: sorumlu olduğu açık öneriler, açık aksiyonları ve matris görevleri. */
-  const workload = (id: string) => {
-    const open = (state?.proposals || []).filter(
-      (p) => !CLOSED.includes(p.status),
-    );
-    return {
-      proposals: open.filter((p) => p.owner === id).length,
-      actions: open
-        .flatMap((p) => p.actions)
-        .filter(
-          (a) =>
-            a.owner === id &&
-            !["Tamamlandı", "İptal edildi", "Yapılamadı"].includes(a.status),
-        ).length,
-      matrix: (state?.matrix || []).filter((r) =>
-        ["pre", "operationOwner", "gain", "score"].some((k) => r[k] === id),
-      ).length,
-    };
-  };
+  const workload = (id: string) =>
+    workloadOf(state?.proposals || [], state?.matrix || [], id);
   /** Destek birimini sorumlu seçer; revizyondaki öneri önerende olsa da o seçemez (sunucu aynı kuralı uygular). */
   const canPickUnits = (p: Proposal) =>
     user?.role === "admin" ||
     (p.owner === user?.id && p.status !== "Revizyon bekliyor");
+  // Yalnız matriste görevi kalan pasif kişi buraya girmez: yeni işler zaten müdürüne yönlenir, bekleyen iş yoktur.
+  // (Girince uyarı "0 açık iş pasif kullanıcıların üzerinde bekliyor" diyordu.)
   const strandedUsers = users
     .filter((u) => u.active === 0)
     .map((u) => ({ u, w: workload(u.id) }))
-    .filter(({ w }) => w.proposals + w.actions + w.matrix > 0);
+    .filter(({ w }) => w.proposals + w.actions > 0);
   const [userSearch, setUserSearch] = useState("");
   const [importOpen, setImportOpen] = useState(false);
   const preOnly = TASK_ROLES.includes(user?.role || "");
