@@ -1,6 +1,6 @@
 "use client";
 import { getLocale, untranslate } from "../lib/i18n";
-import { metinDosyasiOku } from "../lib/metin-dosyasi";
+import { metinDosyasiOku, metniTabloyaCevir } from "../lib/metin-dosyasi";
 import { baslikKatla } from "../lib/baslik";
 // Toplu kullanıcı yükleme: Excel (.xlsx), CSV ya da Excel'den kopyala-yapıştır.
 // Akış: dosyayı oku → sütunları eşleştir → sunucuda deneme (dryRun) → onayla → yeni kişilerin geçici şifrelerini indir.
@@ -67,35 +67,6 @@ function toRows(table: any[][]): { rows: Row[]; missing: string[] } {
       };
     });
   return { rows, missing };
-}
-
-// Basit CSV/TSV ayrıştırıcı: tırnak içindeki ayraçları korur; ayraç ilk satıra bakılarak seçilir.
-export function parseText(text: string): any[][] {
-  const first = text.split(/\r?\n/)[0] || "";
-  const sep = first.includes("\t")
-    ? "\t"
-    : first.split(";").length > first.split(",").length
-      ? ";"
-      : ",";
-  const out: any[][] = [];
-  let row: string[] = [],
-    cell = "",
-    quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') ((cell += '"'), i++);
-      else if (c === '"') quoted = false;
-      else cell += c;
-    } else if (c === '"') quoted = true;
-    else if (c === sep) (row.push(cell), (cell = ""));
-    else if (c === "\n" || c === "\r") {
-      if (c === "\r" && text[i + 1] === "\n") i++;
-      (row.push(cell), out.push(row), (row = []), (cell = ""));
-    } else cell += c;
-  }
-  if (cell || row.length) (row.push(cell), out.push(row));
-  return out;
 }
 
 export function download(name: string, text: string, type = "text/csv;charset=utf-8") {
@@ -229,7 +200,7 @@ export default function UserImport({
         // read-excel-file 9: varsayılan dışa aktarım yok; readSheet ilk sayfanın satırlarını döndürür.
         const { readSheet } = await import("read-excel-file/browser");
         load((await readSheet(f)) as any[][]);
-      } else load(parseText((await metinDosyasiOku(f)).text));
+      } else load(metniTabloyaCevir((await metinDosyasiOku(f)).text));
     } catch {
       setError("Dosya okunamadı. .xlsx ya da .csv kaydedip tekrar deneyin.");
     }
@@ -370,7 +341,7 @@ export default function UserImport({
             <button
               className="secondary"
               disabled={!paste.trim() || busy}
-              onClick={() => load(parseText(paste))}
+              onClick={() => load(metniTabloyaCevir(paste))}
             >
               Yapıştırılanı kontrol et
             </button>
