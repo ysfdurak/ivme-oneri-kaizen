@@ -185,6 +185,78 @@
      "ac_hepsi": 1
     }
    ]
+  },
+  {
+   "ad": "Yeni öneri: çözüm adımı",
+   "sayfa": "",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('[data-ekran=new]').click()"
+    },
+    {
+     "bekle": 900
+    },
+    {
+     "ac_hepsi": 1
+    },
+    {
+     "js": "h => { const gor = e => e.offsetParent && !(h && e.closest(h)) && !e.disabled && !e.readOnly, b = new Date(Date.now() + 108e5).toISOString();\n  const yaz = (e, v) => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value').set.call(e, v); for (const o of ['input', 'change']) e.dispatchEvent(new Event(o, {bubbles: true})) };\n  document.querySelectorAll('details').forEach(d => d.open = true);\n  for (const e of document.querySelectorAll('select')) if (gor(e) && !e.value) { const o = [...e.options].find(x => x.value && !x.disabled); if (o) yaz(e, o.value) }\n  const grup = new Set(); for (const e of document.querySelectorAll('input[type=radio]')) if (gor(e) && !grup.has(e.name)) { grup.add(e.name); if (!document.querySelector(`input[name=\"${CSS.escape(e.name)}\"]:checked`)) e.click() }\n  for (const e of document.querySelectorAll('input[type=checkbox][required]')) if (gor(e) && !e.checked) e.click();\n  for (const e of document.querySelectorAll('input, textarea')) { if (!gor(e) || e.value || /radio|checkbox|file|search|button|submit/.test(e.type)) continue;\n    yaz(e, e.type === 'number' ? String(e.min || 1) : e.type === 'date' ? b.slice(0, 10) : e.type === 'datetime-local' ? b.slice(0, 16) : e.type === 'time' ? '08:30' : e.type === 'email' ? 'deneme@ornek.test' : 'Deneme: koridorda yağ lekesi var, temizlenmesi gerekiyor.') } }"
+    },
+    {
+     "bekle": 400
+    },
+    {
+     "js": "() => { const b = [...document.querySelectorAll('main button')].find(x => /^(Devam et|Continue)$/.test(x.innerText.trim())); if (!b) throw new Error('Devam et düğmesi yok'); b.click() }"
+    },
+    {
+     "bekle": 700
+    },
+    {
+     "js": "h => { const gor = e => e.offsetParent && !(h && e.closest(h)) && !e.disabled && !e.readOnly, b = new Date(Date.now() + 108e5).toISOString();\n  const yaz = (e, v) => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value').set.call(e, v); for (const o of ['input', 'change']) e.dispatchEvent(new Event(o, {bubbles: true})) };\n  document.querySelectorAll('details').forEach(d => d.open = true);\n  for (const e of document.querySelectorAll('select')) if (gor(e) && !e.value) { const o = [...e.options].find(x => x.value && !x.disabled); if (o) yaz(e, o.value) }\n  const grup = new Set(); for (const e of document.querySelectorAll('input[type=radio]')) if (gor(e) && !grup.has(e.name)) { grup.add(e.name); if (!document.querySelector(`input[name=\"${CSS.escape(e.name)}\"]:checked`)) e.click() }\n  for (const e of document.querySelectorAll('input[type=checkbox][required]')) if (gor(e) && !e.checked) e.click();\n  for (const e of document.querySelectorAll('input, textarea')) { if (!gor(e) || e.value || /radio|checkbox|file|search|button|submit/.test(e.type)) continue;\n    yaz(e, e.type === 'number' ? String(e.min || 1) : e.type === 'date' ? b.slice(0, 10) : e.type === 'datetime-local' ? b.slice(0, 16) : e.type === 'time' ? '08:30' : e.type === 'email' ? 'deneme@ornek.test' : 'Deneme: koridorda yağ lekesi var, temizlenmesi gerekiyor.') } }"
+    },
+    {
+     "bekle": 300
+    }
+   ]
+  },
+  {
+   "ad": "Yeni öneri: gönderme adımı",
+   "sayfa": "",
+   "adimlar": [
+    {
+     "js": "() => document.querySelector('[data-ekran=new]').click()"
+    },
+    {
+     "bekle": 900
+    },
+    {
+     "ac_hepsi": 1
+    },
+    {
+     "js": "h => { const gor = e => e.offsetParent && !(h && e.closest(h)) && !e.disabled && !e.readOnly, b = new Date(Date.now() + 108e5).toISOString();\n  const yaz = (e, v) => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value').set.call(e, v); for (const o of ['input', 'change']) e.dispatchEvent(new Event(o, {bubbles: true})) };\n  document.querySelectorAll('details').forEach(d => d.open = true);\n  for (const e of document.querySelectorAll('select')) if (gor(e) && !e.value) { const o = [...e.options].find(x => x.value && !x.disabled); if (o) yaz(e, o.value) }\n  const grup = new Set(); for (const e of document.querySelectorAll('input[type=radio]')) if (gor(e) && !grup.has(e.name)) { grup.add(e.name); if (!document.querySelector(`input[name=\"${CSS.escape(e.name)}\"]:checked`)) e.click() }\n  for (const e of document.querySelectorAll('input[type=checkbox][required]')) if (gor(e) && !e.checked) e.click();\n  for (const e of document.querySelectorAll('input, textarea')) { if (!gor(e) || e.value || /radio|checkbox|file|search|button|submit/.test(e.type)) continue;\n    yaz(e, e.type === 'number' ? String(e.min || 1) : e.type === 'date' ? b.slice(0, 10) : e.type === 'datetime-local' ? b.slice(0, 16) : e.type === 'time' ? '08:30' : e.type === 'email' ? 'deneme@ornek.test' : 'Deneme: koridorda yağ lekesi var, temizlenmesi gerekiyor.') } }"
+    },
+    {
+     "bekle": 400
+    },
+    {
+     "js": "() => { const b = [...document.querySelectorAll('main button')].find(x => /^(Devam et|Continue)$/.test(x.innerText.trim())); if (!b) throw new Error('Devam et düğmesi yok'); b.click() }"
+    },
+    {
+     "bekle": 700
+    },
+    {
+     "js": "h => { const gor = e => e.offsetParent && !(h && e.closest(h)) && !e.disabled && !e.readOnly, b = new Date(Date.now() + 108e5).toISOString();\n  const yaz = (e, v) => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value').set.call(e, v); for (const o of ['input', 'change']) e.dispatchEvent(new Event(o, {bubbles: true})) };\n  document.querySelectorAll('details').forEach(d => d.open = true);\n  for (const e of document.querySelectorAll('select')) if (gor(e) && !e.value) { const o = [...e.options].find(x => x.value && !x.disabled); if (o) yaz(e, o.value) }\n  const grup = new Set(); for (const e of document.querySelectorAll('input[type=radio]')) if (gor(e) && !grup.has(e.name)) { grup.add(e.name); if (!document.querySelector(`input[name=\"${CSS.escape(e.name)}\"]:checked`)) e.click() }\n  for (const e of document.querySelectorAll('input[type=checkbox][required]')) if (gor(e) && !e.checked) e.click();\n  for (const e of document.querySelectorAll('input, textarea')) { if (!gor(e) || e.value || /radio|checkbox|file|search|button|submit/.test(e.type)) continue;\n    yaz(e, e.type === 'number' ? String(e.min || 1) : e.type === 'date' ? b.slice(0, 10) : e.type === 'datetime-local' ? b.slice(0, 16) : e.type === 'time' ? '08:30' : e.type === 'email' ? 'deneme@ornek.test' : 'Deneme: koridorda yağ lekesi var, temizlenmesi gerekiyor.') } }"
+    },
+    {
+     "bekle": 300
+    },
+    {
+     "js": "() => { const b = [...document.querySelectorAll('main button')].find(x => /^(Devam et|Continue)$/.test(x.innerText.trim())); if (!b) throw new Error('Devam et düğmesi yok'); b.click() }"
+    },
+    {
+     "bekle": 700
+    }
+   ]
   }
  ],
  "olcek_haric": "",
@@ -248,8 +320,73 @@
    "degismez": "async () => (await (await fetch('/api/state')).json()).state.proposals.length"
   }
  ],
- "kayma": [{"ad": "Vitrin girişi", "diller": ["tr"], "bekle": ".showcase-roles button"}, {"ad": "Vitrin girişi (İngilizce)", "diller": ["en"], "bekle": ".showcase-roles button"}],
- "iki_sekme": [{"ad": "Kaydedilen raporlar (Raporlar › Bu raporu kaydet)", "sayfa": "", "hazirla_b": [{"js": "() => document.querySelector('[data-ekran=reports]').click()"}, {"bekle": 1500}], "a": [{"js": "() => document.querySelector('[data-ekran=reports]').click()"}, {"bekle": 1500}, {"yaz": [".rb-save input", "Sekme A"]}, {"js": "() => document.querySelector('form.rb-save').requestSubmit()"}], "b": [{"yaz": [".rb-save input", "Sekme B"]}, {"js": "() => document.querySelector('form.rb-save').requestSubmit()"}], "geri_don": [{"js": "() => document.querySelector('[data-ekran=reports]').click()"}, {"bekle": 1500}], "kontrol": "() => { const k = Object.keys(localStorage).find(x => x.startsWith('ivme-raporlarim-')); const l = k ? JSON.parse(localStorage.getItem(k)).map(r => r.name) : []; const ekran = [...document.querySelectorAll('.chip.saved')].map(c => c.innerText.trim()); return (l.includes('Sekme A') && l.includes('Sekme B') && ekran.includes('Sekme A') && ekran.includes('Sekme B')) || 'kayıtta ' + JSON.stringify(l) + ', ekranda ' + JSON.stringify(ekran) }"}],
+ "kayma": [
+  {
+   "ad": "Vitrin girişi",
+   "diller": [
+    "tr"
+   ],
+   "bekle": ".showcase-roles button"
+  },
+  {
+   "ad": "Vitrin girişi (İngilizce)",
+   "diller": [
+    "en"
+   ],
+   "bekle": ".showcase-roles button"
+  }
+ ],
+ "iki_sekme": [
+  {
+   "ad": "Kaydedilen raporlar (Raporlar › Bu raporu kaydet)",
+   "sayfa": "",
+   "hazirla_b": [
+    {
+     "js": "() => document.querySelector('[data-ekran=reports]').click()"
+    },
+    {
+     "bekle": 1500
+    }
+   ],
+   "a": [
+    {
+     "js": "() => document.querySelector('[data-ekran=reports]').click()"
+    },
+    {
+     "bekle": 1500
+    },
+    {
+     "yaz": [
+      ".rb-save input",
+      "Sekme A"
+     ]
+    },
+    {
+     "js": "() => document.querySelector('form.rb-save').requestSubmit()"
+    }
+   ],
+   "b": [
+    {
+     "yaz": [
+      ".rb-save input",
+      "Sekme B"
+     ]
+    },
+    {
+     "js": "() => document.querySelector('form.rb-save').requestSubmit()"
+    }
+   ],
+   "geri_don": [
+    {
+     "js": "() => document.querySelector('[data-ekran=reports]').click()"
+    },
+    {
+     "bekle": 1500
+    }
+   ],
+   "kontrol": "() => { const k = Object.keys(localStorage).find(x => x.startsWith('ivme-raporlarim-')); const l = k ? JSON.parse(localStorage.getItem(k)).map(r => r.name) : []; const ekran = [...document.querySelectorAll('.chip.saved')].map(c => c.innerText.trim()); return (l.includes('Sekme A') && l.includes('Sekme B') && ekran.includes('Sekme A') && ekran.includes('Sekme B')) || 'kayıtta ' + JSON.stringify(l) + ', ekranda ' + JSON.stringify(ekran) }"
+  }
+ ],
  "yok": {
   "dil": "Türkçe ve İngilizce demo ayrı örnek şirketle çalışır (lib/vitrin ve lib/vitrin/en); sayıların eşit olması beklenmez. İngilizce eksik metin tests/i18n.test.ts ve scripts/i18n/anahtarlar.mjs --strict ile her PR'da denetlenir.",
   "gecersiz": "Sayı alanlarının sunucu doğrulaması tests/yontem-kararlari.test.ts ve tests/saha-kurallari.test.ts'te; tarayıcı bölümü kör test tamamlamasında yazılacak (2027-01-15).",
@@ -281,5 +418,85 @@
     }
    ]
   }
- ]
+ ],
+ "hoyrat": {
+  "_not": "Dosya alanları düğmeyle ya da form adımıyla açılır.",
+  "dosya": [
+   {
+    "ad": "Kullanıcıları Excel'den yükle",
+    "adimlar": [
+     {
+      "js": "() => document.querySelector('[data-ekran=users]').click()"
+     },
+     {
+      "bekle": 900
+     },
+     {
+      "js": "() => { const b = [...document.querySelectorAll('main button')].find(x => x.innerText.trim() === \"Excel'den yükle\"); if (!b) throw new Error(\"düğme yok: Excel'den yükle\"); b.click() }"
+     },
+     {
+      "bekle": 600
+     }
+    ],
+    "sira": 0,
+    "kabul": ".xlsx,.csv,.txt"
+   },
+   {
+    "ad": "Eski önerileri aktar",
+    "adimlar": [
+     {
+      "js": "() => document.querySelector('[data-ekran=definitions]').click()"
+     },
+     {
+      "bekle": 900
+     },
+     {
+      "ac_hepsi": 1
+     },
+     {
+      "js": "() => { const b = [...document.querySelectorAll('main button')].find(x => x.innerText.trim() === \"Aktarımı başlat\"); if (!b) throw new Error(\"düğme yok: Aktarımı başlat\"); b.click() }"
+     },
+     {
+      "bekle": 600
+     }
+    ],
+    "sira": 0,
+    "kabul": ".xlsx,.csv,.txt"
+   },
+   {
+    "ad": "Yeni öneriye fotoğraf",
+    "adimlar": [
+     {
+      "js": "() => document.querySelector('[data-ekran=new]').click()"
+     },
+     {
+      "bekle": 900
+     },
+     {
+      "ac_hepsi": 1
+     },
+     {
+      "js": "h => { const gor = e => e.offsetParent && !(h && e.closest(h)) && !e.disabled && !e.readOnly, b = new Date(Date.now() + 108e5).toISOString();\n  const yaz = (e, v) => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value').set.call(e, v); for (const o of ['input', 'change']) e.dispatchEvent(new Event(o, {bubbles: true})) };\n  document.querySelectorAll('details').forEach(d => d.open = true);\n  for (const e of document.querySelectorAll('select')) if (gor(e) && !e.value) { const o = [...e.options].find(x => x.value && !x.disabled); if (o) yaz(e, o.value) }\n  const grup = new Set(); for (const e of document.querySelectorAll('input[type=radio]')) if (gor(e) && !grup.has(e.name)) { grup.add(e.name); if (!document.querySelector(`input[name=\"${CSS.escape(e.name)}\"]:checked`)) e.click() }\n  for (const e of document.querySelectorAll('input[type=checkbox][required]')) if (gor(e) && !e.checked) e.click();\n  for (const e of document.querySelectorAll('input, textarea')) { if (!gor(e) || e.value || /radio|checkbox|file|search|button|submit/.test(e.type)) continue;\n    yaz(e, e.type === 'number' ? String(e.min || 1) : e.type === 'date' ? b.slice(0, 10) : e.type === 'datetime-local' ? b.slice(0, 16) : e.type === 'time' ? '08:30' : e.type === 'email' ? 'deneme@ornek.test' : 'Deneme: koridorda yağ lekesi var, temizlenmesi gerekiyor.') } }"
+     },
+     {
+      "bekle": 400
+     },
+     {
+      "js": "() => { const b = [...document.querySelectorAll('main button')].find(x => /^(Devam et|Continue)$/.test(x.innerText.trim())); if (!b) throw new Error('Devam et düğmesi yok'); b.click() }"
+     },
+     {
+      "bekle": 700
+     },
+     {
+      "js": "h => { const gor = e => e.offsetParent && !(h && e.closest(h)) && !e.disabled && !e.readOnly, b = new Date(Date.now() + 108e5).toISOString();\n  const yaz = (e, v) => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'value').set.call(e, v); for (const o of ['input', 'change']) e.dispatchEvent(new Event(o, {bubbles: true})) };\n  document.querySelectorAll('details').forEach(d => d.open = true);\n  for (const e of document.querySelectorAll('select')) if (gor(e) && !e.value) { const o = [...e.options].find(x => x.value && !x.disabled); if (o) yaz(e, o.value) }\n  const grup = new Set(); for (const e of document.querySelectorAll('input[type=radio]')) if (gor(e) && !grup.has(e.name)) { grup.add(e.name); if (!document.querySelector(`input[name=\"${CSS.escape(e.name)}\"]:checked`)) e.click() }\n  for (const e of document.querySelectorAll('input[type=checkbox][required]')) if (gor(e) && !e.checked) e.click();\n  for (const e of document.querySelectorAll('input, textarea')) { if (!gor(e) || e.value || /radio|checkbox|file|search|button|submit/.test(e.type)) continue;\n    yaz(e, e.type === 'number' ? String(e.min || 1) : e.type === 'date' ? b.slice(0, 10) : e.type === 'datetime-local' ? b.slice(0, 16) : e.type === 'time' ? '08:30' : e.type === 'email' ? 'deneme@ornek.test' : 'Deneme: koridorda yağ lekesi var, temizlenmesi gerekiyor.') } }"
+     },
+     {
+      "bekle": 300
+     }
+    ],
+    "sira": 0,
+    "kabul": "image/png,image/jpeg,image/webp,application/pdf"
+   }
+  ]
+ }
 }
