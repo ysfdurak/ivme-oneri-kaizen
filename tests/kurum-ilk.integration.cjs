@@ -40,6 +40,22 @@ async function req(h,body){const r=await h[body?'POST':'GET'](new Request(origin
   assert.equal(elif.manager,sqlite.prepare("SELECT id FROM users WHERE username='emre.demir'").get().id);
   // Yeniden aktarım: departman artık var, yeni departman eklenmez.
   [r,b]=await req(command,{action:'importUsers',rows:kisiler,dryRun:true,addDepts:true});assert.equal(b.preview.newDepts,undefined);
+  // Boş rol var olan kişinin rolünü korur (denetim, 23 Aralık 2026): rol sütunu olmayan listeyle yönetici dahil herkes Çalışan oluyordu.
+  const rol=u=>sqlite.prepare('SELECT role FROM users WHERE username=?').get(u)?.role;
+  sqlite.prepare("INSERT INTO users (id,username,name,department,directorate,role,manager,password,must_change,active,failures,locked_until) VALUES ('dir1','deniz.kaya','Deniz Kaya','','Tedarik Direktörlüğü','director','','x',0,1,0,0)").run();
+  const rolsuz=[{name:'Sistem Yöneticisi',username:'admin',department:'Yönetim'},{name:'Emre Demir',username:'emre.demir',department:'Depo',role:''},{name:'Elif Yılmaz',username:'elif.yilmaz',department:'Depo'},{name:'Deniz Kaya',username:'deniz.kaya',department:''},{name:'Yeni Kişi',username:'yeni.kisi',department:'Depo'}];
+  [r,b]=await req(command,{action:'importUsers',rows:rolsuz,dryRun:true,addDepts:true});assert.equal(r.status,200,JSON.stringify(b));
+  assert.deepEqual([b.preview.create,b.preview.update,b.preview.roleChanges],[1,4,undefined]);
+  [r,b]=await req(command,{action:'importUsers',rows:rolsuz,dryRun:false,addDepts:true});assert.equal(r.status,200,JSON.stringify(b));
+  assert.deepEqual(['admin','emre.demir','elif.yilmaz','deniz.kaya','yeni.kisi'].map(rol),['admin','manager','operation','director','employee'],'roller korunur, yeni kişi Çalışan');
+  assert.equal(sqlite.prepare("SELECT directorate FROM users WHERE username='deniz.kaya'").get().directorate,'Tedarik Direktörlüğü','direktörün direktörlüğü ezilmez');
+  // Rol değişikliği önizlemede adıyla listelenir ve ayrıca onaylanmadan yazılmaz.
+  const degisen=[{name:'Emre Demir',username:'emre.demir',department:'Depo',role:'Çalışan'}];
+  [r,b]=await req(command,{action:'importUsers',rows:degisen,dryRun:true});assert.deepEqual(b.preview.roleChanges,[{name:'Emre Demir',username:'emre.demir',from:'Müdür',to:'Çalışan'}]);
+  [r,b]=await req(command,{action:'importUsers',rows:degisen});assert.equal(r.status,400);assert.match(b.error,/1 kişinin rolü değişecek/);assert.equal(rol('emre.demir'),'manager');
+  [r,b]=await req(command,{action:'importUsers',rows:degisen,confirmRoles:true});assert.equal(r.status,200,JSON.stringify(b));assert.equal(rol('emre.demir'),'employee');
+  // Yönetici kendi yetkisini dosyayla kaldıramaz; son yönetici böylece hep kalır.
+  [r,b]=await req(command,{action:'importUsers',rows:[{name:'Sistem Yöneticisi',username:'admin',department:'Yönetim',role:'Çalışan'}],confirmRoles:true});assert.equal(r.status,400);assert.match(b.errors[0],/kendi yönetici yetkinizi/);assert.equal(rol('admin'),'admin');
   const yil=new Date().getFullYear();
   [r,b]=await req(state);
   [r,b]=await req(command,{action:'create',version:b.version,title:'İlk gerçek öneri',problem:'Rampa önünde araçlar sıra bekliyor.',solution:'Randevu saatlerini dağıtalım.',operation:b.state.operations[0]});

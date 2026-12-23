@@ -2292,7 +2292,7 @@
  "E-posta ayarı kaydedildi. \"Kendime test e-postası\" ile deneyin.": "E-mail settings saved. Try them with \"Send myself a test e-mail\".",
  "E-posta ayarı kaydedildi.": "E-mail settings saved.",
  "Kaydedilemedi.": "Could not save.",
- "(zorunlu), E-posta, Rol, Yönetici kullanıcı adı, Müdürlük. Aynı kullanıcı adı varsa kayıt güncellenir; şifresine dokunulmaz. Direktör ve genel müdür buradan eklenmez.": "(required), E-mail, Role, Manager username, Directorate. If the username exists, the record is updated; the password is not touched. Directors and general managers are not added here.",
+ "(zorunlu), E-posta, Rol, Yönetici kullanıcı adı, Müdürlük. Aynı kullanıcı adı varsa kayıt güncellenir; şifresine dokunulmaz, boş bırakılan rol değişmez. Direktör ve genel müdür buradan eklenmez.": "(required), E-mail, Role, Manager username, Directorate. If the username exists, the record is updated; the password is not touched and a blank role stays as it is. Directors and general managers are not added here.",
  "Rehberde uygun kişi bulunamadı.": "No suitable people found in the directory.",
  "Microsoft 365'ten {0} kişi geldi": "{0} people came from Microsoft 365",
  ", {0} kayıt atlandı (devre dışı, misafir ya da posta kutusu yok)": ", {0} records skipped (disabled, guest or no mailbox)",
@@ -2883,5 +2883,13 @@
  "Nasıl ölçtüğünü en az 10 karakterle yazın.": "Describe how you measured it in at least 10 characters.",
  "Kazanç kontrolü: {0}.": "Gain check: {0}.",
  "Kazanç kontrolü:": "Gain check:",
- "Kullanıcının üzerindeki açık öneriler ve aksiyonlar: aşama, kaç gündür beklediği, hedef süre, gecikme ve destek birimi beklemesi (talep no). Günü gelen kazanç kontrolleri ayrı listelenir. Gecikenler önce gelir.": "Open proposals and actions held by the user: stage, how many days waiting, target time, delay and support unit wait (ticket no.). Overdue ones come first. Gain checks that are due are listed separately."
+ "Kullanıcının üzerindeki açık öneriler ve aksiyonlar: aşama, kaç gündür beklediği, hedef süre, gecikme ve destek birimi beklemesi (talep no). Günü gelen kazanç kontrolleri ayrı listelenir. Gecikenler önce gelir.": "Open proposals and actions held by the user: stage, how many days waiting, target time, delay and support unit wait (ticket no.). Overdue ones come first. Gain checks that are due are listed separately.",
+ "Değişmez": "Unchanged",
+ "Rolü değişecek: {0} kişi": "Role will change: {0} {0|person|people}",
+ "ve {0} kişi daha": "and {0} more",
+ "Listeyi kontrol ettim, roller değişsin": "I checked the list, change the roles",
+ "{0} kişinin rolü değişecek. Önizlemedeki listeyi kontrol edip rol değişikliğini onaylayın.": "The role of {0} {0|person|people} will change. Check the list in the preview and confirm the role change.",
+ "{0}kendi yönetici yetkinizi dosyayla kaldıramazsınız; rolü boş bırakın": "{0}you cannot remove your own administrator rights with a file; leave the role blank",
+ "kendi yönetici yetkinizi dosyayla kaldıramazsınız; rolü boş bırakın": "you cannot remove your own administrator rights with a file; leave the role blank",
+ "kişinin rolü değişecek. Önizlemedeki listeyi kontrol edip rol değişikliğini onaylayın.": "people will change role. Check the list in the preview and confirm the role change."
 }
