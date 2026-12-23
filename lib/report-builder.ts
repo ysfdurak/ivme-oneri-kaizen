@@ -30,7 +30,8 @@ export type GroupBy =
   | "status"
   | "notImplementedReason"
   | "grade"
-  | "track";
+  | "track"
+  | "gainCheck";
 export type MeasureId =
   | "count"
   | "open"
@@ -95,6 +96,7 @@ export const GROUPS: { id: GroupBy; label: string }[] = [
   { id: "notImplementedReason", label: "Uygulanamama nedeni" },
   { id: "grade", label: "Puan sınıfı" },
   { id: "track", label: "Akış (hızlı kaizen / normal)" },
+  { id: "gainCheck", label: "Kazanç kontrolü sonucu" },
   { id: "none", label: "Gruplama yok (toplam)" },
 ];
 export const MEASURES: {
@@ -353,6 +355,10 @@ function groupKey(
       if (isLegacyScore(sc)) return { key: "~eski", label: "Eski tablo (sınıfsız)" };
       return { key: String(sc.grade || ""), label: "Sınıf " + (sc.grade || "—") };
     }
+    case "gainCheck":
+      return p.gain?.check && hasApprovedGain(p)
+        ? { key: p.gain.check.result, label: p.gain.check.result }
+        : { key: "", label: "Kontrol edilmedi" };
     case "track":
       return p.quickKaizen
         ? { key: "hizli", label: "Hızlı kaizen" }

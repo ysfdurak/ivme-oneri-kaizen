@@ -1,7 +1,12 @@
 import { implementationState, type Proposal } from "./model";
 /** Kaydın sıradaki adımı. Sıra kullanıcıdaysa emir kipinde ("Öneriyi değerlendir"),
  * başkasındaysa durum bildiren ifadeyle ("Bölüm değerlendirmesi bekleniyor") gösterilir. */
-export function nextStep(p: Proposal, id: string) {
+export function nextStep(p: Proposal, id: string, kontrol?: { owner?: string } | null) {
+  // Günü gelen kazanç kontrolü tamamlanmış kayıtta iştir (lib/gain-check.ts)
+  if (kontrol)
+    return kontrol.owner === id
+      ? { title: "Kazancı yeniden ölç", tab: "gain", mine: true }
+      : { title: "Kazanç kontrolü bekleniyor", tab: "gain", mine: false };
   if (
     p.owner !== id &&
     p.support.some(

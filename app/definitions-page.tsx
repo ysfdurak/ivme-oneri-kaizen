@@ -1,5 +1,6 @@
 "use client";
 import ProposalImport from "./proposal-import";
+import { GainCheckPanel } from "./gain-check-settings";
 // Tanımlar (yalnız sistem yöneticisi): bölümler, lokasyonlar, organizasyon hiyerarşisi, destek birimleri, kurum adı.
 // Organizasyon: Departman → Müdürlük → (Direktörlük) → (Genel Müdürlük). Üst iki seviye isteğe bağlı açılır.
 import React, { useEffect, useState } from "react";
@@ -593,6 +594,8 @@ export default function DefinitionsPage({
           </span>
         </label>
       </section>
+
+      <GainCheckPanel state={state} busy={busy} command={command} />
 
       <section className="panel def-panel" aria-labelledby="safety-setting">
         <div className="section-heading">
