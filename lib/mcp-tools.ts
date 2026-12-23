@@ -25,6 +25,8 @@ import {
 import { isLegacyScore, scoreGrade, scoringOf } from "./definitions";
 import { findSimilarSafe } from "./similarity";
 import { aramaKatla } from "./baslik";
+import { gainCheckDue } from "./gain-check";
+import { trGunu } from "./ortak-zaman.mjs";
 
 type Viewer = {
   id: string;
@@ -56,7 +58,7 @@ export const MCP_TOOLS: ToolDef[] = [
     name: "bekleyen_islerim",
     title: "Bekleyen işlerim",
     description:
-      "Kullanıcının üzerindeki açık öneriler ve aksiyonlar: aşama, kaç gündür beklediği, hedef süre, gecikme ve destek birimi beklemesi (talep no). Gecikenler önce gelir.",
+      "Kullanıcının üzerindeki açık öneriler ve aksiyonlar: aşama, kaç gündür beklediği, hedef süre, gecikme ve destek birimi beklemesi (talep no). Günü gelen kazanç kontrolleri ayrı listelenir. Gecikenler önce gelir.",
     inputSchema: {
       type: "object",
       properties: {},
@@ -221,9 +223,16 @@ export async function runTool(
               })),
       );
       actions.sort((x, y) => (x.kalan_gun ?? 999) - (y.kalan_gun ?? 999));
+      const checks = visible.flatMap((p) => {
+        const due = gainCheckDue(p, state, users);
+        return due?.owner === viewer.id
+          ? [{ oneri: p.id, baslik: p.title, tutar: p.gain.amount, donem: p.gain.period, kontrol_gunu: due.date }]
+          : [];
+      });
       return {
         oneriler: props.slice(0, LIMIT),
         aksiyonlar: actions.slice(0, LIMIT),
+        kazanc_kontrolleri: checks.slice(0, LIMIT),
         ozet: {
           oneri: props.length,
           geciken_oneri: props.filter((p) => p.gecikme_gun > 0).length,
@@ -274,6 +283,14 @@ export async function runTool(
                 onceki: p.gain.before,
                 sonraki: p.gain.after,
                 onayli: !!p.gain.approved,
+                kontrol: p.gain.check
+                  ? {
+                      sonuc: p.gain.check.result,
+                      olculen_tutar: p.gain.check.amount,
+                      not: p.gain.check.note,
+                      tarih: trGunu(Date.parse(p.gain.check.at)),
+                    }
+                  : null,
               }
             : null,
         puan: p.score?.valid !== false ? (p.score?.total ?? null) : null,

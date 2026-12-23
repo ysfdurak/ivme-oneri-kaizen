@@ -1,6 +1,7 @@
 // E-posta bildirim kuralları (saf fonksiyonlar; veritabanı ve gönderimden bağımsız, test edilebilir).
 // Süreç (workflow) her değişiklikte bir "olay" üretir; bu dosya olayları kurallara göre alıcılara ve
 // e-posta içeriklerine çevirir. Gönderim lib/outbox.ts ve lib/mailer.ts içindedir.
+import { gainCheckDue } from "./gain-check";
 import { translate as tr } from "./i18n";
 import {
   CLOSED,
@@ -9,6 +10,7 @@ import {
   age,
   dayUnit,
   stageDays,
+  money,
   overdueDays,
   supportWaits,
   supportWaitText,
@@ -529,6 +531,7 @@ export function buildReminders(
     appUrl: string;
     escalateAfterDays?: number;
     today?: string;
+    settings?: import("./model").State["settings"];
   },
 ): Message[] {
   const today = opts.today || trGunu();
@@ -543,11 +546,11 @@ export function buildReminders(
       )
       .join("; ") || "—";
   type Row = { sort: number; cells: string[] };
-  const box = new Map<string, { own: Row[]; team: Row[]; actions: Row[] }>();
+  const box = new Map<string, { own: Row[]; team: Row[]; actions: Row[]; checks: Row[] }>();
   const slot = (id?: string) => {
     const u = who(id);
     if (!u || !u.email || u.active === 0 || u.notify === "off") return null;
-    if (!box.has(u.id)) box.set(u.id, { own: [], team: [], actions: [] });
+    if (!box.has(u.id)) box.set(u.id, { own: [], team: [], actions: [], checks: [] });
     return box.get(u.id)!;
   };
   // Acil risk: İSG "ilgilendim" diyene kadar her gün (kural kapatılamaz).
@@ -625,6 +628,15 @@ export function buildReminders(
           ],
         });
       }
+  // Kazanç kontrolü günü gelenler (kurum ayarı açıksa); ayrı bildirim kuralı yok, ayar kapanınca durur.
+  for (const p of proposals) {
+    const due = gainCheckDue(p, { settings: opts.settings }, users, today);
+    if (!due) continue;
+    slot(due.owner)?.checks.push({
+      sort: due.days,
+      cells: [p.id, p.title, money(p.gain.amount) + " · " + p.gain.period, due.date],
+    });
+  }
   const out: Message[] = [];
   for (const [userId, b] of box) {
     const u = who(userId)!;
@@ -660,12 +672,18 @@ export function buildReminders(
         head: ["Öneri no", "Aksiyon", "Hedef tarih", "Durum"],
         rows: by(b.actions),
       },
+      b.checks.length && {
+        title: "Kazancını yeniden ölçeceğin öneriler",
+        head: ["Öneri no", "Başlık", "Onaylı kazanç", "Kontrol günü"],
+        rows: by(b.checks),
+      },
     ].filter(Boolean) as { title: string; head: string[]; rows: string[][] }[];
     if (!sections.length) continue;
     const parts = [
       b.own.length && b.own.length + " geciken öneri",
       b.team.length && b.team.length + " ekip gecikmesi",
       b.actions.length && b.actions.length + " aksiyon",
+      b.checks.length && b.checks.length + " kazanç kontrolü",
     ].filter(Boolean);
     const subject = tr("Günlük gecikme özeti") + " · " + parts.map((x) => tr(String(x))).join(", ");
     const { html, text } = renderTableEmail(

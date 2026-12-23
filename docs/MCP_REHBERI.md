@@ -21,7 +21,7 @@
 ## Araçlar (hepsi salt okuma)
 | Araç | Ne döner |
 |---|---|
-| `bekleyen_islerim` | Kişinin üzerindeki açık öneriler ve aksiyonlar; gün, hedef, gecikme (`gun_sayimi`: takvim ya da iş günü), destek talep no |
+| `bekleyen_islerim` | Kişinin üzerindeki açık öneriler ve aksiyonlar; gün, hedef, gecikme (`gun_sayimi`: takvim ya da iş günü), destek talep no; kurum açtıysa günü gelen kazanç kontrolleri |
 | `oneri_detayi` `{id}` | Tek öneri: sorun, çözüm, aşama, aksiyonlar, kazanç, puan, `puan_sinifi` (eski tabloda null), `puan_tablosu` (güncel / eski), `hizli_kaizen`, son 10 hareket ve yorum |
 | `benzer_oneriler` `{id}` ya da `{baslik, sorun, cozum, bolum}` | Benzer öneriler: numara, başlık, durum, puan, ortak kelimeler, açabilir mi |
 | `gecikenler` `{en_az_gun?, mudurluk?}` | Hedef süreyi aşanlar; sorumlu ve müdürlük kırılımı |

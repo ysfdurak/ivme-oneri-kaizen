@@ -116,6 +116,7 @@ export async function tick(source: State | (() => Promise<State>), appUrl: strin
     appUrl,
     escalateAfterDays: state.settings?.notify?.escalateAfterDays ?? 5,
     today,
+    settings: state.settings,
   });
   // Hatırlatmalar zaten kişi başına tek e-posta (tablolu günlük gecikme özeti).
   await enqueue(reminders);

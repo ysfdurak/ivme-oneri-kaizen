@@ -56,6 +56,7 @@ import {
   shares,
   validateRewardSettings,
 } from "./rewards";
+import { GAIN_CHECK_RESULTS, gainCheckDue, gainCheckSettings, validateGainCheck } from "./gain-check";
 /** Pasife alınan kişinin işlerinin otomatik geçişinde devir kaydının nedeni. */
 const LEFT = "Kullanıcı pasife alındı";
 const NOTIFY_KEYS: string[] = NOTIFY_RULES.map((r) => r.key);
@@ -1149,6 +1150,25 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     );
     return;
   }
+  if (b.action === "gainCheckSettings") {
+    assert(
+      u.role === "admin",
+      "Bu ayarı yalnızca sistem yöneticisi değiştirebilir.",
+    );
+    const next = validateGainCheck(b);
+    const old = gainCheckSettings(s);
+    s.settings = {
+      ...(s.settings || {}),
+      // Başlangıç günü yalnız açılırken yazılır; süre ya da tutar değişince bekleyen kontroller kaybolmaz.
+      gainCheck: { ...next, since: next.enabled && !old.enabled ? todayTR() : old.since },
+    };
+    audit(
+      next.enabled
+        ? "Kazanç kontrolü açık: " + next.days + " gün sonra, en az " + next.minAmount + "."
+        : "Kazanç kontrolü kapatıldı.",
+    );
+    return;
+  }
   if (b.action === "recognitionSettings") {
     assert(
       u.role === "admin",
@@ -1566,6 +1586,8 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         ...(p.gain.previous || []),
         { ...p.gain, previous: undefined },
       ];
+      // Yeniden onaylanan kazanç yeniden kontrol edilir; eski sonuç önceki kayıtta durur.
+      delete p.gain.check;
       if (target <= 4) {
         p.gain.approved = false;
         p.gain.valid = false;
@@ -1630,6 +1652,35 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     p.safety!.done = { by: u.id, at: now, note: String(b.reason).slice(0, 500) };
     log(p, "İSG ilgilendi: " + b.reason);
     emit({ type: "safetyDone", proposalId: p.id, text: b.reason });
+    return;
+  }
+  // Kazanç kontrolü tamamlanmış kayıtta yapılır. Onaylı tutar, puan ve ödül değişmez; ölçülen sonuç yanına yazılır.
+  if (b.action === "gainCheck") {
+    const due = gainCheckDue(p, s, us);
+    assert(due, "Bu kazancın kontrol günü gelmedi ya da kontrolü yapıldı.");
+    assert(admin || due!.owner === u.id, "Kazanç kontrolü yetkiniz yok.");
+    assert(
+      GAIN_CHECK_RESULTS.includes(b.result),
+      "Sonucu seçin: sürüyor, azaldı ya da kayboldu.",
+    );
+    const approved = Number(p.gain.amount);
+    const amount = b.result === "Kayboldu" ? 0 : Number(b.amount);
+    assert(
+      Number.isFinite(amount) && (b.result === "Kayboldu" || amount > 0),
+      "Bugün ölçülen tutarı yazın.",
+    );
+    assert(
+      b.result !== "Azaldı" || amount < approved,
+      "Azaldı seçildiyse tutar onaylanan tutardan küçük olmalı.",
+    );
+    assert(
+      b.result !== "Sürüyor" || amount >= approved,
+      "Tutar onaylanandan küçükse sonuç “Azaldı” olmalı.",
+    );
+    const note = String(b.note || "").trim();
+    assert(note.length >= 10, "Nasıl ölçtüğünü en az 10 karakterle yazın.");
+    p.gain.check = { result: b.result, amount, note: note.slice(0, 1000), by: u.id, at: now };
+    log(p, "Kazanç kontrolü: " + b.result + ".");
     return;
   }
   assert(!CLOSED.includes(p.status), "Kapalı kayıtta işlem yapılamaz.");
@@ -2316,6 +2367,9 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       explanation: b.explanation,
       approved: false,
       valid: true,
+      // Kontrol işi (lib/gain-check.ts) bu kişiye düşer. Kendi önerisinin kazancını giren yazılmaz: kontrol değerlendirene gider.
+      // Burada karar verilir, çünkü anonim önerinin sahibi istemciye gitmez ve ekran bunu sonradan bilemez.
+      by: isMine(p, u.id) ? undefined : u.id,
       previous: p.gain
         ? [...(p.gain.previous || []), { ...p.gain, previous: undefined }]
         : [],

@@ -88,6 +88,7 @@ import {
   workloadOf,
 } from "../lib/model";
 import { nextStep } from "../lib/next-step";
+import { GAIN_CHECK_RESULTS, gainCheckDate, gainCheckDue } from "@/lib/gain-check";
 import DashboardPage from "./dashboard-page";
 import LanguageSwitch from "./language-switch";
 import PersonPicker from "./person-picker";
@@ -859,8 +860,12 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   const proposals = state?.proposals || [],
     p = proposals.find((x) => x.id === detail),
     active = proposals.filter((p) => !CLOSED.includes(p.status)),
-    myTasks = active.filter(
+    // Günü gelen kazanç kontrolü tamamlanmış kayıtta da iştir (Tanımlar › Kazanç kontrolü; varsayılan kapalı)
+    kontrol = (x: Proposal) => gainCheckDue(x, state, users),
+    myTasks = proposals.filter(
       (p) =>
+        kontrol(p)?.owner === user?.id ||
+        (!CLOSED.includes(p.status) && (
         p.owner === user?.id ||
         // Ortak önerene eklenen kişi onay ya da "Ben yokum" diyene kadar İşlerim'de görür (19 Aralık 2026 kararı)
         ((p.coAuthors || []).includes(user?.id || "") &&
@@ -874,7 +879,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
           (a) =>
             a.owner === user?.id &&
             !["Tamamlandı", "İptal edildi", "Yapılamadı"].includes(a.status),
-        ),
+        ))),
     );
   const filtered = proposals.filter(
     (p) =>
@@ -989,7 +994,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     setCommentText("");
     setDetail(item.id);
     setDetailStack([item.id]);
-    setDetailTab(nextStep(item, user?.id || "").tab);
+    setDetailTab(nextStep(item, user?.id || "", kontrol(item)).tab);
     setError("");
   }
   function selectDetail(id: string) {
@@ -1904,7 +1909,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         .sort((a, b) => a.stageAt.localeCompare(b.stageAt))
                         .slice(0, 4)
                         .map((item) => {
-                          const step = nextStep(item, user.id);
+                          const step = nextStep(item, user.id, kontrol(item));
                           return (
                             <article className="queue-item" key={item.id}>
                               <div
@@ -1941,7 +1946,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                                     {step.title}
                                   </span>
                                   <span className="quiet-dot">·</span>
-                                  <span>{who(item.owner)}</span>
+                                  <span>{who(kontrol(item)?.owner || item.owner)}</span>
                                 </div>
                               </div>
                               <div className="queue-side">
@@ -1951,7 +1956,11 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                                     (overdueDays(item) ? "long-wait" : "")
                                   }
                                 >
-                                  <StageAge p={item} suffix="gündür bekliyor" />
+                                  {kontrol(item) ? (
+                                    <>{gunYaz(kontrol(item)!.date)} gününden beri</>
+                                  ) : (
+                                    <StageAge p={item} suffix="gündür bekliyor" />
+                                  )}
                                 </span>
                                 <button
                                   className="queue-cta"
@@ -3903,17 +3912,19 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 </span>
               </div>
             </div>
-            {!CLOSED.includes(p.status) && (
+            {(!CLOSED.includes(p.status) || kontrol(p)) && (
               <div className="next-action-banner">
                 <span className="next-action-icon">
                   <ArrowRight size={21} />
                 </span>
                 <div>
                   <small>SIRADAKİ ADIM</small>
-                  <b>{nextStep(p, user.id).title}</b>
+                  <b>{nextStep(p, user.id, kontrol(p)).title}</b>
                 </div>
                 <span className="next-action-owner">
-                  {p.owner === user.id ? "Senden bekleniyor" : who(p.owner)}
+                  {(kontrol(p)?.owner || p.owner) === user.id
+                    ? "Senden bekleniyor"
+                    : who(kontrol(p)?.owner || p.owner)}
                 </span>
               </div>
             )}
@@ -4801,6 +4812,27 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         <h3>Hesaplama ve ölçüm dayanağı</h3>
                         <p>{p.gain.explanation}</p>
                       </div>
+                      {p.gain.check && (
+                        <div className="text-section">
+                          <h3>Kazanç kontrolü</h3>
+                          <p>
+                            <b>{p.gain.check.result}</b>
+                            {" · "}
+                            {money(p.gain.check.amount)} · {p.gain.period}
+                          </p>
+                          <p>{p.gain.check.note}</p>
+                          <p className="muted">
+                            {who(p.gain.check.by)} · {gunYaz(p.gain.check.at)} ·
+                            onaylı kazanç, puan ve ödül değişmedi
+                          </p>
+                        </div>
+                      )}
+                      {!p.gain.check && gainCheckDate(p, state) && !kontrol(p) && (
+                        <p className="muted">
+                          Kazanç kontrolü {gunYaz(gainCheckDate(p, state)!)} günü
+                          yapılacak.
+                        </p>
+                      )}
                       {p.gain.previous?.length > 0 && (
                         <details>
                           <summary>
@@ -4809,6 +4841,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           {p.gain.previous.map((g: any, i: number) => (
                             <p key={i}>
                               {money(g.amount)} · {g.period} · {g.explanation}
+                              {g.check && (
+                                <> · Kontrol sonucu: {g.check.result}</>
+                              )}
                             </p>
                           ))}
                         </details>
@@ -5006,6 +5041,16 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       Kazanç gir <TrendingUp size={16} />
                     </button>
                   )}
+                {kontrol(p) && (admin || kontrol(p)!.owner === user.id) && (
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      open("gainCheck", { result: "", amount: "", note: "" })
+                    }
+                  >
+                    Kazancı yeniden ölç <TrendingUp size={16} />
+                  </button>
+                )}
                 {(admin || p.owner === user.id) && p.status === STAGES[5] && (
                   <>
                     <span className="muted">
@@ -5116,6 +5161,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     addAction: "Aksiyon ekle",
                     support: "Destek işi aç",
                     gain: "Kazanç bilgileri",
+                    gainCheck: "Kazancı yeniden ölç",
                     gainReturn: "Kazancı düzeltmeye gönder",
                     score: "Kaizen puanlaması",
                     matrix: "Atama matrisini düzenle",
@@ -5981,6 +6027,71 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     />
                   </Field>
                 )}
+                {modal.type === "gainCheck" && p?.gain && (
+                  <>
+                    <div className="info-strip">
+                      Onaylanan kazanç: {money(p.gain.amount)} · {p.gain.period}.
+                      Kontrol yalnız sonucu yazar; onaylı kazanç, puan ve ödül
+                      değişmez.
+                    </div>
+                    <div className="two-col">
+                      <Field label="Kazanç bugün ne durumda? *">
+                        <select
+                          required
+                          value={draft.result}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              result: e.target.value,
+                              amount:
+                                e.target.value === "Sürüyor"
+                                  ? p.gain.amount
+                                  : e.target.value === "Kayboldu"
+                                    ? 0
+                                    : "",
+                            })
+                          }
+                        >
+                          <option value="">Seçin</option>
+                          {GAIN_CHECK_RESULTS.map((x) => (
+                            <option key={x} value={x}>
+                              {x}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
+                      <Field
+                        label="Bugün ölçülen tutar (₺) *"
+                        hint="Onaylanan kazançla aynı dönem için yazın."
+                      >
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          required
+                          disabled={!draft.result || draft.result === "Kayboldu"}
+                          value={draft.amount}
+                          onChange={(e) =>
+                            setDraft({ ...draft, amount: e.target.value })
+                          }
+                        />
+                      </Field>
+                    </div>
+                    <Field label="Nasıl ölçtün? *">
+                      <textarea
+                        required
+                        minLength={10}
+                        maxLength={1000}
+                        rows={3}
+                        value={draft.note}
+                        placeholder="Örn. Son 30 günün toplama süresi raporuna bakıldı."
+                        onChange={(e) =>
+                          setDraft({ ...draft, note: e.target.value })
+                        }
+                      />
+                    </Field>
+                  </>
+                )}
                 {modal.type === "gain" && (
                   <>
                     <div className="two-col">
@@ -6744,6 +6855,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         rollback: "Geri al",
                         cancel: "İptal et",
                         gainReturn: "Düzeltmeye gönder",
+                        gainCheck: "Sonucu kaydet",
                         addAction: "Aksiyonu ekle",
                         resubmit: "Tekrar gönder",
                       } as Record<string, string>
@@ -7076,6 +7188,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
       reassign: "İşler devredildi.",
       actionDone: "Aksiyon kapatıldı.",
       finish: "Öneri uygulanamadı olarak kapatıldı.",
+      gainCheck: "Kazanç kontrolü kaydedildi.",
       undoTransfer: "Devir geri alındı.",
       duplicate:
         "Öneri mükerrer olarak işaretlendi ve önceki öneriye bağlandı.",

@@ -186,6 +186,8 @@ export type State = {
     safetyOfficer?: string;
     /** İzindeki sorumlunun işi: "wait" bekler (varsayılan), "manager" müdürüne geçer. */
     leaveMode?: "wait" | "manager";
+    /** Kazanç kontrolü: onaydan 30/60/90 gün sonra yeniden ölçüm (yoksa kapalı; lib/gain-check.ts). */
+    gainCheck?: import("./gain-check").GainCheckSettings;
     /** Kişi → izin tarihleri (YYYY-AA-GG). Nedeni tutulmaz. */
     leaves?: Record<string, { from: string; to: string }>;
     /** Birleştirilen bölüm → yeni bölüm (kapalı önerilerde eski ad kalır). */

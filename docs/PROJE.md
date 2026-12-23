@@ -201,6 +201,20 @@ sütunu kullanılır.
 puanları PDF'ten ayrıştırılamadı). Kurum kendi seviye tanımlarını yazınca bir pilot dönemde puan dağılımına bakılmalı:
 sınıfların hepsi dolu mu, A çok mu nadir?
 
+## 5d. Kazanç kontrolü (kullanıcı kararı, 22–23 Aralık 2026)
+
+**Soru:** Onaylanan kazanç üç ay sonra hâlâ var mı? Öneri kapanınca kimse geri dönüp bakmıyordu.
+
+| Karar | Neden |
+|---|---|
+| Kurum parametresi, varsayılan kapalı | Her kurum bu takibi istemez; açan kurum Tanımlar'dan süreyi (30, 60, 90 gün) ve en az tutarı seçer |
+| Yalnız aylık ve yıllık parasal kazanç | Tek seferlik kazanç zaten sürmez; parasal olmayanın karşılaştırılacak tutarı yok |
+| Açılmadan önce onaylananlar girmez | Açıldığı gün eski bütün kayıtlar iş olarak yağmasın |
+| İş kazancı girene düşer | Ölçümü o yapmıştı. Ayrıldıysa ya da öneri kendisininse değerlendirene, sonra onaylayana, sonra yöneticiye geçer; bu kişiler kaydı zaten görür, yetki genişlemez |
+| Onaylı kazanç, puan ve ödül değişmez | Kontrol öğrenmek içindir; geriye dönük ceza olursa kimse "azaldı" yazmaz |
+
+Sonuç `p.gain.check` alanındadır. Öneri geri alınırsa sonuç önceki kazanç kaydında kalır, yeniden onaylanınca yeniden ölçülür. Kod: `lib/gain-check.ts` (kim, ne zaman), `lib/workflow.ts` › `gainCheck` ve `gainCheckSettings`, `app/gain-check-settings.tsx`. Test: `tests/kazanc-kontrolu.test.ts`.
+
 ## 6. Yayın: GitHub → Cloudflare
 
 > ✅ **Doğrulandı (4.12.2026):** Canlı demo Cloudflare Workers + D1'de. Cloudflare DNS'te `ivme` kaydı **Worker** türünde ve **turuncu bulut** (proxy açık). `DURUM.md`'deki eski "VPS, Docker Compose + Caddy" satırı 28.11.2026 kurulum kiti denemesinden kalmıştı; düzeltildi. VPS/Docker yolu yalnız **kurum kurulumu** için geçerli.

@@ -6,6 +6,9 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ## [Yayınlanmadı]
 
+### Eklendi
+- **Kazanç kontrolü (varsayılan kapalı):** Tanımlar › Kazanç kontrolü açılırsa onaylanan aylık ve yıllık parasal kazanç 30, 60 ya da 90 gün sonra yeniden ölçülür. İş kazancı giren kişiye düşer (ayrıldıysa ya da öneri kendisininse değerlendirene, sonra onaylayana), sabah e-postasında görünür. Sonuç sürüyor, azaldı ya da kayboldu olarak yazılır; onaylı kazanç, puan ve ödül değişmez. En az tutar ayarlanabilir; ayar açılmadan önce onaylananlar girmez. Raporlarda "Kazanç kontrolü sonucu" gruplaması. Kod: `lib/gain-check.ts`; test: `tests/kazanc-kontrolu.test.ts`. / Optional gain check, off by default: approved recurring gains are measured again after 30, 60 or 90 days.
+
 ### Düzeltildi
 - İngilizce demoda Tanınma ve Raporlar ekranında "eski tablo" Türkçe kalıyordu. İngilizce derleme artık CI'da baştan sona taranıyor. / "eski tablo" was left untranslated on Recognition and Reports.
 - Toplu kullanıcı ve eski öneri aktarımı: metinde `12"` geçen satırlar birleşmiyor, Excel "Unicode metin" kaydı okunuyor.
