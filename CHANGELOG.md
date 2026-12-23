@@ -7,6 +7,7 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 ## [Yayınlanmadı]
 
 ### Düzeltildi
+- İngilizce demoda Tanınma ve Raporlar ekranında "eski tablo" Türkçe kalıyordu. İngilizce derleme artık CI'da baştan sona taranıyor. / "eski tablo" was left untranslated on Recognition and Reports.
 - Toplu kullanıcı ve eski öneri aktarımı: metinde `12"` geçen satırlar birleşmiyor, Excel "Unicode metin" kaydı okunuyor.
 
 ## [2.3.0] - 2026-12-22
