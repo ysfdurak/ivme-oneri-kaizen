@@ -1,5 +1,5 @@
 {
- "turkce": {"ayri_kosu": "İngilizce demo ayrı derlemedir (CLOUDFLARE_ENV=en); test.yml onu da derleyip --yalniz turkce ile koşar", "evren": "../../lib/evren/evren.json", "izin": ["ekip.lideri", "/^Deneme: koridorda yağ lekesi var/"], "gerekce": "kişi, mağaza ve şehir adları özel ad; ekip.lideri kullanıcı adı; Deneme metnini bu testin adımı yazar"},
+ "turkce": {"ayri_kosu": "İngilizce demo ayrı derlemedir (CLOUDFLARE_ENV=en); test.yml onu da derleyip --yalniz turkce ile koşar", "evren": "../../lib/evren/evren.json", "izin": ["ekip.lideri", "/^Deneme: koridorda yağ lekesi var/"], "gerekce": "mağaza ve şehir adları özel ad; ekip.lideri kullanıcı adı; Deneme metnini bu testin adımı yazar"},
  "_aciklama": "İvme ekran testleri (kör test, 18 Aralık 2026). Araç: ysfdurak.com/sablonlar/ekran-testleri. Ekranlar URL'siz; menü düğmeleri data-ekran ile açılır. Giriş: vitrin rol düğmesi (Sistem yöneticisi).",
  "diller": {
   "tr": "?lang=tr",
