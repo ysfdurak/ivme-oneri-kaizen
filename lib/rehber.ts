@@ -55,7 +55,7 @@ export async function rehberdenGetir(opt: { departman?: string } = {}, fetchFn: 
       username,
       email,
       department: department || "Genel",
-      role: "Çalışan",
+      role: "", // boş: var olan kişinin rolü korunur, yeni kişi Çalışan olur (Microsoft 365 rol bilgisi vermez)
       manager: u.manager?.userPrincipalName ? yerel(u.manager.userPrincipalName) : "",
       directorate: "",
     });

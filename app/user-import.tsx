@@ -61,7 +61,8 @@ function toRows(table: any[][]): { rows: Row[]; missing: string[] } {
         email: get("email"),
         department: get("department"),
         // Rol İngilizce yazılmışsa ("Employee") Türkçe adına döner; sunucu rolü Türkçe adından tanır.
-        role: untranslate(get("role")) || "Çalışan",
+        // Boş rol boş gider: sunucu var olan kişinin rolünü korur, yeni kişiyi Çalışan yapar.
+        role: untranslate(get("role")),
         manager: get("manager"),
         directorate: get("directorate"),
       };
@@ -109,7 +110,9 @@ export default function UserImport({
     create: number;
     update: number;
     newDepts?: string[];
+    roleChanges?: { name: string; username: string; from: string; to: string }[];
   } | null>(null);
+  const [rolOnay, setRolOnay] = useState(false);
   const [created, setCreated] = useState<
     { name: string; username: string; password: string }[] | null
   >(null);
@@ -158,7 +161,7 @@ export default function UserImport({
         username: u.username,
         email: "",
         department: u.department,
-        role: u.role,
+        role: "", // rolü değişmesin
         manager: userName(u.manager || ""),
         directorate: u.directorate || "",
       })),
@@ -214,7 +217,7 @@ export default function UserImport({
       const r = await fetch("/api/command", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "importUsers", rows: list, dryRun, addDepts }),
+        body: JSON.stringify({ action: "importUsers", rows: list, dryRun, addDepts, confirmRoles: rolOnay }),
       });
       const b: any = await r.json();
       if (!r.ok) {
@@ -223,7 +226,10 @@ export default function UserImport({
         setErrors(b.errors || []);
         return;
       }
-      if (dryRun) setPreview(b.preview);
+      if (dryRun) {
+        setPreview(b.preview);
+        setRolOnay(false); // her önizlemede yeniden onaylanır
+      }
       else {
         setCreated(b.created || []);
         setPreview(null);
@@ -305,7 +311,7 @@ export default function UserImport({
           <p className="muted">
             Sütunlar: <b>Ad soyad, Kullanıcı adı, Departman</b> (zorunlu),
             E-posta, Rol, Yönetici kullanıcı adı, Müdürlük. Aynı kullanıcı adı varsa kayıt
-            güncellenir; şifresine dokunulmaz. Direktör ve genel müdür buradan
+            güncellenir; şifresine dokunulmaz, boş bırakılan rol değişmez. Direktör ve genel müdür buradan
             eklenmez.{" "}
             <button className="text-button" onClick={template}>
               Şablonu indir
@@ -438,7 +444,7 @@ export default function UserImport({
                         {r.uretildi && <small className="muted"> (kalıp)</small>}
                       </td>
                       <td>{r.department}</td>
-                      <td>{r.role}</td>
+                      <td>{r.role || (users.some((u) => u.username === r.username.toLowerCase()) ? "Değişmez" : "Çalışan")}</td>
                       <td>{r.manager || "—"}</td>
                     </tr>
                   ))}
@@ -456,6 +462,23 @@ export default function UserImport({
                 `Aynı adres çıkan ${kalipBilgi.cakisan.length} kişi e-postasız kalacak: ${kalipBilgi.cakisan.slice(0, 5).join(", ")}.`}
             </p>
           )}
+          {!!preview?.roleChanges?.length && (
+            <div className="error" role="alert">
+              {`Rolü değişecek: ${preview.roleChanges.length} kişi`}
+              <ul>
+                {preview.roleChanges.slice(0, 50).map((x) => (
+                  <li key={x.username}>
+                    {x.name} ({x.username}): {x.from} → {x.to}
+                  </li>
+                ))}
+              </ul>
+              {preview.roleChanges.length > 50 && <p>{`ve ${preview.roleChanges.length - 50} kişi daha`}</p>}
+              <label className="toggle-row">
+                <input type="checkbox" checked={rolOnay} onChange={(e) => setRolOnay(e.target.checked)} />
+                <span>Listeyi kontrol ettim, roller değişsin</span>
+              </label>
+            </div>
+          )}
           {preview && (
             <div className="buttons">
               <span>
@@ -465,7 +488,7 @@ export default function UserImport({
               </span>
               <button
                 className="primary"
-                disabled={busy}
+                disabled={busy || (!!preview.roleChanges?.length && !rolOnay)}
                 onClick={() => send(rows, false)}
               >
                 Yüklemeyi onayla

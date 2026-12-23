@@ -330,10 +330,15 @@ async function importUsers(b: any, u: any, us: any[]) {
     const email = String(r.email || "")
       .trim()
       .toLowerCase();
-    const role =
-      roleByLabel.get(
-        adAnahtari(r.role || "Çalışan"),
-      ) || roleByLabel.get(String(r.role || "").trim());
+    // Boş rol "Çalışan" demek değildir (denetim, 23 Aralık 2026): dosyada rol sütunu yoksa var olan kişi rolünü korur,
+    // yalnız yeni kişi Çalışan olur. Önceden herkes, yönetici dahil, uyarısız Çalışan oluyordu.
+    const roleText = String(r.role || "").trim();
+    const current = us.find((x: any) => x.username === username);
+    const role = roleText
+      ? roleByLabel.get(adAnahtari(roleText)) || roleByLabel.get(roleText)
+      : current?.role || "employee";
+    // Direktör ve genel müdür dosyayla atanmaz; rolü boş bırakılan mevcut direktör olduğu gibi kalır.
+    const ustRol = !!role && ["director", "gm"].includes(role);
     const deptName = String(r.department || "").trim().slice(0, 80);
     const same = (d: { name: string }) =>
       adAnahtari(d.name) === adAnahtari(deptName);
@@ -356,9 +361,11 @@ async function importUsers(b: any, u: any, us: any[]) {
       return errors.push(line + "e-posta geçersiz");
     if (email && seenMail.has(email))
       return errors.push(line + "e-posta dosyada iki kez var");
-    if (!role || ["director", "gm"].includes(role))
+    if (!role || (ustRol && roleText))
       return errors.push(line + "rol tanınmadı (" + r.role + ")");
-    if (!dept)
+    if (current?.id === u.id && role !== "admin")
+      return errors.push(line + "kendi yönetici yetkinizi dosyayla kaldıramazsınız; rolü boş bırakın");
+    if (!dept && !ustRol)
       return errors.push(
         line + "departman Tanımlar'da yok (" + r.department + ")",
       );
@@ -369,7 +376,8 @@ async function importUsers(b: any, u: any, us: any[]) {
       email,
       name: String(r.name).trim(),
       role,
-      dept,
+      // Direktörün müdürlük alanı bağlı olduğu direktörlüktür; departmandan türetilip ezilmesin.
+      dept: ustRol ? { name: current.department, directorate: current.directorate } : dept,
       managerName: String(r.manager || "")
         .trim()
         .toLowerCase(),
@@ -401,6 +409,13 @@ async function importUsers(b: any, u: any, us: any[]) {
       },
       400,
     );
+  // Rolü değişecek kişiler önizlemede adıyla görünür ve ayrıca onaylanır: rol yetkidir, sessizce değişmez.
+  const roleChanges = plan.flatMap((p) => {
+    const x = us.find((y: any) => y.username === p.username);
+    return x && x.role !== p.role
+      ? [{ name: x.name, username: p.username, from: ROLES[x.role] || x.role, to: ROLES[p.role] || p.role }]
+      : [];
+  });
   if (b.dryRun) {
     const updates = plan.filter((p) =>
       us.some((x: any) => x.username === p.username),
@@ -411,9 +426,15 @@ async function importUsers(b: any, u: any, us: any[]) {
         create: plan.length - updates,
         update: updates,
         ...(newDepts.length ? { newDepts: newDepts.map((d) => d.name) } : {}),
+        ...(roleChanges.length ? { roleChanges } : {}),
       },
     });
   }
+  if (roleChanges.length && b.confirmRoles !== true)
+    return json(
+      { error: roleChanges.length + " kişinin rolü değişecek. Önizlemedeki listeyi kontrol edip rol değişikliğini onaylayın.", roleChanges },
+      400,
+    );
   // Yeni departmanlar önce Tanımlar'a yazılır (iyimser kilitle); kullanıcılar sonra eklenir.
   if (newDepts.length) {
     org.departments.push(...newDepts);
