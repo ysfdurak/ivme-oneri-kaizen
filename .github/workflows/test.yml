@@ -55,6 +55,15 @@ jobs:
         run: python tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8799 --ayar tests/ekran/ekran.json
       - name: Açılış hızı ve kayma (telefon, yavaş ağ; LCP ≤ 2500 ms, CLS ≤ 0,1)
         run: python tests/ekran/kayma_testi.py http://127.0.0.1:8799
+      # İngilizce demo (ivme-en) ayrı derleme ve ayrı örnek veridir; Türkçe derlemede ?lang=en yalnız arayüzü çevirir.
+      # 23 Aralık 2026: bütün ekranlar ve dosyalar İngilizce derlemede taranır, Türkçe kalan metin kırmızıdır.
+      - name: İngilizce demoda Türkçe kalmadı (ayrı derleme, bütün ekranlar)
+        run: |
+          CLOUDFLARE_ENV=en pnpm build
+          nohup node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state-en --ip 127.0.0.1 --inspector-port 0 --port 8798 > /tmp/ivme-en.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8798/ >/dev/null && break; sleep 2; done
+          curl -sf http://127.0.0.1:8798/ >/dev/null || { tail -50 /tmp/ivme-en.log; exit 1; }
+          python tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8798 --ayar tests/ekran/ekran.json --yalniz turkce
   docker:
     # Kurulum kiti: imaj kaynak koddan derlenir ve AĞSIZ, salt okunur başlatılarak denenir (kurulum/duman-testi.sh).
     runs-on: ubuntu-24.04

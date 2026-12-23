@@ -26,6 +26,8 @@
  "… ve {0} hata daha. İlkleri düzeltip tekrar kontrol edin.": "… and {0} more {0|error|errors}. Fix the first ones and check again.",
  "… ve {0} kayıt daha": "… and {0} more {0|record|records}",
  "… ve {0} satır daha": "… and {0} more {0|row|rows}",
+ "· eski tablo": "· old table",
+ "{0} · eski tablo {1}": "{0} · old table {1}",
  "· {0} anonim öneri kişiye yazılmadı": "· {0} anonymous {0|proposal|proposals} not credited to anyone",
  "· {0} atlandı": "· {0} skipped",
  "· {0} gün": "· {0} {0|day|days}",
