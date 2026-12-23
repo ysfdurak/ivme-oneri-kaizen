@@ -6,6 +6,10 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ## [Yayınlanmadı]
 
+### Güvenlik ve yetki
+- **Kazançta dört göz:** kazancı giren kişi onay işini kendine devredip kendi kazancını onaylayamaz; ilk onayı veren ikincisini veremez. Yetkili başka kimse yoksa süreç kilitlenmez.
+- **Ödülü ödenmiş öneri iptal edilemez:** iptal, kazancı geçersiz yapıp ödenmiş ödülü dayanaksız bırakıyordu ve geri dönüşü yoktu.
+
 ### Eklendi
 - **Kazanç kontrolü (varsayılan kapalı):** Tanımlar › Kazanç kontrolü açılırsa onaylanan aylık ve yıllık parasal kazanç 30, 60 ya da 90 gün sonra yeniden ölçülür. İş kazancı giren kişiye düşer (ayrıldıysa ya da öneri kendisininse değerlendirene, sonra onaylayana), sabah e-postasında görünür. Sonuç sürüyor, azaldı ya da kayboldu olarak yazılır; onaylı kazanç, puan ve ödül değişmez. En az tutar ayarlanabilir; ayar açılmadan önce onaylananlar girmez. Raporlarda "Kazanç kontrolü sonucu" gruplaması. Kod: `lib/gain-check.ts`; test: `tests/kazanc-kontrolu.test.ts`. / Optional gain check, off by default: approved recurring gains are measured again after 30, 60 or 90 days.
 

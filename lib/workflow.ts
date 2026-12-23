@@ -185,6 +185,21 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       "Kendi verdiğin ya da girdiğin öneri için karar veremezsin; yetkili başka birine yönlendir.",
     );
   };
+  // Kazançta dört göz (IVM-02, 24 Aralık 2026): kazancı giren onaylamaz; ilk onayı veren ikincisini vermez. İşi kendine
+  // devretmek de onay sayılır, bu yüzden aynı denetim devirde de çalışır. Yetkili başka kimse yoksa süreç kilitlenmez.
+  const gainSecondEye = (p: Proposal, who: string) => {
+    const g = p.gain;
+    if (!g || (g.by !== who && (g.evaluatorPending || g.evaluatorApproval?.by !== who))) return;
+    assert(
+      !us.some(
+        (x) =>
+          x.id !== who && x.id !== g.by && !isMine(p, x.id) && validUser(x.id) && canEvaluate(x as any, STAGES[5], s.matrix),
+      ),
+      g.by === who
+        ? "Kazancı giren kişi onaylayamaz; yetkili başka birine yönlendir."
+        : "İlk kazanç onayını veren kişi ikinci onayı veremez; yetkili başka birine yönlendir.",
+    );
+  };
   const ownerFor = (p: Proposal, status: string) => {
     const r = rule(p.operation);
     const active = (key: string) => r[key];
@@ -1545,6 +1560,11 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       !["Reddedildi", "İptal edildi", NOT_IMPLEMENTED].includes(p.status),
       "Kayıt zaten kapalı.",
     );
+    // Ödenmiş ödülün dayanağı ortadan kalkmaz (IVM-03, 24 Aralık 2026): geri alma zaten kapalıydı, iptal açık kalmıştı.
+    assert(
+      !(s.rewards || []).some((r) => r.proposalId === p.id && r.status === "Ödendi"),
+      "Ödülü ödenmiş öneri iptal edilemez.",
+    );
     reason();
     cancelRewards(p, "Öneri iptal edildi.");
     for (const a of [...p.actions, ...p.support])
@@ -1780,6 +1800,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         ),
       "Bu aşamada değerlendirme yetkisi olan bir kişi seçin.",
     );
+    if (p.status === STAGES[5]) gainSecondEye(p, b.owner);
     const old = p.owner;
     p.owner = b.owner;
     log(
@@ -2403,6 +2424,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
   if (b.action === "gainApprove") {
     assert(responsible && p.status === STAGES[5] && p.gain, "Yetkiniz yok.");
     notOwnProposal();
+    gainSecondEye(p, u.id);
     const note = typeof b.note === "string" ? b.note.trim().slice(0, 500) : "";
     if (p.gain.evaluatorPending) {
       delete p.gain.evaluatorPending;
