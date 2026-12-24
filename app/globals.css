@@ -7872,7 +7872,8 @@ b.overdue {
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: 8px;
 }
-.badge {
+/* Yalnız Tanınma rozetleri: .badge genel kuralı süreç durum etiketini de ezip bütün satıra yayıyordu (IVM-06) */
+.badges .badge {
   display: flex;
   gap: 8px;
   align-items: flex-start;
@@ -7881,16 +7882,16 @@ b.overdue {
   padding: 8px 10px;
   color: #56635f;
 }
-.badge span {
+.badges .badge span {
   display: grid;
 }
-.badge.earned {
+.badges .badge.earned {
   border-style: solid;
   border-color: var(--green);
   background: var(--mint);
   color: var(--ink);
 }
-.badge.earned svg {
+.badges .badge.earned svg {
   color: var(--green);
 }
 .rec-depts {
@@ -9343,4 +9344,43 @@ b.overdue {
 }
 .def-panel select {
   max-width: 100%;
+}
+
+/* Öneri listesi: durum, sorumlu ve bekleyen birim 1280 pikselde yana kaydırmadan görünür (IVM-06) */
+.status-owner {
+  margin-top: 8px;
+}
+.proposals-table .stage-age,
+.proposals-table .list-reason {
+  display: block;
+  max-width: 230px;
+  white-space: normal;
+}
+@media (min-width: 761px) and (max-width: 1400px) {
+  .proposals-table th,
+  .proposals-table td {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .proposals-table th {
+    white-space: normal;
+  }
+}
+.proposals-table .author-cell {
+  max-width: 170px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dash-filter-toggle {
+  display: none;
+}
+@media (max-width: 760px) {
+  .dash-filter-toggle {
+    display: inline-flex;
+    min-height: 48px;
+    margin-bottom: 14px;
+  }
+  .report-controls.dash-filters:not(.acik) {
+    display: none;
+  }
 }

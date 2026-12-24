@@ -179,7 +179,8 @@ export default function RewardsPage({
                   </div>
                   <div className="reward-value">
                     <b>{r.ruleLabel}</b>
-                    <span>{rewardText(r.kind, r.total, r.ruleLabel)}</span>
+                    {/* Hediyede değer adın kendisidir; "Teşekkür belgesi" alt alta iki kez yazıyordu. */}
+                    {r.kind !== "gift" && <span>{rewardText(r.kind, r.total, r.ruleLabel)}</span>}
                   </div>
                 </div>
                 <table className="mini-table">

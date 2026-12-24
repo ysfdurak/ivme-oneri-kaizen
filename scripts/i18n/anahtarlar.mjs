@@ -69,9 +69,12 @@ for (const rel of files) {
   visit(sf);
 }
 const dict = JSON.parse(fs.readFileSync(root + "lib/i18n/en.json", "utf8"));
+// Örnek veri (lib/seed.ts) ayrı sözlükte: kurumda bölüm adı kullanıcı verisidir, çevrilmez (24 Aralık 2026).
+const demo = JSON.parse(fs.readFileSync(root + "lib/i18n/demo-en.json", "utf8"));
 const known = JSON.parse(fs.readFileSync(root + "scripts/i18n/kasitli.json", "utf8"));
 const collapse = (k) => { let i = 0; return k.replace(/(\{\d+\})+/g, () => "{" + i++ + "}"); };
-const missing = [...keys].filter(([k]) => dict[k] === undefined && dict[collapse(k)] === undefined && !known.includes(k));
+const demoda = (k, w) => (w.startsWith("lib/seed.ts") || k === "Teknik İşler" || k === "Lojistik Müdürlüğü") && (demo.tanim[k] ?? demo.ornek[k]) !== undefined;
+const missing = [...keys].filter(([k, w]) => !demoda(k, w) && dict[k] === undefined && dict[collapse(k)] === undefined && !known.includes(k));
 for (const [k, w] of missing) console.log(w + "\t" + k);
 console.log(keys.size + " metin, " + missing.length + " eksik çeviri.");
 if (strict && missing.length) process.exit(1);

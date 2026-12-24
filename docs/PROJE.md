@@ -135,7 +135,7 @@ Bu tablo bir **harita**: hangi dosya ne iş görüyor. Asıl öğrenme derslerde
 | `lib/rewards.ts` | Puandan ve kazançtan ödül önerisi; İK onayı | Uyan kurallardan **en yüksek kademe** seçilir, yazılış sırası sonucu değiştirmez (`pickRule`); editör çakışan kuralı uyarır (`rewardRuleWarnings`). Maaş bilgisi tutulmaz ("0,5 maaş" gibi kural yazılır). Paylar tam kuruşa yuvarlanır, toplam onaylanan tutara eşit |
 | `lib/proposal-import.ts` | Eski önerileri Excel/CSV ile aktarma: önce kontrol, sonra onay, sonradan geri alma | CSV formül enjeksiyonuna karşı `csvSafe` |
 | `lib/mcp-tools.ts`, `app/api/mcp/route.ts` | 5 salt okuma MCP aracı: bekleyen_islerim, oneri_detayi, benzer_oneriler, gecikenler, kazanc_ozeti | Kişisel erişim anahtarı (özetli saklanır, iptal edilebilir). Model, anahtar sahibinin web'de gördüğünden fazlasını göremez |
-| `lib/i18n.ts`, `lib/i18n/en.json` | TR/EN metinler | Yeni metin ekleme kuralı: [DIL_DESTEGI.md](DIL_DESTEGI.md) |
+| `lib/i18n.ts`, `lib/i18n/en.json`, `lib/i18n/demo-en.json` | TR/EN metinler; ikincisi yalnız demodaki bölüm ve birim adları | Yeni metin ekleme kuralı: [DIL_DESTEGI.md](DIL_DESTEGI.md) |
 | `app/uygulama.tsx` (≈7.350 satır) | Arayüzün büyük kısmı | Fazla büyük; bkz. 8. bölüm |
 
 ## 5a. "Şunu değiştirmek istersem" haritası
@@ -496,6 +496,7 @@ Bu proje hakkında sorulan her soru cevabıyla birlikte: [SORU_BANKASI.md](SORU_
 | 17.12.2026 | 2.1.0 yöntem uygunluğu: ödül kuralı en yüksek kademe ve editör uyarısı, ana sayfada ilk yıl onaylı kazanç (aylık dahil), uygulaması süren / biten ayrımı, net kazançta parasal olmayan maliyet, gecikmede takvim günü (bölüm 5b) |
 | 05.12.2026 | 1.2.0: tamamen boş başlangıç (bölüm/birim/atama yok), e-posta ayarı uygulamadan, liste 10 adım, kişileri Microsoft 365'ten getirme, e-posta kalıbı, aktarımda eksik departman ekleme (1.0.3 dalı, 1.1.0'dan sonra birleşti) |
 | 24.12.2026 | Öneren, değerlendirme başlamadan önerisini düzeltir ya da geri çeker (bölüm 5e, IVM-05). Test betiği listesinde olmayan testi yakalar; CI'da tür denetimi ve lint (IVM-08). Ağ sınırı IPv6'da /64 bloğuyla sayılır. Test sayısı, yük ölçümü ve dosya boyu güncellendi |
+| 24.12.2026 (2) | Öneri listesinde durum ve sorumlu tek sütunda, 1280 pikselde yana kaymaz; telefonda Durum panosu sayılarla açılır (IVM-06). Demo adları ayrı sözlükte (`lib/i18n/demo-en.json`): demoda eksiksiz çevrilir, kurumda bölüm adı hiç çevrilmez (IVM-07) |
 
 ## Saha kuralları (2.1.0, 17 Aralık 2026)
 

@@ -11,6 +11,7 @@ import {
   pct,
   t,
 } from "../lib/i18n";
+import { demoSozlugunuAc } from "../lib/i18n";
 import { STAGES, CLOSED, ROLES, CATEGORY_LIST, REJECT_REASONS, NOT_IMPLEMENTED_REASONS } from "../lib/model";
 import { renderEmail } from "../lib/notify";
 import { IMPORT_STATUSES } from "../lib/proposal-import";
@@ -48,6 +49,17 @@ assert.equal(untranslate("yes"), "Evet");
 assert.equal(untranslate("Something else"), "Something else");
 assert.equal(localeFrom("EN-gb"), "en");
 assert.equal(localeFrom("de"), null);
+
+// 3b) Bölüm ve birim adı kurumda kullanıcının verisidir, çevrilmez; demoda bütün adlar eksiksiz çevrilir (IVM-07).
+// Aynı tabloda "Picking" yanında "Montaj Hattı" duruyordu.
+const vitrin = read("../lib/vitrin/state.json"), vitrinEn = read("../lib/vitrin/en/state.json");
+const adlar = (s: any): string[] => [...s.operations, ...s.units, ...s.settings.locations, ...s.settings.org.departments.map((d: any) => d.name), ...s.settings.org.directorates.map((d: any) => d.name), ...s.settings.org.divisions.map((d: any) => d.name), ...s.settings.campaigns.map((k: any) => k.title)];
+for (const ad of [...vitrin.operations, "Teknik İşler", "Lojistik Müdürlüğü"]) assert.equal(translate(ad, "en"), ad, "kurumda bölüm adı çevrilmez: " + ad);
+execFileSync(process.execPath, [new URL("../scripts/i18n/demo-sozlugu.mjs", import.meta.url).pathname, "--kontrol"], { stdio: "pipe" });
+demoSozlugunuAc();
+adlar(vitrin).forEach((ad, i) => assert.equal(translate(ad, "en"), adlar(vitrinEn)[i], "demoda çevrilmemiş ad: " + ad));
+assert.equal(translate("Montaj Hattı", "tr"), "Montaj Hattı");
+assert.equal(translate("Streç tüketiminin standartlaştırılması", "en"), "Streç tüketiminin standartlaştırılması", "vitrinde öneri başlığı kullanıcı metnidir");
 
 // 4) Sunucu tarafı: e-posta kurulumun dilinde üretilir.
 setLocale("en");

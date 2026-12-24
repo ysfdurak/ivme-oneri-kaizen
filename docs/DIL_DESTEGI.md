@@ -8,6 +8,7 @@
 - **Metinler tek tek sarılmaz.** Tarayıcıda React'in JSX çalışma zamanı `app/i18n-jsx.ts` ile sarılıdır. Ekrana giden her yazı (çocuk metinler ile `title`, `placeholder`, `aria-label`, `alt`) sözlükten geçer. Türkçe seçiliyken hiçbir şey değişmez.
 - **Veri kodları Türkçe kalır.** Aşama adları ("Uygulamada"), kapanış durumları, roller ve kilitli sistem maddeleri ("Mükerrer öneri", "Parasal") veritabanında Türkçe saklanır, ekranda çevrilir. Böylece süreç kuralları (`lib/workflow.ts`) dile göre değişmez.
 - **Kullanıcının yazdığı veri çevrilmez.** Öneri başlığı, kişi adı, bölüm adı olduğu gibi görünür. Bu yüzden İngilizce demo ayrı, İngilizce yazılmış örnek veriyle çalışır.
+- **Demo sözlüğü ayrıdır (24 Aralık 2026, IVM-07).** Türkçe demoda İngilizce seçilince bölüm, birim, müdürlük, lokasyon ve kampanya adları `lib/i18n/demo-en.json`'dan çevrilir (`demoSozlugunuAc`, yalnız vitrin ve örnek kurulum). Bu adlar ortak sözlüğe yazılmaz: yazılırsa kurumun kendi "Toplama" bölümü "Picking" olur. Vitrin verisi yenilenince `node scripts/i18n/demo-sozlugu.mjs`; `tests/i18n.test.ts` eksik adı yakalar.
 
 ## Dil nasıl seçilir
 

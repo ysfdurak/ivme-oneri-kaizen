@@ -74,5 +74,31 @@ with sync_playwright() as p:
         print("Hazır giriş ekranında rol düğmesi çalışmadı")
         hata += 1
     b.close()
+    # 4) IVM-06: 1280 pikselde öneri listesi yana kaymadan "kimde kaldı"yı gösterir; telefonda Durum panosunda sayılar süzgeçten önce
+    for dil in ("tr", "en"):
+        b = t.new_context(viewport={"width": 1280, "height": 900})
+        b.add_cookies([{"name": "ivme_lang", "value": dil, "url": adres}])
+        s = b.new_page()
+        s.route(DIS, lambda r: r.abort())
+        s.goto(adres + "/")
+        s.locator(".showcase-roles button").nth(4).click()  # müdür: en geniş liste (seçme kutusu da var)
+        s.locator("[data-ekran=list]").first.click()
+        s.wait_for_selector(".proposals-table .status-owner", timeout=30_000)
+        en, kap = s.evaluate("() => { const k = document.querySelector('.desktop-proposals'); return [k.scrollWidth, k.clientWidth]; }")
+        if en > kap + 1:
+            print(f"Öneri listesi 1280 pikselde yana kayıyor ({dil}): {en} > {kap}")
+            hata += 1
+        s.evaluate("() => document.querySelector('[data-ekran=dashboard]').click()")
+        s.set_viewport_size({"width": 390, "height": 844})
+        s.wait_for_selector(".dash-kpis")
+        ust = s.locator(".dash-kpis").bounding_box()["y"]
+        if s.locator(".dash-filters").is_visible() or ust > 500:
+            print(f"Telefonda Durum panosu süzgeçle açılıyor ({dil}): sayılar {ust:.0f} pikselde")
+            hata += 1
+        s.locator(".dash-filter-toggle").click()
+        if not s.locator(".dash-filters").is_visible():
+            print("Süzgeç düğmesi açmıyor")
+            hata += 1
+        b.close()
     t.close()
 sys.exit(1 if hata else 0)

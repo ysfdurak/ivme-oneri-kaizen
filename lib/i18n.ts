@@ -11,6 +11,7 @@
 // Çeviride {0} yer tutucusu kullanılır; {0|proposal|proposals} sayıya göre tekil / çoğul seçer.
 // Yakalanan değer sözlükte varsa (ör. aşama adı) o da çevrilir.
 import en from "./i18n/en.json";
+import demoEn from "./i18n/demo-en.json";
 
 export type Locale = "tr" | "en";
 export const LOCALES: Locale[] = ["tr", "en"];
@@ -48,7 +49,7 @@ export const anYaz = (v: string | number | Date) =>
     getLocale() === "en" ? { ...GUN_EN, hour: "2-digit", minute: "2-digit" } : undefined,
   );
 
-const dict: Record<string, string> = en as any;
+const dict: Record<string, string> = { ...(en as any) };
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 const LETTER = /[A-Za-zÇĞİŞÖÜçğışöü]/;
 
@@ -124,6 +125,18 @@ function composite(key: string, l: Locale): string | undefined {
   if (m && dict[m[1]] !== undefined) return dict[m[1]] + ": " + translate(m[2], l);
   if (m && dict[m[1] + ":"] !== undefined) return dict[m[1] + ":"] + " " + translate(m[2], l);
   return undefined;
+}
+
+/**
+ * Demo sözlüğü (lib/i18n/demo-en.json): vitrinin ve örnek kurulumun bölüm, birim, lokasyon adları. Yalnız demoda açılır. Kurumda
+ * bu adlar kullanıcının verisidir ve olduğu gibi görünür; ortak sözlükteyken "Toplama" "Picking" oluyor, sözlükte olmayan
+ * "Montaj Hattı" aynı tabloda Türkçe kalıyordu (24 Aralık 2026). ornek: lib/seed.ts'in 12 örnek önerisi de çevrilsin mi (yerel demo).
+ */
+export function demoSozlugunuAc(ornek = false) {
+  Object.assign(dict, ornek ? demoEn.ornek : {}, demoEn.tanim);
+  for (const c of Object.values(cache)) c.clear();
+  patterns = null;
+  reverse = null;
 }
 
 /** Metni seçili dile çevirir. Baştaki ve sondaki boşluklar korunur. */
