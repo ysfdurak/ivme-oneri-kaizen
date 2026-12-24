@@ -118,6 +118,25 @@ assert.ok(sqlite.prepare("SELECT COUNT(*) AS n FROM ws_audit WHERE ws='main'").g
  const sonuc=await Promise.all(Array.from({length:20},(_,i)=>A('command',{action:'create',version:v0,title:'Eşzamanlı '+i+' öneri',problem:'Rampa önünde palet bekliyor.',solution:'Alanı ikiye ayıralım.',operation:op})));
  assert.deepEqual(sonuc.map(([x])=>x.status),Array(20).fill(200),'20 eşzamanlı yeni öneri: hepsi 200');}
 
+// 5b) IVM-04: 10.000 öneride tek öneriye dokunan işlem yalnız o satırı ve tanımları okur; geçmiş ve öteki satırlar aynen kalır.
+{const ekle=sqlite.prepare("INSERT INTO ws_proposal (ws,id,ord,rev,data) VALUES ('main',?,?,1,?)"),ornek=JSON.parse(sqlite.prepare("SELECT data FROM ws_proposal WHERE id=?").get(ids[0]).data);
+ sqlite.exec('BEGIN');for(let i=0;i<10000;i++)ekle.run('KZ-2020-'+i,-i-1,JSON.stringify({...ornek,id:'KZ-2020-'+i,title:'Eski '+i,operation:'Eski bölüm '+i%40,status:'Tamamlandı'}));sqlite.exec('COMMIT');
+ [r,b]=await A('state');const bolum=b.state.matrix[0].operation,v1=b.version,gecmis=sqlite.prepare("SELECT COUNT(*) AS n FROM ws_audit").get().n,dip=()=>sqlite.prepare("SELECT COUNT(*) AS n, SUM(length(data)) AS b FROM ws_proposal WHERE id LIKE 'KZ-2020-%'").get();const once=JSON.stringify(dip());
+ sqlLog.length=0;const t=Date.now();
+ [r,b]=await A('command',{action:'comment',id:ids[2],text:'Büyük veride yorum',version:v1});assert.equal(r.status,200,JSON.stringify(b));
+ assert.ok(!sqlLog.some(q=>/SELECT id,ord,rev,data FROM ws_proposal WHERE ws=\? ORDER|SELECT seq,data FROM ws_audit/.test(q)),'yorum bütün önerileri ya da geçmişi okumamalı');
+ assert.ok(Date.now()-t<1000,'yorum '+(Date.now()-t)+' ms');
+ assert.equal(JSON.stringify(dip()),once);assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM ws_audit").get().n,gecmis);
+ [r,b]=await A('command',{action:'comment',id:'KZ-2020-yok',text:'Olmayan',version:v1});assert.equal(r.status,409);
+ // Kabul, aynı bölümdeki benzeri yine görür: uyarı kaybolmamalı
+ const kendi={...ornek,id:'KZ-T1',title:'Rampada palet alanı dar',problem:'Rampa önünde paletler birikiyor, forklift dönemiyor.',solution:'Bekleme alanını çizgiyle ikiye ayıralım.',operation:b.state?.operations?.[0]||bolum,status:'Ön değerlendirme',author:'x',coAuthors:[],enteredBy:undefined,anonymous:false};
+ ekle.run('KZ-T1',50001,JSON.stringify(kendi));ekle.run('KZ-T2',50002,JSON.stringify({...kendi,id:'KZ-T2'}));
+ [r,b]=await A('command',{action:'accept',id:'KZ-T1',version:v1});assert.equal(r.status,400,JSON.stringify(b));assert.match(b.error,/çok benzer öneri var: .*KZ-T2/);
+ // Mükerrer: iki öneri birlikte yazılır
+ [r,b]=await A('command',{action:'duplicate',id:'KZ-T1',of:'KZ-T2',reason:'Aynı konu',version:v1});assert.equal(r.status,200,JSON.stringify(b));
+ assert.deepEqual(JSON.parse(sqlite.prepare("SELECT data FROM ws_proposal WHERE id='KZ-T2'").get().data).duplicates,['KZ-T1']);
+}
+
 // 6) Satır bazlı yazmada başlık JSON'u boş kalır; tek satırlık 2 MB sınırı yok.
 assert.equal(head().data,'');
 console.log('Satır depolama entegrasyonu geçti: eski kaydın bölünmesi (sıra, sürüm), farklı önerilere eşzamanlı yazma, aynı öneride 409, eşzamanlı yeni öneri, satır kilidi, kısmi yenileme (görünürlük, geçmiş), tanım değişince tam durum.');

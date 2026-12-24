@@ -142,7 +142,7 @@ export type Snapshot = {
  * yazma yolu geçmişin uzunluğunu snap.auditLen'den alır. */
 export async function loadState(
   ws: string,
-  opts: { audit?: boolean; kisi?: string; oneriler?: boolean } = {},
+  opts: { audit?: boolean; kisi?: string; oneriler?: boolean; yalniz?: { ids: string[]; bolumdekiler?: boolean } | null } = {},
 ): Promise<{ state: State; version: number; snap: Snapshot } | null> {
   await ensureStore();
   await splitLegacy(ws);
@@ -155,8 +155,21 @@ export async function loadState(
   // Bin kişilik kurumda çalışan her girişte ~3 000 önerinin tamamını çözümlüyordu (14 Aralık 2026 yük testi).
   // oneriler: false → hiç öneri okunmaz (yeni öneri yazmak var olan önerilerin hiçbirine dokunmaz). Anlık görüntü de
   // boş kalır; kaydetme yalnız yeni satırı ekler, okunmamış satırları silinmiş saymaz.
+  // yalniz: yalnız bu öneriler (işlem yolu, IVM-04). Geçmiş de okunmaz ama eklenebilir: eklenen satır sıra numarasını
+  // veritabanından alır, eski geçmişe bakılmaz.
   const ps = opts.oneriler === false
     ? { results: [] }
+    : opts.yalniz
+    ? await d()
+        .prepare(
+          `SELECT id,ord,rev,data FROM ws_proposal WHERE ws=? AND (id IN (${opts.yalniz.ids.map(() => "?").join(",")})${
+            opts.yalniz.bolumdekiler
+              ? " OR json_extract(data,'$.operation')=(SELECT json_extract(data,'$.operation') FROM ws_proposal WHERE ws=? AND id=?)"
+              : ""
+          }) ORDER BY ord DESC`,
+        )
+        .bind(ws, ...opts.yalniz.ids, ...(opts.yalniz.bolumdekiler ? [ws, opts.yalniz.ids[0]] : []))
+        .all()
     : opts.kisi
     ? await d()
         .prepare("SELECT id,ord,rev,data FROM ws_proposal WHERE ws=? AND instr(data, ?) > 0 ORDER BY ord DESC")
@@ -166,7 +179,7 @@ export async function loadState(
   const ds = await d().prepare("SELECT k,rev,data FROM ws_doc WHERE ws=?").bind(ws).all();
   // Geçmiş her işlemde büyür; çalışan her yenilemede onu okuyup atıyordu (14 Aralık 2026 kurum yük testi).
   const au =
-    opts.audit === false
+    opts.audit === false || opts.yalniz
       ? { results: [] }
       : await d().prepare("SELECT seq,data FROM ws_audit WHERE ws=? ORDER BY seq DESC").bind(ws).all();
   const snap: Snapshot = { version: head.version, p: new Map(), d: new Map(), auditLen: 0, maxOrd: 0, maxSeq: 0 };

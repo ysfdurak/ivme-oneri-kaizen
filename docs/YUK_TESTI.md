@@ -138,3 +138,17 @@ bağlantı kopunca ham "Failed to fetch" yerine Türkçe ileti. #61'deki istek s
 
 - Kurum kipinde (şifreli giriş, tek çalışma alanı, 3 aylık veri) ayrı ölçüm: bin kişinin aynı çalışma alanına yazdığı
   durumda sürüm çakışması (409) oranı. Bu senaryo vitrin ziyaretçi alanlarında görünmez.
+
+## 10.000 öneri (24 Aralık 2026, IVM-04)
+
+Yeni öneri dışındaki her işlem bütün önerileri ve geçmişi okuyordu. Artık `okunacakOneriler` (lib/workflow.ts) işlemin hangi
+önerilere baktığını söyler, `loadState({ yalniz })` yalnız onları okur. Listede olmayan işlem bütününü okumaya devam eder.
+
+| Kurum derlemesi, 10.003 öneri (24 MB) | Önce | Sonra |
+|---|---|---|
+| Tek yorum | 2-4 sn | 0,3 sn |
+| 6 kişi aynı anda | 1,6 GB | 0,46 GB |
+| 20 kişi aynı anda | 19 istek 500, makinenin belleği doldu | 0,3 sn, sunucu hatası yok |
+
+**Kalan:** yönetici ve müdür ilk girişte bütün listeyi (23 MB) indirir; sonrası kısmi yenilemedir. Kapanmış öneriler için arşiv
+panoların ve raporların sayısını değiştireceği için ayrı karar ister.
