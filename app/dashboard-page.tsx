@@ -11,6 +11,7 @@ import {
   Download,
   ListChecks,
   Settings2,
+  SlidersHorizontal,
   Table2,
   Users,
   X,
@@ -293,6 +294,7 @@ export default function DashboardPage(props: Props) {
   const [dir, setDir] = useState("");
   const [op, setOp] = useState("");
   const [loc, setLoc] = useState("");
+  const [suzAcik, setSuzAcik] = useState(false);
   // Müdürlük raporlarının seviyesi: Tanımlar'da açıksa direktörlük veya genel müdürlük seçilebilir.
   const [level, setLevel] = useState<OrgLevel>("directorate");
   const org = props.org;
@@ -373,7 +375,19 @@ export default function DashboardPage(props: Props) {
           </button>
         )}
       </div>
-      <div className="report-controls panel dash-filters">
+      {/* Telefonda dört süzgeç ilk ekranı kaplıyordu; sayılar önce gelsin (IVM-06). Geniş ekranda düğme görünmez. */}
+      <button
+        type="button"
+        className="secondary dash-filter-toggle"
+        aria-expanded={suzAcik}
+        onClick={() => setSuzAcik(!suzAcik)}
+      >
+        <SlidersHorizontal size={17} /> Filtreler
+        {[dir, op, loc].filter(Boolean).length > 0 && (
+          <span className="filter-count">{[dir, op, loc].filter(Boolean).length}</span>
+        )}
+      </button>
+      <div className={"report-controls panel dash-filters" + (suzAcik ? " acik" : "")}>
         {org?.levels.division && (
           <label className="field">
             <span>Hiyerarşi seviyesi</span>

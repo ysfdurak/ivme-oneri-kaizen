@@ -3,7 +3,7 @@ import type { IlkGiris } from "../lib/giris-bilgisi";
 import { mergeDelta } from "../lib/delta";
 import { Field } from "./field";
 import ReportsPage from "./reports-page";
-import { getLocale, intlLocale, translate, gunYaz, anYaz } from "../lib/i18n";
+import { getLocale, intlLocale, translate, gunYaz, anYaz, demoSozlugunuAc } from "../lib/i18n";
 import React, { useEffect, useState } from "react";
 import {
   ArrowUpRight,
@@ -344,7 +344,8 @@ function StageAge({
   const late = overdueDays(p);
   return (
     <span className={late ? "overdue" : ""}>
-      {stageDays(p.stageAt)} {suffix}
+      {/* Tek metin: ayrı parçalar İngilizcede tekil/çoğul kalıbına uymuyor, "1 days" çıkıyordu. */}
+      {stageDays(p.stageAt) + " " + suffix}
       {late > 0 && <b> · {lateLabel(p)}</b>}
     </span>
   );
@@ -603,6 +604,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
       .catch(() => setError(BAGLANTI_HATASI))
       .finally(() => setBoot(false));
     function girisBilgisi(b: any) {
+        if (b.showcase || (!b.error && b.demo)) demoSozlugunuAc(!b.showcase);
         setUser(b.user);
         setDemo(!b.error && b.demo !== false);
         setShowcase(Array.isArray(b.showcase) ? b.showcase : null);
@@ -4068,10 +4070,12 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                             <b>
                               {r.ruleLabel} · {r.status}
                               {mine &&
+                                r.kind !== "gift" &&
                                 r.status !== "Reddedildi" &&
                                 " · payın " +
                                   rewardText(r.kind, mine.value, r.ruleLabel)}
                               {!mine &&
+                                r.kind !== "gift" &&
                                 " · " +
                                   rewardText(r.kind, r.total, r.ruleLabel)}
                               {r.status === "Reddedildi" &&
@@ -6338,11 +6342,13 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       return (
                         <p className="muted reward-preview">
                           {rule
-                            ? "Bu puanla ödül önerisi: " +
-                              rule.label +
-                              " (" +
-                              rewardText(rule.kind, rule.value, rule.label) +
-                              "). Ödül sorumlusu (İK) onaylar."
+                            ? rule.kind === "gift"
+                              ? `Bu puanla ödül önerisi: ${rule.label}. Ödül sorumlusu (İK) onaylar.`
+                              : "Bu puanla ödül önerisi: " +
+                                rule.label +
+                                " (" +
+                                rewardText(rule.kind, rule.value, rule.label) +
+                                "). Ödül sorumlusu (İK) onaylar."
                             : "Bu puanla ödül kuralı uygulanmaz."}
                         </p>
                       );
@@ -6941,14 +6947,23 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     </div>
   );
   /** Tıklanınca o sütuna göre sıralayan başlık; aynı sütuna tekrar tıklamak yönü çevirir. */
-  function sortHeader(key: string, label: string) {
-    const active = sortBy.key === key;
+  function sortHeader(key: string, label: string, second?: [string, string]) {
+    // Birleşik sütunda iki sıralama düğmesi vardır; aria-sort hangisi etkinse onu söyler.
+    const active = sortBy.key === key || sortBy.key === second?.[0];
     return (
       <th
         aria-sort={
           active ? (sortBy.dir === 1 ? "ascending" : "descending") : "none"
         }
       >
+        {sortButton(key, label)}
+        {second && <> / {sortButton(...second)}</>}
+      </th>
+    );
+  }
+  function sortButton(key: string, label: string) {
+    const active = sortBy.key === key;
+    return (
         <button
           type="button"
           className={"sort-button " + (active ? "active" : "")}
@@ -6964,7 +6979,6 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
             {active ? (sortBy.dir === 1 ? "▲" : "▼") : "↕"}
           </span>
         </button>
-      </th>
     );
   }
   function renderTable(items: Proposal[], selectable: boolean) {
@@ -7071,8 +7085,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 )}
                 {sortHeader("title", "Öneri")}
                 {sortHeader("author", "Öneren / departman")}
-                {sortHeader("status", "Durum")}
-                {sortHeader("owner", "Sorumlu")}
+                {/* 1280 pikselde "kimde kaldı" bilgisi sağda, ekranın dışında kalıyordu: durum ile sorumlu tek sütunda (IVM-06). */}
+                {sortHeader("status", "Durum", ["owner", "Sorumlu"])}
                 <th>Bekleyen birim</th>
                 <th>
                   <span className="sr-only">İşlem</span>
@@ -7115,7 +7129,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     </small>
                     <b className="proposal-title">{p.title}</b>
                   </td>
-                  <td>
+                  <td className="author-cell">
                     <span>{who(p.author)}</span>
                     <small>{p.department}</small>
                   </td>
@@ -7126,17 +7140,13 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         <StageAge p={p} />
                       </small>
                     )}
-                    <ReasonLine p={p} />
-                  </td>
-                  <td>
-                    {p.owner ? (
-                      <div className="person">
+                    {p.owner && (
+                      <div className="person status-owner">
                         <Avatar small name={who(p.owner)} />
                         <span>{who(p.owner)}</span>
                       </div>
-                    ) : (
-                      <span className="muted">—</span>
                     )}
+                    <ReasonLine p={p} />
                   </td>
                   <td>
                     {waiting(p).length ? (
