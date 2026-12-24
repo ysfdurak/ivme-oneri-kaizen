@@ -8,7 +8,7 @@ import {
   sameOrigin,
   edition, wsId, showcase } from "../../../lib/server";
 import { hesabiAc } from "../../../lib/giris-siniri";
-import { applyCommand } from "../../../lib/workflow";
+import { applyCommand, okunacakOneriler } from "../../../lib/workflow";
 import { runSystem } from "../../../lib/system-command";
 import { isSampleKey, planImport } from "../../../lib/proposal-import";
 import { getLocale, localeFrom } from "../../../lib/i18n";
@@ -22,6 +22,12 @@ import { adAnahtari } from "../../../lib/ortak-metin.mjs";
 const appUrl = (req: Request) =>
   String((env as any).APP_URL || new URL(req.url).origin).replace(/\/$/, "");
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Ödül kararında dokunulan öneri ödül kaydının içinde yazar. */
+async function odulOnerisi(ws: string, b: any) {
+  if (b.action !== "rewardDecide" && b.action !== "rewardPaid") return null;
+  const r = ((await loadDocs(ws, ["rewards"])).rewards || []).find((x: any) => x.id === b.rewardId);
+  return r ? { ids: [String(r.proposalId)] } : null;
+}
 export async function POST(req: Request) {
   try {
     if (!sameOrigin(req)) return json({ error: "Geçersiz istek." }, 403);
@@ -225,7 +231,11 @@ export async function POST(req: Request) {
       // Önceden her yeni öneri bütün önerileri okuyup çözümlüyor ve yeniden yazıp karşılaştırıyordu: 3 000 öneride
       // ~180 ms, tek iş parçacıklı kurum kurulumunda kuyruğun asıl nedeni (14 Aralık 2026 yük testi).
       const yeni = b.action === "create";
-      const loaded = await loadState(ws, yeni ? { oneriler: false, audit: false } : {});
+      // Tek öneriye dokunan işlem yalnız o öneriyi okur (IVM-04): bellek ve süre öneri sayısıyla büyümesin.
+      const loaded = await loadState(
+        ws,
+        yeni ? { oneriler: false, audit: false } : { yalniz: await odulOnerisi(ws, b) ?? okunacakOneriler(b) },
+      );
       if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
       const s = migrateState(loaded.state, us);
       if (yeni && !b._no) b._no = await reserveNumber(ws, (await maxOneriNo(ws)) + 1);

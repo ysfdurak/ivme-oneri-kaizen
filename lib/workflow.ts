@@ -77,6 +77,23 @@ function isKontrol(b: any) {
   assert(String(b.title).trim().length <= 200, "İşin adı en çok 200 karakter olabilir.");
 }
 
+/** Yalnız kendi önerisine (b.id) dokunan işlemler: sunucu bütün öneriler yerine o satırı okur (IVM-04, 24 Aralık 2026).
+ * 10.000 öneride tek yorum 2-4 sn sürüyor, 6 kişi aynı anda 1,6 GB bellek kullanıyordu. Listede olmayan işlem bütün
+ * önerileri okumaya devam eder (güvenli yön); tests/tek-oneri.test.ts liste ile kodun uyuştuğunu denetler. */
+export const TEK_ONERI = new Set([
+  "cancel", "rollback", "coAuthorAnswer", "comment", "safetyAck", "gainCheck", "forward", "transfer", "revision", "resubmit",
+  "safety", "reject", "addAction", "editWork", "actionUpdate", "finish", "support", "supportFlag", "addAttachment",
+  "supportTicket", "supportUpdate", "gain", "gainReturn", "gainApprove", "score",
+]);
+/** İşlemin okuması gereken öneriler; null: bütünü. */
+export function okunacakOneriler(b: any): { ids: string[]; bolumdekiler?: boolean } | null {
+  if (typeof b?.id !== "string") return null;
+  if (TEK_ONERI.has(b.action)) return { ids: [b.id] };
+  if (b.action === "duplicate") return { ids: [b.id, String(b.of ?? "")] };
+  // Kabul, aynı bölümdeki çok benzer önerilere bakar (possibleDuplicates).
+  if (b.action === "accept") return { ids: [b.id], bolumdekiler: true };
+  return null;
+}
 export function applyCommand(s: State, b: any, u: User, us: User[]) {
   const now = new Date().toISOString();
   const assert = (v: any, m: string) => {
