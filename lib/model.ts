@@ -523,6 +523,18 @@ export const managesProposal = (
   ].some((d) => !!d && scope.includes(d));
 };
 
+/** Öneren (ya da onun adına giren) önerisini hâlâ geri çekip düzeltebilir mi (IVM-05)? Yalnız ilk aşamada ve
+ * değerlendirme başlamadan: kimse yönlendirmemiş, başka biri yorum yazmamış, öneri bu aşamaya geri dönmemiş olmalı.
+ * Toplu devir ve izin geçişi değerlendirme sayılmaz. Sunucu ve ekran aynı kuralı kullanır. */
+export const ownerCanChange = (p: Proposal, userId: string) =>
+  p.status === STAGES[0] &&
+  (p.author === userId || p.enteredBy === userId) &&
+  !p.forwards &&
+  !p.stageLog?.length &&
+  !(p.comments || []).some(
+    (c) => c.actor !== p.author && c.actor !== p.enteredBy && !(p.coAuthors || []).includes(c.actor),
+  );
+
 /** Kullanıcının bir öneriyi görüp göremeyeceği. Sunucu (state, ek, yorum) aynı kuralı kullanır.
  * Değerlendiriciler, süreçte işlem yaptıkları kayıtları sonraki aşamalarda da görmeye devam eder. */
 export const canSee = (

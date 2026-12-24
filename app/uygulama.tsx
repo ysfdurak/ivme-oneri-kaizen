@@ -39,6 +39,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Ban,
+  Pencil,
   Settings2,
   FileText,
   TrendingUp,
@@ -83,6 +84,7 @@ import {
   canEvaluate,
   MAX_FORWARDS,
   MAX_REVISION_FILES,
+  ownerCanChange,
   canEnterFor,
   todayTR,
   workloadOf,
@@ -4335,6 +4337,29 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         İlgilenildi olarak kapat <Check size={16} />
                       </button>
                     )}
+                  {ownerCanChange(p, user.id) && (
+                    <div className="owner-change" role="group" aria-label="Önerini değiştir">
+                      <p className="muted">
+                        Değerlendirme başlamadı; önerini düzeltebilir ya da geri çekebilirsin.
+                      </p>
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() =>
+                          open("editOwn", { title: p.title, problem: p.problem, solution: p.solution })
+                        }
+                      >
+                        <Pencil size={16} /> Düzelt
+                      </button>
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={() => open("withdraw", { reason: "" })}
+                      >
+                        <Ban size={16} /> Geri çek
+                      </button>
+                    </div>
+                  )}
                   {p.status === "Revizyon bekliyor" &&
                     ([p.author, p.owner, p.enteredBy].includes(user.id) ||
                       admin) && (
@@ -5157,6 +5182,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     bulkTransfer: "Seçili işleri devret",
                     rollback: "Önceki aşamaya geri al",
                     cancel: "Öneriyi iptal et",
+                    withdraw: "Öneriyi geri çek",
+                    editOwn: "Öneriyi düzelt",
                     editWork: "İşi düzenle / devret",
                     addAction: "Aksiyon ekle",
                     support: "Destek işi aç",
@@ -6632,7 +6659,37 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       })()}
                   </>
                 )}
-                {modal.type === "resubmit" && (
+                {modal.type === "withdraw" && (
+                  <>
+                    <div className="warning">
+                      <Ban size={18} />
+                      <span>
+                        Öneri değerlendirmeden çıkar ve “İptal edildi” olarak kayıtta kalır.
+                      </span>
+                    </div>
+                    <Field label="Neden (isteğe bağlı)">
+                      <textarea
+                        value={draft.reason}
+                        rows={2}
+                        maxLength={500}
+                        placeholder="Örn. İki kez girmişim."
+                        onChange={(e) => setDraft({ ...draft, reason: e.target.value })}
+                      />
+                    </Field>
+                  </>
+                )}
+                {modal.type === "editOwn" && (
+                  <Field label="Başlık">
+                    <input
+                      required
+                      minLength={5}
+                      maxLength={200}
+                      value={draft.title}
+                      onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+                    />
+                  </Field>
+                )}
+                {["resubmit", "editOwn"].includes(modal.type) && (
                   <>
                     <Field label="Mevcut durum">
                       <textarea
@@ -6656,7 +6713,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         }
                       />
                     </Field>
-                    {(() => {
+                    {modal.type === "resubmit" && (() => {
                       const files: { name: string; data: string }[] =
                         draft.attachments || [];
                       const room = Math.min(
@@ -6823,7 +6880,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                   <button
                     disabled={busy}
                     className={
-                      ["cancel", "reject", "deleteImported"].includes(
+                      ["cancel", "withdraw", "reject", "deleteImported"].includes(
                         modal.type,
                       )
                         ? "danger"
@@ -6860,6 +6917,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         bulkTransfer: "Devret",
                         rollback: "Geri al",
                         cancel: "İptal et",
+                        withdraw: "Geri çek",
+                        editOwn: "Kaydet",
                         gainReturn: "Düzeltmeye gönder",
                         gainCheck: "Sonucu kaydet",
                         addAction: "Aksiyonu ekle",
@@ -7207,6 +7266,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
       safety: "Acil risk İSG'ye iletildi.",
       safetyAck: "Risk kapatıldı; bildiren kişiye haber verildi.",
       leave: "İzin tarihleri kaydedildi.",
+      withdraw: "Önerin geri çekildi.",
+      editOwn: "Önerin düzeltildi.",
       resubmit: "Önerin güncellendi ve tekrar değerlendirmeye gönderildi.",
     };
     const settingsAction: Record<string, string> = {

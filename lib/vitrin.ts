@@ -2,6 +2,7 @@
 //   IVME_OLCEK=0.4 IVME_CIKTI=lib/vitrin npx tsx scripts/test-verisi/uret.ts
 // Sıfırlamada tüm tarihler bugüne kaydırılır (veri hep "güncel" görünür), kullanıcılar ve oturumlar yeniden yazılır.
 // Vitrin kullanıcılarının şifresi yoktur: giriş yalnız rol düğmesiyle yapılır.
+import { sinirAnahtari } from "./ag-anahtari";
 import { env } from "cloudflare:workers";
 import { db, ensureBaseSchema } from "./server";
 import { ensureSchema } from "./outbox";
@@ -203,7 +204,7 @@ export function showcaseRoleIds() {
 }
 
 async function ipKey(ip: string, now: number) {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("ivme-vitrin:" + ip));
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("ivme-vitrin:" + sinirAnahtari(ip)));
   const h = Array.from(new Uint8Array(d).slice(0, 8), (x) => x.toString(16).padStart(2, "0")).join("");
   return `vitrin_ip:${h}:${Math.floor(now / 3600000)}`;
 }
