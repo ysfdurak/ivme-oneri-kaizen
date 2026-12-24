@@ -14,6 +14,7 @@ node "$TSX" tests/dashboard.test.ts
 node "$TSX" tests/round3.test.ts
 node "$TSX" tests/round5.test.ts
 node "$TSX" tests/round6.test.ts
+node "$TSX" tests/dort-goz.test.ts
 node "$TSX" tests/mcp.test.ts
 node "$TSX" tests/round8.test.ts
 node "$TSX" tests/round9.test.ts

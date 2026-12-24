@@ -5396,8 +5396,14 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       )}
                     {["transfer", "bulkTransfer"].includes(modal.type) && (
                       <Field label="Yeni sorumlu">
-                        {userSelect(draft.owner, (v) =>
-                          setDraft({ ...draft, owner: v }),
+                        {userSelect(
+                          draft.owner,
+                          (v) => setDraft({ ...draft, owner: v }),
+                          false,
+                          // Kazanç onayında kazancı giren kişi listede görünmez (sunucu da reddeder)
+                          modal.type === "transfer" && p?.status === STAGES[5]
+                            ? (x) => x.id !== p?.gain?.by
+                            : undefined,
                         )}
                       </Field>
                     )}
