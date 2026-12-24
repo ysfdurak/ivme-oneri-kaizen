@@ -136,7 +136,7 @@ Bu tablo bir **harita**: hangi dosya ne iş görüyor. Asıl öğrenme derslerde
 | `lib/proposal-import.ts` | Eski önerileri Excel/CSV ile aktarma: önce kontrol, sonra onay, sonradan geri alma | CSV formül enjeksiyonuna karşı `csvSafe` |
 | `lib/mcp-tools.ts`, `app/api/mcp/route.ts` | 5 salt okuma MCP aracı: bekleyen_islerim, oneri_detayi, benzer_oneriler, gecikenler, kazanc_ozeti | Kişisel erişim anahtarı (özetli saklanır, iptal edilebilir). Model, anahtar sahibinin web'de gördüğünden fazlasını göremez |
 | `lib/i18n.ts`, `lib/i18n/en.json` | TR/EN metinler | Yeni metin ekleme kuralı: [DIL_DESTEGI.md](DIL_DESTEGI.md) |
-| `app/uygulama.tsx` (≈6500 satır) | Arayüzün büyük kısmı | Fazla büyük; bkz. 8. bölüm |
+| `app/uygulama.tsx` (≈7.350 satır) | Arayüzün büyük kısmı | Fazla büyük; bkz. 8. bölüm |
 
 ## 5a. "Şunu değiştirmek istersem" haritası
 
@@ -214,6 +214,36 @@ sınıfların hepsi dolu mu, A çok mu nadir?
 | Onaylı kazanç, puan ve ödül değişmez | Kontrol öğrenmek içindir; geriye dönük ceza olursa kimse "azaldı" yazmaz |
 
 Sonuç `p.gain.check` alanındadır. Öneri geri alınırsa sonuç önceki kazanç kaydında kalır, yeniden onaylanınca yeniden ölçülür. Kod: `lib/gain-check.ts` (kim, ne zaman), `lib/workflow.ts` › `gainCheck` ve `gainCheckSettings`, `app/gain-check-settings.tsx`. Test: `tests/kazanc-kontrolu.test.ts`.
+
+## 5e. Önerini geri çek ve düzelt (24 Aralık 2026, denetim IVM-05)
+
+**Neydi:** Öneri gönderildiği an önerenin elinden çıkıyordu. İki kez girilen ya da yanlış yazılan öneriyi yalnız yönetici ve müdür iptal edebiliyordu; metni düzeltmek için değerlendiricinin revizyon istemesi gerekiyordu. Yanlış kayıt böylece ön değerlendiriciye iş çıkarıyordu.
+
+**Şimdi:** Değerlendirme başlamadıysa öneren öneri ayrıntısında "Düzelt" ve "Geri çek" düğmelerini görür. Ekip arkadaşı adına giren kişi de aynısını yapabilir. Kural tek fonksiyonda, sunucu ve ekran ondan okur:
+
+```ts
+export const ownerCanChange = (p: Proposal, userId: string) =>
+  p.status === STAGES[0] &&
+  (p.author === userId || p.enteredBy === userId) &&
+  !p.forwards &&
+  !p.stageLog?.length &&
+  !(p.comments || []).some(
+    (c) => c.actor !== p.author && c.actor !== p.enteredBy && !(p.coAuthors || []).includes(c.actor),
+  );
+```
+
+| Satır | Ne demek |
+|---|---|
+| `status === STAGES[0]` | Öneri hâlâ ön değerlendirmede. Acil risk (İSG) önerisi bu durumda değildir, geri çekilemez |
+| `!p.forwards` | Değerlendirici öneriyi başkasına yönlendirmedi |
+| `!p.stageLog?.length` | Öneri bu aşamaya sonradan dönmedi (revizyondan ya da geri almadan) |
+| `!comments.some(…)` | Öneren ve ortakları dışında kimse yorum yazmadı |
+
+**Kararlar ve bedelleri:** Kayıt silinmez, "İptal edildi" olur ve geçmişte kimin ne zaman geri çektiği görünür; yönetici geri alabilir. Neden yazmak isteğe bağlıdır: iki kez basan kişiden açıklama istemek, geri çekmek yerine bırakmasına yol açar. Düzeltmede eski metin geçmişe yazılır ("Önceki başlık: …"), değişmeyen alan yazılmaz. Bölüm değiştirilemez; o yönlendirmedir ve sorumluyu değiştirir. Toplu devir ve izin geçişi değerlendirme sayılmaz.
+
+**Açık soru:** "İncelemeye aldım" düğmesi yok; değerlendirici öneriyi okumuş ama hiçbir şey yazmamışsa öneren yine düzeltebilir.
+
+**Test:** `tests/geri-cek.test.ts` (yetki, geçmiş kaydı, dört başlama biçimi, anonim öneride ad sızmaması, İngilizce geçmiş).
 
 ## 6. Yayın: GitHub → Cloudflare
 
@@ -296,7 +326,7 @@ Sonuç `p.gain.check` alanındadır. Öneri geri alınırsa sonuç önceki kazan
 
 ## 7. Testler
 
-**Otomatik testler:** `./scripts/test.sh` 21 birim testi (`tests/*.test.ts`) ve 11 entegrasyon testi (`tests/*.integration.cjs`) çalıştırır; toplam 32 grup (3.12.2026 sayımı). CI'da ayrıca `docker` işi imajı derleyip ağsız duman testini çalıştırır. Entegrasyon testleri API uçlarını gerçek bir SQLite üzerinde çağırır.
+**Otomatik testler:** `./scripts/test.sh` 40 birim testi (`tests/*.test.ts`) ve 15 entegrasyon testi (`tests/*.integration.cjs`) çalıştırır; toplam 55 grup (24.12.2026 sayımı). Betik önce kendi listesini denetler: `tests/` altındaki bir dosya listede yoksa kırmızı biter. `tests/tek-oneri.test.ts` yazılmış ama listeye eklenmemişti, hiçbir yerde koşmuyordu. CI tür denetimini (`tsc --noEmit`) ve lint'i (`pnpm lint --quiet`: hata kırmızı, uyarı değil) de koşar. CI'da ayrıca `docker` işi imajı derleyip ağsız duman testini çalıştırır. Entegrasyon testleri API uçlarını gerçek bir SQLite üzerinde çağırır.
 
 Neyi sınıyorlar (örnekler):
 - Süreç kuralları ve yetkiler (`workflow.test.ts`, `round*.test.ts`)
@@ -323,7 +353,7 @@ Mülakatta "hızlı", "güvenli" yerine rakam söyle. Ölçülmemiş olanlar aç
 
 | Ölçü | Değer | Ne zaman, nasıl |
 |---|---|---|
-| Otomatik test | 32 grup (21 birim + 11 entegrasyon), hepsi geçiyor; tam takım ≈13 sn | 3.12.2026, `bash scripts/test.sh` |
+| Otomatik test | 55 grup (40 birim + 15 entegrasyon), hepsi geçiyor | 24.12.2026, `bash scripts/test.sh` |
 | Süreç çekirdeği testi | 34 komutla bütün yaşam döngüsü ≈1,3 sn | 3.12.2026, `tests/workflow.test.ts` |
 | Öneri başına veri | ≈2,4 KB (fotoğraf hariç) | 3.12.2026, demo şablonu (120 öneri) |
 | Kapasite | Tek-kayıt sınırı yok (2.0.0); sınır tek öneri ~2 MB | Satır bazlı depolama, 10.12.2026 |
@@ -331,7 +361,9 @@ Mülakatta "hızlı", "güvenli" yerine rakam söyle. Ölçülmemiş olanlar aç
 | Erişilebilirlik | 734 kontrast ihlali → 0 | Geliştirme sırasında, axe |
 | Fotoğraf küçültme | 11,8 MB → 407 KB | Geliştirme sırasında |
 | Docker imajı açılış | İndirme 54 sn, sağlıklı 45 sn | 28.11.2026, VPS |
-| **Eş zamanlı kullanıcı / yük** | **[doğrulanacak] ölçülmedi** | **Burada bir test daha yapalım:** 1000 sanal kullanıcı (%90 okuma, %10 yazma), aynı VPS'teki diğer projeler çalışırken; p95 yanıt süresi ve hata oranı |
+| Eş zamanlı kullanıcı, demo kipi | 1000 kişi, sunucu hatası 0; öneri kaydı p95 100 ms | 8.12.2026, yerel ([YUK_TESTI.md](YUK_TESTI.md)) |
+| Eş zamanlı kullanıcı, tek kurum alanı | 1000 kişi: başarısız istek %0,37; öneri p95 0,66 sn; liste p95 16 sn (eşik 1 sn, **geçmedi**) | 14.12.2026, yerel ([YUK_TESTI.md](YUK_TESTI.md)) |
+| 10.000 öneride tek yorum | 0,3 sn (önce 2–4 sn) | 24.12.2026, kurum derlemesi |
 
 ## 7b. Sorun giderme
 
@@ -343,8 +375,8 @@ Veri 10 kat, sunucu çökerse, e-posta servisi çökerse, sorumlu işten ayrıl�
 
 ## 8. Bilinen sınırlar ve sonraki adımlar
 
-- **Ölçek:** 2.0.0'da veri satırlara ayrıldı ([Ders 3](dersler/03-veri-modeli.md) bölüm 6). İşlem yolu hâlâ bütün alanı bellekte kurar (iş kuralları değişmesin diye); okuma yolu yalnız değişeni gönderir. Kurumdaki bin kişilik ölçüm: [YUK_TESTI.md](YUK_TESTI.md). Sonraki adım ölçüme göre: işlem yolunda yalnız ilgili öneriyi okumak, kurum kabında `wrangler dev` yerine üretim çalışma zamanı.
-- **`app/uygulama.tsx` çok büyük** (≈6500 satır). Ekranlara bölünmesi bakımı kolaylaştırır. Raporlar sayfası ayrıldı; diğerleri sırada.
+- **Ölçek:** 2.0.0'da veri satırlara ayrıldı ([Ders 3](dersler/03-veri-modeli.md) bölüm 6). Okuma yolu yalnız değişeni gönderir; tek öneriye dokunan işlemler 24 Aralık 2026'dan beri yalnız o öneriyi okur (`TEK_ONERI`), ötekiler hâlâ bütün alanı bellekte kurar. Kurumdaki bin kişilik ölçüm: [YUK_TESTI.md](YUK_TESTI.md). Sonraki adım: kurum kabında `wrangler dev` yerine üretim çalışma zamanı.
+- **`app/uygulama.tsx` çok büyük** (≈7.350 satır). Ekranlara bölünmesi bakımı kolaylaştırır. Raporlar sayfası ayrıldı; diğerleri sırada.
 - **Arama motoru görünürlüğü:** Sayfa içeriği tarayıcıda çiziliyor. Meta etiketleri var, ama ham HTML'de içerik yok.
 - **Anonimlik sınırı:** Küçük ekipte içerikten tahmin engellenemez; arayüzde bu açıkça yazıyor.
 - **KVKK:** Cloudflare yurt dışında veri işleyebilir; kurum karar vermeli. KVKK şablonu hukukçu onayı bekliyor.
@@ -360,7 +392,7 @@ Kısa cevaplı 10 soru: [MULAKAT.md](MULAKAT.md). Zayıf noktaya giden zor sorul
 5. **"Canlı demoda biri zararlı içerik yüklerse?"** Her ziyaretçinin alanı ayrı, başkası göremez; gece silinir; günlük ve IP başına alan sınırı var. Fotoğrafların konum bilgisi yüklemeden önce silinir.
 6. **"Bu projeyi baştan yapsan neyi değiştirirdin?"** Veriyi baştan tablolara ayırırdım ve arayüzü ekranlara bölerdim.
 7. **"Kazanç ve ödül nasıl denetlenir?"** Kazanç beklenen → gerçekleşen → onaylı zinciriyle ilerler. Onay anındaki para birimi ve not saklanır; puan, verildiği andaki puan tablosuyla (basamak adı, puanı, tavanı ve sınıfı) saklanır. Tanımlar sonradan değişse de eski karar yeniden kurulabilir; 2.2.0 öncesi formülle verilen puan "eski tablo" diye ayrı görünür.
-8. **"CI'da ne çalışıyor?"** Her PR'da ve main'e gönderimde 32 test grubu ve Docker duman testi (ağsız). Dal koruması yüzünden testler geçmeden birleştirme yapılamıyor.
+8. **"CI'da ne çalışıyor?"** Her PR'da ve main'e gönderimde tür denetimi, lint, 55 test grubu, ekran testleri ve Docker duman testi (ağsız). Dal koruması yüzünden testler geçmeden birleştirme yapılamıyor.
 
 ## 10. Kendini test et
 

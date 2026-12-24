@@ -2,6 +2,10 @@
 # Süreç ve API testlerini çalıştırır.
 set -e
 cd "$(dirname "$0")/.."
+# Yazılıp buraya eklenmeyen test hiç koşmaz (24 Aralık 2026: tests/tek-oneri.test.ts böyle kalmıştı).
+for f in tests/*.test.ts tests/*.integration.cjs; do
+  grep -qF " $f" scripts/test.sh || { echo "HATA: $f scripts/test.sh içinde yok, koşmuyor."; exit 1; }
+done
 TSX=$(ls node_modules/.pnpm/tsx@*/node_modules/tsx/dist/cli.mjs | head -1)
 node "$TSX" tests/workflow.test.ts
 node "$TSX" tests/csv.test.ts
@@ -41,6 +45,8 @@ node "$TSX" tests/evren.test.ts
 node "$TSX" tests/kararlar-19-aralik.test.ts
 node "$TSX" tests/pasif-uyari.test.ts
 node "$TSX" tests/kazanc-kontrolu.test.ts
+node "$TSX" tests/tek-oneri.test.ts
+node "$TSX" tests/geri-cek.test.ts
 rm -rf /tmp/kaizen-server-tests
 node_modules/.bin/tsc --ignoreConfig --ignoreDeprecations 6.0 lib/*.ts app/api/*/route.ts --outDir /tmp/kaizen-server-tests --module commonjs --target es2022 --moduleResolution node --skipLibCheck --esModuleInterop --types @cloudflare/workers-types,node >/dev/null || true
 cp lib/*.mjs /tmp/kaizen-server-tests/lib/ && mkdir -p /tmp/kaizen-server-tests/lib/vitrin /tmp/kaizen-server-tests/lib/i18n && cp lib/vitrin/*.json /tmp/kaizen-server-tests/lib/vitrin/ && mkdir -p /tmp/kaizen-server-tests/lib/vitrin/en && cp lib/vitrin/en/*.json /tmp/kaizen-server-tests/lib/vitrin/en/ && cp lib/i18n/*.json /tmp/kaizen-server-tests/lib/i18n/

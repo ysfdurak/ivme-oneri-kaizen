@@ -6609,6 +6609,16 @@ b.overdue {
 .employee-dashboard {
   grid-template-columns: 1fr 340px;
 }
+.owner-change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.owner-change p {
+  flex-basis: 100%;
+  margin: 0;
+}
 .decision-note {
   display: flex;
   gap: 12px;

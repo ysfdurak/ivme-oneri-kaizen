@@ -32,6 +32,11 @@ beklemeyiBitir();
 [st]=await dene('admin','Kaizen123!',ag);assert.equal(st,200,'doğru şifre ağ sınırında da geçer');
 // Başka ağ etkilenmez
 [st]=await dene('calisan','yanlis','192.0.2.44');assert.equal(st,401);
+// 4b) IPv6: aynı bağlantı (/64) adres değiştirerek ağ sınırını aşamaz (DIY-02)
+sqlite.prepare("DELETE FROM giris_siniri").run();
+for(let i=0;i<100;i++)await dene('v6kisi'+i,'yanlis','2a02:1:2:3::'+(i+1).toString(16));
+[st]=await dene('v6baska','yanlis','2a02:1:2:3:ffff::1');assert.equal(st,429,'aynı /64 tek ağ sayılır');
+[st]=await dene('v6baska2','yanlis','2a02:1:2:4::1');assert.equal(st,401,'başka /64 etkilenmez');beklemeyiBitir();
 // 5) Kendi sunucusunda (Caddy arkasında) adres X-Forwarded-For'un son değerinden okunur
 const {istemciIp}=require('/tmp/kaizen-server-tests/lib/giris-siniri.js');
 assert.equal(istemciIp(new Request(origin,{headers:{'cf-connecting-ip':'127.0.0.1','x-forwarded-for':'10.0.0.1, 192.0.2.5'}})),'192.0.2.5');

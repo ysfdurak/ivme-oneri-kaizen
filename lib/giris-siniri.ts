@@ -10,6 +10,7 @@
 // - Bekleme var olmayan kullanıcı adına da uygulanır: yanıt hesabın varlığını ele vermez.
 // - Değerlendirme sürerken aynı hesaba gelen ikinci deneme bekler (kapı). Aynı anda gönderilen onlarca deneme ilk 3
 //   hakkı yarışla aşamaz (hata defteri 420).
+import { sinirAnahtari } from "./ag-anahtari";
 import { db } from "./server";
 
 export const PENCERE = 15 * 60_000;
@@ -44,7 +45,7 @@ export function istemciIp(req: Request) {
 }
 
 const hesapAnahtari = (ad: string) => "u:" + ad.slice(0, 200);
-const ipAnahtari = (ip: string) => "ip:" + ip;
+const ipAnahtari = (ip: string) => "ip:" + sinirAnahtari(ip);
 
 /** Hesaba deneme hakkı ister. Hak yoksa kaç saniye bekleneceğini döner. */
 export async function kapiyiAl(ad: string, now = Date.now()): Promise<{ ok: true } | { ok: false; kalan: number }> {

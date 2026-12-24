@@ -12,6 +12,7 @@ import {
   TransferChange,
   canEnterFor,
   canSee,
+  ownerCanChange,
   managesProposal,
   Campaign,
   CATEGORY_LIST,
@@ -83,7 +84,7 @@ function isKontrol(b: any) {
 export const TEK_ONERI = new Set([
   "cancel", "rollback", "coAuthorAnswer", "comment", "safetyAck", "gainCheck", "forward", "transfer", "revision", "resubmit",
   "safety", "reject", "addAction", "editWork", "actionUpdate", "finish", "support", "supportFlag", "addAttachment",
-  "supportTicket", "supportUpdate", "gain", "gainReturn", "gainApprove", "score",
+  "supportTicket", "supportUpdate", "gain", "gainReturn", "gainApprove", "score", "withdraw", "editOwn",
 ]);
 /** İşlemin okuması gereken öneriler; null: bütünü. */
 export function okunacakOneriler(b: any): { ids: string[]; bolumdekiler?: boolean } | null {
@@ -1590,6 +1591,37 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     if (p.score) p.score.valid = false;
     setStage(p, "İptal edildi");
     log(p, "İptal gerekçesi: " + b.reason);
+    return;
+  }
+  // Öneren kendi önerisini ön değerlendirme başlamadan geri çeker ya da düzeltir (IVM-05, 24 Aralık 2026): yanlış ya da
+  // iki kez girilen öneri değerlendiriciye iş çıkarmasın. Kayıt silinmez; yönetici iptal edilen öneriyi geri alabilir.
+  if (b.action === "withdraw") {
+    assert([p.author, p.enteredBy].includes(u.id), "Bu öneriyi geri çekme yetkiniz yok.");
+    assert(ownerCanChange(p, u.id), "Öneri artık geri çekilemez: değerlendirme başladı. Yorum yazarak değerlendirene bildir.");
+    const why = String(b.reason || "").trim().slice(0, 500);
+    setStage(p, "İptal edildi");
+    log(p, "Öneri geri çekildi" + (why ? ": " + why : "."));
+    return;
+  }
+  if (b.action === "editOwn") {
+    assert([p.author, p.enteredBy].includes(u.id), "Bu öneriyi düzeltme yetkiniz yok.");
+    assert(ownerCanChange(p, u.id), "Öneri artık düzeltilemez: değerlendirme başladı. Yorum yazarak değerlendirene bildir.");
+    const title = String(b.title || "").trim().slice(0, 200),
+      problem = String(b.problem || "").trim().slice(0, 6000),
+      solution = String(b.solution || "").trim().slice(0, 6000);
+    assert(title.length >= 5, "Başlık en az 5 karakter olmalı.");
+    assert(problem.length >= 10, "Mevcut durumu en az 10 karakterle açıklayın.");
+    assert(solution.length >= 5, "Çözüm önerisini açıklayın.");
+    const old = [
+      title !== p.title && "Önceki başlık: " + p.title,
+      problem !== p.problem && "Önceki mevcut durum: " + p.problem,
+      solution !== p.solution && "Önceki çözüm: " + p.solution,
+    ].filter(Boolean);
+    assert(old.length, "Öneride değişiklik yok.");
+    log(p, "Öneri düzeltildi. " + old.join(" · "));
+    p.title = title;
+    p.problem = problem;
+    p.solution = solution;
     return;
   }
   if (b.action === "rollback") {

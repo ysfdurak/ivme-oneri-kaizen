@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { TEK_ONERI, okunacakOneriler } from "../lib/workflow.ts";
+import { TEK_ONERI, okunacakOneriler } from "../lib/workflow";
 
 const kaynak = readFileSync(new URL("../lib/workflow.ts", import.meta.url), "utf8");
 const bas = kaynak.indexOf("const p = s.proposals.find((p) => p.id === b.id);");

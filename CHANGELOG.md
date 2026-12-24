@@ -11,6 +11,7 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ### Güvenlik ve yetki
 - **Kazançta dört göz:** kazancı giren kişi onay işini kendine devredip kendi kazancını onaylayamaz; ilk onayı veren ikincisini veremez. Yetkili başka kimse yoksa süreç kilitlenmez.
+- **IPv6'da giriş ve demo sınırı (DIY-02):** ağ sınırı tam adres yerine /64 bloğuyla sayılır; aynı bağlantı adres değiştirerek sınırı aşamaz (`lib/ag-anahtari.ts`).
 - **Ödülü ödenmiş öneri iptal edilemez:** iptal, kazancı geçersiz yapıp ödenmiş ödülü dayanaksız bırakıyordu ve geri dönüşü yoktu.
 
 ### Eklendi
