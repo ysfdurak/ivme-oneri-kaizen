@@ -495,6 +495,7 @@ Bu proje hakkında sorulan her soru cevabıyla birlikte: [SORU_BANKASI.md](SORU_
 | 17.12.2026 | 2.2.0 kullanıcı kararları: puan tablosu (tavanlar, basamaklar, A–E sınıfı, sınıfa bağlı ödül ve rozet, eski puanlar "eski tablo"), hızlı kaizen, ödülde kazanç dönemi şartı, iş günü ve tatil listesi, MCP kazanç özetinde ilk yıl tutarı (bölüm 5c) |
 | 17.12.2026 | 2.1.0 yöntem uygunluğu: ödül kuralı en yüksek kademe ve editör uyarısı, ana sayfada ilk yıl onaylı kazanç (aylık dahil), uygulaması süren / biten ayrımı, net kazançta parasal olmayan maliyet, gecikmede takvim günü (bölüm 5b) |
 | 05.12.2026 | 1.2.0: tamamen boş başlangıç (bölüm/birim/atama yok), e-posta ayarı uygulamadan, liste 10 adım, kişileri Microsoft 365'ten getirme, e-posta kalıbı, aktarımda eksik departman ekleme (1.0.3 dalı, 1.1.0'dan sonra birleşti) |
+| 24.12.2026 | Öneren, değerlendirme başlamadan önerisini düzeltir ya da geri çeker (bölüm 5e, IVM-05). Test betiği listesinde olmayan testi yakalar; CI'da tür denetimi ve lint (IVM-08). Ağ sınırı IPv6'da /64 bloğuyla sayılır. Test sayısı, yük ölçümü ve dosya boyu güncellendi |
 
 ## Saha kuralları (2.1.0, 17 Aralık 2026)
 
