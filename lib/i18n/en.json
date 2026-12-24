@@ -2894,5 +2894,7 @@
  "{0} kişinin rolü değişecek. Önizlemedeki listeyi kontrol edip rol değişikliğini onaylayın.": "The role of {0} {0|person|people} will change. Check the list in the preview and confirm the role change.",
  "{0}kendi yönetici yetkinizi dosyayla kaldıramazsınız; rolü boş bırakın": "{0}you cannot remove your own administrator rights with a file; leave the role blank",
  "kendi yönetici yetkinizi dosyayla kaldıramazsınız; rolü boş bırakın": "you cannot remove your own administrator rights with a file; leave the role blank",
- "kişinin rolü değişecek. Önizlemedeki listeyi kontrol edip rol değişikliğini onaylayın.": "people will change role. Check the list in the preview and confirm the role change."
+ "kişinin rolü değişecek. Önizlemedeki listeyi kontrol edip rol değişikliğini onaylayın.": "people will change role. Check the list in the preview and confirm the role change.",
+ "Araca tanınmayan alan gönderildi:": "Unknown field sent to the tool:",
+ "Geçerli alanlar:": "Valid fields:"
 }

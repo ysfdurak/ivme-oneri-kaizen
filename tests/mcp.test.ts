@@ -221,6 +221,11 @@ import { editionFrom } from "../lib/edition";
   );
   assert.equal(ok.result.structuredContent.id, a);
   assert.ok(JSON.parse(ok.result.content[0].text).id === a);
+  // Tanınmayan alan her araçta reddedilir ve söylenir (MCP turu, 24 Aralık 2026)
+  for (const t of MCP_TOOLS) {
+    const y: any = await handleRpc({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: t.name, arguments: { boyle_bir_alan_yok: 1 } } }, run);
+    assert.ok(y.result.isError && /boyle_bir_alan_yok/.test(y.result.content[0].text), t.name);
+  }
   const denied: any = await handleRpc(
     {
       jsonrpc: "2.0",

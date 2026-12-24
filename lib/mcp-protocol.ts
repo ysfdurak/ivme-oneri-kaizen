@@ -79,6 +79,14 @@ export async function handleRpc(msg: Rpc, run: Runner) {
       const name = msg.params?.name;
       if (!MCP_TOOLS.some((t) => t.name === name))
         return error(id, -32602, tr("Bilinmeyen araç: " + name));
+      // Yanlış yazılan alan sessizce yok sayılmaz: araç başka bir listeyi döndürüp başarılı görünürdü (MCP turu, 24 Aralık 2026)
+      const gecerli = Object.keys(MCP_TOOLS.find((t) => t.name === name)!.inputSchema.properties || {});
+      const yabanci = Object.keys(msg.params?.arguments || {}).filter((k) => !gecerli.includes(k));
+      if (yabanci.length)
+        return result(id, {
+          content: [{ type: "text", text: `${tr("Araca tanınmayan alan gönderildi:")} ${yabanci.join(", ")}. ${tr("Geçerli alanlar:")} ${gecerli.join(", ") || "-"}` }],
+          isError: true,
+        });
       try {
         const value = trDeep(await run(name, msg.params?.arguments || {}));
         return result(id, {
