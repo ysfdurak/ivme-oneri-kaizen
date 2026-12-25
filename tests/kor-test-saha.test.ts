@@ -163,4 +163,7 @@ for (const f of ["lib/vitrin/state.json", "lib/vitrin/en/state.json"]) {
       assert.equal(mudur.directorate, r.directorate, r.operation + ": onaylayan, bölümün müdürlüğünün müdürü");
     }
 }
+// Kaldırılan "fikre destek" (18.12.2026) hiçbir ekranda önerilmez. Benzer öneri uyarısında kalmıştı (kör test, 25.12.2026).
+for (const f of ["app/similar-panel.tsx", "app/uygulama.tsx", "lib/i18n/en.json"])
+  assert.ok(!/destekleyebilirsin|you can support it/i.test(readFileSync(f, "utf8")), f + ": kaldırılan fikre destek anlatılıyor");
 console.log("kor-test-saha: tamam");
