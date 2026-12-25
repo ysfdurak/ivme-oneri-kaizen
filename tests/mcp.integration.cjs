@@ -37,8 +37,8 @@ assert.ok(!JSON.stringify(sqlite.prepare('SELECT * FROM api_tokens').all()).incl
 // Protokol akışı.
 let out;[st,out]=await mcp(tCalisan,'initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'test',version:'1'}});assert.equal(st,200);assert.equal(out.result.serverInfo.name,'ivme');
 const note=await handlers.mcp.POST(new Request(origin+'/api/mcp',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tCalisan},body:JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'})}));assert.equal(note.status,202);
-// Raporlar'ı görmeyen çalışan rapor aracını (kazanc_ozeti) listede görmez, çağırınca yetki hatası alır (karar 25 Aralık 2026).
-[st,out]=await mcp(tCalisan,'tools/list');assert.equal(out.result.tools.length,4);assert.ok(!out.result.tools.some(t=>t.name==='kazanc_ozeti'),'çalışan rapor aracını görmez');
+// Raporlar'ı görmeyen çalışan rapor araçlarını (kazanc_ozeti, gecikenler) listede görmez, çağırınca yetki hatası alır (karar 25 Aralık 2026).
+[st,out]=await mcp(tCalisan,'tools/list');assert.equal(out.result.tools.length,3);assert.ok(!out.result.tools.some(t=>['kazanc_ozeti','gecikenler'].includes(t.name)),'çalışan rapor araçlarını (kazanç, gecikme kırılımı) görmez');
 [st,out]=await mcp(tCalisan,'tools/call',{name:'kazanc_ozeti',arguments:{}});assert.equal(st,200);assert.equal(out.result.isError,true);assert.match(out.result.content[0].text,/yetkinizde değil/);assert.equal(out.result.structuredContent,undefined,'rapor verisi gitmez');
 [st,out]=await mcp(tCalisan,'tools/call',{name:'oneri_detayi',arguments:{id:anonId}});assert.equal(out.result.structuredContent.id,anonId);
 // Değerlendirici: kendi anahtarıyla bekleyen işini görür, anonim önerenin adını göremez.

@@ -135,9 +135,10 @@ export const MCP_TOOLS: ToolDef[] = [
 
 export class ToolError extends Error {}
 
-/** Rapor araçları: web'deki Raporlar ekranının karşılığı (kazanç kırılımı). Raporlar'ı görmeyen (çalışan) bunları
- * listede görmez, çağırırsa yetki hatası alır (kullanıcı kararı 25 Aralık 2026; lib/model.ts › raporGorur). */
-export const RAPOR_ARACLARI = ["kazanc_ozeti"];
+/** Rapor araçları: web'deki Raporlar ekranının karşılığı (kazanç kırılımı; gecikmelerin kişi ve müdürlük kırılımı).
+ * Raporlar'ı görmeyen (çalışan) bunları listede görmez, çağırırsa yetki hatası alır (kullanıcı kararı 25 Aralık 2026;
+ * lib/model.ts › raporGorur). Çalışanın kendi gecikmeleri `bekleyen_islerim`'de, gecikenler önce gelir. */
+export const RAPOR_ARACLARI = ["kazanc_ozeti", "gecikenler"];
 export const araclarOf = (viewer: { id: string; role: string }, users: U[]) =>
   raporGorur(viewer, users) ? MCP_TOOLS : MCP_TOOLS.filter((t) => !RAPOR_ARACLARI.includes(t.name));
 

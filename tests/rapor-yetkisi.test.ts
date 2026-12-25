@@ -38,6 +38,12 @@ const kim = (username: string) => vitrin.find((u) => u.username === username)!;
   assert.equal(typeof ((await runTool("kazanc_ozeti", {}, s, users, lider)) as any).toplam_ilk_yil_tl, "number");
   assert.equal(typeof ((await runTool("kazanc_ozeti", {}, s, users, mudur)) as any).toplam_ilk_yil_tl, "number");
   assert.ok(!araclarOf(calisan, users).some((t) => t.name === "kazanc_ozeti"));
+  // Gecikmelerin kişi ve müdürlük kırılımı da rapor görünümü: çalışana kapalı, lider ve müdür görür.
+  await assert.rejects(() => runTool("gecikenler", {}, s, users, calisan), ToolError, "çalışan gecikenler alamaz");
+  assert.equal(typeof ((await runTool("gecikenler", {}, s, users, lider)) as any).toplam, "number");
+  assert.equal(typeof ((await runTool("gecikenler", {}, s, users, mudur)) as any).toplam, "number");
+  assert.ok(!araclarOf(calisan, users).some((t) => t.name === "gecikenler"));
+  assert.ok(araclarOf(calisan, users).some((t) => t.name === "bekleyen_islerim"), "çalışan kendi gecikmelerini görmeye devam eder");
   assert.equal(araclarOf(mudur, users).length, MCP_TOOLS.length);
   assert.equal(araclarOf(lider, users).length, MCP_TOOLS.length);
   // Çalışanın kendi işleri (bekleyen_islerim, oneri_detayi, benzer_oneriler) yerinde.
