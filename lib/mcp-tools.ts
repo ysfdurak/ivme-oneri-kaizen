@@ -21,6 +21,7 @@ import {
   gainFigures,
   supportWaits,
   todayTR,
+  raporGorur,
 } from "./model";
 import { isLegacyScore, scoreGrade, scoringOf } from "./definitions";
 import { findSimilarSafe } from "./similarity";
@@ -134,6 +135,13 @@ export const MCP_TOOLS: ToolDef[] = [
 
 export class ToolError extends Error {}
 
+/** Rapor araçları: web'deki Raporlar ekranının karşılığı (kazanç kırılımı; gecikmelerin kişi ve müdürlük kırılımı).
+ * Raporlar'ı görmeyen (çalışan) bunları listede görmez, çağırırsa yetki hatası alır (kullanıcı kararı 25 Aralık 2026;
+ * lib/model.ts › raporGorur). Çalışanın kendi gecikmeleri `bekleyen_islerim`'de, gecikenler önce gelir. */
+export const RAPOR_ARACLARI = ["kazanc_ozeti", "gecikenler"];
+export const araclarOf = (viewer: { id: string; role: string }, users: U[]) =>
+  raporGorur(viewer, users) ? MCP_TOOLS : MCP_TOOLS.filter((t) => !RAPOR_ARACLARI.includes(t.name));
+
 export async function runTool(
   name: string,
   args: any,
@@ -142,6 +150,8 @@ export async function runTool(
   viewer: Viewer,
 ) {
   const a = args && typeof args === "object" ? args : {};
+  if (RAPOR_ARACLARI.includes(name) && !raporGorur(viewer, users))
+    throw new ToolError("Bu rapor yetkinizde değil: Raporlar'ı yönetici, bölüm sorumlusu ve ekip lideri görür.");
   const ctx = { users, matrix: state.matrix, org: state.settings?.org };
   const visible = state.proposals
     .filter((p) => canSee(p, viewer as any, ctx))

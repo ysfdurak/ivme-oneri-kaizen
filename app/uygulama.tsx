@@ -86,6 +86,7 @@ import {
   MAX_REVISION_FILES,
   ownerCanChange,
   canEnterFor,
+  raporGorur,
   todayTR,
   workloadOf,
 } from "../lib/model";
@@ -549,6 +550,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   const admin = user?.role === "admin",
     manager = MANAGER_ROLES.includes(user?.role || ""),
     canManage = admin || manager;
+  // Raporlar ekranı: çalışan görmez, ekibi olan çalışan (ekip lideri) görür (kullanıcı kararı 25 Aralık 2026, lib/model.ts › raporGorur).
+  const raporlar = raporGorur(user, users);
   // Aktarılanlar süzgecinde yönetici kapalı kayıtları da seçebilir (silmek için).
   const selectableOf = (p: Proposal) =>
     !CLOSED.includes(p.status) || (admin && statusFilter === "__imported");
@@ -804,6 +807,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   const geriBildirimAc = (yer: string) =>
     olcumHazir ? olc("geriBildirimAc", yer) : window.geriBildirim?.ac();
   function navigate(p: string) {
+    // Yönlendirici: yetkisi olmayan ekrana (geri tuşu, geçmiş kaydı, eski bağlantı) gidilmez, başlangıç ekranına dönülür.
+    if (p === "reports" && !preOnly && !raporGorur(user, users)) p = "overview";
     if (preOnly && (p === "overview" || p === "reports"))
       p =
         user?.role === "reward" &&
@@ -840,6 +845,11 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     if (user) navigate("overview");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız kullanıcı değişince
   }, [user?.id]);
+  // Ekip lideri ekibini kaybederse (ya da kişi listesi sonradan gelirse) Raporlar açık kalmaz: boş ekran yerine başlangıç ekranı.
+  useEffect(() => {
+    if (page === "reports" && state && users.length && !raporlar) navigate("overview");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız yetki ya da ekran değişince
+  }, [page, raporlar, !!state, users.length]);
   useBackButton({
     user: user?.id,
     ready: !!state && !!user && !user.mustChange,
@@ -1436,6 +1446,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
             ([id]) =>
               (admin || !["matrix", "users", "definitions"].includes(id)) &&
               (canManage || id !== "dashboard") &&
+              (raporlar || id !== "reports") &&
               (id !== "recognition" ||
                 state?.settings?.recognition !== false) &&
               (id !== "rewards" ||
@@ -1847,7 +1858,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                   </button>
                   <button
                     className="kpi featured"
-                    onClick={() => navigate("reports")}
+                    // Raporlar'ı görmeyen çalışan kendi tamamlanan önerilerine gider (kazanç orada).
+                    onClick={() => (raporlar ? navigate("reports") : showList("Tamamlandı"))}
                   >
                     <span className="metric-icon">
                       <TrendingUp size={20} />
@@ -3826,7 +3838,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 }
               />
             )}
-            {page === "reports" && state && user && (
+            {page === "reports" && state && user && raporlar && (
               <ReportsPage
                 state={state} users={users} proposals={proposals} filtered={filtered} user={user} who={who}
                 draft={draft} setDraft={setDraft} download={download}
