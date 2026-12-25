@@ -1,0 +1,86 @@
+{
+  "_not": "Rol × ekran okuma testi (tests/yuk/rol_ekran.py, şablon ysfdurak.com/sablonlar/kurum-paketi/yuk): her rol menüsündeki her ekranı açar; açılıştaki okuma istekleri 401/403/404/5xx almamalı. Uygulamada adres yönlendirmesi yok (sayfa durumu, app/uygulama.tsx NAV): ekranlar senaryonun menu() yardımcısıyla menüden açılır. NAV'a yeni ekran eklenince buraya ve görecek rollere ('roller') eklenir; yoksa test kırmızı.",
+  "api": "/api/",
+  "yonlendirici": {
+    "dosya": "app/uygulama.tsx",
+    "desen": "\\n  \\[\"([a-z]+)\", \"[^\"]+\", [A-Z]"
+  },
+  "ekranlar": {
+    "overview": {
+      "menu": [
+        "Çalışma merkezim",
+        "Ana sayfa"
+      ]
+    },
+    "list": {
+      "menu": [
+        "Öneriler"
+      ]
+    },
+    "tasks": {
+      "menu": [
+        "İşlerim"
+      ]
+    },
+    "dashboard": {
+      "menu": [
+        "Durum panosu"
+      ]
+    },
+    "recognition": {
+      "menu": [
+        "Tanınma"
+      ]
+    },
+    "rewards": {
+      "menu": [
+        "Ödüller"
+      ]
+    },
+    "reports": {
+      "menu": [
+        "Raporlar"
+      ]
+    },
+    "matrix": {
+      "menu": [
+        "Atama matrisi"
+      ]
+    },
+    "users": {
+      "menu": [
+        "Kullanıcılar"
+      ]
+    },
+    "definitions": {
+      "menu": [
+        "Tanımlar"
+      ]
+    }
+  },
+  "roller": {
+    "calisan": [
+      "overview",
+      "list",
+      "tasks",
+      "recognition"
+    ],
+    "ondeg": [
+      "tasks",
+      "list",
+      "recognition"
+    ],
+    "mudur": [
+      "overview",
+      "list",
+      "tasks",
+      "dashboard",
+      "recognition",
+      "reports"
+    ]
+  },
+  "menu_ogeleri": {
+    "secici": "nav [data-ekran]",
+    "oznitelik": "data-ekran"
+  }
+}
