@@ -419,6 +419,19 @@ export const operationDirectorate = (
   return row?.directorate || dirOf(ctx, row?.operationOwner);
 };
 export const MANAGER_ROLES = ["manager", "director", "gm"];
+/** Raporlar ekranı (etki ve kazanç, rapor oluşturucu) ve onun sunucudaki karşılığı (MCP `kazanc_ozeti`) kimin.
+ * Kullanıcı kararı 25 Aralık 2026: çalışan Raporlar'ı görmez; kendi önerilerinin sayısı ve kazancı ana sayfadadır.
+ * Ekip lideri (yöneticisi olduğu etkin çalışanı olan çalışan) ekibi için görür; bölüm sorumlusu, yönetici, müdür,
+ * direktör, genel müdür ve sistem yöneticisi eskisi gibi. Listede olmayan rol görmez (yeni rol açıkça eklenir).
+ * Ekran (menü ve yönlendirici) ile sunucu aynı işlevi kullanır; test: tests/rapor-yetkisi.test.ts. */
+export const RAPOR_ROLLERI = ["admin", "operation", ...MANAGER_ROLES];
+export const raporGorur = (
+  u: { id: string; role: string } | null | undefined,
+  users: { id: string; manager?: string; active?: number }[],
+) =>
+  !!u &&
+  (RAPOR_ROLLERI.includes(u.role) ||
+    (u.role === "employee" && users.some((x) => x.manager === u.id && x.id !== u.id && x.active !== 0)));
 /** Karar verilmeden en çok bu kadar yönlendirilir; sonrakinde karar sorumlunun üstüne geçer. */
 export const MAX_FORWARDS = 2;
 /** Değerlendirme aşamalarında karar verebilecek kişi: rolü uygun olan ya da atama matrisinde bu göreve yazılan.

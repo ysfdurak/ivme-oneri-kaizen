@@ -6,7 +6,7 @@ import { db, edition, json, users } from "../../../lib/server";
 import { migrateState } from "../../../lib/migrate";
 import { userFromToken } from "../../../lib/tokens";
 import { handleRpc } from "../../../lib/mcp-protocol";
-import { runTool } from "../../../lib/mcp-tools";
+import { araclarOf, runTool } from "../../../lib/mcp-tools";
 
 async function workspace() {
   const loaded = await loadState("main");
@@ -50,8 +50,10 @@ export async function POST(req: Request) {
       },
       400,
     );
-  const out = await handleRpc(msg, (name, args) =>
-    runTool(name, args, state, all as any, u),
+  const out = await handleRpc(
+    msg,
+    (name, args) => runTool(name, args, state, all as any, u),
+    araclarOf(u, all as any),
   );
   if (out === null) return new Response(null, { status: 202 });
   return json(out);

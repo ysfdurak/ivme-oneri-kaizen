@@ -37,7 +37,9 @@ assert.ok(!JSON.stringify(sqlite.prepare('SELECT * FROM api_tokens').all()).incl
 // Protokol akışı.
 let out;[st,out]=await mcp(tCalisan,'initialize',{protocolVersion:'2025-06-18',capabilities:{},clientInfo:{name:'test',version:'1'}});assert.equal(st,200);assert.equal(out.result.serverInfo.name,'ivme');
 const note=await handlers.mcp.POST(new Request(origin+'/api/mcp',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tCalisan},body:JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'})}));assert.equal(note.status,202);
-[st,out]=await mcp(tCalisan,'tools/list');assert.equal(out.result.tools.length,5);
+// Raporlar'ı görmeyen çalışan rapor aracını (kazanc_ozeti) listede görmez, çağırınca yetki hatası alır (karar 25 Aralık 2026).
+[st,out]=await mcp(tCalisan,'tools/list');assert.equal(out.result.tools.length,4);assert.ok(!out.result.tools.some(t=>t.name==='kazanc_ozeti'),'çalışan rapor aracını görmez');
+[st,out]=await mcp(tCalisan,'tools/call',{name:'kazanc_ozeti',arguments:{}});assert.equal(st,200);assert.equal(out.result.isError,true);assert.match(out.result.content[0].text,/yetkinizde değil/);assert.equal(out.result.structuredContent,undefined,'rapor verisi gitmez');
 [st,out]=await mcp(tCalisan,'tools/call',{name:'oneri_detayi',arguments:{id:anonId}});assert.equal(out.result.structuredContent.id,anonId);
 // Değerlendirici: kendi anahtarıyla bekleyen işini görür, anonim önerenin adını göremez.
 await login('on.degerlendirme');
@@ -51,6 +53,10 @@ await login('it');[r,b]=await req('tokens',{action:'create',name:'x'});const tIt
 // İptal edilen anahtar çalışmaz; MCP kapatılınca hiçbir anahtar çalışmaz.
 [r,b]=await req('tokens');await req('tokens',{action:'revoke',id:b.tokens[0].id});
 [st]=await mcp(tIt,'tools/list');assert.equal(st,401);
+// Müdür Raporlar'ı görür: rapor aracı listede ve çalışır.
+await login('mudur');[r,b]=await req('tokens',{action:'create',name:'m'});const tMudur=b.token;
+[st,out]=await mcp(tMudur,'tools/list');assert.equal(out.result.tools.length,5);
+[st,out]=await mcp(tMudur,'tools/call',{name:'kazanc_ozeti',arguments:{}});assert.equal(out.result.isError,undefined);assert.equal(typeof out.result.structuredContent.toplam_ilk_yil_tl,'number');
 await login('admin');[r,b]=await req('state');await req('command',{action:'aiSettings',mcp:false,version:b.version});
 [st]=await mcp(tOn,'tools/list');assert.equal(st,404);
 // BT kilidi (IVME_EDITION=surec): aynı kod, uç kapalı ve ayar Tanımlar'dan da açılamaz.

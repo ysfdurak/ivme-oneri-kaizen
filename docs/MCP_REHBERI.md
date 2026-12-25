@@ -25,7 +25,7 @@
 | `oneri_detayi` `{id}` | Tek öneri: sorun, çözüm, aşama, aksiyonlar, kazanç, puan, `puan_sinifi` (eski tabloda null), `puan_tablosu` (güncel / eski), `hizli_kaizen`, son 10 hareket ve yorum |
 | `benzer_oneriler` `{id}` ya da `{baslik, sorun, cozum, bolum}` | Benzer öneriler: numara, başlık, durum, puan, ortak kelimeler, açabilir mi |
 | `gecikenler` `{en_az_gun?, mudurluk?}` | Hedef süreyi aşanlar; sorumlu ve müdürlük kırılımı |
-| `kazanc_ozeti` `{baslangic?, bitis?, bolum?}` | Onaylı kazanç (onay tarihine göre). `doneme_gore`: dönemin ham tutarı `tutar_tl` ve `ilk_yil_tl`; `ture_gore`, `bolume_gore`: yalnız `ilk_yil_tl` (aylık × 12 + yıllık + tek seferlik; farklı dönemler ham tutarla toplanmaz); `toplam_ilk_yil_tl` ana sayfadaki "İlk yıl onaylı kazanç" ile aynı |
+| `kazanc_ozeti` `{baslangic?, bitis?, bolum?}` | Onaylı kazanç (onay tarihine göre). `doneme_gore`: dönemin ham tutarı `tutar_tl` ve `ilk_yil_tl`; `ture_gore`, `bolume_gore`: yalnız `ilk_yil_tl` (aylık × 12 + yıllık + tek seferlik; farklı dönemler ham tutarla toplanmaz); `toplam_ilk_yil_tl` ana sayfadaki "İlk yıl onaylı kazanç" ile aynı . Web'deki Raporlar ekranının karşılığıdır: Raporlar'ı görmeyen çalışan bu aracı listede görmez, çağırırsa yetki hatası alır (25 Aralık 2026; ekip lideri, bölüm sorumlusu ve yöneticiler görür) |
 
 Örnek sorular: "Bende bekleyen ne var, hangisi gecikti?", "Lojistik Müdürlüğü'nde 10 günden fazla geciken öneriler kimde?",
 "KZ-2026-0073'e benzeyen öneri var mı?", "Bu ay onaylanan yıllık kazanç ne kadar?"
