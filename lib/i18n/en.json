@@ -1891,6 +1891,7 @@
  "Tarih türü": "Date type",
  "tarihine kadar": "until",
  "Tarihleri YYYY-AA-GG biçiminde verin.": "Give dates in YYYY-MM-DD format.",
+ "Bu rapor yetkinizde değil: Raporlar'ı yönetici, bölüm sorumlusu ve ekip lideri görür.": "This report is outside your permissions: Reports are for managers, unit owners and team leads.",
  "Tek bir önerinin ayrıntısı: sorun, çözüm, aşama, sorumlu, aksiyonlar, destek beklemeleri, kazanç ve son hareketler. Yalnızca kullanıcının görme yetkisi olan öneriler.": "Details of a single proposal: problem, solution, stage, owner, actions, support waits, savings and latest activity. Only proposals the user is allowed to see.",
  "Tek kart": "Single card",
  "Tek seferde en fazla": "At most",
