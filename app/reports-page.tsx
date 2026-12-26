@@ -1,4 +1,5 @@
 "use client";
+import React from "react";
 import { Field } from "./field";
 import { intlLocale, } from "../lib/i18n";
 import {
@@ -57,6 +58,16 @@ export default function ReportsPage({
   fromFilter, setFromFilter, toFilter, setToFilter, dirFilter, setDirFilter,
   deptFilter, setDeptFilter, authorFilter, setAuthorFilter, download,
 }: Props) {
+  // Satırlar bir kez gruplanır; grup başına bütün listeyi taramak binlerce önerende ekranı donduruyordu.
+  const gruplar = React.useMemo(() => {
+    const m = new Map<string, Proposal[]>();
+    for (const p of filtered) {
+      const k = (p as any)[draft.group || "department"];
+      if (!m.has(k)) m.set(k, []);
+      m.get(k)!.push(p);
+    }
+    return m;
+  }, [filtered, draft.group]);
   return (
       <>
         <div className="page-heading">
@@ -98,7 +109,7 @@ export default function ReportsPage({
               onChange={(e) => setDeptFilter(e.target.value)}
             >
               <option value="">Tüm departmanlar</option>
-              {[...new Set(proposals.map((p) => p.department))].map(
+              {[...new Set(proposals.map((p) => p.department))].sort((a, b) => a.localeCompare(b, "tr")).map(
                 (x) => (
                   <option key={x}>{x}</option>
                 ),
@@ -111,7 +122,7 @@ export default function ReportsPage({
               onChange={(e) => setDirFilter(e.target.value)}
             >
               <option value="">Tüm müdürlükler</option>
-              {[...new Set(proposals.map((p) => p.directorate))].map(
+              {[...new Set(proposals.map((p) => p.directorate))].sort((a, b) => a.localeCompare(b, "tr")).map(
                 (x) => (
                   <option key={x}>{x}</option>
                 ),
@@ -236,29 +247,9 @@ export default function ReportsPage({
                 </tr>
               </thead>
               <tbody>
-                {[
-                  ...new Set(
-                    filtered.map(
-                      (p: any) => p[draft.group || "department"],
-                    ),
-                  ),
-                ]
-                  .sort(
-                    (a, b) =>
-                      filtered.filter(
-                        (p: any) =>
-                          p[draft.group || "department"] === b,
-                      ).length -
-                      filtered.filter(
-                        (p: any) =>
-                          p[draft.group || "department"] === a,
-                      ).length,
-                  )
-                  .map((group) => {
-                    const rows = filtered.filter(
-                      (p: any) =>
-                        p[draft.group || "department"] === group,
-                    );
+                {[...gruplar]
+                  .sort(([x, a], [y, b]) => b.length - a.length || String(x).localeCompare(String(y), "tr"))
+                  .map(([group, rows]) => {
                     return (
                       <tr key={group}>
                         <td>

@@ -168,6 +168,7 @@ export async function POST(req: Request) {
     return json({ user: publicUser(u) }, 200, { "Set-Cookie": cookie(token) });
   } catch (e) {
     if (e instanceof SetupError) return json({ error: e.message }, 503);
+    console.error("Oturum isteği hatası", e); // Neden sunucu günlüğünde görünsün; kullanıcıya ayrıntı gitmez.
     return json({ error: "İşlem tamamlanamadı. Tekrar deneyin." }, 500);
   }
 }

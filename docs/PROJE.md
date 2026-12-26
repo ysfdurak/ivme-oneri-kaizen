@@ -104,7 +104,7 @@ Cloudflare Worker (worker/index.ts)
 
 ## 3a. Veri modeli
 
-Kısaca: Kullanıcılar ve oturumlar tabloda; süreç verisi 2.0.0'dan beri **satırlarda** (`lib/store.ts`): öneri başına bir satır (`ws_proposal`), ödül başına bir satır (`ws_reward`), öneri dışı parçalar (`ws_doc`: ayarlar, matris, devir …), yalnız eklenen işlem geçmişi (`ws_audit`) ve silinen öneri izi (`ws_gone`). `workspace` yalnız başlık: her yazmada artan sürüm. Kurum kaydı `main`, demo ziyaretçisi `v:<uuid>`. İlk tasarım (tek JSON) ve neden değişti: [Ders 3](dersler/03-veri-modeli.md).
+Kısaca: Kullanıcılar ve oturumlar tabloda; süreç verisi 2.0.0'dan beri **satırlarda** (`lib/store.ts`): öneri başına bir satır (`ws_proposal`), ödül başına bir satır (`ws_reward`), öneri dışı parçalar (`ws_doc`: ayarlar, matris, devir …), yalnız eklenen işlem geçmişi (`ws_audit`) ve silinen öneri izi (`ws_gone`). Süzme, sayım ve yetki öneri metnini okumadan dar tablolardan cevaplanır: `ws_liste` (durum, bölüm, tarih …) ve `ws_kisi` (öneride kimlerin adı geçiyor); ikisini veritabanı tetikleyicileri üretir (`lib/veri/arsiv.ts`). Büyük kurumda eski kapanmış öneriler sayfa sayfa gelir (`app/api/arsiv`, `app/use-arsiv.tsx`), benzer öneri kelime dizininden bulunur (`lib/veri/benzer-dizin.ts`). `workspace` yalnız başlık: her yazmada artan sürüm. Kurum kaydı `main`, demo ziyaretçisi `v:<uuid>`. İlk tasarım (tek JSON) ve neden değişti: [Ders 3](dersler/03-veri-modeli.md).
 
 ## 4. Teknoloji seçimleri: ne, neden, alternatif
 
@@ -131,6 +131,7 @@ Bu tablo bir **harita**: hangi dosya ne iş görüyor. Asıl öğrenme derslerde
 | `worker/index.ts` | Worker giriş noktası: güvenlik başlıkları, dil yönlendirmesi, gece görevi | CSP yalnız kendi adresine izin verir; vitrinde ölçüm servisi için tek istisna açılır. `?lang=` yönlendirmesinde açık yönlendirme açığı kapatıldı |
 | `lib/vitrin.ts` | Canlı demo: ziyaretçiye özel alan (`v:<uuid>`), 45 öneri, günde 600 / IP başına saatte 20 alan sınırı, gece sıfırlama | Ziyaretçiler birbirinin verisini göremez; kullanıcı tablosu ortak olduğu için kişi ekleme demoda kapalı |
 | `lib/similar.ts` | Benzer öneri: küçük harf → dolgu kelimeleri at → çekim eklerini ayır → eş anlamlılar (`lib/benzer/sozcukler.ts` + kurumun listesi) → az geçen kelimeye çok ağırlık → ağırlıklı benzerlik; başlık daha ağır | Ölçüm: `tests/benzer/` (100 örnek) |
+| `lib/veri/arsiv.ts` · `lib/veri/benzer-dizin.ts` | Büyük veri: dar tablo ve tetikleyiciler, `canSee`'nin SQL karşılığı, eski kayıt sayfaları, özet sayılar; kelime dizini | Görme kuralı değişirse `gorur` ve `KISI_*` de değişir; `tests/buyuk-veri.integration.cjs` farkı kırmızı verir |
 | `lib/outbox.ts`, `lib/notify.ts`, `lib/mailer.ts` | Bildirimler önce giden kutusuna yazılır, sonra gönderilir (Microsoft Graph ya da webhook) | Günlük tek gecikme e-postası; kişi "anında / günlük / kapalı" seçer |
 | `lib/rewards.ts` | Puandan ve kazançtan ödül önerisi; İK onayı | Uyan kurallardan **en yüksek kademe** seçilir, yazılış sırası sonucu değiştirmez (`pickRule`); editör çakışan kuralı uyarır (`rewardRuleWarnings`). Maaş bilgisi tutulmaz ("0,5 maaş" gibi kural yazılır). Paylar tam kuruşa yuvarlanır, toplam onaylanan tutara eşit |
 | `lib/proposal-import.ts` | Eski önerileri Excel/CSV ile aktarma: önce kontrol, sonra onay, sonradan geri alma | CSV formül enjeksiyonuna karşı `csvSafe` |

@@ -3,14 +3,25 @@ import { getLocale, intlLocale, translate } from "../lib/i18n";
 // Ödüller (ödül sorumlusu / İK ve sistem yöneticisi): puanlamadan sonra otomatik oluşan ödül kayıtları.
 // Onayla (değeri gerekçeyle değiştirerek), reddet ya da onaylananı bordro dönemiyle "ödendi" işaretle.
 // Maaş bilgisi tutulmaz: "0,5 brüt maaş" talimattır, tutarı İK kendi sisteminde hesaplar.
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Download, Gift } from "lucide-react";
 import type { Proposal, User } from "../lib/model";
 import { currency, gainFigures } from "../lib/model";
 import { REWARD_STATUSES, Reward, rewardText } from "../lib/rewards";
 import { csvText } from "../lib/csv-cell";
+import { hataMetni } from "../lib/hata-metni";
 
+/** Karar bekleyen ve onaylananlar her zaman eldedir; bunlar büyük kurumda sayfa sayfa gelir. */
+const SONUCLANMIS = ["Ödendi", "Reddedildi", "İptal edildi"];
+const SAYFA = 50;
 type Props = {
+  /** Büyük kurumda sonuçlanmış ödüllerin durum başına sayısı. */
+  eskiler?: Record<string, number>;
+  getir?: (
+    durum: string,
+    son: { created: string; id: string } | null,
+    adet: number,
+  ) => Promise<{ oduller: Reward[]; oneriler: Proposal[]; bitti: boolean }>;
   rewards: Reward[];
   proposals: Proposal[];
   users: User[];
@@ -42,6 +53,8 @@ export default function RewardsPage({
   busy,
   command,
   onOpen,
+  eskiler,
+  getir,
 }: Props) {
   const [tab, setTab] = useState<string>("Onay bekliyor");
   const [open, setOpen] = useState<string | null>(null);
@@ -55,20 +68,79 @@ export default function RewardsPage({
     period: thisMonth(),
   });
   const who = (id: string) => users.find((u) => u.id === id);
-  const prop = (id: string) => proposals.find((p) => p.id === id);
-  const list = useMemo(
-    () =>
-      rewards
-        .filter((r) => r.status === tab)
-        .sort((a, b) => b.created.localeCompare(a.created)),
-    [rewards, tab],
+  // Büyük kurumda sonuçlanmış ödüller açılışta gelmez; seçilen sekmeninkiler sayfa sayfa istenir (lib/veri/arsiv.ts).
+  const [inen, setInen] = useState<Record<string, { oduller: Reward[]; oneriler: Proposal[]; bitti: boolean }>>({});
+  const [yukleniyor, setYukleniyor] = useState(false);
+  const [hata, setHata] = useState("");
+  const [bagli, setBagli] = useState(eskiler);
+  if (bagli !== eskiler) {
+    setBagli(eskiler);
+    setInen({});
+  }
+  const uzak = !!eskiler && SONUCLANMIS.includes(tab);
+  const sayfaGetir = async (st: string, adet: number, once = inen[st]) => {
+    const b = await getir!(st, once?.oduller.at(-1) || null, adet);
+    return {
+      oduller: [...(once?.oduller || []), ...b.oduller],
+      oneriler: [...(once?.oneriler || []), ...b.oneriler],
+      bitti: b.bitti,
+    };
+  };
+  const dahaFazla = async () => {
+    setYukleniyor(true);
+    setHata("");
+    try {
+      const y = await sayfaGetir(tab, SAYFA);
+      setInen((o) => ({ ...o, [tab]: y }));
+    } catch (e) {
+      setHata(hataMetni(e));
+    } finally {
+      setYukleniyor(false);
+    }
+  };
+  useEffect(() => {
+    if (uzak && eskiler![tab] && !inen[tab] && !yukleniyor && !hata) dahaFazla();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sekme açılınca ilk sayfa bir kez istenir
+  }, [uzak, tab, inen, hata]);
+  const eldeki = useMemo(
+    () => new Map([...Object.values(inen).flatMap((x) => x.oneriler), ...proposals].map((p) => [p.id, p])),
+    [proposals, inen],
   );
-  const count = (st: string) => rewards.filter((r) => r.status === st).length;
+  const prop = (id: string) => eldeki.get(id);
+  const [gorunen, setGorunen] = useState(SAYFA);
+  const hepsi = useMemo(
+    () =>
+      uzak
+        ? inen[tab]?.oduller || []
+        : rewards.filter((r) => r.status === tab).sort((a, b) => b.created.localeCompare(a.created) || (a.id < b.id ? 1 : -1)),
+    [rewards, tab, uzak, inen],
+  );
+  const list = uzak ? hepsi : hepsi.slice(0, gorunen);
+  const count = (st: string) =>
+    eskiler && SONUCLANMIS.includes(st) ? eskiler[st] || 0 : rewards.filter((r) => r.status === st).length;
   const start = (r: Reward) => {
     setOpen(r.id);
     setForm({ total: String(r.total), reason: "", period: thisMonth() });
   };
-  const exportPayroll = () =>
+  const exportPayroll = async () => {
+    // Bordro listesi ödenenlerin hepsini içerir: inmemiş sayfalar önce tamamlanır, eksik dosya verilmez.
+    let odenen = rewards.filter((r) => r.status === "Ödendi");
+    const baslik = new Map([...eldeki].map(([id, p]) => [id, p.title]));
+    if (eskiler?.["Ödendi"]) {
+      setYukleniyor(true);
+      setHata("");
+      try {
+        let y = inen["Ödendi"];
+        while (!y?.bitti) y = await sayfaGetir("Ödendi", 1000, y);
+        odenen = y.oduller;
+        y.oneriler.forEach((p) => baslik.set(p.id, p.title));
+      } catch (e) {
+        setHata(hataMetni(e));
+        return;
+      } finally {
+        setYukleniyor(false);
+      }
+    }
     download("ivme-odul-bordro-" + thisMonth() + ".csv", [
       [
         "Ödül no",
@@ -82,13 +154,12 @@ export default function RewardsPage({
         "Durum",
         "Bordro dönemi",
       ],
-      ...rewards
-        .filter((r) => ["Onaylandı", "Ödendi"].includes(r.status))
+      ...[...rewards.filter((r) => r.status === "Onaylandı"), ...odenen]
         .flatMap((r) =>
           r.recipients.map((x) => [
             r.id,
             r.proposalId,
-            prop(r.proposalId)?.title || "",
+            baslik.get(r.proposalId) || "",
             who(x.userId)?.name || (x.userId === "anonim" ? "Öneren (anonim)" : x.userId),
             who(x.userId)?.username || "",
             who(x.userId)?.department || "",
@@ -99,6 +170,7 @@ export default function RewardsPage({
           ]),
         ),
     ]);
+  };
 
   return (
     <div className="rewards-page">
@@ -116,7 +188,7 @@ export default function RewardsPage({
         <button
           className="secondary"
           onClick={exportPayroll}
-          disabled={!count("Onaylandı") && !count("Ödendi")}
+          disabled={yukleniyor || (!count("Onaylandı") && !count("Ödendi"))}
         >
           <Download size={16} /> Bordro listesi (Excel)
         </button>
@@ -129,14 +201,30 @@ export default function RewardsPage({
             role="tab"
             aria-selected={tab === st}
             className={tab === st ? "active" : ""}
-            onClick={() => setTab(st)}
+            onClick={() => {
+              setTab(st);
+              setGorunen(SAYFA);
+              setHata("");
+            }}
           >
             {st} <small>{count(st)}</small>
           </button>
         ))}
       </div>
 
-      {!list.length ? (
+      {hata && (
+        <div className="error" role="alert">
+          {hata}{" "}
+          <button className="text-button" onClick={() => setHata("")}>
+            Yeniden dene
+          </button>
+        </div>
+      )}
+      {!list.length && yukleniyor ? (
+        <div className="panel empty" role="status">
+          <p>Ödüller yükleniyor…</p>
+        </div>
+      ) : !list.length ? (
         <div className="panel empty">
           <Gift size={28} aria-hidden />
           <p>Bu durumda ödül kaydı yok.</p>
@@ -371,6 +459,20 @@ export default function RewardsPage({
             );
           })}
         </ul>
+      )}
+      {list.length > 0 && list.length < count(tab) && (
+        <div className="buttons odul-devami">
+          <span className="muted">
+            {`${list.length.toLocaleString(intlLocale())} / ${count(tab).toLocaleString(intlLocale())} ödül gösteriliyor`}
+          </span>
+          <button
+            className="secondary"
+            disabled={yukleniyor}
+            onClick={() => (uzak ? dahaFazla() : setGorunen(gorunen + SAYFA))}
+          >
+            Daha fazla göster
+          </button>
+        </div>
       )}
     </div>
   );

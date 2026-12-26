@@ -97,35 +97,54 @@ export function findSimilar(
   /** Kelime sıklığının ölçüldüğü küme; süzülmüş listeyle arayan (possibleDuplicates) bütün önerileri verir. */
   corpus: Proposal[] = proposals,
 ): SimilarHit[] {
-  const onbellek = new Map<Proposal, { t: Set<string>; h: Set<string> }>();
+  const onbellek = new Map<Proposal, Kokler>();
   const oku = (p: Proposal) => {
     let x = onbellek.get(p);
-    if (!x) {
-      const t = tokenize(p.title, synonyms);
-      x = { t, h: new Set([...t, ...tokenize(p.problem + " " + p.solution, synonyms)]) };
-      onbellek.set(p, x);
-    }
+    if (!x) onbellek.set(p, (x = kokleri(p, synonyms)));
     return x;
   };
   const df = new Map<string, number>();
   for (const p of corpus) for (const k of oku(p).h) df.set(k, (df.get(k) || 0) + 1);
-  const n = corpus.length;
-  // Bölüm adındaki kelimeler ("Toplama") o bölümün her önerisinde geçer; ortak olmaları benzerlik değildir.
-  const bolumKok = new Set(kelimeler([target.operation, ...new Set(corpus.map((p) => p.operation))].join(" ")).map(kok));
-  // +20: yeni kurulumda az öneri varken bir kelimenin bir kez geçmesi onu "nadir" yapmasın.
-  const w = (k: string) =>
-    Math.log((n + 20) / ((df.get(k) || 0) + 1)) * (kalipKok.has(k) ? 0.2 : bolumKok.has(k) ? 0.3 : 1);
+  return puanla(target, proposals.map((p) => ({ p, ...oku(p) })), synonyms, {
+    df: (k) => df.get(k) || 0,
+    n: corpus.length,
+    bolumler: corpus.map((p) => p.operation),
+  }).slice(0, limit);
+}
 
+/** Bir önerinin kökleri: t başlıktakiler, h hepsi. */
+export type Kokler = { t: Set<string>; h: Set<string> };
+export function kokleri(p: { title: string; problem: string; solution: string }, synonyms: string[][] = BOS): Kokler {
+  const t = tokenize(p.title, synonyms);
+  return { t, h: new Set([...t, ...tokenize(p.problem + " " + p.solution, synonyms)]) };
+}
+export type Siklik = { df: (k: string) => number; n: number; bolumler: Iterable<string> };
+/** Kökün ağırlığı: az geçen çok, kalıp söz ve bölüm adı az sayılır. */
+export function agirlikci(target: SimilarInput, s: Siklik) {
+  // Bölüm adındaki kelimeler ("Toplama") o bölümün her önerisinde geçer; ortak olmaları benzerlik değildir.
+  const bolumKok = new Set(kelimeler([target.operation, ...new Set(s.bolumler)].join(" ")).map(kok));
+  // +20: yeni kurulumda az öneri varken bir kelimenin bir kez geçmesi onu "nadir" yapmasın.
+  return (k: string) => Math.log((s.n + 20) / (s.df(k) + 1)) * (kalipKok.has(k) ? 0.2 : bolumKok.has(k) ? 0.3 : 1);
+}
+
+/** Adayları puanlar, eşiği geçenleri sıralar. Bellekten arama (findSimilar) ve dizinden arama (lib/veri/benzer-dizin.ts) aynı
+ * işlevi kullanır: kurum büyüyünce sonuç değişmesin. */
+export function puanla<P extends Pick<Proposal, "id" | "status" | "operation" | "category">>(
+  target: SimilarInput,
+  adaylar: Iterable<{ p: P } & Kokler>,
+  synonyms: string[][],
+  siklik: Siklik,
+) {
+  const w = agirlikci(target, siklik);
   const tBaslik = kokListesi(target.title, synonyms);
   const tHepsi = new Map([...tBaslik, ...[...kokListesi(target.problem + " " + target.solution, synonyms)].filter(([k]) => !tBaslik.has(k))]);
   const agirlik = (k: string, baslikta: boolean) => w(k) * (baslikta ? BASLIK : 1);
   let tKare = 0;
   for (const k of tHepsi.keys()) tKare += agirlik(k, tBaslik.has(k)) ** 2;
 
-  const hits: SimilarHit[] = [];
-  for (const p of proposals) {
+  const hits: { proposal: P; score: number; shared: string[]; sameOperation: boolean; sameCategory: boolean }[] = [];
+  for (const { p, t, h } of adaylar) {
     if (p.id === target.id || p.status === "İptal edildi") continue;
-    const { t, h } = oku(p);
     let ortak = 0, pKare = 0;
     const katki: [string, number][] = [];
     for (const k of h) {
@@ -145,7 +164,7 @@ export function findSimilar(
     const shared = katki.sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k]) => tHepsi.get(k)!);
     hits.push({ proposal: p, score: Math.min(1, Math.round(score * 100) / 100), shared, sameOperation, sameCategory });
   }
-  return hits.sort((a, b) => b.score - a.score).slice(0, limit);
+  return hits.sort((a, b) => b.score - a.score);
 }
 
 /** Bu oranın üstündeki benzerlikte, kabul etmeden önce "aynı konu mu" kararı istenir. */

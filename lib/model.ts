@@ -169,8 +169,12 @@ export type Proposal = {
   /** Eski sistemden toplu aktarımla gelen kayıt: eski numara ve aktarım bilgisi. */
   legacyNo?: string;
   imported?: { at: string; by: string; batch?: string };
+  /** Listeye yeten kısa kayıt (lib/veri/arsiv.ts › kisaKayit): ayrıntı açılınca tamamı istenir. Yalnız istemcide görülür. */
+  kisa?: boolean;
 };
 export type State = {
+  /** Büyük kurumda indirilmemiş eski kayıtların özeti (lib/veri/arsiv.ts). Saklanmaz, yalnız istemciye gider. */
+  arsiv?: import("./veri/arsiv").ArsivOzet;
   proposals: Proposal[];
   matrix: any[];
   units: string[];
@@ -548,7 +552,7 @@ export const ownerCanChange = (p: Proposal, userId: string) =>
     (c) => c.actor !== p.author && c.actor !== p.enteredBy && !(p.coAuthors || []).includes(c.actor),
   );
 
-/** Kullanıcının bir öneriyi görüp göremeyeceği. Sunucu (state, ek, yorum) aynı kuralı kullanır.
+/** Kullanıcının bir öneriyi görüp göremeyeceği. Sunucu (state, ek, yorum) aynı kuralı kullanır; SQL karşılığı lib/veri/arsiv.ts › gorur.
  * Değerlendiriciler, süreçte işlem yaptıkları kayıtları sonraki aşamalarda da görmeye devam eder. */
 export const canSee = (
   p: Proposal,
@@ -669,6 +673,21 @@ export function endorseView<T extends Proposal>(p: T, _viewerId?: string): T {
   const { endorsements: _gizli, ...rest } = p;
   void _gizli;
   return rest as T;
+}
+
+/** İstemciye giden öneri: anonimlik uygulanır; eklerin içeriği değil yalnız adı ve boyutu gider (/api/attachment). */
+export function sunulan(p: any, viewerId: string, users: { id: string; name: string }[]): any {
+  return {
+    // Anonim önerilerde önerenin kimliği yalnızca önerenin kendisine gider.
+    ...endorseView(redactProposal(p, viewerId, users.find((x) => x.id === p.author)?.name), viewerId),
+    attachments: (p.attachments || []).map((a: any, i: number) => ({
+      index: i,
+      name: a.name,
+      kind: a.kind || "",
+      size: Math.round(((a.data || "").length * 3) / 4),
+      type: (a.data || "").slice(5, (a.data || "").indexOf(";")),
+    })),
+  };
 }
 
 export type Campaign = {

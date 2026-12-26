@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import type { State } from "./model";
+import { ACIK_ODUL, arsivSemasi, type Kosul } from "./veri/arsiv";
 
 /* Satır bazlı depolama (Aralık 2026).
  *
@@ -15,6 +16,7 @@ import type { State } from "./model";
  *   ws_reward(ws, id, pid, ord, rev, data) → ödül başına bir satır (26 Aralık 2026); pid önerisi, ord oluşma sırası
  *   ws_audit(ws, seq, rev, data)   → işlem geçmişi; yalnız eklenir
  *   ws_gone(ws, id, rev)           → silinen önerinin izi (açık sekmeler listeden çıkarsın)
+ * Durum, bölüm, tarih gibi sütunlar (ws_liste) ve kişi eşlemesi (ws_kisi): lib/veri/arsiv.ts.
  *
  * İş kuralları (lib/workflow.ts → applyCommand) değişmedi: durum bellekte bütün olarak kurulur, işlem uygulanır, sonra
  * yalnız DEĞİŞEN satırlar yazılır. Her değişen satır okunduğu sürümde mi diye denetlenir (iyimser kilit, satır başına):
@@ -65,6 +67,7 @@ export async function ensureStore() {
     // İyimser kilidin bekçisi: koşul tutmazsa buraya 0 yazılmaya çalışılır, CHECK hatası bütün toplu yazmayı geri alır.
     d().prepare("CREATE TABLE IF NOT EXISTS ws_guard (ok INTEGER NOT NULL CHECK (ok = 1))"),
   ]);
+  await arsivSemasi();
   ready = true;
 }
 
@@ -181,7 +184,7 @@ export type Snapshot = {
  * yazma yolu geçmişin uzunluğunu snap.auditLen'den alır. */
 export async function loadState(
   ws: string,
-  opts: { audit?: boolean; kisi?: string; oneriler?: boolean; odulKisi?: string; oduller?: boolean; yalniz?: { ids: string[]; bolumdekiler?: boolean } | null } = {},
+  opts: { audit?: boolean; kisi?: string; oneriler?: boolean; odulKisi?: string; oduller?: boolean; odulAcik?: boolean; secim?: Kosul; yalniz?: { ids: string[]; bolumdekiler?: boolean } | null } = {},
 ): Promise<{ state: State; version: number; snap: Snapshot } | null> {
   await ensureStore();
   await splitLegacy(ws);
@@ -194,6 +197,8 @@ export async function loadState(
   // Bin kişilik kurumda çalışan her girişte ~3 000 önerinin tamamını çözümlüyordu (14 Aralık 2026 yük testi).
   // oneriler: false → hiç öneri okunmaz (yeni öneri yazmak var olan önerilerin hiçbirine dokunmaz). Anlık görüntü de
   // boş kalır; kaydetme yalnız yeni satırı ekler, okunmamış satırları silinmiş saymaz.
+  // secim: SQL koşuluyla seçilenler (lib/veri/arsiv.ts; yalnız kurumun kendi alanı). audit: true denmedikçe geçmiş okunmaz ama
+  // yalniz'daki gibi eklenebilir.
   // yalniz: yalnız bu öneriler (işlem yolu, IVM-04). Geçmiş de okunmaz ama eklenebilir: eklenen satır sıra numarasını
   // veritabanından alır, eski geçmişe bakılmaz.
   const ps = opts.oneriler === false
@@ -201,13 +206,20 @@ export async function loadState(
     : opts.yalniz
     ? await d()
         .prepare(
-          `SELECT id,ord,rev,data FROM ws_proposal WHERE ws=? AND (id IN (${opts.yalniz.ids.map(() => "?").join(",")})${
+          `SELECT id,ord,rev,data FROM ws_proposal WHERE ws=? AND (id IN (SELECT value FROM json_each(?))${
             opts.yalniz.bolumdekiler
-              ? " OR json_extract(data,'$.operation')=(SELECT json_extract(data,'$.operation') FROM ws_proposal WHERE ws=? AND id=?)"
+              ? ws === "main"
+                ? " OR id IN (SELECT id FROM ws_liste WHERE bolum=(SELECT bolum FROM ws_liste WHERE ?='main' AND id=?))"
+                : " OR json_extract(data,'$.operation')=(SELECT json_extract(data,'$.operation') FROM ws_proposal WHERE ws=? AND id=?)"
               : ""
           }) ORDER BY ord DESC`,
         )
-        .bind(ws, ...opts.yalniz.ids, ...(opts.yalniz.bolumdekiler ? [ws, opts.yalniz.ids[0]] : []))
+        .bind(ws, JSON.stringify(opts.yalniz.ids), ...(opts.yalniz.bolumdekiler ? [ws, opts.yalniz.ids[0]] : []))
+        .all()
+    : opts.secim
+    ? await d()
+        .prepare(`SELECT id,ord,rev,data FROM ws_proposal WHERE ws='main' AND id IN (SELECT id FROM ws_liste WHERE ${opts.secim.sql}) ORDER BY ord DESC`)
+        .bind(...opts.secim.args)
         .all()
     : opts.kisi
     ? await d()
@@ -227,9 +239,11 @@ export async function loadState(
       ? { results: [] }
       : opts.yalniz
       ? await d()
-          .prepare(`SELECT id,rev,data FROM ws_reward WHERE ws=? AND pid IN (${opts.yalniz.ids.map(() => "?").join(",")}) ORDER BY ord`)
-          .bind(ws, ...opts.yalniz.ids)
+          .prepare(`SELECT id,rev,data FROM ws_reward WHERE ws=? AND pid IN (SELECT value FROM json_each(?)) ORDER BY ord`)
+          .bind(ws, JSON.stringify(opts.yalniz.ids))
           .all()
+      : opts.odulAcik
+      ? await d().prepare(`SELECT id,rev,data FROM ws_reward WHERE ${ACIK_ODUL} ORDER BY ord`).all()
       : opts.odulKisi
       ? await d()
           .prepare("SELECT id,rev,data FROM ws_reward WHERE ws=? AND instr(data, ?) > 0 ORDER BY ord")
@@ -238,7 +252,7 @@ export async function loadState(
       : await d().prepare("SELECT id,rev,data FROM ws_reward WHERE ws=? ORDER BY ord").bind(ws).all();
   // Geçmiş her işlemde büyür; çalışan her yenilemede onu okuyup atıyordu (14 Aralık 2026 kurum yük testi).
   const au =
-    opts.audit === false || opts.yalniz
+    opts.audit === false || opts.yalniz || (opts.secim && !opts.audit)
       ? { results: [] }
       : await d().prepare("SELECT seq,data FROM ws_audit WHERE ws=? ORDER BY seq DESC").bind(ws).all();
   const snap: Snapshot = { version: head.version, p: new Map(), d: new Map(), r: new Map(), auditLen: 0, maxOrd: 0, maxSeq: 0 };
@@ -282,11 +296,18 @@ export async function maxOneriNo(ws: string) {
 export async function anonimOnerenler(ws: string) {
   const r = await d()
     .prepare(
-      "SELECT id, json_extract(data,'$.author') AS author FROM ws_proposal WHERE ws=? AND json_extract(data,'$.anonymous') IN (1, 'true')",
+      ws === "main"
+        ? "SELECT id, yazar AS author FROM ws_liste WHERE ?='main' AND anonim=1"
+        : "SELECT id, json_extract(data,'$.author') AS author FROM ws_proposal WHERE ws=? AND json_extract(data,'$.anonymous') IN (1, 'true')",
     )
     .bind(ws)
     .all();
   return rows(r).map((x: any) => ({ id: x.id, author: x.author, anonymous: true }));
+}
+
+/** Bir önerinin ödülleri (eski kaydın ayrıntısı). */
+export async function onerininOdulleri(ws: string, pid: string) {
+  return rows(await d().prepare("SELECT data FROM ws_reward WHERE ws=? AND pid=? ORDER BY ord").bind(ws, pid).all()).map((r: any) => JSON.parse(r.data));
 }
 
 /** Ödülün önerisi (ödül kararı yalnız o öneriyi ve onun ödüllerini okusun diye). */

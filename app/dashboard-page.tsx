@@ -49,6 +49,8 @@ import { csvText } from "../lib/csv-cell";
 
 type Props = {
   proposals: Proposal[];
+  onDonem?: (bas: string) => void;
+  eskiBirim?: string[];
   users: User[];
   operations: string[];
   disabled: string[];
@@ -304,7 +306,7 @@ export default function DashboardPage(props: Props) {
     group: "Genel müdürlük",
   }[level];
   const directorates = Array.from(
-    new Set(props.proposals.map((p) => p.directorate)),
+    new Set([...props.proposals.map((p) => p.directorate), ...(props.eskiBirim || [])]),
   ).sort((a, b) => a.localeCompare(b, "tr"));
   const locations = Array.from(
     new Set(props.proposals.map((p) => p.location || "").filter(Boolean)),
@@ -353,6 +355,10 @@ export default function DashboardPage(props: Props) {
   const from = period
     ? new Date(Date.now() - period * 86400000).toISOString()
     : "";
+  // Büyük kurumda katılım döneminin eski kayıtları ayrıca istenir (app/use-arsiv.tsx).
+  const { onDonem } = props;
+  const bas = from.slice(0, 10);
+  React.useEffect(() => onDonem?.(bas), [bas, onDonem]);
   const part = participation(ps, people, from, threshold, topN);
   const lateBadge = (r: GroupRow) =>
     r.overdue ? <em className="late-chip">{r.overdue} gecikmiş</em> : null;

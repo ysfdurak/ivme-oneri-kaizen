@@ -120,7 +120,7 @@ for (const f of ["lib/vitrin/state.json", "lib/vitrin/en/state.json"]) {
 {
   const page = readFileSync("app/uygulama.tsx", "utf8");
   assert.ok(page.includes('className="card-date"') && page.includes("{date(p.created)}"), "listede gönderim tarihi");
-  assert.ok(/\{!isEmployee && \(\s*<button className="secondary" onClick=\{download\}>/.test(page), "çalışanda CSV yok");
+  assert.ok(/\{!isEmployee && \(\s*<button\s[\s\S]{0,500}Excel'e aktar/.test(page), "çalışanda CSV yok");
   assert.ok(/\{!isEmployee && \(\s*<button\s+className=\{"secondary " \+ \(filters/.test(page), "çalışanda Filtreler yok");
   assert.ok(page.includes("sıfır sayılı süzgeçler gösterilmez"), "boş süzgeç gizli");
 }
