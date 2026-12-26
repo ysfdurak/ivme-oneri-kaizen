@@ -6,6 +6,8 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ## [Yayınlanmadı]
 
+## [2.4.0] - 2026-12-26
+
 ### Hız ve bellek
 - **10.000 öneride işlem (24 Aralık 2026, IVM-04):** yorum, yönlendirme, kazanç, onay gibi tek öneriye dokunan işlemler bütün önerileri değil yalnız o öneriyi okur; kabul yalnız aynı bölümdekilere bakar. Tek yorum 2-4 sn → 0,3 sn; 20 kişi aynı anda işlem yaparken bellek 0,5 GB'ın altında (önce 6 kişide 1,6 GB, 20 kişide sunucu hatası).
 
