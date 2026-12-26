@@ -2890,5 +2890,16 @@
  "Öneride değişiklik yok.": "Nothing has changed in the proposal.",
  "Öneri düzeltildi. {0}": "Proposal edited. {0}",
  "Öneri düzeltildi.": "Proposal edited.",
- "Bu puanla ödül önerisi: {0}. Ödül sorumlusu (İK) onaylar.": "Reward proposal for this score: {0}. The reward owner (HR) approves it."
+ "Bu puanla ödül önerisi: {0}. Ödül sorumlusu (İK) onaylar.": "Reward proposal for this score: {0}. The reward owner (HR) approves it.",
+ "Eski kayıtlar yüklenemedi; bu ekrandaki sayılar eksik.": "Older records could not be loaded; the figures on this screen are incomplete.",
+ "Yeniden dene": "Try again",
+ "Eski kayıtlar yükleniyor: {0} / {1}. Sayılar yükleme bitince tamamlanır.": "Loading older records: {0} / {1}. Figures are complete when loading finishes.",
+ "Eski kayıtların yüklenmesi": "Loading of older records",
+ "Öneri açılıyor": "Opening proposal",
+ "Kaydın ayrıntısı yükleniyor…": "Loading the record's details…",
+ "Eski kayıtlarda aranıyor…": "Searching older records…",
+ "Arama dizini hazırlanıyor; birkaç dakika sonra daha çok sonuç çıkabilir.": "The search index is being prepared; more results may appear in a few minutes.",
+ "Ödüller yükleniyor…": "Loading rewards…",
+ "{0} / {1} ödül gösteriliyor": "Showing {0} of {1} rewards",
+ "Daha fazla göster": "Show more"
 }

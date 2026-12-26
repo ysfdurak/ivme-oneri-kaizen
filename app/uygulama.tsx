@@ -117,6 +117,8 @@ import RewardsPage from "./rewards-page";
 import { DemoGuide } from "./demo-guide";
 import { useBackButton } from "./use-back-button";
 import { aramaKatla } from "../lib/baslik";
+import { arsivEkle, arsivSorgusu, arsivde, listeSuz, odulEkle } from "../lib/liste";
+import { ArsivNotu, useArsiv, type ArsivIstek } from "./use-arsiv";
 import { geriBildirimBaslat, olc, olcumBaslat, type OlcumAyari } from "./olcum";
 import { pickRule, rewardText } from "../lib/rewards";
 import { REPORTS } from "../lib/dashboard";
@@ -506,9 +508,10 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     if (page === "new") window.scrollTo({ top: 0, behavior: "instant" });
   }, [formStep, page]);
   // Pasif kullanıcılar adın yanında işaretlenir; aynı adı taşıyan kişiler departmanla ayırt edilir.
+  const kisiler = React.useMemo(() => new Map(users.map((u) => [u.id, u])), [users]);
   const who = (id: string) => {
     if (id === ANON) return "Anonim çalışan";
-    const u = users.find((u) => u.id === id);
+    const u = kisiler.get(id);
     return u ? u.name + (u.active === 0 ? " (pasif)" : "") : "—";
   };
   const personLabel = (u: User) =>
@@ -571,11 +574,14 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   const gonderiliyor = React.useRef(false); // düğme ekranda pasifleşmeden gelen ikinci basış da aynı kaydı bir daha açmasın
   // Kullanıcı listesinin parmak izi: sunucu liste değişmediyse listeyi yeniden göndermez.
   const usersVersionRef = React.useRef("");
+  // Büyük kurumda indirilmemiş eski kayıtların özeti (lib/veri/arsiv.ts); küçük kurumda yoktur.
+  const arsivRef = React.useRef<State["arsiv"]>(undefined);
   async function refresh(force = false) {
     const known = force ? 0 : versionRef.current;
     const q = new URLSearchParams();
     if (known) q.set("v", String(known));
     if (!force && usersVersionRef.current) q.set("uv", usersVersionRef.current);
+    if (known && arsivRef.current) q.set("s", arsivRef.current.sinir);
     const r = await fetch("/api/state" + (q.size ? "?" + q : ""), {
         cache: "no-store",
       }),
@@ -587,13 +593,15 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     if (b.delta) {
       // Kısmi yenileme: yalnız değişen öneriler geldi (satır bazlı depolama, Aralık 2026). Elimizdeki listeye işlenir;
       // sıra sunucudaki "ord" ile korunur (yeni öneri en üstte). Gelmeyen öneri değişmemiştir.
-      setState((s: any) => (s ? mergeDelta(s, b) : s));
+      setState((s: any) => (s ? { ...mergeDelta(s, b), ...(b.arsiv ? { arsiv: b.arsiv } : {}) } : s));
+      if (b.arsiv) arsivRef.current = b.arsiv;
       setVersion(b.version);
       versionRef.current = b.version;
       return;
     }
     // Kurumun hedef süreleri gecikme hesaplarına uygulanır (Tanımlar > Hedef süreler).
     applyTargetDays(b.state);
+    arsivRef.current = b.state.arsiv;
     setState(b.state);
     setVersion(b.version);
     versionRef.current = b.version;
@@ -673,6 +681,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     if (link.oneri) {
       const p = state.proposals.find((x) => x.id === link.oneri);
       if (p) openWork(p);
+      else if (state.arsiv) selectDetail(link.oneri);
       else alert(link.oneri + " bulunamadı ya da bu öneriyi görme yetkin yok.", true);
     } else if (link.yeni) {
       const operation = state.operations.includes(link.bolum) ? link.bolum : "";
@@ -812,7 +821,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     if (preOnly && (p === "overview" || p === "reports"))
       p =
         user?.role === "reward" &&
-        (!!state?.settings?.rewards?.enabled || (state?.rewards || []).length > 0)
+        (!!state?.settings?.rewards?.enabled || (state?.rewards || []).length > 0 || Object.keys(state?.arsiv?.oduller || {}).length > 0)
           ? "rewards"
           : "tasks";
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -863,7 +872,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     },
     go: (to, id) => {
       if (to !== page) navigate(to);
-      if (id && state?.proposals.some((x) => x.id === id)) {
+      if (id && (state?.arsiv || state?.proposals.some((x) => x.id === id))) {
         selectDetail(id);
         setDetailStack((s) => (s.includes(id) ? s.slice(0, s.indexOf(id) + 1) : [id]));
       } else {
@@ -895,48 +904,26 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
             !["Tamamlandı", "İptal edildi", "Yapılamadı"].includes(a.status),
         ))),
     );
-  const filtered = proposals.filter(
-    (p) =>
-      (page !== "tasks" || myTasks.some((x) => x.id === p.id)) &&
-      (listTab !== "mine" ||
-        p.author === user?.id ||
-        (p.coAuthors || []).includes(user?.id || "")) &&
-      (listTab !== "reviewed" ||
-        (p.author !== user?.id &&
-          (p.evaluator === user?.id ||
-            p.history.some((h) => h.actor === user?.id)))) &&
-      (!search ||
-        // Arama: başlık, numara, öneren, sorumlu, operasyon, alan ve yer.
-        [
-          p.title,
-          p.id,
-          (p as any).legacyNo || "",
-          who(p.author),
-          who(p.owner),
-          p.operation,
-          p.category,
-          p.location || "",
-        ]
-          .join(" ")
-          .replace(/[\s\S]+/, aramaKatla)
-          .includes(aramaKatla(search))) &&
-      (!statusFilter ||
-        (statusFilter === "__late"
-          ? overdueDays(p) > 0
-          : statusFilter === "__imported"
-            ? !!p.legacyNo
-            : p.status === statusFilter)) &&
-      (!unitFilter || waiting(p).includes(unitFilter)) &&
-      (!opFilter || p.operation === opFilter) &&
-      (!deptFilter || p.department === deptFilter) &&
-      (!dirFilter || p.directorate === dirFilter) &&
-      (!authorFilter || p.author === authorFilter) &&
-      (!ownerFilter ||
-        (p.owner === ownerFilter && !CLOSED.includes(p.status))) &&
-      (!catFilter || p.category === catFilter) &&
-      (!locFilter || (p.location || "") === locFilter) &&
-      (!fromFilter || p.created.slice(0, 10) >= fromFilter) &&
-      (!toFilter || p.created.slice(0, 10) <= toFilter),
+  const suzgec = {
+    search,
+    status: statusFilter,
+    unit: unitFilter,
+    op: opFilter,
+    dept: deptFilter,
+    dir: dirFilter,
+    author: authorFilter,
+    owner: ownerFilter,
+    cat: catFilter,
+    loc: locFilter,
+    from: fromFilter,
+    to: toFilter,
+    tab: listTab,
+  };
+  const suzgecAnahtari = JSON.stringify(suzgec);
+  const filtered = React.useMemo(
+    () => (page === "tasks" ? myTasks : proposals).filter(listeSuz(suzgec, user?.id, who)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- süzgeç nesnesi her çizimde yeni; içeriği anahtarla izlenir
+    [suzgecAnahtari, state, users, user?.id, page],
   );
   // Liste sıralaması ve sayfalama (Raporlar sayfası "filtered" listesini sırasız kullanmaya devam eder).
   const stageRank = (st: string) => {
@@ -961,17 +948,100 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         : who(p.owner).toLocaleLowerCase("tr"),
       wait: CLOSED.includes(p.status) ? -1 : Date.now() - Date.parse(p.stageAt),
     })[sortBy.key] ?? p.created;
-  const sorted = filtered.slice().sort((a, b) => {
-    const x = sortValue(a),
-      y = sortValue(b);
-    return (
-      (x < y ? -1 : x > y ? 1 : 0) * sortBy.dir ||
-      b.created.localeCompare(a.created)
-    );
-  });
-  const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const sorted = React.useMemo(
+    () =>
+      filtered
+        .map((p) => [sortValue(p), p] as const)
+        .sort(
+          ([x, a], [y, b]) =>
+            (x < y ? -1 : x > y ? 1 : 0) * sortBy.dir || (a.created < b.created ? 1 : a.created > b.created ? -1 : 0),
+        )
+        .map(([, p]) => p),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sıra değeri yalnız bunlara bağlı
+    [filtered, sortBy.key, sortBy.dir, users],
+  );
+  // Büyük kurum: eski kayıtlardan yalnız açık ekranın gerektirdiği kadarı istenir.
+  const arsiv = state?.arsiv;
+  const arsivQ = page === "list" ? arsivSorgusu(suzgec) : null;
+  // Eskiler yeniden eskiye gelir; bu iki sıralamada ilk sayfalar için hepsi gerekmez.
+  const sirayla = (sortBy.key === "created" && sortBy.dir === -1) || (sortBy.key === "wait" && sortBy.dir === -1);
+  const [panoBas, setPanoBas] = useState("");
+  const [indirilecek, setIndirilecek] = useState(false);
+  const arsivIstek: ArsivIstek | null = !arsiv
+    ? null
+    : ["reports", "definitions"].includes(page)
+      ? { q: "", adet: Infinity }
+      : page === "dashboard"
+        ? { q: "", tarih: panoBas || "0" }
+        : page === "overview" && user?.role === "employee"
+          ? { q: "kapsam=mine", adet: Infinity }
+          : arsivQ !== null
+            ? { q: arsivQ, adet: sirayla && !indirilecek ? pageNo * pageSize : Infinity }
+            : null;
+  const eskiler = useArsiv(arsiv, arsivIstek, (gelen, sinir) =>
+    setState((s) => (s?.arsiv?.sinir === sinir ? arsivEkle(s, gelen) : s)),
+  );
+  // Listede yalnız sırası kesinleşen kayıtlar görünür: henüz inmeyen daha yeni bir kaydın önüne geçen olmaz.
+  const listede = !arsiv || page !== "list" || !arsivIstek || eskiler.yol?.bitti
+    ? sorted
+    : sorted.filter((p) => {
+        const son = eskiler.yol?.son || { tarih: arsiv.sinir, id: "" };
+        const gelmis = p.created > son.tarih || (p.created === son.tarih && p.id >= son.id);
+        return sortBy.key === "wait" && !arsivde(p, arsiv.sinir) ? true : gelmis;
+      });
+  const listeToplam =
+    !arsiv || page !== "list"
+      ? sorted.length
+      : sorted.filter((p) => !arsivde(p, arsiv.sinir)).length +
+        (arsivQ === null ? 0 : (eskiler.yol?.toplam ?? (arsivQ ? 0 : arsiv.toplam)));
+  /** Bütün öneriler içinde koşula uyanların sayısı: indirilmemiş eskiler özetten eklenir. */
+  const say = (kosul: (p: Proposal) => boolean, eskiden: number) =>
+    proposals.filter((p) => !arsivde(p, arsiv?.sinir) && kosul(p)).length + eskiden;
+  // Ayrıntı: listede kısa duran ya da hiç inmemiş eski kayıt açılınca tamamı istenir.
+  const ayrintiEksik = !!detail && !!arsiv && (!p || !!p.kisa);
+  useEffect(() => {
+    if (!ayrintiEksik) return;
+    let canli = true;
+    fetch("/api/arsiv?id=" + encodeURIComponent(detail!), { cache: "no-store" })
+      .then(async (r) => {
+        const b: any = await r.json();
+        if (!r.ok) throw Error(b.error);
+        if (canli)
+          setState((s) =>
+            s
+              ? {
+                  ...s,
+                  proposals: [...s.proposals.filter((x) => x.id !== b.oneri.id), b.oneri],
+                  rewards: odulEkle(s.rewards, b.oduller),
+                }
+              : s,
+          );
+      })
+      .catch((e) => {
+        if (!canli) return;
+        setDetail(null);
+        alert(hataMetni(e), true);
+      });
+    return () => {
+      canli = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız eksik ayrıntı değişince istenir
+  }, [ayrintiEksik, detail]);
+  useEffect(() => {
+    if (!indirilecek || eskiler.yukleniyor) return;
+    setIndirilecek(false);
+    if (!eskiler.hata) download();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- eskiler tamamlanınca bir kez indirir
+  }, [indirilecek, eskiler.yukleniyor]);
+  const onerenler = React.useMemo(
+    () => new Set([...(state?.proposals || []).map((p) => p.author), ...(state?.arsiv?.onerenler || [])]),
+    [state],
+  );
+  // Süzgeçle ilk sayfa gelmeden toplam bilinmez; yarım sayı yerine arandığı yazılır.
+  const araniyor = eskiler.yukleniyor && !eskiler.yol && !!arsivQ;
+  const pageCount = Math.max(1, Math.ceil(listeToplam / pageSize));
   const currentPage = Math.min(pageNo, pageCount);
-  const paged = sorted.slice(
+  const paged = listede.slice(
     (currentPage - 1) * pageSize,
     currentPage * pageSize,
   );
@@ -1002,8 +1072,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     );
   // İlk yıl brüt kazanç: aylık × 12, yıllık, tek seferlik; rapor oluşturucunun "İlk yıl kazanç" ölçüsüyle aynı
   // sayı (lib/model.ts approvedGainTotals). Onay bekleyen kazanç ayrıca yazılır.
-  const { firstYear: annual, pending: pendingAnnual } =
-    approvedGainTotals(proposals);
+  const kazanc = approvedGainTotals(proposals.filter((p) => !arsivde(p, arsiv?.sinir)));
+  const annual = kazanc.firstYear + Math.round(arsiv?.kazanc || 0),
+    pendingAnnual = kazanc.pending + Math.round(arsiv?.bekleyen || 0);
   function openWork(item: Proposal) {
     setCommentText("");
     setDetail(item.id);
@@ -1452,7 +1523,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
               (id !== "rewards" ||
                 ((admin || user.role === "reward") &&
                   (!!state?.settings?.rewards?.enabled ||
-                    (state?.rewards || []).length > 0))),
+                    (state?.rewards || []).length > 0 ||
+                    Object.keys(state?.arsiv?.oduller || {}).length > 0))),
           ).map(([id, label, Icon]) => (
             <button
               key={id}
@@ -1813,7 +1885,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     <div>
                       <span>{isEmployee ? "Önerilerim" : "Toplam öneri"}</span>
                       <strong>
-                        {isEmployee ? mine.length : proposals.length}
+                        {isEmployee ? mine.length : say(() => true, arsiv?.toplam || 0)}
                       </strong>
                     </div>
                     <footer>
@@ -1846,9 +1918,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       <span>Tamamlanan</span>
                       <strong>
                         {
-                          (isEmployee ? mine : proposals).filter(
-                            (p) => p.status === "Tamamlandı",
-                          ).length
+                          isEmployee
+                            ? mine.filter((p) => p.status === "Tamamlandı").length
+                            : say((p) => p.status === "Tamamlandı", arsiv?.durumlar["Tamamlandı"] || 0)
                         }
                       </strong>
                     </div>
@@ -2153,7 +2225,11 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                   {!preOnly && (
                   <div className="buttons">
                     {!isEmployee && (
-                      <button className="secondary" onClick={download}>
+                      <button
+                        className="secondary"
+                        disabled={indirilecek}
+                        onClick={() => (arsiv && arsivQ !== null ? setIndirilecek(true) : download())}
+                      >
                         <Download size={17} /> Excel'e aktar (CSV)
                       </button>
                     )}
@@ -2171,7 +2247,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 >
                   {(() => {
                     // Sayaçlar sayfanın kendi kayıtlarından hesaplanır: İşlerim'de yalnızca senden bekleyen işler.
-                    const base = page === "tasks" ? myTasks : proposals;
+                    const base = page === "tasks" ? myTasks : proposals.filter((p) => !arsivde(p, arsiv?.sinir));
+                    const eskide = (v: string) =>
+                      page === "tasks" || !arsiv ? 0 : v ? arsiv.durumlar[v] || 0 : arsiv.toplam;
                     const chips: [string, string][] =
                       page === "tasks"
                         ? [
@@ -2201,6 +2279,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                             ([v]) =>
                               !v ||
                               v === statusFilter ||
+                              eskide(v) > 0 ||
                               base.some((p) => (v === "__late" ? overdueDays(p) > 0 : p.status === v)),
                           );
                     return chips.map(([v, l]) => (
@@ -2217,7 +2296,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                               v === "__late"
                                 ? overdueDays(p) > 0
                                 : !v || p.status === v,
-                            ).length
+                            ).length + eskide(v)
                           }
                         </strong>
                       </button>
@@ -2338,7 +2417,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         >
                           <option value="">Tüm durumlar</option>
                           <option value="__late">Hedef süreyi aşanlar</option>
-                          {state.proposals.some((p) => p.legacyNo) && (
+                          {(arsiv?.aktarilan || state.proposals.some((p) => p.legacyNo)) && (
                             <option value="__imported">
                               Eski sistemden aktarılanlar
                             </option>
@@ -2408,7 +2487,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           onChange={(e) => setDeptFilter(e.target.value)}
                         >
                           <option value="">Tüm departmanlar</option>
-                          {[...new Set(proposals.map((p) => p.department))]
+                          {[...new Set([...proposals.map((p) => p.department), ...(arsiv?.departmanlar || [])])]
                             .sort((a, b) => a.localeCompare(b, "tr"))
                             .map((x) => (
                               <option key={x}>{x}</option>
@@ -2421,7 +2500,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           onChange={(e) => setDirFilter(e.target.value)}
                         >
                           <option value="">Tüm müdürlükler</option>
-                          {[...new Set(proposals.map((p) => p.directorate))]
+                          {[...new Set([...proposals.map((p) => p.directorate), ...(arsiv?.mudurlukler || [])])]
                             .sort((a, b) => a.localeCompare(b, "tr"))
                             .map((x) => (
                               <option key={x}>{x}</option>
@@ -2435,9 +2514,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         >
                           <option value="">Tüm kişiler</option>
                           {sortedUsers
-                            .filter((x) =>
-                              proposals.some((p) => p.author === x.id),
-                            )
+                            .filter((x) => onerenler.has(x.id))
                             .map((x) => (
                               <option key={x.id} value={x.id}>
                                 {personLabel(x)}
@@ -2559,16 +2636,25 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       <button onClick={() => setSelected([])}>Vazgeç</button>
                     </div>
                   )}
-                  {renderTable(paged, true)}
+                  {arsiv && page === "list" && (eskiler.hata || !sirayla || indirilecek) && (
+                    <ArsivNotu a={eskiler} toplam={arsiv.toplam} />
+                  )}
+                  {paged.length > 0 || !eskiler.yukleniyor
+                    ? renderTable(paged, true)
+                    : sirayla && (
+                        <p className="muted arsiv-araniyor" role="status">
+                          Eski kayıtlarda aranıyor…
+                        </p>
+                      )}
                   <div className="table-footer pager">
                     <span>
-                      {sorted.length
+                      {araniyor ? "Eski kayıtlarda aranıyor…" : listeToplam
                         ? (currentPage - 1) * pageSize +
                           1 +
                           "–" +
-                          Math.min(currentPage * pageSize, sorted.length) +
+                          Math.min(currentPage * pageSize, listeToplam) +
                           " / " +
-                          sorted.length +
+                          listeToplam +
                           " öneri"
                         : "0 öneri"}
                     </span>
@@ -3789,6 +3875,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 </section>
               </>
             )}
+            {arsiv && ["definitions", "dashboard", "reports"].includes(page) && (
+              <ArsivNotu a={eskiler} toplam={arsiv.toplam} />
+            )}
             {page === "definitions" && admin && (
               <DefinitionsPage
                 state={state}
@@ -3807,6 +3896,16 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
             {page === "rewards" && (admin || user.role === "reward") && (
               <RewardsPage
                 rewards={state.rewards || []}
+                eskiler={arsiv?.oduller}
+                getir={async (durum, son, adet) => {
+                  const r = await fetch(
+                    "/api/arsiv?" + new URLSearchParams({ odul: durum, adet: String(adet), ...(son ? { son: son.created + "|" + son.id } : {}) }),
+                    { cache: "no-store" },
+                  );
+                  const b: any = await r.json();
+                  if (!r.ok) throw Error(b.error);
+                  return b;
+                }}
                 proposals={state.proposals}
                 users={users}
                 busy={busy}
@@ -3826,6 +3925,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 org={state.settings?.org}
                 admin={admin}
                 viewer={user}
+                onDonem={setPanoBas}
+                eskiBirim={arsiv?.mudurlukler}
                 onOpenProposal={selectDetail}
                 onOpenOwner={(id) => {
                   navigate("list");
@@ -3886,7 +3987,26 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
           <span>Öneriler</span>
         </button>
       </nav>
-      {p && (
+      {ayrintiEksik && (
+        <div className="drawer-backdrop" onClick={() => setDetail(null)}>
+          <section role="dialog" aria-modal="true" aria-label="Öneri açılıyor" className="drawer">
+            <header className="drawer-header">
+              <span className="eyebrow">{detail}</span>
+              <button className="icon-button" aria-label="Detayı kapat" onClick={() => setDetail(null)}>
+                <X />
+              </button>
+            </header>
+            <div className="drawer-title">
+              {p && <Badge status={p.status} />}
+              <h2>{p?.title || detail}</h2>
+              <p className="muted" role="status">
+                Kaydın ayrıntısı yükleniyor…
+              </p>
+            </div>
+          </section>
+        </div>
+      )}
+      {p && !ayrintiEksik && (
         <div className="drawer-backdrop" onClick={() => setDetail(null)}>
           <section
             role="dialog"

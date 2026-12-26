@@ -205,6 +205,7 @@ docker compose -f compose.yml pull && docker compose -f compose.yml up -d
 
 - 2.0.0'dan beri her öneri veritabanında kendi satırındadır (satır bazlı depolama). Eski tek-kayıt sınırı (≈800 öneri) kalktı; sınırı tek öneri (fotoğraflarıyla birlikte ~2 MB) belirler. Farklı önerilere aynı anda yazan kişiler birbirini beklemez, açık sekmeler 30 sn'de bir yalnız değişen önerileri alır. 1.x verisi yükseltmeden sonraki ilk açılışta kendiliğinden yeni biçime bölünür; **önce yedek alın** (2.0.0 verisini 1.x okuyamaz, geri dönüş yalnız yedekten).
 - Büyük kurumda bilinen sınır (26 Aralık 2026 ölçümü): 10.000 önerinin üstünde birçok müdür aynı anda girerse 2 GB bellek yetmez. Ayrıntı: docs/YUK_TESTI.md.
+- 2.4.0'dan sonraki sürüm ilk açılışta arama ve süzme tablolarını doldurur; çok önerili kurulumda ilk istek birkaç saniye sürer (100.000 öneride yaklaşık 8 sn), sonra tekrarlanmaz. Ek disk: 100.000 öneride yaklaşık 150 MB.
 - 2.4.0'dan sonraki sürüm ödülleri de satırlara böler. Bölme ilk açılışta kendiliğinden olur; **önce yedek alın**: 2.4.0 ve öncesi yeni biçimdeki ödülleri göstermez, geri dönüş yalnız yedekten.
 - Yol B'deki çalışma zamanı (workerd, wrangler yerel kipi) Cloudflare'in buluttaki ürünüyle aynı motorla çalışır, ama Cloudflare bunu sunucu ürünü olarak desteklemez. Pilot, tek tesis ve birkaç yüz kullanıcı için uygundur. Kurum genelinde ve yüksek erişilebilirlik isteniyorsa Yol A önerilir.
 - Tek konteyner, tek veritabanı dosyası. Yatay ölçekleme (birden çok kopya) desteklenmez.

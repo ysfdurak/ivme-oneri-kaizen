@@ -9391,3 +9391,16 @@ b.overdue {
     display: none;
   }
 }
+.arsiv-notu {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.arsiv-notu progress {
+  flex: 1 1 140px;
+  height: 8px;
+  accent-color: currentColor;
+}
+.arsiv-araniyor {
+  padding: 32px 20px;
+  text-align: center;
+}

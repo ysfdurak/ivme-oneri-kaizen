@@ -1,9 +1,11 @@
 import { current, json, usersAt, usersRev, wsId } from "../../../lib/server";
-import { MANAGER_ROLES, canSee, endorseView, redactProposal, redactSideRecords, type Proposal, type User } from "../../../lib/model";
+import { CLOSED, MANAGER_ROLES, canSee, redactSideRecords, sunulan, type Proposal, type User } from "../../../lib/model";
 import { migrateState } from "../../../lib/migrate";
 import { tick } from "../../../lib/outbox";
 import { runSystem } from "../../../lib/system-command";
 import { anonimOnerenler, headVersion, loadChanges, loadDocs, loadState } from "../../../lib/store";
+import { acilis, arsivOzeti, arsivSiniri, gorur, isBekleyen, kisaKayit, ve } from "../../../lib/veri/arsiv";
+import { dizinGerek, dizinle } from "../../../lib/veri/benzer-dizin";
 import { env } from "cloudflare:workers";
 /** Çalışma alanını kullanıcının görme yetkisine göre süzerek döner.
  * - Ek dosyaların içeriği gönderilmez; yalnızca adı ve boyutu gider (içerik /api/attachment ile istenir).
@@ -46,18 +48,12 @@ export async function GET(req: Request) {
       ...kisiler,
     });
   const appUrl = String((env as any).APP_URL || new URL(req.url).origin).replace(/\/$/, "");
-  const fullState = async () => migrateState((await loadState(ws))!.state, allUsers);
-  const present = (p: any) => ({
-    // Anonim önerilerde önerenin kimliği yalnızca önerenin kendisine gider.
-    ...endorseView(redactProposal(p, u.id, allUsers.find((x: any) => x.id === p.author)?.name), u.id),
-    attachments: (p.attachments || []).map((a: any, i: number) => ({
-      index: i,
-      name: a.name,
-      kind: a.kind || "",
-      size: Math.round(((a.data || "").length * 3) / 4),
-      type: (a.data || "").slice(5, (a.data || "").indexOf(";")),
-    })),
-  });
+  // Günlük işler (hatırlatma, izin geçişi) yalnız iş bekleyen önerilere bakar; kurumun alanında kapanmışlar okunmaz.
+  const fullState = async () => {
+    const secim = ws === "main" ? isBekleyen((await loadDocs(ws, ["settings"])).settings) : undefined;
+    return migrateState((await loadState(ws, { secim, audit: secim ? false : undefined }))!.state, allUsers);
+  };
+  const present = (p: any) => sunulan(p, u.id, allUsers);
 
   // Bütün ödülleri yalnız ödül sorumlusu (İK) ve yönetici görür; ötekiler için yalnız kendi ödülleri okunur.
   const odulKisi = ["admin", "reward"].includes(u.role) ? undefined : u.id;
@@ -78,7 +74,15 @@ export async function GET(req: Request) {
       } catch (err) {
         console.error("Günlük bildirim hatası", err);
       }
+      // Elinde arşiv özeti olan istemci (s): eski bir kayıt değiştiyse özet de yenilenir.
+      const sinir = new URL(req.url).searchParams.get("s");
+      const ozet =
+        sinir && ws === "main" && (ch.gone.length || part.proposals.some((p) => p.created < sinir))
+          ? await arsivOzeti(sinir, gorur(u as User, { users: allUsers, matrix: part.matrix, settings: part.settings }), u.id, !odulKisi)
+          : null;
+      await dizinIsle(ws, docs.settings);
       return json({
+        ...(ozet ? { arsiv: ozet } : {}),
         delta: true,
         version: head,
         ...kisiler,
@@ -92,20 +96,35 @@ export async function GET(req: Request) {
 
   // Çalışan (yönetici, müdür, ödül sorumlusu değil) yalnız kimliğinin geçtiği önerileri görebilir: yalnız onlar okunur.
   const calisan = u.role !== "admin" && u.role !== "reward" && !MANAGER_ROLES.includes(u.role);
-  const loaded = await loadState(ws, { audit: u.role === "admin", kisi: calisan ? u.id : undefined, odulKisi });
+  // Büyük kurum: kişinin gördüğü kapanmış öneri çoksa yalnız açık işler ve son dönem gelir; eskiler sayfa sayfa istenir
+  // (/api/arsiv) ve sayıları özetten okunur (27 Aralık 2026).
+  const g = ws === "main" ? await gorurKosulu(ws, u as User, allUsers) : null;
+  const sinir = ws === "main" ? await arsivSiniri(g) : null;
+  const loaded = await loadState(ws, {
+    audit: u.role === "admin",
+    odulKisi,
+    odulAcik: !!sinir && !odulKisi,
+    ...(sinir
+      ? { secim: ve(acilis(sinir, (await loadDocs(ws, ["settings"])).settings, !odulKisi), g) }
+      : g
+        ? { secim: g }
+        : { kisi: calisan ? u.id : undefined }),
+  });
   if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
+  // Bütün öneriler elde değil: önerenler ve günlük işin önerileri ayrıca okunur.
+  const dar = calisan || !!g || !!sinir;
   const state = migrateState(loaded.state, allUsers);
   // Yan kayıtlar (ödül, devir) gizlemeden önce, tüm öneriler elimizdeyken hesaplanır (GH-009).
   // Süzülerek yüklenen durumda anonim önerilerin listesi ayrıca okunur (ödül kaydındaki önereni gizlemek için).
   const side = redactSideRecords(
-    calisan ? { ...state, proposals: (await anonimOnerenler(ws)) as any } : state,
+    dar ? { ...state, proposals: (await anonimOnerenler(ws)) as any } : state,
     u,
   );
   // Günlük bildirim işleri (gecikme hatırlatması, özet) uygulama kullanıldıkça kendiliğinden çalışır.
   // Süzülmüş durum bütün önerileri içermez: günlük iş çalışacaksa bütün alan ayrıca kurulur.
   try {
     // İzni bugün başlayanların işleri (kurum "müdürüne geçsin" dediyse) günde bir kez, aynı anda taşınır.
-    if ((await tick(calisan ? fullState : state, appUrl)).ran) await runSystem(ws, { action: "applyLeaves" }, null, appUrl);
+    if ((await tick(dar ? fullState : state, appUrl)).ran) await runSystem(ws, { action: "applyLeaves" }, null, appUrl);
   } catch (err) {
     console.error("Günlük bildirim hatası", err);
   }
@@ -117,7 +136,9 @@ export async function GET(req: Request) {
         org: state.settings?.org,
       }),
     )
-    .map(present);
+    .map((p: any) => (sinir && CLOSED.includes(p.status) ? kisaKayit(present(p), u.id) : present(p)));
+  if (sinir) state.arsiv = await arsivOzeti(sinir, g, u.id, !odulKisi);
+  await dizinIsle(ws, state.settings);
   if (u.role !== "admin") state.audit = [];
   state.rewards = side.rewards;
   state.transfers = side.transfers;
@@ -129,3 +150,18 @@ export async function GET(req: Request) {
   return json({ state, version: loaded.version, ...kisiler });
 }
 
+const gorurKosulu = async (ws: string, u: User, users: any[]) => {
+  if (u.role === "admin") return null;
+  const docs = await loadDocs(ws, ["settings", "matrix"]);
+  const s = migrateState({ ...docs, matrix: docs.matrix || [], proposals: [], audit: [] } as any, users);
+  return gorur(u, { users, matrix: s.matrix, settings: s.settings });
+};
+
+/** Benzer öneri dizini kullanım sırasında azar azar ilerler: ilk kurulumda arama isteği beklemesin. */
+async function dizinIsle(ws: string, settings: any) {
+  try {
+    if (await dizinGerek(ws)) await dizinle(settings?.synonyms || [], 0);
+  } catch (err) {
+    console.error("Benzer öneri dizini hatası", err); // Dizin sorunu ekranı bozmaz.
+  }
+}

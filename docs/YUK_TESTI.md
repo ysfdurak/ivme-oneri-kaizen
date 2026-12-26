@@ -184,9 +184,25 @@ sınırı 2 MB'tır, yani yaklaşık 3.700 ödül (bulutta denenmedi). Artık ö
 | Ödül kararı | ölçülmedi | ölçülmedi | 0,03–0,12 sn |
 | 10 müdür aynı anda | 9 sn, 2,2 GB | 8'i hata, çalışma zamanı düştü | denenmedi |
 
-**Kalan sınır:** müdür, direktör, İK ve yönetici ekranı, benzer öneri uyarısı ve tanınma ekranı bütün önerileri belleğe alıyor.
-Kurum kabının sınırı 2 GB; 10.000 öneride 10 müdür aynı anda açınca bu aşılıyor. 100.000 öneride tek bir benzer öneri uyarısı
-çalışma zamanını düşürdü (7 GB'lık deneme makinesinde), o sırada gelen öteki istekler de hata aldı.
+**Sütunlar, kelime dizini ve sayfa sayfa eski kayıtlar (27 Aralık 2026, 2.4.0 sonrası).** Süzme ve sayım öneri metnine
+dokunmadan dar bir tablodan (`ws_liste`), yetki `ws_kisi` eşlemesinden okunur. Açılışta açık işler ve en yeni 1.000 kapanmış
+öneri gelir; kişinin gördüğü kapanmış öneri 3.000'i geçmiyorsa her şey eskisi gibi tek seferdedir. Benzer öneri kelime
+dizininden bulunur (`lib/veri/`). Aynı makine, aynı veri, tek kişi:
 
-Yapılacak: ekranlarda açık işleri ve son dönemi yüklemek, eskileri sayfa sayfa getirmek; benzer öneriyi bütün metin yerine
-arama diziniyle bulmak.
+| Ölçü, 100.000 öneri ve 52.870 ödül | Önce | Sonra |
+|---|---|---|
+| Çalışanın ekranı | 1,2 sn | 0,1–0,2 sn |
+| Müdürün ekranı | 8,6 sn | 0,5 sn |
+| Yöneticinin ekranı | 22 sn, 320 MB | 0,9 sn, 10 MB |
+| Benzer öneri uyarısı | 16 sn, çalışma zamanı düştü | 0,06 sn |
+| Tanınma ekranı | ölçülmedi | 0,5–0,6 sn |
+| Listede arama (tarayıcıda) | bütün liste inince | 0,5 sn |
+| Raporlar ekranı (bütün kayıtlar iner) | açılıştaki 22 sn'nin içinde | 13 sn, ilerleme çubuğuyla |
+| 10 müdür aynı anda | denenmedi (30.000'de 8'i hata) | 4 sn, hatasız, 0,75 GB |
+
+10.000 öneride 10 müdür aynı anda: 9 sn ve 2,2 GB'tan 1,8 sn ve 0,65 GB'a indi. Yükseltmeden sonraki ilk istek tabloları doldurur:
+100.000 öneride bir kez 8 sn. Kelime dizini kullanım sırasında azar azar kurulur (toplam ~11 sn iş).
+
+**Kalan sınır:** toplu aktarım, bölüm birleştirme ve ad değiştirme gibi seyrek yönetici işlemleri ile (varsayılan kapalı) MCP hâlâ
+bütün önerileri belleğe alır. Raporlar ve Tanımlar ekranı bütün kayıtları indirir (100.000'de ~116 MB); süreler aynı makinedeki
+tarayıcıdan ölçüldü, yavaş bağlantıda uzar.

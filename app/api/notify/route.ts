@@ -1,5 +1,6 @@
 import { translate as tr } from "../../../lib/i18n";
-import { loadState } from "../../../lib/store";
+import { loadDocs, loadState } from "../../../lib/store";
+import { isBekleyen } from "../../../lib/veri/arsiv";
 import { current, db, json, sameOrigin, showcase, users } from "../../../lib/server";
 import { migrateState } from "../../../lib/migrate";
 import { graphOturumunuUnut, providerInfo } from "../../../lib/mailer";
@@ -59,7 +60,7 @@ export async function POST(req: Request) {
     return json({ ok: true, ...(await processOutbox(30)) });
   }
   if (b.action === "run") {
-    const loaded = await loadState("main");
+    const loaded = await loadState("main", { secim: isBekleyen((await loadDocs("main", ["settings"])).settings), audit: false });
     if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
     const state = migrateState(loaded.state, await users());
     return json({ ok: true, ...(await tick(state, appUrl(req), true)) });
