@@ -17,7 +17,7 @@ const eski: any[] = [
   { id: "C", title: "Forklift şarj alanı", problem: "Şarj alanı dağınık.", solution: "Şarj istasyonları yeniden yerleşsin.", operation: "Depolama", status: "Tamamlandı" },
 ];
 
-console.log("1) Kelime kökleri (ilk 5 harf, dolgu kelimeleri atılmış):");
+console.log("1) Kelime kökleri (çekim ekleri ayrılmış, dolgu kelimeleri atılmış):");
 console.log("   yeni başlık :", [...tokenize(yeni.title)].join(" · "));
 console.log("   yeni metin  :", [...tokenize(yeni.problem + " " + yeni.solution)].join(" · "));
 console.log("\n2) Puanlar (eşik " + SIMILAR_THRESHOLD + "; altı listelenmez):");
@@ -25,11 +25,11 @@ const sonuc = findSimilar(yeni, eski, [], 5);
 for (const h of sonuc) console.log(`   ${h.proposal.id} "${h.proposal.title}" → ${h.score}  ortak: ${h.shared.join(", ")}`);
 for (const p of eski) if (!sonuc.some((h) => h.proposal.id === p.id)) console.log(`   ${p.id} "${p.title}" → eşiğin altında`);
 
-console.log("\n3) Zayıf nokta: 'ilk 5 harf' kökleme");
-for (const [a, b] of [["araç", "araçlar"], ["bekleme", "beklenti"], ["palet", "paletler"]])
+console.log("\n3) Kökleme: aynı kelimenin biçimleri");
+for (const [a, b] of [["araç", "araçlar"], ["bekleme", "beklenti"], ["palet", "paletler"], ["akü", "aküsünün"], ["bekleme", "bekliyor"]])
   console.log(`   ${a.padEnd(8)} → ${[...tokenize(a)][0] ?? "(atıldı)"}   ${b.padEnd(9)} → ${[...tokenize(b)][0]}`);
 
-console.log("\n4) Eş anlamlı eklenince ('araç' = 'kamyon'):");
-const kamyon = [{ ...eski[0], id: "D", title: "Kamyon kabulünde randevu", problem: "Tedarikçi kamyonları aynı saatte geliyor.", solution: "Saatlik randevu planı yapılsın." }];
+console.log("\n4) Eş anlamlı eklenince ('araç' = 'çekici'):");
+const kamyon = [{ ...eski[0], id: "D", title: "Çekici kabulünde sıra", problem: "Tedarikçi çekicileri aynı saatte geliyor.", solution: "Saatlik randevu planı yapılsın." }];
 console.log("   eş anlamsız :", findSimilar(yeni, kamyon, [], 5)[0]?.score ?? "eşiğin altında");
-console.log("   eş anlamlı  :", findSimilar(yeni, kamyon, [["araç", "kamyon", "tır"]], 5)[0]?.score ?? "eşiğin altında");
+console.log("   eş anlamlı  :", findSimilar(yeni, kamyon, [["araç", "çekici"]], 5)[0]?.score ?? "eşiğin altında");

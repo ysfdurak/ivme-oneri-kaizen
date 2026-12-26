@@ -7,6 +7,7 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 ## [Yayınlanmadı]
 
 ### Düzeltildi
+- **Benzer öneri araması yanlış sonuç veriyordu (kör test, 27 Aralık 2026):** yalnız bölüm adı ya da "süresinin azaltılması" gibi kalıp sözler ortak diye ilgisiz öneriler çıkıyor, aynı konudaki öneri kaçıyordu. Artık az geçen kelime çok, her yerde geçen az puan alır; çekim ekleri ayrılır ("akü", "aküleri", "aküsü" aynı kelime); hazır depo ve üretim eş anlamlıları gelir, kurumun listesi bunlara eklenir. 100 örneklik deneme setinde karşılığı bulunan 60 öneriden 32 yerine 56, karşılığı olmayan 40 öneride boş uyarı 14 yerine 8. / Similar-proposal search now weights rare words, strips Turkish suffixes and ships with built-in synonyms.
 - **Ödül çoğalınca karar kaydedilemiyordu (26 Aralık 2026):** bütün ödüller tek kayıtta tutuluyordu; kayıt veritabanının satır sınırına gelince (Cloudflare'de yaklaşık 3.700, kendi sunucunda yaklaşık 15.700 ödül) ödül kararı hata veriyordu. Artık ödül başına bir satır var; eski kayıt ilk açılışta kendiliğinden bölünür. **Yükseltmeden önce yedek alın**, 2.4.0 yeni biçimi okumaz. Başkasının ödülü değişince çalışanın ekranı baştan yüklenmez. Test: `tests/odul-satirlari.integration.cjs`. / Rewards are stored one per row; approvals no longer fail once thousands of rewards accumulate. Back up before upgrading.
 
 ## [2.4.0] - 2026-12-26

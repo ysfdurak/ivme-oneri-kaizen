@@ -1,0 +1,103 @@
+# Benzer öneri deneme seti (27 Aralık 2026). Satır: beklenen katalog başlığı|bölüm|başlık|sorun|çözüm
+# "=" ile başlayan: aynı konu (birden çok karşılık ";" ile). "-" ile başlayan: katalogda karşılığı yok.
+# Tek sıradaki satırlar ayar için, çift sıradakiler yalnız son denetim içindir; çift sıradakilere bakarak ayar yapılmaz.
+=Forklift akülerinin şarj kuralı|Bakım|Forkliftin aküsü çabuk bitiyor|Yarım şarjla takıp çıkarıyoruz, akü bir yılda bitiyor.|Akü iyice boşalmadan şarja takılmasın.
+=Streç tüketiminin standartlaştırılması|Sevkiyat|Streç film israfı azaltılsın|Herkes kafasına göre sarıyor, film çok gidiyor.|Kaç tur atılacağı palet cinsine göre belli olsun.
+=Raf yük etiketlerinin yenilenmesi|Depolama|Rafın kaç kilo taşıdığı yazmıyor|Eski yazılar okunmuyor, ağır malı yukarı koyuyorlar.|Raf ayaklarına kilo yazan yeni etiket yapıştırılsın.
+=Raf adres etiketlerinin büyütülmesi|Depolama|Üst raf numaralarını göremiyoruz|Forklifttten yukarıdaki göz numarası seçilmiyor, yanlış yere koyuyoruz.|Numaralar büyük ve renkli yazılsın.
+=Hasarlı ürün alanının ayrılması|Depolama|Kırık mallar sağlamların yanında duruyor|Hasarlı mal rafta kalıyor, bazen müşteriye gidiyor.|Kırık ürünler için ayrı bir köşe olsun, sistemde de kapatılsın.
+=Rampa önünde palet birikmesinin önlenmesi|Mal Kabul|Rampada paletler yığılıyor|Forklift geçemiyor, yürüyecek yer kalmıyor.|Rampanın önünde bekleyecek palet sayısına sınır konsun.
+=Kontrol masasına büyüteçli lamba|Kalite Kontrol|Küçük parçaya bakarken gözümüz yoruluyor|Işık az, ufak çizikleri seçemiyoruz.|Masalara büyüteçli ışık alınsın.
+=Toplama arabalarına bölmeli kasa|Toplama|Arabada siparişler birbirine karışıyor|Birkaç siparişi aynı anda topluyoruz, paketlemede ayırmak zor oluyor.|Arabaya gözlü kutu konsun.
+=Toplayıcı arabalarına tekerlek bakımı|Toplama|Toplama arabası zor itiliyor|Tekerleri dönmüyor, dolu olunca belimiz ağrıyor.|Tekerler ayda bir yağlansın, bozuk olan değişsin.
+=Toplayıcı eldivenlerinin dokunmatik uyumlu olması|Toplama|Eldivenle el terminali çalışmıyor|Her okutmada eldiven çıkarıyoruz.|Ekrana dokunabilen eldiven alınsın.
+=Toplama listesinin raf sırasına dizilmesi;Toplama rotasının dalga bazlı planlanması|Toplama|Aynı koridora defalarca giriyoruz|Liste karışık geliyor, boşuna yürüyoruz.|Ürünler yürüyüş sırasına göre gelsin.
+=Koridor sonuna boş kasa istasyonu|Toplama|Boş kasa için başa dönüyoruz|Kasa dolunca ta girişe kadar yürümek gerekiyor.|Koridorların ucuna boş kasa bırakılsın.
+=Benzer ambalajlı ürünlerin ayrı gözlere konması|Toplama|Kutusu aynı olan bedenleri karıştırıyoruz|M ile L yan yana, yanlışını alıyoruz.|Birbirine benzeyen ürünler yan yana durmasın.
+=Eksik toplama için anlık uyarı|Toplama|Eksik ürün sevkiyatta ortaya çıkıyor|Az topladığımızı kimse söylemiyor.|El terminali adet tutmayınca ses versin.
+=İade kabulünün ayrı rampaya alınması|Mal Kabul|İadeler normal araçlarla aynı kapıda sıra bekliyor|Müşteriden dönen mal ile tedarikçi kamyonu karışıyor.|İade için ayrı kapı olsun.
+=Randevu saatlerinin araç tipine göre ayrılması|Mal Kabul|Tırlarla kamyonetler aynı saatte geliyor|Rampada sıra oluyor, 40 dakika bekleyen var.|Büyük araçlara ayrı saat verilsin.
+=Irsaliye kontrolünün el terminaline taşınması|Mal Kabul|İrsaliyeyi kalemle işaretlemek uzun sürüyor|Kâğıttan tek tek bakıyoruz.|Barkodu okutup sistemde karşılaştıralım.
+=Kabul belgelerinin günlük arşivlenmesi|Mal Kabul|Eski irsaliyeleri bulamıyoruz|Evrak masada yığılı, muhasebe sorunca arıyoruz.|Kâğıtlar taranıp numarayla saklansın.
+=Hasarlı koli fotoğrafının kabulde zorunlu olması|Mal Kabul|Ezik gelen kolinin resmi çekilsin|Tedarikçi biz sağlam yolladık diyor, kanıtımız yok.|Fotoğraf eklemeden kabul bitmesin.
+=Palet çözme alanına ergonomik makaslı masa|Mal Kabul|Palet bozarken belimiz ağrıyor|Alttaki koliler için eğilip kalkıyoruz.|Yükselip alçalan masa alınsın.
+=Rampa kapılarına hava perdesi|Mal Kabul|Kışın kabul alanı buz gibi|Kapı hep açık, ısıtıcı yetişmiyor.|Kapılara sıcak hava üfleyen perde takılsın.
+=Son kullanma tarihinin kabulde okutulması|Mal Kabul|Miadı yakın ürün geliyor, fark etmiyoruz|Ay sonunda çöpe atıyoruz.|SKT okutulsun, yakınsa sistem uyarsın.
+=Koli sayımında tartı ile doğrulama|Mal Kabul|Karışık palette koli saymak zor|Gözle sayınca eksik çıkıyor.|Paleti tartıp ağırlığından anlayalım.
+=Koridor aydınlatmasının hareket sensörüne bağlanması|Depolama|Arka koridorun ışıkları boşuna yanıyor|Kimse yokken bile lambalar açık.|Biri girince yanan lamba olsun.
+=Raf ayağı darbe koruyucuları|Depolama|Forklift raf ayaklarına çarpıyor|Köşedeki direkler yamuldu.|Direklerin önüne koruma demiri konsun.
+=Boş lokasyonların günlük raporlanması;Yerleştirmede en yakın boş göz önerisi|Depolama|Boş yer aramakla vakit geçiyor|Hangi göz boş bilmiyoruz, paletle dolaşıyoruz.|Sabah boş gözlerin listesi verilsin.
+=Yangın koridorlarının zemin işaretlemesi|Depolama|Acil çıkışın önüne palet koyuyorlar|Yangın yolu kapanıyor.|Yere kırmızı çizgi çekilsin.
+=Hızlı dönen ürünlerin bel hizasına alınması|Depolama|Çok satan ürünler en altta|Sürekli eğilip alıyoruz.|En çok toplananlar orta raflara gelsin.
+=Sayım farklarının nedeniyle kaydedilmesi|Depolama|Sayımda hep aynı göz açık veriyor|Düzeltip geçiyoruz, niye olduğunu yazan yok.|Fark girerken sebebi de seçilsin.
+=Koli boyutunun ürüne göre önerilmesi|Sevkiyat|Küçük ürüne kocaman koli kullanılıyor|İçini kâğıtla dolduruyoruz.|Program hangi koliyi alacağımızı söylesin.
+=Yükleme fotoğrafının araç kapanmadan çekilmesi|Sevkiyat|Araca yüklenen malın resmini çekelim|Müşteri kırık geldi diyor, ispat edemiyoruz.|Kapı kapanmadan fotoğraf alınsın.
+=Sevkiyat etiketlerinde çift kontrol|Sevkiyat|Palet yanlış araca yükleniyor|Etikete gözle bakıyoruz, karışıyor.|Yüklerken barkod okutulsun, tutmazsa izin vermesin.
+=Yükleme sırasının rota sırasına göre yapılması|Sevkiyat|Son inecek mal öne yükleniyor|Şoför her durakta paletleri indirip bindiriyor.|İlk teslim edilecek en son yüklensin.
+=Paketleme masası yüksekliğinin ayarlanabilir olması|Sevkiyat|Paketleme tezgâhı alçak kalıyor|Uzun arkadaşlar kambur çalışıyor.|Boyuna göre inip kalkan tezgâh olsun.
+=Rampa atamasının ekranda gösterilmesi|Sevkiyat|Hangi kamyon hangi kapıya belli değil|Şoförler telefonla soruyor.|Duvara kapı numarasını gösteren televizyon asılsın.
+=Palet streç makinesinin yer değişimi|Sevkiyat|Sarma makinesi çok uzakta|Her palet için hattın öbür ucuna gidiyoruz.|Makineyi rampanın yanına alalım.
+=Araç doluluk oranının artırılması|Sevkiyat|Kamyonlar yarı boş gidiyor|Aynı semte günde iki sefer yapılıyor.|Siparişler tek arabada birleşsin.
+=Boş palet iadesinin takip edilmesi|Sevkiyat|Müşterideki paletlerimiz geri gelmiyor|Her ay yenisini satın alıyoruz.|Kaç palet gitti yazılsın, dönmezse parası alınsın.
+=Boş dönüşlerin planlanması;Rota bazında dönüş yükü eşleştirmesi|Nakliye|Araç dönüşte boş geliyor|Giderken dolu, gelirken yük yok.|Yol üstündeki tedarikçiden mal alınsın.
+=Lastik basıncının haftalık kontrolü|Nakliye|Teker havaları düşük gidiyor|Mazot çok yakıyor, lastik erken bitiyor.|Haftada bir hava ölçülsün.
+=Rölantide bekleme süresinin raporlanması|Nakliye|Kamyon beklerken motor açık|Boşuna mazot gidiyor.|Uzun süre çalışır bırakana uyarı gitsin.
+=Sürücü teslim belgelerinin dijitalleşmesi|Nakliye|İmzalı kâğıt geç geliyor|Faturayı kesemiyoruz.|Müşteri telefondan imzalasın.
+=Teslim kanıtının fotoğrafla alınması|Nakliye|Müşteri mal gelmedi diyor|İmzadan kimin aldığı anlaşılmıyor.|Kapıda resim çekilsin.
+=Araç içi yük sabitleme kayışları|Nakliye|Virajda mallar devriliyor|Koliler ezik iniyor.|Kasaya bağlama kemeri konsun.
+=Model değişim süresinin kısaltılması (SMED)|Montaj Hattı|Kalıp değiştirmek bir saat sürüyor|Hat durunca malzemeyi arıyoruz.|Her şey önceden hazır olsun, çabuk takılsın.
+=Operatör değişiminde standart iş kartı;İstasyon başına görsel iş talimatı|Montaj Hattı|Yeni gelen işi yanlış yapıyor|Herkes farklı anlatıyor.|Makinenin başına resimli anlatım asılsın.
+=Malzeme besleme sıklığının kanbanla yönetilmesi|Montaj Hattı|Hatta malzeme bitince duruyoruz|Depoya gidip kendimiz getiriyoruz.|İki kutu olsun, biri bitince doldurulsun.
+=Hurda parçaların ayrı kutuda toplanması|Montaj Hattı|Bozuk parçalar çöpe atılıyor|Kaç tane bozuk çıktı bilmiyoruz.|Kırmızı kutuya atalım, akşam sayalım.
+=Vardiya devrinde açık işlerin tahtası|Montaj Hattı|Gececiler neyi yarım bıraktı bilmiyoruz|Sabah işe geç başlıyoruz.|Devirde yarım işler panoya yazılsın.
+=Parça kutularının operatöre doğru eğimli rafı|Montaj Hattı|Parçaya uzanmak omzumuzu ağrıtıyor|Kutular düz ve uzakta duruyor.|Raf bize doğru eğik olsun.
+=Kompresör kaçaklarının haftalık taranması|Bakım|Hava hortumları tıslıyor|Kompresör hiç susmuyor, elektrik yazıyor.|Her hafta kaçak aransın.
+=Bakım atölyesinde gölge pano|Bakım|Anahtar takımı hiç yerinde değil|Alet aramaktan iş yapamıyoruz.|Duvara her aletin şekli çizilsin, eksik belli olsun.
+=Arıza bildiriminin telefondan alınması|Bakım|Makine bozulunca bakımcıyı arayıp bulmak zor|Ofise kadar yürüyoruz.|Makinedeki kodu telefonla okutup haber verelim.
+=Yedek parça minimum stok takibi|Bakım|Parça bitince haberimiz oluyor|Makine duruyor, pahalıya acele alıyoruz.|Azalınca kendiliğinden sipariş açılsın.
+=Yağlama noktalarının renk kodlaması|Bakım|Makineye yanlış yağ konuyor|Redüktör bozuldu.|Hangi yağ nereye boyayla belli olsun.
+=Hata kodlarının tek listede toplanması|Kalite Kontrol|Aynı kusura herkes başka isim veriyor|Rapor çıkaramıyoruz.|Kusur adları listeden seçilsin.
+=Kontrol sonuçlarının kâğıttan tablete taşınması|Kalite Kontrol|Ölçümleri önce kâğıda sonra bilgisayara yazıyoruz|İki kere iş yapıyoruz.|Doğrudan tablete girelim.
+=Ölçüm cihazı kalibrasyon hatırlatması;Tork aletlerinin kalibrasyon etiketi|Kalite Kontrol|Kumpasın kalibrasyonu geçmiş|Denetçi buldu, bizim haberimiz yoktu.|Günü yaklaşınca mail gelsin.
+=Kırtasiye siparişlerinin ayda bire indirilmesi|Satın Alma|Kalem kâğıt için her hafta kargo ödüyoruz|Ufak ufak alınıyor.|Herkes ihtiyacını yazsın, ayda bir alalım.
+=Fatura-sipariş-kabul üçlü eşleştirmesi|Satın Alma|Gelmeyen malın parasını ödemişiz|Faturaya elle bakılıyor.|Sistem gelen malla faturayı kendisi karşılaştırsın.
+-|Toplama|Toplama ekibine su sebili|Su içmek için yemekhaneye gidiyoruz.|Toplama alanına sebil konsun.
+-|Depolama|Yemekhanede bekleme süresinin azaltılması|Yemek sırası uzun, molanın yarısı sırada geçiyor.|İkinci servis bankosu açılsın.
+-|Depolama|Depoya kablosuz ağ güçlendirici|El terminali arka tarafta bağlantıyı koparıyor.|Arka bloğa yeni erişim noktası takılsın.
+-|Sevkiyat|Şoför bekleme odasına klima|Yazın şoförler sıcakta bekliyor.|Odaya klima takılsın.
+-|Bakım|Çatı su sızıntısının onarılması|Yağmurda tavandan su damlıyor, zemin ıslanıyor.|Çatı izolasyonu yenilensin.
+-|Mal Kabul|Kabul ekibine yağmurluk|Yağmurda dışarıda belge alırken ıslanıyoruz.|Kabul çalışanlarına yağmurluk verilsin.
+-|Kalite Kontrol|Kontrol odasının ses yalıtımı|Hattın gürültüsünden konuşamıyoruz.|Duvarlara yalıtım paneli yapılsın.
+-|Montaj Hattı|Hat başına vantilatör|Yazın hat çok sıcak oluyor.|İki istasyona bir vantilatör konsun.
+-|Satın Alma|Satın alma ekibine İngilizce eğitimi|Yurt dışı yazışmalar gecikiyor.|Haftada iki saat İngilizce kursu açılsın.
+-|Nakliye|Sürücülere ilk yardım eğitimi|Yolda kaza olsa ne yapacağımızı bilmiyoruz.|Her sürücü ilk yardım sertifikası alsın.
+-|Toplama|Vardiya servis saatinin değiştirilmesi|Servis erken geliyor, durakta bekliyoruz.|Servis on beş dakika geç gelsin.
+-|Depolama|Soyunma odasına dolap kilidi|Dolaplar kilitlenmiyor, eşya kayboluyor.|Şifreli kilit takılsın.
+-|Sevkiyat|Personel girişine turnike|Kimin girdiği belli değil.|Kartlı turnike kurulsun.
+-|Mal Kabul|Kabul ofisine ikinci yazıcı|Yazıcı bozulunca etiket basamıyoruz.|Yedek yazıcı alınsın.
+-|Montaj Hattı|Çalışan doğum günlerinin panoda kutlanması|Ekipte moral düşük.|Ayın doğum günleri panoya yazılsın.
+-|Bakım|Jeneratör deneme çalıştırması|Elektrik kesilince jeneratör devreye girmedi.|Ayda bir yük altında denensin.
+-|Kalite Kontrol|Numune odasına nem ölçer alarmı|Nem yükselince numuneler bozuluyor.|Sınır aşılınca alarm çalsın.
+-|Satın Alma|Kahve makinesinin kiralanması|Makine sık bozuluyor, tamir pahalı.|Satın almak yerine kiralayalım.
+-|Nakliye|Araçlara çocuk koltuğu uyarısı yerine kör nokta kamerası|Geri manevrada arkayı göremiyoruz.|Araçlara geri görüş kamerası takılsın.
+-|Toplama|Merdiven basamaklarına kaydırmaz bant|Merdivende ayağımız kayıyor.|Basamaklara bant yapıştırılsın.
+-|Depolama|Fare kapanlarının sayısının artırılması|Gıda bölümünde fare gördük.|İlaçlama sıklaştırılsın, kapan konsun.
+-|Sevkiyat|Atık kâğıdın geri dönüşüme verilmesi|Karton ve kâğıt çöpe gidiyor.|Balya makinesiyle toplanıp satılsın.
+-|Bakım|Güneş paneli kurulması|Elektrik faturası çok yüksek.|Çatıya panel konulsun.
+-|Mal Kabul|Dil bilmeyen yabancı şoförler için işaret levhası|Yabancı şoför nereye gideceğini anlamıyor.|Resimli yön levhaları konsun.
+-|Montaj Hattı|İşitme koruyucu kulaklıkların kişiye özel olması|Ortak kulaklık hijyenik değil.|Herkese kendi kulaklığı verilsin.
+-|Kalite Kontrol|Müşteri ziyaretleri için gezi rotası|Müşteri gelince nereden gezdireceğimiz belli değil.|Standart ziyaret güzergâhı çizilsin.
+-|Satın Alma|İkinci el raf alımı|Yeni raf çok pahalı.|Sertifikalı ikinci el raf araştırılsın.
+-|Nakliye|Şoförlere hız sınırı primi|Hız cezaları arttı.|Ceza almayan şoföre prim verilsin.
+-|Toplama|Müzik yayını yapılması|Gece vardiyasında uyku bastırıyor.|Hoparlörden hafif müzik çalınsın.
+-|Depolama|Depo içi yaya geçitlerine ayna|Koridor çıkışında forklifti göremiyoruz.|Köşelere tümsek ayna asılsın.
+-|Sevkiyat|Fazla mesainin gönüllü listeyle verilmesi|Mesaiye hep aynı kişiler kalıyor.|İsteyen listeye yazılsın.
+-|Bakım|Yangın tüplerinin yer planı|Tüplerin yerini bilen yok.|Kat planına işlenip duvara asılsın.
+-|Mal Kabul|Kabul edilen kimyasalların ayrı depolanması|Kimyasallar gıdayla yan yana duruyor.|Kimyasal için havalandırmalı bölme yapılsın.
+-|Montaj Hattı|Robot kol ile palet dizme|Hat sonunda koliler elle diziliyor.|Robot kol yatırımı incelensin.
+-|Kalite Kontrol|Kontrolörlere çapraz eğitim|Bir kişi izne çıkınca iş duruyor.|Herkes iki istasyonu öğrensin.
+-|Satın Alma|Hurda satış ihalesinin yılda iki kez yapılması|Hurdayı hep aynı firma ucuza alıyor.|Açık ihale yapılsın.
+-|Nakliye|Araçlara firma logosu giydirme|Araçlarımız tanınmıyor.|Yeni logo ile kaplansın.
+-|Toplama|Toplama hedeflerinin ekip panosunda gösterilmesi|Kaç satır topladığımızı gün sonunda öğreniyoruz.|Panoda saatlik hedef ve gerçekleşen yazsın.
+-|Depolama|Forklift ehliyetlerinin yenilenme takibi|Ehliyeti biten operatör çalışmış.|Bitiş tarihleri listelensin, bir ay önce haber verilsin.
+-|Sevkiyat|Soğuk zincir ürünleri için ısı kaydedici|Ürün yolda ısınmış mı bilmiyoruz.|Kolilere sıcaklık kaydedici konsun.
