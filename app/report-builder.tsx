@@ -21,7 +21,7 @@ import {
   MEASURES,
   monthNames,
   ReportConfig,
-  dateOf,
+  dayOf,
   describe,
   presets,
   runReport,
@@ -68,7 +68,7 @@ export default function ReportBuilder({
   categories,
   userId,
 }: Props) {
-  const thisYear = String(new Date().getFullYear());
+  const thisYear = trGunu().slice(0, 4);
   const [c, setC] = useState<ReportConfig>(presets(thisYear)[0].config);
   const [view, setView] = useState<"chart" | "table">("chart");
   const [saved, setSaved] = useState<ReportConfig[]>([]);
@@ -109,7 +109,7 @@ export default function ReportBuilder({
       [
         ...new Set(
           proposals
-            .map((p) => dateOf(p, c.dateBasis)?.slice(0, 4))
+            .map((p) => dayOf(p, c.dateBasis)?.slice(0, 4))
             .filter(Boolean) as string[],
         ),
       ]

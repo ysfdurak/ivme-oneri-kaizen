@@ -10,7 +10,7 @@ import {
   User,
   countsAsProposal,
   gainFigures,
-  hasApprovedGain, kisiEtiketi } from "./model";
+  hasApprovedGain, kisiEtiketi, trGunuIso } from "./model";
 import { getLocale } from "./i18n";
 import { isLegacyScore } from "./definitions";
 
@@ -276,10 +276,16 @@ export function dateOf(p: Proposal, basis: DateBasis): string | null {
   return g?.approved && g.valid !== false ? g.approvedAt || null : null;
 }
 
+/** Aynı tarihin Türkiye günü ("2027-01-01"). Rapor ayı, çeyreği ve yılı bundan keser; dateOf'un an metni UTC'dir (K1). */
+export const dayOf = (p: Proposal, basis: DateBasis): string | null => {
+  const d = dateOf(p, basis);
+  return d ? trGunuIso(d) : null;
+};
+
 const approvedGain = (p: Proposal) => (hasApprovedGain(p) ? (p.gain as any) : null);
 
 function matches(p: Proposal, c: ReportConfig) {
-  const d = dateOf(p, c.dateBasis);
+  const d = dayOf(p, c.dateBasis);
   if (!d) return false;
   if (c.year && d.slice(0, 4) !== c.year) return false;
   if (c.month && Number(d.slice(5, 7)) !== Number(c.month)) return false;
@@ -312,7 +318,7 @@ function groupKey(
   users: User[],
   campaigns: { id: string; title: string }[],
 ): { key: string; label: string } {
-  const d = dateOf(p, c.dateBasis) || "";
+  const d = dayOf(p, c.dateBasis) || "";
   switch (c.groupBy) {
     case "none":
       return { key: "all", label: "Toplam" };

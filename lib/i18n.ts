@@ -40,8 +40,10 @@ export const intlLocale = (l: Locale = getLocale()) => (l === "en" ? "en-GB" : "
 /** Tarih ekranda: İngilizcede ay adıyla ("18 Dec 2026"), çünkü 18/12/2026 ile 12/18/2026 okura göre değişir
  * (hata defteri "İngilizce sürümde tarih gg/aa/yyyy çıktı"). Türkçede 18.12.2026. */
 const GUN_EN: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
+// Gün Türkiye saatine göre yazılır (K1): rapor dönemi ve liste süzgeci de aynı günü keser. Tarayıcı ya da sunucu başka saat
+// dilimindeyse (Worker UTC'dir) ekrandaki gün raporun gününden ayrılmaz.
 export const gunYaz = (v: string | number | Date) =>
-  new Date(v).toLocaleDateString(intlLocale(), getLocale() === "en" ? GUN_EN : undefined);
+  new Date(v).toLocaleDateString(intlLocale(), { timeZone: "Europe/Istanbul", ...(getLocale() === "en" ? GUN_EN : {}) });
 /** Tarih ve saat ekranda (aynı kural). */
 export const anYaz = (v: string | number | Date) =>
   new Date(v).toLocaleString(

@@ -1,3 +1,4 @@
+import { trGunu } from "../../../lib/ortak-zaman.mjs";
 import { current, db, json, users, wsId } from "../../../lib/server";
 import { loadDocs, loadState } from "../../../lib/store";
 import { taninmaKosulu } from "../../../lib/veri/arsiv";
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
       ? taninmaKosulu(
           from,
           u.id,
-          ((await loadDocs(ws, ["settings"])).settings?.campaigns || []).filter((c: any) => c.end >= from.slice(0, 10)).map((c: any) => c.id),
+          ((await loadDocs(ws, ["settings"])).settings?.campaigns || []).filter((c: any) => c.end >= trGunu(Date.parse(from))).map((c: any) => c.id),
         )
       : undefined;
   const loaded = await loadState(ws, { audit: false, oduller: false, secim });

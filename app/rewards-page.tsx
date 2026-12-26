@@ -6,7 +6,8 @@ import { getLocale, intlLocale, translate } from "../lib/i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import { Download, Gift } from "lucide-react";
 import type { Proposal, User } from "../lib/model";
-import { currency, gainFigures } from "../lib/model";
+import { currency, gainFigures, trGunuIso } from "../lib/model";
+import { trGunu } from "../lib/ortak-zaman.mjs";
 import { REWARD_STATUSES, Reward, rewardText } from "../lib/rewards";
 import { csvText } from "../lib/csv-cell";
 import { hataMetni } from "../lib/hata-metni";
@@ -32,8 +33,7 @@ type Props = {
 
 const money = (n: number) =>
   currency() + n.toLocaleString(intlLocale(), { maximumFractionDigits: 0 });
-const thisMonth = () =>
-  new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 7);
+const thisMonth = () => trGunu().slice(0, 7);
 
 function download(name: string, rows: (string | number)[][]) {
   const text = csvText(rows, getLocale() === "en", translate);
@@ -240,7 +240,7 @@ export default function RewardsPage({
                 <div className="reward-head">
                   <div>
                     <small>
-                      {r.id} · {r.created.slice(0, 10)}
+                      {r.id} · {trGunuIso(r.created)}
                     </small>
                     <h2>
                       <button
@@ -304,7 +304,7 @@ export default function RewardsPage({
                 {r.decidedBy && r.status !== "Ödendi" && (
                   <p className="muted">
                     Karar: {who(r.decidedBy)?.name} ·{" "}
-                    {r.decidedAt?.slice(0, 10)}
+                    {r.decidedAt ? trGunuIso(r.decidedAt) : null}
                   </p>
                 )}
 

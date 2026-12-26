@@ -1,6 +1,6 @@
 // Öneriler listesinin süzgeci ve arşiv hesabı (saf işlevler; ekran ve testler aynısını kullanır).
 import { aramaKatla } from "./baslik";
-import { CLOSED, overdueDays, waiting, type Proposal, type State } from "./model";
+import { CLOSED, overdueDays, trGunuIso, waiting, type Proposal, type State } from "./model";
 
 export type ListeSuzgec = {
   search?: string;
@@ -46,8 +46,9 @@ export const listeSuz = (f: ListeSuzgec, me: string | undefined, who: (id: strin
     (!f.owner || (p.owner === f.owner && !CLOSED.includes(p.status))) &&
     (!f.cat || p.category === f.cat) &&
     (!f.loc || (p.location || "") === f.loc) &&
-    (!f.from || p.created.slice(0, 10) >= f.from) &&
-    (!f.to || p.created.slice(0, 10) <= f.to);
+    // Tarih aralığı Türkiye gününe göre (K1): 00:00-03:00 arası girilen öneri o günündür, önceki günün değil.
+    (!f.from || trGunuIso(p.created) >= f.from) &&
+    (!f.to || trGunuIso(p.created) <= f.to);
 };
 
 /** Öneri arşivde mi: kapanmış ve sınırdan eski (sunucudaki tanımın aynısı, lib/veri/arsiv.ts). Arşivdeki kayıt indirilmiş
