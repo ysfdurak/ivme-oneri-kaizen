@@ -77,7 +77,7 @@ export default function SimilarPanel({ id, draft, onOpen, onDuplicate, compact }
       </h4>
       {compact && (
         <p className="muted">
-          Aynı konu daha önce önerilmiş olabilir. Aynı fikirse onu destekleyebilirsin; farklıysa yine de gönder,
+          Aynı konu daha önce önerilmiş olabilir. Aynı fikirse yeniden göndermene gerek yok; farklıysa gönder,
           değerlendirici karar verir.
         </p>
       )}
