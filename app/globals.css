@@ -1095,6 +1095,13 @@ tbody tr:last-child td {
   grid-template-columns: 1fr 1fr;
   gap: 15px;
 }
+
+/* iOS/Chrome tarih kutusu kendi en az genişliğiyle dar ekranda 3 px taşıyordu (hoyrat, 26 Aralık 2026) */
+.two-col > *,
+.two-col input {
+  min-width: 0;
+  max-width: 100%;
+}
 .upload {
   display: flex;
   gap: 12px;
