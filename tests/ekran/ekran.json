@@ -27,7 +27,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "() => document.querySelector('[data-ekran=overview]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=overview]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 900
@@ -42,7 +42,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "() => document.querySelector('[data-ekran=list]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=list]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 900
@@ -57,7 +57,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "() => document.querySelector('[data-ekran=tasks]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=tasks]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 900
@@ -72,7 +72,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "() => document.querySelector('[data-ekran=dashboard]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=dashboard]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 900
@@ -87,7 +87,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "() => document.querySelector('[data-ekran=recognition]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=recognition]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 900
@@ -102,7 +102,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "() => document.querySelector('[data-ekran=rewards]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=rewards]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 900
@@ -117,7 +117,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "() => document.querySelector('[data-ekran=reports]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=reports]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 900
@@ -132,7 +132,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "() => document.querySelector('[data-ekran=matrix]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=matrix]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 900
@@ -147,7 +147,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "() => document.querySelector('[data-ekran=users]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=users]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 900
@@ -162,7 +162,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "() => document.querySelector('[data-ekran=definitions]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=definitions]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 900
@@ -177,7 +177,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "() => document.querySelector('[data-ekran=new]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 900
@@ -192,7 +192,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "() => document.querySelector('[data-ekran=new]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 900
@@ -225,7 +225,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "() => document.querySelector('[data-ekran=new]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 900
@@ -267,7 +267,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "() => document.querySelector('[data-ekran=new]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 900
@@ -281,7 +281,7 @@
    ],
    "geri_don": [
     {
-     "js": "() => document.querySelector('[data-ekran=new]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 900
@@ -311,7 +311,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "() => document.querySelector('[data-ekran=new]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 900
@@ -343,7 +343,7 @@
    "sayfa": "",
    "hazirla_b": [
     {
-     "js": "() => document.querySelector('[data-ekran=reports]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=reports]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 1500
@@ -351,7 +351,7 @@
    ],
    "a": [
     {
-     "js": "() => document.querySelector('[data-ekran=reports]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=reports]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 1500
@@ -379,7 +379,7 @@
    ],
    "geri_don": [
     {
-     "js": "() => document.querySelector('[data-ekran=reports]').click()"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=reports]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
     },
     {
      "bekle": 1500
@@ -405,7 +405,7 @@
      "sayfa": "",
      "adimlar": [
       {
-       "js": "() => document.querySelector('[data-ekran=definitions]').click()"
+       "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=definitions]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
       },
       {
        "bekle": 1200
@@ -427,7 +427,7 @@
     "ad": "Kullanıcıları Excel'den yükle",
     "adimlar": [
      {
-      "js": "() => document.querySelector('[data-ekran=users]').click()"
+      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=users]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
      },
      {
       "bekle": 900
@@ -446,7 +446,7 @@
     "ad": "Eski önerileri aktar",
     "adimlar": [
      {
-      "js": "() => document.querySelector('[data-ekran=definitions]').click()"
+      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=definitions]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
      },
      {
       "bekle": 900
@@ -468,7 +468,7 @@
     "ad": "Yeni öneriye fotoğraf",
     "adimlar": [
      {
-      "js": "() => document.querySelector('[data-ekran=new]').click()"
+      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
      },
      {
       "bekle": 900
