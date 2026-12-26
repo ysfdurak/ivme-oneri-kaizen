@@ -356,7 +356,7 @@ Mülakatta "hızlı", "güvenli" yerine rakam söyle. Ölçülmemiş olanlar aç
 | Otomatik test | 55 grup (40 birim + 15 entegrasyon), hepsi geçiyor | 24.12.2026, `bash scripts/test.sh` |
 | Süreç çekirdeği testi | 34 komutla bütün yaşam döngüsü ≈1,3 sn | 3.12.2026, `tests/workflow.test.ts` |
 | Öneri başına veri | ≈2,4 KB (fotoğraf hariç) | 3.12.2026, demo şablonu (120 öneri) |
-| Kapasite | Tek-kayıt sınırı yok (2.0.0); sınır tek öneri ~2 MB | Satır bazlı depolama, 10.12.2026 |
+| Kapasite | Öneri tarafında tek-kayıt sınırı yok; ödüller hâlâ tek kayıtta. 10.000 öneride tek kişi rahat, 10 müdür aynı anda 10 sn bekliyor; 100.000 öneride yönetici ekranı 21 sn | 26.12.2026, yerel ([YUK_TESTI.md](YUK_TESTI.md)) |
 | Demo ziyaretçi alanı | ≈161 KB (45 öneri) | 3.12.2026, yerel deneme |
 | Erişilebilirlik | 734 kontrast ihlali → 0 | Geliştirme sırasında, axe |
 | Fotoğraf küçültme | 11,8 MB → 407 KB | Geliştirme sırasında |

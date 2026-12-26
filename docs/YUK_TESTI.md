@@ -152,3 +152,29 @@ Yeni öneri dışındaki her işlem bütün önerileri ve geçmişi okuyordu. Ar
 
 **Kalan:** yönetici ve müdür ilk girişte bütün listeyi (23 MB) indirir; sonrası kısmi yenilemedir. Kapanmış öneriler için arşiv
 panoların ve raporların sayısını değiştireceği için ayrı karar ister.
+
+## 100.000 öneri denemesi (26 Aralık 2026, yerel kurum kipi, 2.4.0)
+
+10 tesisli, 2.053 kişilik kurum; öneriler iş akışından çıkmış 300 örneğin 5 yıla yayılmış kopyası (öneri başına ~3 KB, %3'ü
+açık). 2 çekirdek, bellek sınırı konmadı. Betikler: `tools/yuk-testi/buyuk-veri/`. Satır süreleri tek kişi, sistem boşken.
+
+| Ölçü | 10.000 | 20.000 | 30.000 | 60.000 | 100.000 |
+|---|---|---|---|---|---|
+| Yeni öneri | 0,1 sn | 0,1 sn | 0,1 sn | 0,2 sn | 0,8 sn |
+| Yorum | 0,1 sn | 0,1 sn | 0,1 sn | 0,1 sn | 0,1 sn |
+| Çalışanın ekranı | 0,2 sn | 0,3 sn | 0,4 sn | 0,8 sn | 1,4 sn |
+| Müdürün ekranı | 1,0 sn | 1,8 sn | 2,4 sn | 4,8 sn | 8,5 sn |
+| Yöneticinin ekranı | 1,9 sn / 35 MB | 4,6 sn / 66 MB | 5,8 sn / 98 MB | 12 sn / 193 MB | 21 sn / 320 MB |
+| Benzer öneri uyarısı | 1,0 sn | 1,9 sn | 2,8 sn | 5,5 sn | 6 sn sonra hata; tekrarında 16 sn |
+| 10 müdür aynı anda | 10 sn, 2,3 GB | 8'i hata, çalışma zamanı düştü | 8'i hata, düştü | denenmedi | denenmedi |
+
+20.000 ve üstünde ödül sayısı 3.000'de tutuldu; ödülün kendi sınırı var:
+
+- **Ödüller tek kayıtta (`ws_doc` → `rewards`).** Bir ödül ~530 bayt. Yerelde 14.000 ödülde (7,5 MB) çalışıyor, 15.862 ödülde
+  (8,3 MB) her ekran ve yeni öneri `SQLITE_TOOBIG` ile duruyor. Cloudflare D1'in satır sınırı 2 MB'tır: orada ~3.700 ödülde
+  dolması beklenir (bulutta denenmedi).
+- **Bütün öneriler belleğe alınıyor:** müdür, direktör ve yönetici ekranı, benzer öneri uyarısı ve tanınma ekranı. Kurum
+  kabının sınırı 2 GB; 10.000 öneride 10 müdür aynı anda açınca bu aşılıyor.
+
+Yapılacak: ödülleri satırlara ayırmak; ekranlarda açık işleri ve son dönemi yüklemek, eskileri sayfa sayfa getirmek; benzer
+öneriyi bütün metin yerine arama diziniyle bulmak.
