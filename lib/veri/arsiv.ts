@@ -279,8 +279,9 @@ function suzgecKosulu(f: ArsivSuzgec, me: string, kisiler: { id: string; name: s
   esit("alan", f.alan);
   esit("lokasyon", f.lokasyon);
   if (f.oneren) k.push({ sql: "yazar=? AND (anonim=0 OR yazar=?)", args: [f.oneren, me] });
-  if (f.bas) k.push({ sql: "substr(tarih,1,10)>=?", args: [f.bas] });
-  if (f.bit) k.push({ sql: "substr(tarih,1,10)<=?", args: [f.bit] });
+  // Türkiye günü (K1; lib/liste.ts › listeSuz ile aynı kesim). Yalnız gün taşıyan eski kayıtta date() günü değiştirmez.
+  if (f.bas) k.push({ sql: "date(tarih,'+3 hours')>=?", args: [f.bas] });
+  if (f.bit) k.push({ sql: "date(tarih,'+3 hours')<=?", args: [f.bit] });
   if (f.kapsam === "mine")
     k.push({ sql: `yazar=? OR (${kisiKosulu(me).sql} AND EXISTS (SELECT 1 FROM ws_proposal p, json_each(p.data,'$.coAuthors') e WHERE p.ws='main' AND p.id=ws_liste.id AND e.value=?))`, args: [me, me, me] });
   if (f.kapsam === "reviewed")

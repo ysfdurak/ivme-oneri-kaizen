@@ -342,6 +342,18 @@ export const dayUnit = () => (DAY_COUNT.mode === "is" ? "iş günü" : "takvim g
 const DAY_MS = 86400000;
 /** Türkiye saatine göre takvim tarihi (YYYY-AA-GG). */
 const trDay = trGunu;
+/**
+ * Kayıttaki an metninin (created, stageAt, approvedAt, history.at: "2026-12-31T21:30:00.000Z") Türkiye günü: "2027-01-01".
+ * Gün, ay ya da yıl kesen her yer (rapor dönemi, liste süzgeci, MCP tarihleri, ödül listesi) bunu kullanır; an metni doğrudan
+ * kesilmez (`created.slice(0, 10)` UTC günüdür: Türkiye 00:00-03:00 arası kayıt önceki güne, ay başında önceki aya düşer).
+ * Yalnız gün taşıyan eski kayıt ("2026-12-31", içe aktarılan) olduğu gibi kalır. Koruma: tests/tr-gunu.test.ts.
+ */
+export const trGunuIso = (an?: string | null): string => {
+  const s = String(an ?? "");
+  if (s.length <= 10) return s;
+  const t = Date.parse(s);
+  return Number.isNaN(t) ? s.slice(0, 10) : trGunu(t);
+};
 /** İş günü mü? Hafta sonu ve tatil listesi düşülür (gün Türkiye saatine göre). */
 export const isWorkDay = (ymd: string, holidays: Set<string> = DAY_COUNT.holidays) => {
   const d = new Date(ymd + "T12:00:00Z").getUTCDay();

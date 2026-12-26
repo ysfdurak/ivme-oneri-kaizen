@@ -22,6 +22,7 @@ import {
   supportWaits,
   todayTR,
   raporGorur,
+  trGunuIso,
 } from "./model";
 import { isLegacyScore, scoreGrade, scoringOf } from "./definitions";
 import { findSimilarSafe } from "./similarity";
@@ -272,7 +273,7 @@ export async function runTool(
         kategori: p.category,
         lokasyon: p.location || null,
         kampanya: campaign || null,
-        gonderim: p.created.slice(0, 10),
+        gonderim: trGunuIso(p.created),
         sorun: p.problem,
         cozum: p.solution,
         beklenen_fayda: p.expectedBenefit || null,
@@ -324,12 +325,12 @@ export async function runTool(
                 : "belge",
         })),
         son_hareketler: (p.history || []).slice(0, 10).map((h: any) => ({
-          tarih: String(h.at).slice(0, 10),
+          tarih: trGunuIso(String(h.at)),
           kisi: name_(h.actor),
           not: h.text,
         })),
         yorumlar: (p.comments || []).slice(-10).map((c) => ({
-          tarih: c.at.slice(0, 10),
+          tarih: trGunuIso(c.at),
           kisi: name_(c.actor),
           metin: c.text,
         })),
@@ -429,7 +430,7 @@ export async function runTool(
           ["Reddedildi", "İptal edildi"].includes(p.status)
         )
           return false;
-        const at = String(g.approvedAt || p.stageAt).slice(0, 10);
+        const at = trGunuIso(String(g.approvedAt || p.stageAt));
         return (
           (!a.baslangic || at >= a.baslangic) &&
           (!a.bitis || at <= a.bitis) &&
