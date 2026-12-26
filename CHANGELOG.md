@@ -6,6 +6,9 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ## [Yayınlanmadı]
 
+### Düzeltildi
+- **Ödül çoğalınca karar kaydedilemiyordu (26 Aralık 2026):** bütün ödüller tek kayıtta tutuluyordu; kayıt veritabanının satır sınırına gelince (Cloudflare'de yaklaşık 3.700, kendi sunucunda yaklaşık 15.700 ödül) ödül kararı hata veriyordu. Artık ödül başına bir satır var; eski kayıt ilk açılışta kendiliğinden bölünür. **Yükseltmeden önce yedek alın**, 2.4.0 yeni biçimi okumaz. Başkasının ödülü değişince çalışanın ekranı baştan yüklenmez. Test: `tests/odul-satirlari.integration.cjs`. / Rewards are stored one per row; approvals no longer fail once thousands of rewards accumulate. Back up before upgrading.
+
 ## [2.4.0] - 2026-12-26
 
 ### Hız ve bellek
