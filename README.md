@@ -98,7 +98,7 @@ Kuruma hazır paketler her sürümde [GitHub Releases](https://github.com/ysfdur
 - Kurum kurulumu yalnız yöneticiyle başlar. Örnek kişi ve öneri, şifresiz giriş, ölçüm ve gece sıfırlaması yoktur. İlk yönetici şifresi `IVME_ILK_SIFRE` ile verilir. İlk gün yapılacaklar uygulamada kontrol listesi olarak çıkar; ayrıntı: [docs/ILK_KURULUM.md](docs/ILK_KURULUM.md).
 - Varsayılan kurulumda uygulama kendiliğinden hiçbir dış adrese bağlanmaz. Docker imajı her sürümde ağsız başlatılarak denenir.
 - Tanımlar → **Kurulum ve sürüm:** yönetici isterse kurulumu geliştiriciye bir kez bildirir ve varsayılan kapalı yeni sürüm kontrolünü açabilir. İkisi de onaysız hiçbir şey göndermez.
-- Ölçek: her öneri veritabanında kendi satırında (2.0.0, satır bazlı depolama); eski ≈800 öneri tek-kayıt sınırı yok. Bilinen sınır: ödüller hâlâ tek kayıtta, müdür ve yönetici ekranı bütün önerileri yükler (ölçülen üst sınırlar yük testi belgesinde). Bin kişilik kurum yük testi: [docs/YUK_TESTI.md](docs/YUK_TESTI.md).
+- Ölçek: her öneri veritabanında kendi satırında (2.0.0, satır bazlı depolama); eski ≈800 öneri tek-kayıt sınırı yok. Bilinen sınır: müdür ve yönetici ekranı bütün önerileri yükler (ölçülen üst sınırlar yük testi belgesinde). Bin kişilik kurum yük testi: [docs/YUK_TESTI.md](docs/YUK_TESTI.md).
 
 Sürüm notları: [CHANGELOG.md](CHANGELOG.md).
 

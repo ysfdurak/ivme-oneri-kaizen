@@ -35,8 +35,9 @@ for(let i=0;i<N;i++){           // eski → yeni; son 90 günün kayıtları her
 const org=S.settings.org,t10=a=>Array.from({length:T},(_,t)=>a(t)).flat();
 const settings={...S.settings,org:{...org,departments:t10(t=>org.departments.map(d=>({name:ek(d.name,t),directorate:ek(d.directorate,t)}))),directorates:t10(t=>org.directorates.map(d=>({...d,name:ek(d.name,t)})))}};
 const id=db.prepare("INSERT INTO ws_doc VALUES ('main',?,1,?)");
-const docs={settings,units:S.units,operations:t10(t=>S.operations.map(o=>ek(o,t))),matrix:t10(t=>S.matrix.map(m=>({...m,operation:ek(m.operation,t),directorate:ek(m.directorate,t),pre:uid(m.pre,t,0),operationOwner:uid(m.operationOwner,t,0),gain:uid(m.gain,t,0),score:uid(m.score,t,0)}))),rewards:oduller.reverse(),transfers:[]};
+const docs={settings,units:S.units,operations:t10(t=>S.operations.map(o=>ek(o,t))),matrix:t10(t=>S.matrix.map(m=>({...m,operation:ek(m.operation,t),directorate:ek(m.directorate,t),pre:uid(m.pre,t,0),operationOwner:uid(m.operationOwner,t,0),gain:uid(m.gain,t,0),score:uid(m.score,t,0)}))),transfers:[]};
 for(const k in docs)id.run(k,JSON.stringify(docs[k]));
+db.exec("CREATE TABLE IF NOT EXISTS ws_reward (ws TEXT NOT NULL, id TEXT NOT NULL, pid TEXT NOT NULL, ord INTEGER NOT NULL, rev INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (ws, id))");const ir=db.prepare("INSERT INTO ws_reward VALUES ('main',?,?,?,1,?)");oduller.forEach((r,i)=>ir.run(r.id,r.proposalId,i+1,JSON.stringify(r)));
 const ia=db.prepare("INSERT INTO ws_audit VALUES ('main',?,1,?)");for(let i=0;i<Math.min(20000,N/5);i++)ia.run(i+1,JSON.stringify({at:new Date(Date.now()-(N/5-i)*6e5).toISOString(),actor:'admin',text:'Bölüm sorumlusu güncellendi: Depolama · Nihat Bozkurt'}));
 db.exec("INSERT INTO workspace VALUES ('main','',1);COMMIT;PRAGMA wal_checkpoint(TRUNCATE)");db.close();
 console.log(JSON.stringify({N,kisi,acik,MB:Math.round(bayt/1e6),odul:oduller.length,odulKB:Math.round(JSON.stringify(oduller).length/1e3)}));

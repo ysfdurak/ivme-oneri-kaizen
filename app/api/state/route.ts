@@ -59,9 +59,11 @@ export async function GET(req: Request) {
     })),
   });
 
+  // Bütün ödülleri yalnız ödül sorumlusu (İK) ve yönetici görür; ötekiler için yalnız kendi ödülleri okunur.
+  const odulKisi = ["admin", "reward"].includes(u.role) ? undefined : u.id;
   // Kısmi yenileme: istemcinin sürümünden sonra yalnız öneri ve geçmiş satırları değiştiyse.
   if (known && known < head) {
-    const ch = await loadChanges(ws, known);
+    const ch = await loadChanges(ws, known, odulKisi);
     if (ch) {
       const docs = await loadDocs(ws, ["settings", "matrix"]);
       const part = migrateState({ ...docs, matrix: docs.matrix || [], proposals: ch.proposals, audit: [] } as any, allUsers);
@@ -90,7 +92,7 @@ export async function GET(req: Request) {
 
   // Çalışan (yönetici, müdür, ödül sorumlusu değil) yalnız kimliğinin geçtiği önerileri görebilir: yalnız onlar okunur.
   const calisan = u.role !== "admin" && u.role !== "reward" && !MANAGER_ROLES.includes(u.role);
-  const loaded = await loadState(ws, { audit: u.role === "admin", kisi: calisan ? u.id : undefined });
+  const loaded = await loadState(ws, { audit: u.role === "admin", kisi: calisan ? u.id : undefined, odulKisi });
   if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
   const state = migrateState(loaded.state, allUsers);
   // Yan kayıtlar (ödül, devir) gizlemeden önce, tüm öneriler elimizdeyken hesaplanır (GH-009).

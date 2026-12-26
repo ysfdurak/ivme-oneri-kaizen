@@ -10,7 +10,7 @@ export async function GET(req: Request) {
   const u = await current(req);
   if (!u) return json({ error: "Oturum açın." }, 401);
   if (u.must_change) return json({ error: "Önce şifrenizi değiştirin." }, 403);
-  const loaded = await loadState(wsId(req));
+  const loaded = await loadState(wsId(req), { audit: false, oduller: false });
   if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
   const allUsers = await users();
   const state = migrateState(loaded.state, allUsers);

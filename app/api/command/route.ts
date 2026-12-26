@@ -12,7 +12,7 @@ import { applyCommand, okunacakOneriler } from "../../../lib/workflow";
 import { runSystem } from "../../../lib/system-command";
 import { isSampleKey, planImport } from "../../../lib/proposal-import";
 import { getLocale, localeFrom } from "../../../lib/i18n";
-import { loadDocs, loadState, maxOneriNo, reserveNumber, saveChanges } from "../../../lib/store";
+import { loadDocs, loadState, maxOneriNo, odulunOnerisi, reserveNumber, saveChanges } from "../../../lib/store";
 import { migrateState } from "../../../lib/migrate";
 import { ROLES } from "../../../lib/model";
 import { ensureTokenSchema } from "../../../lib/tokens";
@@ -22,11 +22,11 @@ import { adAnahtari } from "../../../lib/ortak-metin.mjs";
 const appUrl = (req: Request) =>
   String((env as any).APP_URL || new URL(req.url).origin).replace(/\/$/, "");
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/** Ödül kararında dokunulan öneri ödül kaydının içinde yazar. */
+/** Ödül kararı yalnız ödülün önerisini ve o önerinin ödüllerini okur. */
 async function odulOnerisi(ws: string, b: any) {
   if (b.action !== "rewardDecide" && b.action !== "rewardPaid") return null;
-  const r = ((await loadDocs(ws, ["rewards"])).rewards || []).find((x: any) => x.id === b.rewardId);
-  return r ? { ids: [String(r.proposalId)] } : null;
+  const pid = await odulunOnerisi(ws, String(b.rewardId || ""));
+  return pid ? { ids: [pid] } : null;
 }
 export async function POST(req: Request) {
   try {
@@ -244,7 +244,11 @@ export async function POST(req: Request) {
           ? s.proposals.find((p: any) => p.id === b.id)
           : null;
         // Yeni öneri var olan hiçbir kaydı değiştirmez; arada başka öneriler değişmiş olması onu eskitmez.
-        const docsChanged = [...loaded.snap.d.values()].some((x) => x.rev > b.version);
+        // Ödül kararında kararın verildiği ödül de eskimiş olabilir; başka önerinin ödülü değiştiyse eskimez.
+        const odulKarari = b.action === "rewardDecide" || b.action === "rewardPaid";
+        const docsChanged =
+          [...loaded.snap.d.values()].some((x) => x.rev > b.version) ||
+          (odulKarari && (loaded.snap.r.get(String(b.rewardId))?.rev || 0) > b.version);
         const stale =
           b.action === "create"
             ? false

@@ -168,13 +168,25 @@ açık). 2 çekirdek, bellek sınırı konmadı. Betikler: `tools/yuk-testi/buyu
 | Benzer öneri uyarısı | 1,0 sn | 1,9 sn | 2,8 sn | 5,5 sn | 6 sn sonra hata; tekrarında 16 sn |
 | 10 müdür aynı anda | 10 sn, 2,3 GB | 8'i hata, çalışma zamanı düştü | 8'i hata, düştü | denenmedi | denenmedi |
 
-20.000 ve üstünde ödül sayısı 3.000'de tutuldu; ödülün kendi sınırı var:
+20.000 ve üstünde ödül sayısı 3.000'de tutuldu; ödülün o sürümde kendi sınırı vardı (aşağıda).
 
-- **Ödüller tek kayıtta (`ws_doc` → `rewards`).** Bir ödül ~530 bayt. Yerelde 14.000 ödülde (7,5 MB) çalışıyor, 15.862 ödülde
-  (8,3 MB) her ekran ve yeni öneri `SQLITE_TOOBIG` ile duruyor. Cloudflare D1'in satır sınırı 2 MB'tır: orada ~3.700 ödülde
-  dolması beklenir (bulutta denenmedi).
-- **Bütün öneriler belleğe alınıyor:** müdür, direktör ve yönetici ekranı, benzer öneri uyarısı ve tanınma ekranı. Kurum
-  kabının sınırı 2 GB; 10.000 öneride 10 müdür aynı anda açınca bu aşılıyor.
+**Ödüller satırlara bölündü (26 Aralık 2026, 2.4.0 sonrası).** Bütün ödüller `ws_doc`'ta tek kayıttı. Dizi satır sınırına
+gelince yazılamıyordu: yerelde 8 MB'ta (15.725 ödülle başlayıp 35 karar sonra) ödül kararı `SQLITE_TOOBIG` ile düştü;
+ekranlar ve yeni öneri çalışmaya devam etti. Puanlama da aynı kayda yazdığı için aynı sınıra takılır. Cloudflare D1'de satır
+sınırı 2 MB'tır, yani yaklaşık 3.700 ödül (bulutta denenmedi). Artık ödül başına bir satır (`ws_reward`) var:
 
-Yapılacak: ödülleri satırlara ayırmak; ekranlarda açık işleri ve son dönemi yüklemek, eskileri sayfa sayfa getirmek; benzer
-öneriyi bütün metin yerine arama diziniyle bulmak.
+| Ölçü (ödül sayısı kısılmadan) | 10.000 öneri, 5.291 ödül | 30.000 öneri, 15.862 ödül | 100.000 öneri, 52.870 ödül |
+|---|---|---|---|
+| Önceki sürüm | çalışıyor | bu veriyle açılmıyor | bu veriyle açılmıyor |
+| Çalışanın ekranı | 0,2 sn | 0,6 sn | 1,2 sn |
+| Müdürün ekranı | 0,7 sn | 2,4 sn | 8,6 sn |
+| Yöneticinin ekranı | 1,9 sn | 6,5 sn | 22 sn |
+| Ödül kararı | ölçülmedi | ölçülmedi | 0,03–0,12 sn |
+| 10 müdür aynı anda | 9 sn, 2,2 GB | 8'i hata, çalışma zamanı düştü | denenmedi |
+
+**Kalan sınır:** müdür, direktör, İK ve yönetici ekranı, benzer öneri uyarısı ve tanınma ekranı bütün önerileri belleğe alıyor.
+Kurum kabının sınırı 2 GB; 10.000 öneride 10 müdür aynı anda açınca bu aşılıyor. 100.000 öneride tek bir benzer öneri uyarısı
+çalışma zamanını düşürdü (7 GB'lık deneme makinesinde), o sırada gelen öteki istekler de hata aldı.
+
+Yapılacak: ekranlarda açık işleri ve son dönemi yüklemek, eskileri sayfa sayfa getirmek; benzer öneriyi bütün metin yerine
+arama diziniyle bulmak.

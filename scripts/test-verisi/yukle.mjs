@@ -15,7 +15,7 @@ for (const sql of ["ALTER TABLE users ADD COLUMN email TEXT", "ALTER TABLE users
 db.exec("DELETE FROM users; DELETE FROM sessions; DELETE FROM workspace;");
 try { db.exec("DELETE FROM outbox;"); } catch {}
 // Satır tabloları (lib/store.ts) varsa boşaltılır; aşağıdaki eski biçimli JSON ilk açılışta satırlara bölünür.
-for (const t of ["ws_proposal", "ws_doc", "ws_audit", "ws_gone"]) try { db.exec(`DELETE FROM ${t};`); } catch {}
+for (const t of ["ws_proposal", "ws_doc", "ws_reward", "ws_audit", "ws_gone"]) try { db.exec(`DELETE FROM ${t};`); } catch {}
 const ins = db.prepare("INSERT INTO users (id,username,name,department,directorate,role,manager,password,must_change,active,failures,locked_until,email,notify) VALUES (?,?,?,?,?,?,?,?,0,?,0,0,?,?)");
 users.forEach((u, i) => ins.run(u.id, u.username, u.name, u.department, u.directorate, u.role, u.manager || "", pw, u.active, u.username + "@ornek.test", i % 7 === 3 ? "digest" : "instant"));
 db.prepare("INSERT INTO workspace (id,data,version) VALUES ('main',?,1)").run(state);
