@@ -26,7 +26,7 @@ Bu rehber bir **eğitim dokümanı**: Okuyup geçmek için değil, sonunda proje
 4. [Yayın ve kurulum kiti: kod GitHub'dan çalışan uygulamaya nasıl gidiyor?](dersler/04-yayin-ve-kurulum-kiti.md) · CI, Workers Builds, sürüm paketi, Docker imajı, sertleştirme, duman testi, yedek
 5. [Bildirimler ve giden kutusu](dersler/05-bildirimler-ve-giden-kutusu.md) · olay → kural → mesaj, yağmur önleme, 5 deneme, zamanlayıcısız günlük iş
 6. [MCP katmanı: yapay zekâ asistanı ne kadar görebiliyor?](dersler/06-mcp-katmani.md) · dört kapı, kişisel anahtar, web ile aynı görünürlük
-7. [Benzer öneri: yapay zekâsız "bu daha önce önerildi mi?"](dersler/07-benzer-oneri.md) · Jaccard, Türkçe kökleme ve hataları, değiştirilebilir sağlayıcı
+7. [Benzer öneri: yapay zekâsız "bu daha önce önerildi mi?"](dersler/07-benzer-oneri.md) · kelime ağırlığı (TF-IDF), Türkçe kökleme ve hataları, değiştirilebilir sağlayıcı
 
 **Uygulamalı:** [Bozarak öğren laboratuvarı](LAB_BOZARAK_OGREN.md) · [Sorun giderme kitabı](SORUN_GIDERME.md) · [Zor sorular ve senaryolar](ZOR_SORULAR.md) · [Soru bankası](SORU_BANKASI.md)
 
@@ -115,7 +115,7 @@ Kısaca: Kullanıcılar ve oturumlar tabloda; süreç verisi 2.0.0'dan beri **sa
 | **TypeScript** | Kural kodunda tür hataları erken yakalanır | — |
 | **Tek kayıtta çalışma alanı** (workspace.data JSON) | Pilotu hızlı kurmak, geri alma ve geçmişi kolay tutmak | Tablolara ayrılmış model: doğru olan bu, ama baştan yapılmadı (bkz. 8. bölüm) |
 | **PBKDF2 şifre** (Web Crypto, 100.000 tur) | Workers'ta ek kütüphane gerekmeden çalışır | bcrypt/argon2: Workers'ta yerel destek yok |
-| **Anahtar kelime benzerliği** (Jaccard) | Ücretli yapay zekâ yok, öneri içeriği dışarı çıkmaz | Gömme (embedding) modelleri: içerik dış servise gider; kuralına aykırı |
+| **Anahtar kelime benzerliği** (ağırlıklı, TF-IDF) | Ücretli yapay zekâ yok, öneri içeriği dışarı çıkmaz | Gömme (embedding) modelleri: içerik dış servise gider; kuralına aykırı |
 | **Giden kutusu (outbox) ile e-posta** | E-posta sağlayıcısı çökse de bildirim kaybolmaz, tekrar denenir | Doğrudan gönderim: hata olursa bildirim kaybolur |
 
 ## 5. Kod turu (kritik dosyalar)
@@ -130,7 +130,7 @@ Bu tablo bir **harita**: hangi dosya ne iş görüyor. Asıl öğrenme derslerde
 | `lib/server.ts` | Veritabanı, şifre özeti, oturum çerezi, `sameOrigin`, vitrin/demo bayrakları, tablo kurulumu | Oturum çerezi HttpOnly + Secure + SameSite=Strict. Oturum belirteci veritabanında özetlenmiş (SHA-256) tutulur |
 | `worker/index.ts` | Worker giriş noktası: güvenlik başlıkları, dil yönlendirmesi, gece görevi | CSP yalnız kendi adresine izin verir; vitrinde ölçüm servisi için tek istisna açılır. `?lang=` yönlendirmesinde açık yönlendirme açığı kapatıldı |
 | `lib/vitrin.ts` | Canlı demo: ziyaretçiye özel alan (`v:<uuid>`), 45 öneri, günde 600 / IP başına saatte 20 alan sınırı, gece sıfırlama | Ziyaretçiler birbirinin verisini göremez; kullanıcı tablosu ortak olduğu için kişi ekleme demoda kapalı |
-| `lib/similar.ts` | Benzer öneri: küçük harf → dolgu kelimeleri at → ilk 5 harfle kök → eş anlamlılar → Jaccard; başlık 2 kat ağırlıklı | Türkçe ekler sonda olduğu için "ilk 5 harf" basit ama işe yarar bir kökleme |
+| `lib/similar.ts` | Benzer öneri: küçük harf → dolgu kelimeleri at → çekim eklerini ayır → eş anlamlılar (`lib/es-anlam.ts` + kurumun listesi) → az geçen kelimeye çok ağırlık → ağırlıklı benzerlik; başlık daha ağır | Ölçüm: `tests/benzer/` (100 örnek) |
 | `lib/outbox.ts`, `lib/notify.ts`, `lib/mailer.ts` | Bildirimler önce giden kutusuna yazılır, sonra gönderilir (Microsoft Graph ya da webhook) | Günlük tek gecikme e-postası; kişi "anında / günlük / kapalı" seçer |
 | `lib/rewards.ts` | Puandan ve kazançtan ödül önerisi; İK onayı | Uyan kurallardan **en yüksek kademe** seçilir, yazılış sırası sonucu değiştirmez (`pickRule`); editör çakışan kuralı uyarır (`rewardRuleWarnings`). Maaş bilgisi tutulmaz ("0,5 maaş" gibi kural yazılır). Paylar tam kuruşa yuvarlanır, toplam onaylanan tutara eşit |
 | `lib/proposal-import.ts` | Eski önerileri Excel/CSV ile aktarma: önce kontrol, sonra onay, sonradan geri alma | CSV formül enjeksiyonuna karşı `csvSafe` |
@@ -353,7 +353,7 @@ Mülakatta "hızlı", "güvenli" yerine rakam söyle. Ölçülmemiş olanlar aç
 
 | Ölçü | Değer | Ne zaman, nasıl |
 |---|---|---|
-| Otomatik test | 56 grup (40 birim + 16 entegrasyon), hepsi geçiyor | 24.12.2026, `bash scripts/test.sh` |
+| Otomatik test | 57 grup (41 birim + 16 entegrasyon), hepsi geçiyor | 24.12.2026, `bash scripts/test.sh` |
 | Süreç çekirdeği testi | 34 komutla bütün yaşam döngüsü ≈1,3 sn | 3.12.2026, `tests/workflow.test.ts` |
 | Öneri başına veri | ≈2,4 KB (fotoğraf hariç) | 3.12.2026, demo şablonu (120 öneri) |
 | Kapasite | Öneri ve ödülde tek-kayıt sınırı yok. 10.000 öneride tek kişi rahat, 10 müdür aynı anda 10 sn bekliyor; 100.000 öneride yönetici ekranı 21 sn | 26.12.2026, yerel ([YUK_TESTI.md](YUK_TESTI.md)) |
@@ -387,7 +387,7 @@ Kısa cevaplı 10 soru: [MULAKAT.md](MULAKAT.md). Zayıf noktaya giden zor sorul
 
 1. **"İki kişi aynı anda aynı öneriyi kabul ederse ne olur?"** Komut, okuduğu sürüm numarasıyla gelir. Yazma `WHERE version=?` ile yapılır; sürüm değişmişse ikinci kişi "kayıt değişti, yenileyin" uyarısı (409) alır. Farklı öneriler üzerinde çalışanlar birbirini engellemez, çünkü her önerinin kendi `rev` değeri var.
 2. **"Yetki kuralı değişirse kaç yeri değiştirirsin?"** Bir yeri: `canSee` ve `applyCommand`. Web, ek dosyaları ve MCP aynı fonksiyonları kullanır.
-3. **"Benzer öneriyi nasıl buluyorsun, neden yapay zekâ kullanmadın?"** Kelime kümesi benzerliği (Jaccard), Türkçe için basit kökleme ve eş anlamlı listesi. Yapay zekâ kullansaydım öneri içeriği dış servise giderdi; bu benim koyduğum kurala aykırı. Uyarı gönderimi durdurmaz, karar insanda.
+3. **"Benzer öneriyi nasıl buluyorsun, neden yapay zekâ kullanmadın?"** Ağırlıklı kelime benzerliği (TF-IDF): az geçen kelime çok, her yerde geçen az puan alır; Türkçe çekim ekleri ayrılır, eş anlamlılar birleşir. İlk sürüm her kelimeyi eşit sayıyordu (Jaccard); kör testte ilgisiz öneriler çıkınca 100 örneklik bir setle ölçüp değiştirdim. Yapay zekâ kullansaydım öneri içeriği dış servise giderdi; bu benim koyduğum kurala aykırı. Uyarı gönderimi durdurmaz, karar insanda.
 4. **"Şifreleri nasıl saklıyorsun?"** PBKDF2, SHA-256, kişiye özel tuz, 100.000 tur. Beş hatalı girişte geçici kilit. Yeni hesaba tek kullanımlık geçici şifre; ilk girişte değiştirmek zorunlu.
 5. **"Canlı demoda biri zararlı içerik yüklerse?"** Her ziyaretçinin alanı ayrı, başkası göremez; gece silinir; günlük ve IP başına alan sınırı var. Fotoğrafların konum bilgisi yüklemeden önce silinir.
 6. **"Bu projeyi baştan yapsan neyi değiştirirdin?"** Veriyi baştan tablolara ayırırdım ve arayüzü ekranlara bölerdim.
@@ -404,7 +404,7 @@ Cevapları yukarıda; önce kendin cevapla, sonra kontrol et.
 4. Tek paket yapısında MCP nasıl açılıyor, BT kilidi (`IVME_EDITION=surec`) neyi kapatıyor, eski iki paket yapısından neden vazgeçildi?
 5. Şirkete kurarken uygulama hangi ayar yoksa açılmaz? Docker kurulumunda veri nerede durur, nasıl yedeklenir?
 6. Ölçüm servisine hangi veriler gidiyor, hangileri gitmiyor?
-7. Türkçe kökleme neden "ilk 5 harf" ile yapılıyor, zayıf yanı ne?
+7. Kelimelere neden eşit değil, geçtiği öneri sayısına göre ağırlık veriliyor?
 8. CSP nedir, İvme'de neye izin veriyor?
 9. Kurulum bildirimi ile sürüm kontrolü arasındaki fark ne? Hangisi varsayılan kapalı, sunucuda ne saklanıyor?
 10. `wrangler dev`'i sunucuda kullanırken hangi geliştirme özelliğini kapatmak zorundaydık, neden?

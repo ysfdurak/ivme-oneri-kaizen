@@ -17,6 +17,7 @@ node "$TSX" tests/improvements.test.ts
 node "$TSX" tests/dashboard.test.ts
 node "$TSX" tests/round3.test.ts
 node "$TSX" tests/round5.test.ts
+node "$TSX" tests/benzer-oneri.test.ts
 node "$TSX" tests/round6.test.ts
 node "$TSX" tests/dort-goz.test.ts
 node "$TSX" tests/mcp.test.ts

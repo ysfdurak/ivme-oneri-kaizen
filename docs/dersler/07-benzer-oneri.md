@@ -2,6 +2,37 @@
 
 > **Süre:** 35 dakika · **Ön bilgi:** yok · **Bu dersten sonra şunu anlatabilirsin:** Benzerlik puanının nasıl hesaplandığını rakamla; Türkçe için neden basit bir kökleme seçildiğini ve nerede yanıldığını; yapay zekâ neden kullanılmadığını ve ileride kurum içi bir model nasıl takılabileceğini.
 
+
+> **27 Aralık 2026'da yöntem değişti.** Aşağıdaki 2, 3, 5 ve 6. bölümler ilk sürümü (Jaccard, ilk 5 harf) anlatır; neden yetmediğini anlamak için duruyor. Bugünkü yöntem 0. bölümde.
+
+---
+
+## 0. Bugünkü yöntem ve neden değişti
+
+**Belirti (kör test):** "Toplama arabası" önerisine eldiven, rota ve dağılım önerileri çıktı; tek ortak kelime bölüm adı "Toplama"ydı. "Okutma masası" önerisine aynı bölümdeki masa önerisi hiç çıkmadı.
+
+**Kök neden:** Jaccard her kelimeyi eşit sayar. "Süresinin azaltılması" ile "forklift" aynı değerdeydi. İlk 5 harf de "akü", "aküle", "aküsü" diye tek kelimeyi üçe bölüyordu.
+
+**Depo benzetmesi:** İki siparişte de poşet olması onları benzer yapmaz; ikisinde de az satan aynı yedek parça varsa benzer. Az geçen kelime çok şey söyler.
+
+```
+ağırlık(kelime) = log( (öneri sayısı + 20) / (kelimenin geçtiği öneri sayısı + 1) )
+kalıp söz ("süre", "azaltmak") × 0,2   ·   bölüm adındaki kelime × 0,3   ·   başlıktaki kelime × 1,6
+puan = ortak ağırlıkların çarpımları toplamı ÷ (iki önerinin ağırlık boyları)      → kosinüs benzerliği
+```
+
+**Nasıl ölçtük:** `tests/benzer/ciftler.txt` içinde 60 "aynı fikir, saha diliyle" ve 40 "karşılığı yok" örneği var. Yarısıyla ayar yapıldı, öbür yarısına yalnız sonda bakıldı.
+
+| | İlk sürüm | Bugün |
+|---|---|---|
+| Ayar yarısı: karşılığı ilk 5'te | 13 / 30 | 28 / 30 |
+| Denetim yarısı: karşılığı ilk 5'te | 19 / 30 | 28 / 30 |
+| Karşılığı yokken uyarı | 14 / 40 | 8 / 40 |
+
+**Sınırı:** Örnekleri katalogu bilen biri yazdı; gerçek çalışanların önerilerinde sonuç daha düşük çıkabilir. Ortak ya da eş anlamlı hiçbir kelime yoksa hâlâ kaçırır.
+
+**Ders:** Eşiği ya da kökü "bana doğru geldi" diye değil, sayılan örneklerle değiştir. İlk ölçümde katalogun yalnız dörtte biri yüklenmişti ve sonuç yanlıştı; ölçüm artık beklenen başlık katalogda yoksa durur.
+
 ---
 
 ## 1. Neden var?
