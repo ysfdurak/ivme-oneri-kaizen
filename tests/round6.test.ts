@@ -148,6 +148,8 @@ const b = call(
   {
     ...base,
     title: "Raf arası aydınlatma yetersiz",
+    problem: "Raf aralarında ışık az, adres etiketleri seçilmiyor.",
+    solution: "Raf aralarına LED lamba takılsın.",
     category: "Ergonomi",
     anonymous: true,
   },
