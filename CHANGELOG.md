@@ -6,6 +6,11 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ## [Yayınlanmadı]
 
+## [2.5.0] - 2026-12-27
+
+### Güncelleme notu
+- **Önce yedek alın**, sonra `.env` → `IVME_SURUM=2.5.0` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. İlk açılışta ödüller yeni biçime bölünür, arama ve süzme tabloları dolar; 2.4.0 ve öncesi yeni biçimdeki ödülleri göstermez, geri dönüş yalnız yedekten. / Back up first: the first start converts rewards to a new format that 2.4.0 cannot read.
+
 ### Hız ve bellek
 - **100.000 öneriye kadar hızlı ekran (27 Aralık 2026):** durum, bölüm ve tarih gibi alanlar ayrı bir tabloda tutulur (`ws_liste`, `ws_kisi`; veritabanı tetikleyicileri günceller). Kapanmış öneri çoksa (kişinin gördüğü 3.000'den fazla) açılışta açık işler ve en yeni 1.000 kapanmış öneri gelir; eskiler listede sayfa çevirdikçe, arayınca ya da Raporlar açılınca istenir. Sayılar ve toplamlar eski kayıtlar inmeden de doğrudur. Sonuçlanmış ödüller 50'şer gelir. 100.000 öneride müdürün ekranı 8,6 → 0,5 sn, yöneticinin 22 → 0,9 sn; on müdür aynı anda 4 sn. / Older closed proposals load page by page; screens stay fast up to 100,000 proposals.
 - **Benzer öneri kelime dizininden bulunur:** 2.000'den çok öneride bütün metinler okunmaz; 100.000 öneride 16 sn sürüp sunucuyu düşüren arama 0,06 sn. Sonuç aynıdır. / Similar-proposal search uses a word index.
