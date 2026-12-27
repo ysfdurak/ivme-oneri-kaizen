@@ -8,5 +8,5 @@ export function kurulumGunu(zaman?: number | Date): string;
 export function kurulumSaati(zaman?: number | Date): number;
 export function kurulumYerel(zaman?: number | Date): string;
 export function kurulumAni(yerel: string | null | undefined): number;
-export function gunAraligi(gun: string): [number, number];
+export function gunAraligi(gun: string): readonly [number, number];
 export function gunSonu(gun: string): number;
