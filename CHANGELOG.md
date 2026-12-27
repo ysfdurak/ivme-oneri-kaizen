@@ -6,6 +6,12 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ## [Yayınlanmadı]
 
+## [2.5.1] - 2026-12-27
+
+### Düzeltildi
+- **Ay ve yıl sınırında rapor yanlış aya yazıyordu (zor veri turu, 27 Aralık 2026):** dönem raporu, öneri listesinin tarih süzgeci ve MCP tarihleri günü UTC saatinden kesiyordu; Türkiye saatiyle 00:00-03:00 arasında girilen öneri ya da onaylanan kazanç önceki güne, ayın ilk günü önceki aya, 1 Ocak'ta önceki yıla yazılıyordu (1 Ocak 2027 00:30'daki öneri "Aralık 2026" satırındaydı). Artık hepsi Türkiye gününü kullanır (`lib/model.ts` › `trGunuIso`): rapor oluşturucunun üç tarih esası ve ay, çeyrek, yıl kırılımı, liste ve eski kayıt süzgeci, MCP `oneri_detayi` ve `kazanc_ozeti`, ödül listesindeki tarihler, yeni öneri numarasındaki yıl. Ekrandaki gün de Türkiye saatine göre yazılır. Saatli gösterimler de (yorum, geçmiş, bildirim) Türkiye saatidir. Kayıtlı veri değişmez; yalnız hangi güne sayıldığı düzelir. Test: `tests/tr-gunu.test.ts`. / Reports, list date filters and MCP dates now cut days, months and years in Turkey time instead of UTC.
+- **"En uzun bekleyen önce" sıralaması sabit:** aynı anda aşama değiştiren öneriler ekran her açıldığında yer değiştirebiliyordu. / Proposals that changed stage at the same moment no longer swap places in the "longest waiting" order.
+
 ## [2.5.0] - 2026-12-27
 
 ### Güncelleme notu

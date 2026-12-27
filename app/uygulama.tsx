@@ -946,7 +946,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
       owner: CLOSED.includes(p.status)
         ? "\uffff"
         : who(p.owner).toLocaleLowerCase("tr"),
-      wait: CLOSED.includes(p.status) ? -1 : Date.now() - Date.parse(p.stageAt),
+      // Şu anki saat katılmaz: hesap sürerken saat ilerleyince aynı anda aşama değiştiren iki öneri rastgele yer değiştiriyordu.
+      wait: CLOSED.includes(p.status) ? -Infinity : -Date.parse(p.stageAt),
     })[sortBy.key] ?? p.created;
   const sorted = React.useMemo(
     () =>
@@ -954,7 +955,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         .map((p) => [sortValue(p), p] as const)
         .sort(
           ([x, a], [y, b]) =>
-            (x < y ? -1 : x > y ? 1 : 0) * sortBy.dir || (a.created < b.created ? 1 : a.created > b.created ? -1 : 0),
+            (x < y ? -1 : x > y ? 1 : 0) * sortBy.dir || (a.created < b.created ? 1 : a.created > b.created ? -1 : a.id < b.id ? 1 : -1),
         )
         .map(([, p]) => p),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sıra değeri yalnız bunlara bağlı
