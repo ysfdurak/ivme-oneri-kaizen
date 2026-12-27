@@ -6,6 +6,9 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ## [Yayınlanmadı]
 
+### Düzeltildi
+- **"En uzun bekleyen önce" sıralaması sabit:** aynı anda aşama değiştiren öneriler ekran her açıldığında yer değiştirebiliyordu. / Proposals that changed stage at the same moment no longer swap places in the "longest waiting" order.
+
 ## [2.5.0] - 2026-12-27
 
 ### Güncelleme notu
