@@ -28,7 +28,7 @@ import { isLegacyScore, scoreGrade, scoringOf } from "./definitions";
 import { findSimilarSafe } from "./similarity";
 import { aramaKatla } from "./baslik";
 import { gainCheckDue } from "./gain-check";
-import { trGunu } from "./ortak-zaman.mjs";
+import { kurulumGunu } from "./saat-dilimi.mjs";
 
 type Viewer = {
   id: string;
@@ -299,7 +299,7 @@ export async function runTool(
                       sonuc: p.gain.check.result,
                       olculen_tutar: p.gain.check.amount,
                       not: p.gain.check.note,
-                      tarih: trGunu(Date.parse(p.gain.check.at)),
+                      tarih: kurulumGunu(Date.parse(p.gain.check.at)),
                     }
                   : null,
               }

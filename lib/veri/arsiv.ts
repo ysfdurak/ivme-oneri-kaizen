@@ -1,6 +1,8 @@
 import { env } from "cloudflare:workers";
 import { aramaKatla } from "../baslik";
 import { gainCheckSettings } from "../gain-check";
+import { gunGecerli } from "../ortak-zaman.mjs";
+import { gunAraligi } from "../saat-dilimi.mjs";
 import { CLOSED, CLOSED_UNSUCCESSFUL, MANAGER_ROLES, SAFETY, operationDirectorate, scopeDirectorates, type State } from "../model";
 
 /* Büyük kurum (27 Aralık 2026): ekranlar açık işleri ve son dönemi yükler, eskiler sayfa sayfa gelir.
@@ -279,9 +281,17 @@ function suzgecKosulu(f: ArsivSuzgec, me: string, kisiler: { id: string; name: s
   esit("alan", f.alan);
   esit("lokasyon", f.lokasyon);
   if (f.oneren) k.push({ sql: "yazar=? AND (anonim=0 OR yazar=?)", args: [f.oneren, me] });
-  // Türkiye günü (K1; lib/liste.ts › listeSuz ile aynı kesim). Yalnız gün taşıyan eski kayıtta date() günü değiştirmez.
-  if (f.bas) k.push({ sql: "date(tarih,'+3 hours')>=?", args: [f.bas] });
-  if (f.bit) k.push({ sql: "date(tarih,'+3 hours')<=?", args: [f.bit] });
+  // Kurulumun takvim günü (K1; lib/liste.ts › listeSuz ile aynı kesim). SQLite saat dilimi bilmez: günün ilk ve son anı burada
+  // hesaplanıp UTC olarak karşılaştırılır (sabit saat eklemek yaz saati uygulayan ülkede yanlıştır). Yalnız gün taşıyan eski kayıt metin
+  // olarak karşılaştırılır.
+  const gunSiniri = (gun: string, uc: 0 | 1, islec: string) =>
+    k.push(
+      gunGecerli(gun)
+        ? { sql: `CASE WHEN length(tarih)>10 THEN datetime(tarih)${uc ? "<" : ">="}? ELSE tarih${islec}? END`, args: [new Date(gunAraligi(gun)[uc]).toISOString().slice(0, 19).replace("T", " "), gun] }
+        : { sql: `tarih${islec}?`, args: [gun] },
+    );
+  if (f.bas) gunSiniri(f.bas, 0, ">=");
+  if (f.bit) gunSiniri(f.bit, 1, "<=");
   if (f.kapsam === "mine")
     k.push({ sql: `yazar=? OR (${kisiKosulu(me).sql} AND EXISTS (SELECT 1 FROM ws_proposal p, json_each(p.data,'$.coAuthors') e WHERE p.ws='main' AND p.id=ws_liste.id AND e.value=?))`, args: [me, me, me] });
   if (f.kapsam === "reviewed")

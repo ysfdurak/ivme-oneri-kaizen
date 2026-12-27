@@ -1,4 +1,4 @@
-import { trGunu } from "./ortak-zaman.mjs";
+import { kurulumGunu } from "./saat-dilimi.mjs";
 // Toplu öneri aktarımı (eski sistemden Excel ile). Saf fonksiyonlar: doğrula → planla → uygula.
 //
 // Kararlar (12 Kasım 2026):
@@ -421,7 +421,7 @@ export function applyImport(
     (n, p) => Math.max(n, Number(p.id.split("-").at(-1)) || 0),
     0,
   );
-  const year = trGunu(Date.parse(now)).slice(0, 4);
+  const year = kurulumGunu(Date.parse(now)).slice(0, 4);
   const created: Proposal[] = [];
   for (const { row: r, authorKey, coAuthorKeys } of plan) {
     const author = idByUsername.get(authorKey)!;

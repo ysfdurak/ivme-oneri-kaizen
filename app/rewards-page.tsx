@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Download, Gift } from "lucide-react";
 import type { Proposal, User } from "../lib/model";
 import { currency, gainFigures, trGunuIso } from "../lib/model";
-import { trGunu } from "../lib/ortak-zaman.mjs";
+import { kurulumGunu } from "../lib/saat-dilimi.mjs";
 import { REWARD_STATUSES, Reward, rewardText } from "../lib/rewards";
 import { csvText } from "../lib/csv-cell";
 import { hataMetni } from "../lib/hata-metni";
@@ -33,7 +33,7 @@ type Props = {
 
 const money = (n: number) =>
   currency() + n.toLocaleString(intlLocale(), { maximumFractionDigits: 0 });
-const thisMonth = () => trGunu().slice(0, 7);
+const thisMonth = () => kurulumGunu().slice(0, 7);
 
 function download(name: string, rows: (string | number)[][]) {
   const text = csvText(rows, getLocale() === "en", translate);

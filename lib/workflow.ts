@@ -1,4 +1,4 @@
-import { trGunu } from "./ortak-zaman.mjs";
+import { kurulumGunu } from "./saat-dilimi.mjs";
 import { applyImport } from "./proposal-import";
 import { possibleDuplicates } from "./similar";
 import {
@@ -418,7 +418,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     const p: Proposal = {
       id:
         "KZ-" +
-        trGunu().slice(0, 4) +
+        kurulumGunu().slice(0, 4) +
         "-" +
         String(
           Math.max(

@@ -7,7 +7,7 @@ import { db } from "./server";
 import { sendMail, providerInfo } from "./mailer";
 import { buildMessages, buildReminders, combine, Message, NotifyEvent, Recipient } from "./notify";
 import type { Proposal, State } from "./model";
-import { trGunu } from "./ortak-zaman.mjs";
+import { kurulumGunu, kurulumSaati } from "./saat-dilimi.mjs";
 
 let schemaReady = false;
 /** Eski kurulumlarda eksik tablo ve sütunları tamamlar (migrasyon dosyasıyla aynı yapı). */
@@ -94,8 +94,7 @@ export async function notifyEvents(events: NotifyEvent[], state: State, appUrl: 
   await processOutbox(10);
 }
 
-const trDate = trGunu;
-const trHour = (t = Date.now()) => new Date(t + 3 * 3600_000).getUTCHours();
+const trDate = kurulumGunu;
 
 /** Günlük işler: 07:00'den sonra günde bir kez gecikme hatırlatmaları ve özet e-postalar.
  * Her çağrıda en fazla bir kez çalışır (kv tablosunda son çalışma günü tutulur). */
@@ -103,7 +102,7 @@ export async function tick(source: State | (() => Promise<State>), appUrl: strin
   await ensureSchema();
   const today = trDate();
   const last = await db().prepare("SELECT v FROM kv WHERE k='daily'").first<any>();
-  if (!force && (last?.v === today || trHour() < 7)) {
+  if (!force && (last?.v === today || kurulumSaati() < 7)) {
     await processOutbox(10);
     return { ran: false, reminders: 0 };
   }

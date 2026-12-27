@@ -83,8 +83,7 @@ assert.deepEqual(suz({ from: "2026-10-01", to: "2026-10-01" }), ["KZ-3"]);
 // gerçek veritabanında listeSuz ile satır satır karşılaştırır.
 const arsiv = readFileSync(new URL("../lib/veri/arsiv.ts", import.meta.url), "utf8");
 assert.doesNotMatch(arsiv, /substr\(tarih,1,10\)/, "arşiv süzgeci UTC gününü kesmez");
-assert.match(arsiv, /date\(tarih,'\+3 hours'\)>=\?/);
-assert.match(arsiv, /date\(tarih,'\+3 hours'\)<=\?/);
+// SQL sonucunun ekrandaki süzgeçle aynı olduğu beş saat diliminde tests/saat-dilimi.test.ts içinde ölçülür.
 
 // 4) MCP araçları: gönderim, hareket ve yorum tarihleri; kazanç özetinin başlangıç ve bitiş süzgeci.
 (async () => {

@@ -5,14 +5,13 @@ import React, { useEffect, useState } from "react";
 import { Megaphone, Plus, Trash2 } from "lucide-react";
 import { Campaign, State } from "../lib/model";
 import { activeNames } from "../lib/definitions";
-import { trGunu } from "../lib/ortak-zaman.mjs";
+import { gunEkle } from "../lib/ortak-zaman.mjs";
+import { kurulumGunu } from "../lib/saat-dilimi.mjs";
 
 const today = () =>
-  trGunu();
+  kurulumGunu();
 const plus = (days: number) =>
-  new Date(Date.now() + 3 * 3600_000 + days * 86400000)
-    .toISOString()
-    .slice(0, 10);
+  gunEkle(kurulumGunu(), days);
 const statusOf = (c: Campaign) =>
   c.end < today() ? "Bitti" : c.start > today() ? "Planlandı" : "Açık";
 

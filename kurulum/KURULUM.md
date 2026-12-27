@@ -121,6 +121,7 @@ Yol B'de `.env` dosyasına, Yol A'da Cloudflare paneline yazılır.
 |---|---|---|
 | `IVME_ILK_SIFRE` | ✔ | İlk yönetici şifresi (en az 12 karakter). Yalnız ilk açılışta kullanılır |
 | `IVME_LANG` | | `tr` (varsayılan) ya da `en`. Kişi kendi dilini TR/EN düğmesiyle seçer |
+| `IVME_SAAT_DILIMI` | | Kurumun saat dilimi, ör. `Europe/London` (boşsa `Europe/Istanbul`). Ekrandaki saatler, raporlarda gün/ay/yıl sınırı, öneri numarasının yılı ve sabah e-postası buna göredir; yaz saati kendiliğinden işler. Herkes aynı saati görür, kişinin cihaz saati ya da dili değiştirmez. Sonradan değiştirilirse eski kayıtların anı değişmez, yalnız yeni dilimde gösterilir |
 | `IVME_EDITION` | | Boş (varsayılan): yapay zekâ (MCP) bağlantısı pakette var, sistem yöneticisi Tanımlar'dan açana kadar **kapalı**. `surec`: BT kilidi, MCP hiçbir şekilde açılamaz. Ayrıntı: [docs/MCP_REHBERI.md)) |
 | `APP_URL` | | E-postadaki bağlantıların adresi, ör. `https://oneri.sirketiniz.com.tr` |
 | `EMAIL_PROVIDER` | | Boş bırakılabilir: e-posta yönetici tarafından uygulamadan (Tanımlar → E-posta bildirimleri → E-posta ayarları) ayarlanır. `graph` (Microsoft 365) ya da `webhook` yazılırsa sunucu ayarı geçerli olur ve uygulamadan değiştirilemez; gizli değerlerin veritabanında değil sunucuda durmasını isteyen BT ekipleri için |
