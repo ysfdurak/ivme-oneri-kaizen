@@ -170,7 +170,7 @@ açık). 2 çekirdek, bellek sınırı konmadı. Betikler: `tools/yuk-testi/buyu
 
 20.000 ve üstünde ödül sayısı 3.000'de tutuldu; ödülün o sürümde kendi sınırı vardı (aşağıda).
 
-**Ödüller satırlara bölündü (26 Aralık 2026, 2.4.0 sonrası).** Bütün ödüller `ws_doc`'ta tek kayıttı. Dizi satır sınırına
+**Ödüller satırlara bölündü (26 Aralık 2026, 2.5.0).** Bütün ödüller `ws_doc`'ta tek kayıttı. Dizi satır sınırına
 gelince yazılamıyordu: yerelde 8 MB'ta (15.725 ödülle başlayıp 35 karar sonra) ödül kararı `SQLITE_TOOBIG` ile düştü;
 ekranlar ve yeni öneri çalışmaya devam etti. Puanlama da aynı kayda yazdığı için aynı sınıra takılır. Cloudflare D1'de satır
 sınırı 2 MB'tır, yani yaklaşık 3.700 ödül (bulutta denenmedi). Artık ödül başına bir satır (`ws_reward`) var:
@@ -184,7 +184,7 @@ sınırı 2 MB'tır, yani yaklaşık 3.700 ödül (bulutta denenmedi). Artık ö
 | Ödül kararı | ölçülmedi | ölçülmedi | 0,03–0,12 sn |
 | 10 müdür aynı anda | 9 sn, 2,2 GB | 8'i hata, çalışma zamanı düştü | denenmedi |
 
-**Sütunlar, kelime dizini ve sayfa sayfa eski kayıtlar (27 Aralık 2026, 2.4.0 sonrası).** Süzme ve sayım öneri metnine
+**Sütunlar, kelime dizini ve sayfa sayfa eski kayıtlar (27 Aralık 2026, 2.5.0).** Süzme ve sayım öneri metnine
 dokunmadan dar bir tablodan (`ws_liste`), yetki `ws_kisi` eşlemesinden okunur. Açılışta açık işler ve en yeni 1.000 kapanmış
 öneri gelir; kişinin gördüğü kapanmış öneri 3.000'i geçmiyorsa her şey eskisi gibi tek seferdedir. Benzer öneri kelime
 dizininden bulunur (`lib/veri/`). Aynı makine, aynı veri, tek kişi:
