@@ -3,7 +3,7 @@
 # 1) İzin verilen ortam değişkenlerini (kurulum/.env) Worker ayarı olarak tek dosyaya yazar (yalnız bu süreç okur).
 # 2) Uygulamayı Cloudflare'in açık kaynak çalışma zamanı workerd ile (wrangler, yerel kip) başlatır.
 #    Veritabanı (D1 = SQLite) /veri klasöründe durur; yedek: kurulum/yedek.sh.
-# 3) NOTIFY_CRON_SECRET tanımlıysa günlük e-posta işlerini her sabah 07:05'te (TR) tetikler.
+# 3) NOTIFY_CRON_SECRET tanımlıysa günlük e-posta işlerini her sabah 07:05'te (IVME_SAAT_DILIMI, varsayılan Türkiye) tetikler.
 set -eu
 UYGULAMA="${UYGULAMA_DIZINI:-/uygulama}"
 VERI="${VERI_DIZINI:-/veri}"
@@ -15,10 +15,15 @@ if [ "${#IVME_ILK_SIFRE}" -lt 12 ] 2>/dev/null; then
   exit 1
 fi
 
+if ! node -e 'new Intl.DateTimeFormat("en-US", { timeZone: (process.env.IVME_SAAT_DILIMI || "").trim() || "Europe/Istanbul" })' 2>/dev/null; then
+  echo "HATA: IVME_SAAT_DILIMI tanınmadı: $IVME_SAAT_DILIMI. Kıta/Şehir biçiminde yazın, ör. Europe/London (kurulum/.env)." >&2
+  exit 1
+fi
+
 umask 077
 : > "$AYAR"
 # Yalnız bu adlar Worker'a geçer; konteynerin diğer ortam değişkenleri (PATH, HOSTNAME…) geçmez.
-for ad in IVME_ILK_SIFRE IVME_LANG IVME_EDITION APP_URL EMAIL_PROVIDER \
+for ad in IVME_ILK_SIFRE IVME_LANG IVME_SAAT_DILIMI IVME_EDITION APP_URL EMAIL_PROVIDER \
   GRAPH_TENANT_ID GRAPH_CLIENT_ID GRAPH_CLIENT_SECRET GRAPH_SENDER \
   EMAIL_WEBHOOK_URL EMAIL_WEBHOOK_SECRET NOTIFY_CRON_SECRET \
   IVME_BILDIRIM_URL IVME_SURUM_URL IVME_GERI_BILDIRIM_ADRES IVME_GERI_BILDIRIM; do
@@ -37,13 +42,14 @@ for ad in IVME_ILK_SIFRE IVME_LANG IVME_EDITION APP_URL EMAIL_PROVIDER \
 done
 
 if [ -n "${NOTIFY_CRON_SECRET:-}" ]; then
-  # Basit günlük tetikleyici: her 10 dakikada saate bakar, 07:05-07:14 (Europe/Istanbul) arasında bir kez çağırır.
+  # Basit günlük tetikleyici: her 10 dakikada saate bakar, 07:05-07:14 (kurulumun saat dilimi) arasında bir kez çağırır.
   node -e '
     const s = process.env.NOTIFY_CRON_SECRET, port = process.env.PORT || "8787";
+    const bicim = new Intl.DateTimeFormat("sv-SE", { timeZone: (process.env.IVME_SAAT_DILIMI || "").trim() || "Europe/Istanbul", dateStyle: "short", timeStyle: "short" });
     let son = "";
     setInterval(async () => {
-      const t = new Date(Date.now() + 3 * 3600e3); const gun = t.toISOString().slice(0, 10);
-      if (t.getUTCHours() !== 7 || t.getUTCMinutes() < 5 || son === gun) return;
+      const [gun, saat] = bicim.format(new Date()).split(" ");
+      if (saat.slice(0, 2) !== "07" || saat.slice(3) < "05" || son === gun) return;
       son = gun;
       try { const r = await fetch(`http://127.0.0.1:${port}/api/notify`, { method: "POST", headers: { "Content-Type": "application/json", "X-Ivme-Cron": s }, body: JSON.stringify({ action: "run" }) }); console.log("Günlük işler:", r.status); }
       catch (e) { console.error("Günlük işler çalışmadı:", e.message); }

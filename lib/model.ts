@@ -1,5 +1,5 @@
 import { intlLocale, gunYaz } from "./i18n";
-import { trGunu } from "./ortak-zaman.mjs";
+import { kurulumGunu } from "./saat-dilimi.mjs";
 export const STAGES = [
   "Ön değerlendirme",
   "Bölüm değerlendirmesi",
@@ -340,10 +340,10 @@ export const DAY_COUNT: { mode: DayCountMode; holidays: Set<string> } = {
 };
 export const dayUnit = () => (DAY_COUNT.mode === "is" ? "iş günü" : "takvim günü");
 const DAY_MS = 86400000;
-/** Türkiye saatine göre takvim tarihi (YYYY-AA-GG). */
-const trDay = trGunu;
+/** Kurulumun saatine göre takvim tarihi (YYYY-AA-GG). */
+const trDay = kurulumGunu;
 /**
- * Kayıttaki an metninin (created, stageAt, approvedAt, history.at: "2026-12-31T21:30:00.000Z") Türkiye günü: "2027-01-01".
+ * Kayıttaki an metninin (created, stageAt, approvedAt, history.at: "2026-12-31T21:30:00.000Z") kurulumdaki günü (IVME_SAAT_DILIMI; Türkiye'de "2027-01-01").
  * Gün, ay ya da yıl kesen her yer (rapor dönemi, liste süzgeci, MCP tarihleri, ödül listesi) bunu kullanır; an metni doğrudan
  * kesilmez (`created.slice(0, 10)` UTC günüdür: Türkiye 00:00-03:00 arası kayıt önceki güne, ay başında önceki aya düşer).
  * Yalnız gün taşıyan eski kayıt ("2026-12-31", içe aktarılan) olduğu gibi kalır. Koruma: tests/tr-gunu.test.ts.
@@ -352,9 +352,9 @@ export const trGunuIso = (an?: string | null): string => {
   const s = String(an ?? "");
   if (s.length <= 10) return s;
   const t = Date.parse(s);
-  return Number.isNaN(t) ? s.slice(0, 10) : trGunu(t);
+  return Number.isNaN(t) ? s.slice(0, 10) : kurulumGunu(t);
 };
-/** İş günü mü? Hafta sonu ve tatil listesi düşülür (gün Türkiye saatine göre). */
+/** İş günü mü? Hafta sonu ve tatil listesi düşülür (gün kurulumun saatine göre). */
 export const isWorkDay = (ymd: string, holidays: Set<string> = DAY_COUNT.holidays) => {
   const d = new Date(ymd + "T12:00:00Z").getUTCDay();
   return d !== 0 && d !== 6 && !holidays.has(ymd);
@@ -467,8 +467,8 @@ export const canEvaluate = (
     );
   return false;
 };
-/** Türkiye saatiyle bugünün tarihi (YYYY-AA-GG). */
-export const todayTR = () => trGunu();
+/** Kurulumun saatiyle bugünün tarihi (YYYY-AA-GG). */
+export const todayTR = () => kurulumGunu();
 /** Kişi o gün izinde mi; izindeyse tarihleri döner. */
 export const leaveOf = (
   s: { settings?: State["settings"] } | null | undefined,
@@ -715,10 +715,10 @@ export type Campaign = {
   /** Ödül / tanınma açıklaması (ör. "En yüksek puanlı 3 öneriye hediye çeki"). */
   reward?: string;
 };
-/** Bugün (Türkiye saati) açık olan kampanyalar. */
+/** Bugün (kurulumun saati) açık olan kampanyalar. */
 export const activeCampaigns = (
   campaigns: Campaign[] = [],
-  today = trGunu(),
+  today = kurulumGunu(),
 ) => campaigns.filter((c) => c.start <= today && today <= c.end);
 
 /** Onaylı kazancın sayıldığı kayıt mı? Geçerli, müdür onaylı ve sonuçsuz kapanmamış. Ana sayfa kutusu ve

@@ -1,4 +1,4 @@
-import { trGunu } from "./ortak-zaman.mjs";
+import { kurulumGunu } from "./saat-dilimi.mjs";
 // Tanınma ekranı hesapları (saf fonksiyon; sunucu ve testler kullanır).
 // İlke: kişiler arasında sıralama yok. Herkese açık olan yalnızca tamamlanmış iyileştirmeler ve
 // bölüm/departman düzeyindeki katılım; kişisel sayılar ve rozetler yalnızca kişinin kendisine gösterilir.
@@ -169,11 +169,11 @@ export function buildRecognition(
     })),
     departments,
     campaigns: (state.settings?.campaigns || [])
-      .filter((c) => c.end >= trGunu(Date.parse(from)))
+      .filter((c) => c.end >= kurulumGunu(Date.parse(from)))
       .sort((a, b) => b.start.localeCompare(a.start))
       .map((c) => {
         const ps = live.filter((p) => p.campaign === c.id);
-        const t = trGunu(today.getTime());
+        const t = kurulumGunu(today.getTime());
         return {
           id: c.id,
           title: c.title,

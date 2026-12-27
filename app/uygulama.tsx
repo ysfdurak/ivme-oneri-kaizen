@@ -3,7 +3,8 @@ import type { IlkGiris } from "../lib/giris-bilgisi";
 import { mergeDelta } from "../lib/delta";
 import { Field } from "./field";
 import ReportsPage from "./reports-page";
-import { getLocale, intlLocale, translate, gunYaz, anYaz, demoSozlugunuAc } from "../lib/i18n";
+import { getLocale, intlLocale, translate, gunYaz, anYaz, saatNotu, demoSozlugunuAc } from "../lib/i18n";
+import { saatDilimi } from "../lib/saat-dilimi.mjs";
 import React, { useEffect, useState } from "react";
 import {
   ArrowUpRight,
@@ -1642,7 +1643,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 day: "numeric",
                 month: "long",
                 year: "numeric",
+                timeZone: saatDilimi(),
               })}
+              {saatNotu()}
             </span>
             <Avatar name={user.name} small />
           </div>
