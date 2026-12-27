@@ -22,6 +22,10 @@ assert.ok(!araba.some((h) => /eldiven|Sesli|Yoğun saat/.test(h.proposal.title))
 const masa = findSimilar(mk("Okutma masası", "Ürünleri okuturken yerden kaldırıyoruz, belimiz ağrıyor.", "Bel hizasında okutma masası konsun.", "Mal Kabul"), katalog, []);
 assert.match(masa[0]?.proposal.title || "", /makaslı masa/, "aynı bölümdeki masa önerisi bulunur");
 
+// Canlı demoda (27 Aralık 2026) yalnız "uyarı, versin, ediliyor, fark" ortak diye ilgisiz öneri %21 ile çıkıyordu.
+const skt = findSimilar(katalog.find((p) => p.title === "Son kullanma tarihinin kabulde okutulması"), katalog, []);
+assert.ok(!skt.some((h) => /Eksik toplama/.test(h.proposal.title)), "ortak fiil benzerlik sayılmaz");
+
 // Kalıp sözler benzerlik değildir; aynı bölümde bile kabulü durdurmaz.
 assert.equal(
   puan(mk("Mal kabulde bekleme süresinin azaltılması", "Araçlar bekliyor, zaman kaybı oluşuyor.", "Randevu sistemi kurulsun."),

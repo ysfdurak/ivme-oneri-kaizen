@@ -15,6 +15,7 @@ export const KALIP =
   "azaltılması azalmak artırılması iyileştirilmesi önlenmesi giderilmesi düzenlenmesi oluşturulması kurulması yapılması " +
   "takip kontrol süre süresi bekleme bekliyor bekler kayıp kaybı zaman vakit sorun problem çözüm sistem uygulama kullanım " +
   "gün günlük hafta haftalık ay aylık yıl dakika saat iş işlem çalışma alan yer standart standartlaştırılması otomatik " +
+  "versin veriliyor ediliyor edilmeden dönüyor görülüyor fark " +
   "geliyor gidiyor alıyor veriyor çıkıyor kalıyor duruyor yapıyor ediyor oluşuyor yaşanıyor geç erken büyük küçük ayrı tek iki " +
   "reduce reducing improve process system time daily weekly monthly control check";
 
