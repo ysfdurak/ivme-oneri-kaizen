@@ -10,6 +10,10 @@ import { possibleDuplicates, type SimilarHit } from "../../../lib/similar";
  * POST /api/similar {title, problem, solution, operation, category} → gönderim öncesi uyarı.
  * Benzer kayıtlardan yalnızca özet bilgi döner (numara, başlık, bölüm, durum, eşleşme nedeni);
  * detayı açabilme bilgisi (canOpen) kullanıcının görme yetkisine göre verilir. */
+const kisalt = (t: string) => {
+  const m = String(t || "").replace(/\s+/g, " ").trim();
+  return m.length > 160 ? m.slice(0, 157).replace(/\s+\S*$/, "") + "…" : m;
+};
 async function run(req: Request, input: any) {
   const u = await current(req);
   if (!u) return json({ error: "Oturum açın." }, 401);
@@ -79,7 +83,7 @@ async function run(req: Request, input: any) {
                 ? h.proposal.rejectReason || ""
                 : "",
           }
-        : {}),
+        : { ozet: kisalt(h.proposal.problem) }),
       canOpen: canSee(h.proposal, u, ctx),
     })),
   });

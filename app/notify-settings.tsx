@@ -1,4 +1,5 @@
 "use client";
+import { useOtomatikKayit } from "./otomatik-kayit";
 import { anYaz } from "../lib/i18n";
 // Tanımlar → E-posta bildirimleri: sağlayıcı durumu, kural tablosu (aç/kapa), müdüre bildirim günü,
 // test e-postası ve giden kutusu. Sağlayıcı (Outlook/Graph, web kancası) sunucu ortam değişkenlerinden ya da
@@ -28,9 +29,12 @@ const STATUS: Record<string, string> = {
 
 export default function NotifySettings({ state, busy, who, command, alert }: Props) {
   const [info, setInfo] = useState<any>(null);
-  const [disabled, setDisabled] = useState<string[]>(state.settings?.notify?.disabled || []);
-  const [days, setDays] = useState(state.settings?.notify?.escalateAfterDays ?? 5);
-  const [dirty, setDirty] = useState(false);
+  const { deger, setDeger, kap, cubuk } = useOtomatikKayit(
+    { disabled: state.settings?.notify?.disabled || [], days: state.settings?.notify?.escalateAfterDays ?? 5 },
+    (x) => Number.isInteger(x.days) && x.days >= 1 && x.days <= 60,
+    (x) => command({ action: "notifySettings", disabled: x.disabled, escalateAfterDays: x.days }, false, ""),
+  );
+  const { disabled, days } = deger;
   const [working, setWorking] = useState("");
   const load = () =>
     fetch("/api/notify", { cache: "no-store" })
@@ -40,13 +44,6 @@ export default function NotifySettings({ state, busy, who, command, alert }: Pro
   useEffect(() => {
     load();
   }, []);
-  useEffect(() => {
-    if (!dirty) {
-      setDisabled(state.settings?.notify?.disabled || []);
-      setDays(state.settings?.notify?.escalateAfterDays ?? 5);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız sunucudaki ayar değişince ve yerelde düzenleme yokken yansıt
-  }, [state.settings?.notify]);
   async function post(action: string) {
     setWorking(action);
     try {
@@ -68,7 +65,7 @@ export default function NotifySettings({ state, busy, who, command, alert }: Pro
   }
   const p = info?.provider;
   return (
-    <section className="panel def-panel" aria-labelledby="notify-title">
+    <section className="panel def-panel" aria-labelledby="notify-title" ref={kap}>
       <div className="section-heading">
         <div>
           <h2 id="notify-title">
@@ -76,24 +73,11 @@ export default function NotifySettings({ state, busy, who, command, alert }: Pro
           </h2>
           <p>Hangi olayda kime e-posta gideceği. Kişiler kendi tercihini (anında, günlük özet, kapalı) seçebilir.</p>
         </div>
-        <button
-          className="primary"
-          disabled={!dirty || busy}
-          onClick={async () => {
-            const ok = await command(
-              { action: "notifySettings", disabled, escalateAfterDays: Number(days) },
-              false,
-              "Bildirim kuralları kaydedildi.",
-            );
-            if (ok) setDirty(false);
-          }}
-        >
-          <Check size={16} /> Kaydet
-        </button>
+        {cubuk}
       </div>
       <div className={"provider-box " + (p?.ready ? "ok" : "off")} role="status">
         <b>{p ? (p.ready ? "Gönderim açık" : "Gönderim kapalı") : "Durum alınıyor…"}</b>
-        <span>{p?.detail}</span>
+        {p?.detail && !/^Gönderim (açık|kapalı)\.?$/.test(p.detail) && <span>{p.detail}</span>}
         {p && !p.ready && info?.ayar && (
           <small>Açmak için aşağıdaki "E-posta ayarları"nı doldurun. Bu sırada e-postalar giden kutusunda bekler, kaybolmaz.</small>
         )}
@@ -138,8 +122,7 @@ export default function NotifySettings({ state, busy, who, command, alert }: Pro
                         type="checkbox"
                         checked={on}
                         onChange={(e) => {
-                          setDisabled(e.target.checked ? disabled.filter((x) => x !== r.key) : [...disabled, r.key]);
-                          setDirty(true);
+                          setDeger({ days, disabled: e.target.checked ? disabled.filter((x) => x !== r.key) : [...disabled, r.key] });
                         }}
                       />
                       <span>{on ? "Açık" : "Kapalı"}</span>
@@ -157,10 +140,9 @@ export default function NotifySettings({ state, busy, who, command, alert }: Pro
           type="number"
           min={1}
           max={60}
-          value={days}
+          value={days || ""}
           onChange={(e) => {
-            setDays(Number(e.target.value));
-            setDirty(true);
+            setDeger({ disabled, days: Number(e.target.value) });
           }}
         />
       </label>

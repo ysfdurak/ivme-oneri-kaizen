@@ -163,8 +163,8 @@ ev = takeEvents();
 assert.equal(ev[0].type, "stage");
 msgs = buildMessages(ev, s.proposals, users, { appUrl: "https://ivme.test" });
 assert.ok(
-  msgs.some((m) => m.userId === "calisan"),
-  "öneren aşama değişikliğini alır",
+  !msgs.some((m) => m.userId === "calisan"),
+  "öneren ara aşamada e-posta almaz (29 Aralık 2026 kararı)",
 );
 assert.ok(
   msgs.some((m) => m.userId === pa.owner),

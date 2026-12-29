@@ -44,8 +44,8 @@ assert.equal(get(id).owner, "on");
 assert.equal(get(id).forwards, 2, "geri alınan yönlendirme sayılmaz");
 call({ action: "forward", id, operation: "Toplama", reason: "bölüm değişsin" }, "on");
 assert.equal(get(id).owner, "mudur");
-assert.equal(get(id).operation, "Mal Kabul", "üst sorumluya geçerken bölüm değişmez");
-call({ action: "forward", id, toUser: "on2", reason: "sen bak" }, "mudur");
+assert.equal(get(id).operation, "Toplama", "karar üste geçse de seçilen bölüm kaybolmaz (kör test, 29 Aralık 2026)");
+call({ action: "forward", id, toUser: "on2", reason: "sen bak buna" }, "mudur");
 assert.equal(get(id).owner, "on2");
 call({ action: "accept", id, notDuplicate: "Farklı konu" }, "on2");
 assert.equal(get(id).status, STAGES[1]);
@@ -54,7 +54,7 @@ assert.equal(get(id).forwards, undefined, "aşama değişince sayaç sıfırlan�
 // 3) Kendi önerisi: yazana yönlendirilemez; sorumlu yazansa üstüne gider; ortak öneren de karar veremez.
 id = yeni("on");
 assert.equal(get(id).owner, "mudur", "ön değerlendirici kendi önerisini almaz");
-assert.throws(() => call({ action: "forward", id, toUser: "on", reason: "geri" }, "mudur"), /yazan kişiye/);
+assert.throws(() => call({ action: "forward", id, toUser: "on", reason: "geri al" }, "mudur"), /yazan kişiye/);
 id = yeni("calisan", { coAuthors: ["on"] });
 assert.equal(get(id).owner, "mudur");
 id = yeni("admin");
@@ -63,7 +63,7 @@ call({ action: "accept", id, notDuplicate: "Farklı konu" }, "on");
 // Anonim: yönlendirme uyarısı ve geçmiş yazanı ele vermez, ama yazan karar veremez.
 id = yeni("on", { anonymous: true });
 assert.doesNotMatch(JSON.stringify(get(id).history), /öneriyi verdiği/);
-call({ action: "forward", id, toUser: "on", reason: "bak" }, "mudur");
+call({ action: "forward", id, toUser: "on", reason: "bak notu" }, "mudur");
 assert.throws(() => call({ action: "accept", id, notDuplicate: "Farklı konu" }, "on"), /Kendi verdiğin/);
 // Tek kişilik ilk kurulum kilitlenmez.
 {
@@ -136,7 +136,7 @@ const d1 = yeni("calisan", { title: "Işık sensörü koyalım" });
 const d2 = yeni("calisan", { title: "Merdiven kilidi ekleyelim" });
 call({ action: "accept", id: d2 }, "on");
 call({ action: "accept", id: d2 }, "operasyon");
-call({ action: "addAction", id: d2, title: "Kilit al", owner: "operasyon", due: "2026-12-30" }, "operasyon");
+call({ action: "addAction", id: d2, title: "Kilit al", owner: "operasyon", due: "2099-12-30" }, "operasyon");
 const bekleme = get(d1).stageAt;
 ayril("on");
 assert.equal(get(d1).owner, "mudur");
@@ -173,7 +173,7 @@ const uygula = (title: string) => {
   const x = yeni("calisan", { title });
   for (const [b, k] of [
     [{ action: "accept", notDuplicate: "Farklı konu" }, "on"], [{ action: "accept" }, "operasyon"],
-    [{ action: "addAction", title: "Dene", owner: "operasyon", due: "2026-12-30" }, "operasyon"],
+    [{ action: "addAction", title: "Dene bak", owner: "operasyon", due: "2099-12-30" }, "operasyon"],
   ] as any) call({ ...b, id: x }, k);
   call({ action: "actionUpdate", id: x, itemId: get(x).actions[0].id, status: "Tamamlandı" }, "operasyon");
   return x;
@@ -303,8 +303,8 @@ for (const b of [
   { action: "supportTicket", itemId: birim, ticket: "INC-1" },
   { action: "supportUpdate", itemId: birim, status: "Tamamlandı" },
   { action: "accept" }, { action: "reject", reason: "Olmaz", reasonCode: "Diğer" },
-  { action: "forward", toUser: "on2", reason: "bak" }, { action: "safety", reason: "Risk" },
-  { action: "addAction", title: "Dene", owner: "calisan", due: "2026-12-30" },
+  { action: "forward", toUser: "on2", reason: "bak notu" }, { action: "safety", reason: "Risk notu" },
+  { action: "addAction", title: "Dene bak", owner: "calisan", due: "2099-12-30" },
 ])
   assert.throws(() => call({ ...b, id: v1 }, "calisan"), Error, "öneren yapamamalı: " + b.action);
 assert.equal(get(v1).support.length, 1);
@@ -323,7 +323,8 @@ assert.deepEqual(get(f1).attachments.map((a: any) => a.name), ["ilk.jpg", "a.jpg
 assert.equal(get(f1).attachments[1].kind, "before");
 call({ action: "revision", id: f1, reason: "Bir tane daha" }, "on");
 assert.throws(() => call({ action: "resubmit", id: f1, ...metin, attachments: [foto("c"), foto("d"), foto("e")] }, "calisan"), /en fazla 5/);
-call({ action: "resubmit", id: f1, ...metin }, "calisan");
+assert.throws(() => call({ action: "resubmit", id: f1, ...metin }, "calisan"), /değişiklik yok/, "hiçbir şey değişmeden geri gönderilmez (29 Aralık 2026)");
+call({ action: "resubmit", id: f1, ...metin, solution: metin.solution + " Fotoğraf gerekmiyor." }, "calisan");
 assert.equal(get(f1).attachments.length, 3, "dosyasız revizyon eskisi gibi çalışır");
 // Toplam boyut veritabanı satırına (2 MB) sığar; sığmayan dosya açık iletiyle reddedilir.
 const buyuk = (n: string) => ({ name: n + ".pdf", data: "data:application/pdf;base64," + "A".repeat(690_000) });
@@ -333,7 +334,7 @@ const n1 = yeni("calisan", { title: "Sonraki adım yazısı" });
 call({ action: "accept", id: n1, notDuplicate: "Farklı konu" }, "on");
 call({ action: "accept", id: n1 }, "operasyon");
 assert.equal(nextStep(get(n1), "calisan").title, "Aksiyon planı bekleniyor");
-call({ action: "addAction", id: n1, title: "Dene", owner: "operasyon", due: "2026-12-30" }, "operasyon");
+call({ action: "addAction", id: n1, title: "Dene bak", owner: "operasyon", due: "2099-12-30" }, "operasyon");
 // 20) Başlat / bitir düğmesi ve ara durum yok: aksiyon yazılır, kapatılır, öneri sonraki aşamaya geçer (saha kuralı).
 const kapat = (id: string, n: number, kim: string, ek: any = {}) =>
   call({ action: "actionUpdate", id, itemId: get(id).actions[n].id, status: "Tamamlandı", ...ek }, kim);
@@ -341,7 +342,7 @@ assert.equal(get(n1).status, "Uygulamada", "ilk aksiyonla uygulama başlar");
 assert.equal(nextStep(get(n1), "calisan").title, "Uygulama sürüyor");
 assert.equal(nextStep(get(n1), "operasyon").title, "Aksiyonları kapat");
 assert.throws(() => kapat(n1, 0, "operasyon", { status: "Devam ediyor" }), /Geçersiz durum/);
-call({ action: "addAction", id: n1, title: "İkinci iş", owner: "teknik", due: "2026-12-30" }, "operasyon");
+call({ action: "addAction", id: n1, title: "İkinci iş", owner: "teknik", due: "2099-12-30" }, "operasyon");
 kapat(n1, 0, "operasyon");
 assert.equal(get(n1).status, "Uygulamada", "açık aksiyon varken ilerlemez");
 (s as any)._events = [];
@@ -357,14 +358,12 @@ assert.equal(get(n1).status, "Uygulamada");
 assert.deepEqual(geri, { status: "Uygulamada", owner: get(n1).owner }, "arayüz sonraki aşamayı ve sorumluyu söyleyebilsin");
 assert.ok(get(n1).history.some((h: any) => /yeniden açıldı: .* · Neden: Etiketler yanlış basılmış/.test(h.text)), "neden geçmişe yazılır");
 kapat(n1, 1, "teknik");
-call({ action: "addAction", id: n1, title: "Unutulan iş", owner: "teknik", due: "2026-12-30" }, "operasyon");
+call({ action: "addAction", id: n1, title: "Unutulan iş", owner: "teknik", due: "2099-12-30" }, "operasyon");
 assert.equal(get(n1).status, "Uygulamada");
-// Beklenen birim varken ilerlemez; işaret kalkınca kendiliğinden geçer.
+// Son aksiyon kapanınca bekleyen birim işareti öneriyi tutmaz (29 Aralık 2026 kararı).
 call({ action: "supportFlag", id: n1, unit: "IT", selected: true }, "operasyon");
 kapat(n1, 2, "teknik");
-assert.equal(get(n1).status, "Uygulamada");
-assert.equal(nextStep(get(n1), "calisan").title, "Aksiyonlar bitti · destek birimi bekleniyor");
-call({ action: "supportFlag", id: n1, unit: "IT", selected: false }, "operasyon");
+assert.ok(get(n1).history.some((h: any) => h.text === "IT bekleme işareti kaldırıldı: bütün aksiyonlar kapandı."));
 assert.equal(get(n1).status, "Kazanç girişi");
 call({ action: "gain", id: n1, amount: 1000, cost: 0, period: "Yıllık", type: "Parasal", before: "a", after: "b", explanation: "ölçüm açıklaması" }, "kazanc");
 assert.throws(() => kapat(n1, 0, "operasyon", { status: "Başlamadı" }), /değiştirilemez/, "kazanç girildikten sonra aksiyon açılmaz");
@@ -372,7 +371,7 @@ assert.throws(() => kapat(n1, 0, "operasyon", { status: "Başlamadı" }), /deği
 const n2 = yeni("calisan", { title: "Yapılamayan iş" });
 call({ action: "accept", id: n2, notDuplicate: "Farklı konu" }, "on");
 call({ action: "accept", id: n2 }, "operasyon");
-call({ action: "addAction", id: n2, title: "Dene", owner: "operasyon", due: "2026-12-30" }, "operasyon");
+call({ action: "addAction", id: n2, title: "Dene bak", owner: "operasyon", due: "2099-12-30" }, "operasyon");
 kapat(n2, 0, "operasyon", { status: "Yapılamadı", reason: "Malzeme yok" });
 assert.equal(get(n2).status, "Uygulamada");
 assert.equal(nextStep(get(n2), "operasyon").title, "Yeni aksiyon ekle ya da uygulanamadı olarak kapat");

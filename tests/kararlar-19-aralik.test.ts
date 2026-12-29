@@ -24,9 +24,9 @@ const mails = buildMessages(events(), s.proposals, users, { appUrl: "x" });
 for (const c of ["on", "teknik"]) {
   const m = mails.find((x) => x.userId === c && x.subject.includes("Ortak öneren olarak eklendin"));
   assert.ok(m, c + " ortak öneren olarak eklendiğini e-postayla öğrenir");
-  assert.match(m!.text, /Ben yokum/);
+  assert.match(m!.text, /kendini çıkarabilirsin/);
 }
-assert.equal(nextStep(get(id), "teknik").title, "Ortak öneren misin? Yanıtla", "İşlerim'de soru olarak görünür");
+assert.notEqual(nextStep(get(id), "teknik").mine, true, "ortak önerenden onay istenmez (29 Aralık 2026 kararı)");
 // Ön değerlendirici ortak öneren yazılınca kendi önerisi sayılıyordu; "Ben yokum" deyince listeden çıkar
 assert.throws(() => call({ action: "coAuthorAnswer", id, answer: "no" }, "kazanc"), /ortak önerenleri arasında değilsin/, "listede olmayan çıkamaz");
 assert.throws(() => call({ action: "coAuthorAnswer", id, answer: "belki" }, "on"), /geçersiz/);
@@ -36,10 +36,8 @@ assert.ok(get(id).history.some((h: any) => /ortak önerenlerden çıktı: /.test
 const left = buildMessages(events(), s.proposals, users, { appUrl: "x" });
 assert.ok(left.some((m) => m.userId === "calisan" && m.subject.includes("Ortak öneren listeden çıktı")), "önerene haber gider");
 // Başkası adına "ben yokum" denemez: komut yalnız oturumdaki kişiyi çıkarır
-call({ action: "coAuthorAnswer", id, answer: "yes" }, "teknik");
-assert.deepEqual(get(id).coAuthorAck, ["teknik"]);
-assert.deepEqual(get(id).coAuthors, ["teknik"], "onaylayan listede kalır");
-assert.notEqual(nextStep(get(id), "teknik").title, "Ortak öneren misin? Yanıtla", "onaydan sonra soru kalkar");
+assert.throws(() => call({ action: "coAuthorAnswer", id, answer: "yes" }, "teknik"), /geçersiz/, "onay adımı kalktı");
+assert.deepEqual(get(id).coAuthors, ["teknik"], "çıkmayan listede kalır");
 // Ödül oluştuktan sonra listeden çıkmak ödülü sessizce değiştirmez
 s.rewards = [{ id: "OD-1", proposalId: id, status: "Onay bekliyor", recipients: [] }];
 assert.throws(() => call({ action: "coAuthorAnswer", id, answer: "no" }, "teknik"), /ödülü oluşturuldu/);

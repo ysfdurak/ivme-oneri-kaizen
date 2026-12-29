@@ -29,7 +29,7 @@ const duzelt = { title: 'Rampa 3 bekleme', problem: 'Kamyonlar rampa 3 önünde 
 {
   const id = yeni(), p = get(id), owner = p.owner;
   assert.throws(() => call({ action: 'editOwn', id, ...duzelt }, baska), /yetkiniz yok/);
-  assert.throws(() => call({ action: 'editOwn', id, ...duzelt, problem: 'kısa' }, calisan), /en az 10/);
+  assert.throws(() => call({ action: 'editOwn', id, ...duzelt, problem: 'kısa' }, calisan), /en az 5/);
   assert.throws(() => call({ action: 'editOwn', id, title: p.title, problem: p.problem, solution: p.solution }, calisan), /değişiklik yok/i);
   call({ action: 'editOwn', id, ...duzelt }, calisan);
   assert.deepEqual([p.title, p.problem, p.status, p.owner], [duzelt.title, duzelt.problem, STAGES[0], owner]);

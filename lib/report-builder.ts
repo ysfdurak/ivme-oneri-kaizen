@@ -24,6 +24,7 @@ export type GroupBy =
   | "directorate"
   | "department"
   | "category"
+  | "proposalType"
   | "location"
   | "campaign"
   | "author"
@@ -89,6 +90,7 @@ export const GROUPS: { id: GroupBy; label: string }[] = [
   { id: "directorate", label: "Önerenin müdürlüğü" },
   { id: "department", label: "Önerenin departmanı" },
   { id: "category", label: "İyileştirme alanı" },
+  { id: "proposalType", label: "Öneri tipi" },
   { id: "location", label: "Lokasyon" },
   { id: "campaign", label: "Kampanya" },
   { id: "author", label: "Öneren kişi" },
@@ -379,8 +381,11 @@ function groupKey(
                 ? "Neden girilmemiş"
                 : "Uygulanamadı değil",
           };
+    case "proposalType":
+      return { key: p.proposalType || "", label: p.proposalType || "Tip seçilmedi" };
     default: {
       const v = String((p as any)[c.groupBy] || "");
+      if (!v && c.groupBy === "department" && p.anonymous) return { key: ANON, label: "Anonim öneriler" };
       return { key: v, label: v || "—" };
     }
   }

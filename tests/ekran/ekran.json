@@ -27,7 +27,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=overview]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=overview]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 900
@@ -42,7 +42,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=list]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=list]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 900
@@ -57,7 +57,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=tasks]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=tasks]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 900
@@ -72,7 +72,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=dashboard]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=dashboard]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 900
@@ -87,7 +87,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=recognition]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=recognition]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 900
@@ -102,7 +102,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=rewards]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=rewards]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 900
@@ -117,7 +117,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=reports]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=reports]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 900
@@ -132,7 +132,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=matrix]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=matrix]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 900
@@ -147,7 +147,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=users]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=users]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 900
@@ -162,7 +162,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=definitions]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=definitions]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 900
@@ -177,7 +177,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 900
@@ -192,7 +192,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 900
@@ -225,7 +225,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 900
@@ -267,7 +267,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 900
@@ -281,7 +281,7 @@
    ],
    "geri_don": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 900
@@ -311,7 +311,7 @@
    "sayfa": "",
    "adimlar": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 900
@@ -343,7 +343,7 @@
    "sayfa": "",
    "hazirla_b": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=reports]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=reports]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 1500
@@ -351,7 +351,7 @@
    ],
    "a": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=reports]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=reports]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 1500
@@ -379,13 +379,13 @@
    ],
    "geri_don": [
     {
-     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=reports]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+     "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=reports]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
     },
     {
      "bekle": 1500
     }
    ],
-   "kontrol": "() => { const k = Object.keys(localStorage).find(x => x.startsWith('ivme-raporlarim-')); const l = k ? JSON.parse(localStorage.getItem(k)).map(r => r.name) : []; const ekran = [...document.querySelectorAll('.chip.saved')].map(c => c.innerText.trim()); return (l.includes('Sekme A') && l.includes('Sekme B') && ekran.includes('Sekme A') && ekran.includes('Sekme B')) || 'kayıtta ' + JSON.stringify(l) + ', ekranda ' + JSON.stringify(ekran) }"
+   "kontrol": "async () => { const l = (await (await fetch('/api/raporlarim')).json()).raporlar.map(r => r.name); const ekran = [...document.querySelectorAll('.chip.saved')].map(c => c.innerText.trim()); return (l.includes('Sekme A') && l.includes('Sekme B') && ekran.includes('Sekme A') && ekran.includes('Sekme B')) || 'kayıtta ' + JSON.stringify(l) + ', ekranda ' + JSON.stringify(ekran) }"
   }
  ],
  "yok": {
@@ -405,10 +405,13 @@
      "sayfa": "",
      "adimlar": [
       {
-       "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=definitions]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+       "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=definitions]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
       },
       {
        "bekle": 1200
+      },
+      {
+       "ac_hepsi": 1
       }
      ],
      "js": "async () => { const i = document.querySelector('.qr-base input'); if (!i) throw new Error('QR adres alanı yok'); if (!document.querySelector('.qr-card')) throw new Error('QR kartları ilk açılışta yok'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, location.origin + '/' + 'a'.repeat(4000)); i.dispatchEvent(new Event('input', {bubbles: true})); await new Promise(r => setTimeout(r, 1200)); return !document.querySelector('.qr-card') && /sığmayacak/.test(document.body.innerText) ? 1 : 0; }"
@@ -421,13 +424,15 @@
   }
  ],
  "hoyrat": {
+  "haric": "[aria-label='Çıkış yap'], [aria-label='Sign out']",
+  "_haric_neden": "Bütün ekranlar aynı oturumu paylaşır. Rastgele bölüm Çıkış'a basınca sonraki iki ekran giriş sayfasında açılıyor, 26 Aralık'tan beri gece testi bu yüzden kırmızıydı.",
   "_not": "Dosya alanları düğmeyle ya da form adımıyla açılır.",
   "dosya": [
    {
     "ad": "Kullanıcıları Excel'den yükle",
     "adimlar": [
      {
-      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=users]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=users]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
      },
      {
       "bekle": 900
@@ -446,7 +451,7 @@
     "ad": "Eski önerileri aktar",
     "adimlar": [
      {
-      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=definitions]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=definitions]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
      },
      {
       "bekle": 900
@@ -468,7 +473,7 @@
     "ad": "Yeni öneriye fotoğraf",
     "adimlar": [
      {
-      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); e.click() }"
+      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=new]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
      },
      {
       "bekle": 900
