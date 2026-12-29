@@ -6,6 +6,8 @@ elle yapılan aynı karşılaştırma, birim testleri yeşilken listede ret gere
 
 Önce `pnpm build`. Kullanım: python tests/ekran/arsiv_testi.py [--kapi 8797]
 """
+import zipfile
+import re
 import argparse, json, os, re, shutil, signal, subprocess, sys, tempfile, time, urllib.request
 from playwright.sync_api import sync_playwright
 
@@ -34,6 +36,13 @@ db.exec("INSERT INTO users (id,username,name,department,directorate,role,manager
 db.exec("UPDATE users SET must_change=0; UPDATE workspace SET version=version+1 WHERE id='main'; COMMIT; PRAGMA wal_checkpoint(TRUNCATE)");
 console.log(db.prepare("SELECT COUNT(*) n FROM ws_proposal WHERE ws='main'").get().n + ' öneri');
 """
+
+
+def xlsx_satirlari(yol):
+    """Dosya 29 Aralık 2026'dan beri gerçek Excel: ilk sayfanın satırları, hücre adresi olmadan, sıralı."""
+    with zipfile.ZipFile(yol) as z:
+        sayfa = z.read("xl/worksheets/sheet1.xml").decode()
+    return sorted(re.sub(r' r="[A-Z]*\d+"', "", x) for x in re.findall(r"<row .*?</row>", sayfa, re.S))
 
 
 class Sunucu:
@@ -124,7 +133,7 @@ def gez(tarayici, adres, kullanici):
     if s.get_by_role("button", name=re.compile("Excel'e aktar")).count():
         with s.expect_download(timeout=60000) as d:
             s.get_by_role("button", name=re.compile("Excel'e aktar")).click()
-        R["indirilen liste"] = sorted(open(d.value.path(), encoding="utf-8-sig").read().splitlines())
+        R["indirilen liste"] = xlsx_satirlari(d.value.path())
     satir = s.locator(".proposals-table tbody tr button").last
     if satir.count():
         satir.click()

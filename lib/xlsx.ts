@@ -145,7 +145,7 @@ export function xlsxYap(sayfalar: Sayfa[], cevir: (s: string) => string = (s) =>
   const c = sayfalar.map((s) => ({
     ad: cevir(s.ad),
     satirlar: s.satirlar.map((r) => r.map((v) => (typeof v === "string" ? cevir(v) : v))),
-    notlar: s.notlar?.map(cevir),
+    notlar: s.notlar?.map((x) => cevir(x)),
   }));
   const adlar = sayfaAdlari(c.map((s) => s.ad));
   const tur = "application/vnd.openxmlformats-officedocument.spreadsheetml.";

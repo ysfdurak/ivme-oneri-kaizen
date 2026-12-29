@@ -141,7 +141,6 @@
  "{0} bekleniyor olarak işaretlendi.": "{0} marked as awaited.",
  "{0} brüt maaş": "{0} gross salary",
  "{0} bulunamadı ya da bu öneriyi görme yetkin yok.": "{0} was not found or you are not allowed to see this proposal.",
- "{0} CSV indir": "Download {0} CSV",
  "{0} dosyasını kaldır": "Remove file {0}",
  "{0} durumundaki öneride kazanç bilgisi gerekli": "a proposal in {0} status needs savings details",
  "{0} ekip gecikmesi": "{0} team {0|delay|delays}",
@@ -605,7 +604,6 @@
  "Geri bildirim ver": "Give feedback",
  "CANLI DEMO REHBERİ": "LIVE DEMO GUIDE",
  "CANLI DURUM": "LIVE STATUS",
- "CSV indir": "Download CSV",
  "Çalışan": "Employee",
  "Çalışan demo": "Demo employee",
  "Çalışan olarak deneyebileceklerin": "What you can try as an employee",
@@ -690,7 +688,6 @@
  "Devredilecek kullanıcı bulunamadı.": "User to hand over from not found.",
  "Devri geri al": "Undo the handover",
  "Devri yalnızca yapan kişi veya sistem yöneticisi geri alabilir.": "Only the person who made the handover or the system administrator can undo it.",
- "Excel'e aktar (CSV)": "Export to Excel (CSV)",
  "Diğer": "Other",
  "Dikkat:": "Warning:",
  "Dikkat: {0} kayıtta aktarımdan sonra işlem yapılmış (aşama, aksiyon, yorum). Bunlar da silinir.": "Warning: {0} {0|record has|records have} been acted on after the import (stage, action, comment). These will also be deleted.",
@@ -3151,5 +3148,8 @@
  "İşleri gör": "Show the tasks",
  "İşçilik": "Labour",
  "” aşamasında; başka biri ya da başka bir sekme işlem yapmış olabilir.": "”; someone else or another tab may have acted on it.",
- "Tip seçilmedi": "No type selected"
+ "Tip seçilmedi": "No type selected",
+ "Excel'e aktar": "Export to Excel",
+ "Excel indir": "Download Excel",
+ "{0} Excel indir": "Download {0} as Excel"
 }

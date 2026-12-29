@@ -9701,3 +9701,34 @@ b.overdue {
   min-width: 32px;
   min-height: 32px;
 }
+.uygula-farklar li {
+  overflow-wrap: anywhere;
+}
+.reward-table input[inputmode="decimal"],
+.def-panel td input[inputmode="decimal"] {
+  min-width: 120px;
+}
+.modal .maliyet-kalemleri,
+.modal .yayginlastirma {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px 14px;
+  margin: 0 0 16px;
+}
+.modal .maliyet-kalemleri > legend,
+.modal .yayginlastirma > legend {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .page-heading:has(.buttons) {
+    flex-wrap: wrap;
+  }
+  .page-heading:has(.buttons) > :first-child {
+    flex: 1 1 100%;
+  }
+  .page-heading .buttons {
+    justify-content: flex-start;
+  }
+}

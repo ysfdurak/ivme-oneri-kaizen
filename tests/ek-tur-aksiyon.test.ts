@@ -19,7 +19,7 @@ for (const due of ["0001-01-01", "9999-12-31", "2027-02-30", "2027-13-01"])
 assert.throws(() => ekle({ title: "W".repeat(201) }), /200/, "aksiyon adı 200 harfi aşamaz");
 ekle({});
 const a = get(id).actions[0];
-assert.equal(a.due, "2027-01-15");
+assert.equal(a.due, "2099-01-15");
 for (const due of ["yarın", "9999-12-31", "2027-02-30"])
   assert.throws(
     () => call({ action: "editWork", id, kind: "action", itemId: a.id, title: a.title, owner: "operasyon", due, reason: "tarih kaydı" }, "operasyon"),

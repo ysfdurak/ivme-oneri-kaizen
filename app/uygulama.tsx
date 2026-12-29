@@ -611,10 +611,13 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   const [toastWarn, setToastWarn] = useState(false);
   /** Kaydı süren destek birimi: kutu yanıtı beklemeden işaretlenir. */
   const [birimBekliyor, setBirimBekliyor] = useState<{ id: string; unit: string; selected: boolean } | null>(null);
+  const bildirimSuresi = React.useRef<{ id?: ReturnType<typeof setTimeout>; an: number }>({ an: 0 });
   const alert = (m: string, warn = false) => {
     setToast(m);
     setToastWarn(warn);
-    setTimeout(() => setToast(""), 7000);
+    // Önceki bildirimin süresi yenisini erken kapatmasın.
+    clearTimeout(bildirimSuresi.current.id);
+    bildirimSuresi.current = { id: setTimeout(() => setToast(""), 7000), an: Date.now() };
   };
   // Penceredeki hata uzun formun altında kalıp görünmüyordu (26 Kasım 2026 örneklemi): hata çıkınca oraya kaydır.
   React.useEffect(() => {
@@ -892,6 +895,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
           ? "rewards"
           : "tasks";
     window.scrollTo({ top: 0, behavior: "instant" });
+    // Okunmuş bildirim yeni ekranın üstünde kalmaz; işlemin kendisi ekran değiştirdiyse yeni bildirim durur.
+    if (Date.now() - bildirimSuresi.current.an > 1500) setToast("");
     if (p === "new") setFormStep(1);
     setPage(p);
     setMobile(false);
@@ -2321,7 +2326,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         disabled={indirilecek}
                         onClick={() => (arsiv && arsivQ !== null ? setIndirilecek(true) : download())}
                       >
-                        <Download size={17} /> Excel'e aktar (CSV)
+                        <Download size={17} /> Excel'e aktar
                       </button>
                     )}
                     <button className="primary" onClick={() => navigate("new")}>
@@ -6003,7 +6008,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 )}
                 {modal.type === "spread" && p && (
                   <>
-                    <fieldset className="radio-group">
+                    <fieldset className="radio-group yayginlastirma">
                       <legend>Öneri başka hangi bölümlerde uygulandı?</legend>
                       {state?.operations.filter((x) => x !== p.operation).map((x) => (
                         <label className="checkbox-line" key={x}>

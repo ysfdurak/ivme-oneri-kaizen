@@ -19,7 +19,8 @@ const veri = xlsxYap(
     },
     { ad: "Öneriler / 2026", satirlar: [["Boş"]] },
   ],
-  (s) => (s === "Kazanç" ? "Gain" : s),
+  // Çevirici tek değerle çağrılır: fazladan değer (Array.map sırası) çeviriyi bozuyordu.
+  (...a: any[]) => (assert.equal(a.length, 1), a[0] === "Kazanç" ? "Gain" : a[0]),
 );
 assert.deepEqual([sutunAdi(0), sutunAdi(25), sutunAdi(26), sutunAdi(701), sutunAdi(702)], ["A", "Z", "AA", "ZZ", "AAA"]);
 const yol = join(mkdtempSync(join(tmpdir(), "xlsx-")), "d.xlsx");
