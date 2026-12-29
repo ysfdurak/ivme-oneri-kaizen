@@ -1,7 +1,15 @@
 import { env } from "cloudflare:workers";
+import * as calisma from "cloudflare:workers";
 import { DEMO_USERS, initialState } from "./seed";
 import { editionFrom } from "./edition";
 import { conflictError, ensureStore, writeFullStatements } from "./store";
+/** Yanıtı bekletmeyen iş (e-posta gönderimi, günlük iş): yanıt gittikten sonra sürer. Ortamda waitUntil yoksa beklenir. */
+export async function arkada(is: () => Promise<unknown>) {
+  const calistir = () => is().catch((err) => console.error("Arka plan işi hatası", err));
+  const surdur = (calisma as any).waitUntil as undefined | ((p: Promise<unknown>) => void);
+  if (typeof surdur !== "function") return void (await calistir());
+  surdur(calistir());
+}
 /** Kurulu ürün paketi (lib/edition.ts). */
 export const edition = () => editionFrom((env as any).IVME_EDITION);
 export const db = () => {
@@ -168,27 +176,45 @@ export function scopeCookie(scope: string, age = 43200) {
   return `ivme_alan=${scope}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${age}`;
 }
 export async function current(req: Request) {
-  const token = req.headers
-    .get("cookie")
-    ?.match(/(?:^|; )ivme_session=([^;]+)/)?.[1];
-  if (!token) return null;
+  const sorgu = await oturumSorgusu(req);
+  if (!sorgu) return null;
   // Vitrinde oturum, ziyaretçinin kendi çalışma alanı varken geçerlidir (gece sıfırlamasında ikisi birlikte silinir).
-  if (showcase()) {
-    const ws = await db().prepare("SELECT id FROM workspace WHERE id=?").bind(wsId(req)).first();
-    if (!ws) return null;
-  }
+  if (!showcase()) return sorgu.first<any>();
+  const [alan, kisi] = await db().batch<any>([db().prepare("SELECT id FROM workspace WHERE id=?").bind(wsId(req)), sorgu]);
+  return (alan.results?.length && kisi.results?.[0]) || null;
+}
+async function oturumSorgusu(req: Request) {
+  const token = req.headers.get("cookie")?.match(/(?:^|; )ivme_session=([^;]+)/)?.[1];
+  if (!token) return null;
   return db()
     .prepare(
       "SELECT users.* FROM users JOIN sessions ON users.id=sessions.user_id WHERE sessions.token=? AND sessions.expires>? AND users.active=1",
     )
-    .bind(await hash(token), Date.now())
-    .first<any>();
+    .bind(await hash(token), Date.now());
+}
+/** Sık çağrılan uçların başlangıcı tek gidiş gelişte: oturumdaki kişi, çalışma alanının sürümü (yoksa null) ve kullanıcı
+ * listesinin sürümü (usersAt ile liste bellekten gelir). Geçerlilik kuralı current ile aynıdır. */
+export async function oturum(req: Request): Promise<{ u: any; ws: string; head: number | null; rev: number }> {
+  const ws = wsId(req);
+  const sorgu = await oturumSorgusu(req);
+  if (!sorgu) return { u: null, ws, head: null, rev: 0 };
+  await ensureStore();
+  await revHazirla();
+  const [alan, kisi, rev] = await db().batch<any>([
+    db().prepare("SELECT version FROM workspace WHERE id=?").bind(ws),
+    sorgu,
+    db().prepare(REV_SORGUSU),
+  ]);
+  const head = alan.results?.length ? Number(alan.results[0].version) : null;
+  const u = kisi.results?.[0] || null;
+  return { u: showcase() && head === null ? null : u, ws, head, rev: Number(rev.results?.[0]?.v || 0) };
 }
 /** Kullanıcı listesinin sürümü: görünen alanlardan biri değişince tetikleyiciyle bir artar.
  * Değişmedi sorusu 1000 satır okumadan cevaplanır (her 30 sn'deki yenilemede bütün liste okunup gönderiliyordu;
  * 10-14 Aralık 2026 kurum yük testi). Giriş denemesi sayacı, kilit ve şifre değişimi sürümü artırmaz. */
 let revReady = false;
-export async function usersRev(): Promise<number> {
+const REV_SORGUSU = "SELECT v FROM ivme_rev WHERE k='users'";
+async function revHazirla() {
   if (!revReady) {
     const cols = "username, name, department, directorate, role, manager, must_change, active, email, notify";
     await db().batch([
@@ -202,7 +228,10 @@ export async function usersRev(): Promise<number> {
     ]);
     revReady = true;
   }
-  const r = await db().prepare("SELECT v FROM ivme_rev WHERE k='users'").first<any>();
+}
+export async function usersRev(): Promise<number> {
+  await revHazirla();
+  const r = await db().prepare(REV_SORGUSU).first<any>();
   return Number(r?.v || 0);
 }
 /** Kullanıcı listesi, sürümü (usersRev) değişmedikçe bellekten verilir. Anahtar veritabanındaki sürüm olduğu için

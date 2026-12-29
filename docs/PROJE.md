@@ -266,7 +266,19 @@ Uygulama bütün rollerle elle denendi; çıkan kararların kuralı `lib/workflo
 | **Dosyalar** (`lib/xlsx.ts`) | CSV | Gerçek .xlsx, tutar ve tarih kendi türünde | Yazıcı pakete bağımlı değildir (zip ve XML elle yazılır); biçimlendirme temel düzeydedir |
 | **Raporlarım** (`ws_rapor`) | Tarayıcıda | Hesapta | Başka cihazdan açılmıyordu |
 
-**İşlem hızı:** Ekran önce işlemi gönderiyor, sonra bütün durumu ayrıca istiyordu. Yanıt artık yeni durumu birlikte getirir. `wrangler.jsonc` › `placement: smart` Worker'ı veritabanına yakın çalıştırır; etkisi canlıda ölçülecek.
+**İşlem hızı:** Ekran önce işlemi gönderiyor, sonra durumu ayrıca istiyordu. 29 Aralık'ta yanıt yeni durumu birlikte getirmeye başladı, ama canlıda kazanç küçük kaldı (aynı koşuda 1.020 → 966 ms): istek birleşmişti, sunucu aynı sorguları yine sırayla yapıyordu. Bulutta (D1) her sorgu ağdan bir gidiş geliştir; süreyi sorgu sayısından çok **sırayla kaç kez beklendiği** belirler. 30 Aralık'ta birlikte okunabilenler toplandı:
+
+| İstek | Sıralı bekleme, önce | Sonra |
+|---|---|---|
+| Ekrandan yorum (işlem + yeni durum) | 25 | 6 |
+| Yeni öneri | 12 | 6 |
+| Açılış (bütün durum) | 14 | 6 |
+| 30 sn'lik yenileme, değişiklik yok | 3 | 1 |
+
+- **Toplu okuma** (`lib/store.ts` › `topluOku`): başlık ve satırlar tek D1 `batch`'inde, aynı andan okunur. Aynı anda ayrı ayrı göndermek (`Promise.all`) da beklemeyi kısaltırdı, ama başlık satırlardan sonraki bir ana ait olabilir ve ekran arada yazılanı hiç görmezdi.
+- **Oturum** (`lib/server.ts` › `oturum`): kişi, alanın sürümü ve kullanıcı listesinin sürümü birlikte okunur. İşlemden sonraki durum bunları yeniden sormaz.
+- **Arkada süren iş** (`arkada`): e-posta gönderimi ve günlük işler `waitUntil` ile yanıttan sonra sürer. E-posta önce kuyruğa yazılır, sonra yanıt gider. Bedeli: aynı anda iki gönderim başlayabilirdi; `processOutbox` süren varken yenisini başlatmaz.
+- Sınır: `tests/sorgu-butcesi.integration.cjs` › `GIDIS_BUTCESI`. Yeni bir sıralı sorgu eklenirse test kırmızı olur.
 
 **Açık kalanlar:** Yönlendirme listesinin müdürlüğe daraltılması, bölüm ile lokasyon uyumu, ön değerlendiricinin geçmişte ne kadar göreceği.
 

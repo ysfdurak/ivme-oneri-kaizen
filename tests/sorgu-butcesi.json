@@ -1,11 +1,13 @@
 {
+  "_gidis_gelis": "Kısmi yenileme 30 Aralık 2026'da 15'ten 18 sorguya çıktı, ama hepsi toplu gider: ayar değişmişse birlikte okunan 3 sorgu boşa düşer, karşılığında sıralı bekleme 15'ten 7'ye iner. Beklenen süreyi gidiş geliş belirler (GIDIS_BUTCESI, tests/sorgu-butcesi.integration.cjs).",
   "_aciklama": "Uç → en çok SQL sorgusu (küçük veride ölçülen + yaklaşık %20). Test: tests/sorgu-butcesi.test.*; şablon: ysfdurak.com/sablonlar/sorgu-butcesi. Sayı veriyle büyürse ya da bütçeyi aşarsa kırmızı. Bütçeyi yükseltmeden önce satır başına sorgu olmadığını doğrula; düzeltme sayıyı düşürünce bütçe de düşer (gevşek bütçe kırmızı).",
   "uclar": {
     "GET /api/auth": 3,
     "GET /api/state": 14,
     "GET /api/state?v (yenileme)": 4,
     "POST /api/command create": 23,
-    "GET /api/state?v (kısmi)": 15,
+    "GET /api/state?v (kısmi)": 18,
+    "POST /api/command comment (ekran)": 20,
     "POST /api/command comment": 15
   }
 }

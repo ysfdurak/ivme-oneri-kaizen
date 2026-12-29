@@ -142,9 +142,6 @@ export async function writeFull(ws: string, state: any, version = 1) {
 /** Eski biçim (workspace.data içinde bütün JSON) satırlara bir kez bölünür. Aynı anda iki istek bölmeye kalkarsa
  * ikincisinin toplu yazması bekçiye takılır (satırlar zaten var) ve sessizce geçer. */
 async function splitLegacy(ws: string) {
-  // Yalnız uzunluk okunur: bölünmüş kayıtta data boştur, her okumada bütün eski JSON'u çekmeye gerek yok.
-  const head = await d().prepare("SELECT length(data) AS n FROM workspace WHERE id=?").bind(ws).first<any>();
-  if (!head || !head.n) return;
   const row = await d().prepare("SELECT data,version FROM workspace WHERE id=?").bind(ws).first<any>();
   if (!row?.data) return;
   const state = JSON.parse(row.data);
@@ -175,6 +172,21 @@ async function splitRewards(ws: string) {
   }
 }
 
+/* Toplu okuma (30 Aralık 2026). Bulutta her sorgu ağdan bir gidiş geliştir: ekrandan yazılan bir yorum 25 kez sırayla
+ * bekliyordu (canlıda ~1 sn). Birlikte okunabilenler tek batch'te gider; D1 batch'i tek işlemdir, okunanlar aynı ana aittir.
+ * Gidiş geliş sayısını tests/sorgu-butcesi.integration.cjs sınırlar.
+ * İlk satır başlıktır: n > 0 ise kayıt eski tek JSON biçimindedir, bölünüp yeniden okunur. */
+const baslikSorgusu = (ws: string) => d().prepare("SELECT version, length(data) AS n FROM workspace WHERE id=?").bind(ws);
+async function topluOku(ws: string, sorgular: () => D1PreparedStatement[]) {
+  const oku = async () => (await d().batch([baslikSorgusu(ws), ...sorgular()])).map((x: any) => rows(x));
+  let sonuc = await oku();
+  if (sonuc[0][0]?.n) {
+    await splitLegacy(ws);
+    sonuc = await oku();
+  }
+  return { head: sonuc[0][0] as { version: number; n: number } | undefined, r: sonuc.slice(1) };
+}
+
 export type Snapshot = {
   version: number;
   p: Map<string, { rev: number; data: string }>;
@@ -196,11 +208,7 @@ export async function loadState(
   opts: { audit?: boolean; kisi?: string; oneriler?: boolean; odulKisi?: string; oduller?: boolean; odulAcik?: boolean; secim?: Kosul; yalniz?: { ids: string[]; bolumdekiler?: boolean } | null } = {},
 ): Promise<{ state: State; version: number; snap: Snapshot } | null> {
   await ensureStore();
-  await splitLegacy(ws);
-  const head = await d().prepare("SELECT version FROM workspace WHERE id=?").bind(ws).first<any>();
-  if (!head) return null;
-  // Okumalar tek tek (.all): toplu okuma D1'de tutarlı olurdu ama başlık zaten önce okundu; arada yazılan satırın
-  // rev'i başlıktan büyük olur ve yazma yolu onu kilit denetiminde yakalar.
+  // Hepsi tek batch: başlık ile satırlar aynı ana aittir. Okunmayacak parça için sorgu hiç gönderilmez.
   // kisi: yalnız kimliği kaydın içinde geçen öneriler okunur (çalışanın görebileceği her öneride kimliği yazar:
   // öneren, ortak, sorumlu, değerlendirici, aksiyon, destek, geçmiş). Kesin karar yine canSee'de verilir.
   // Bin kişilik kurumda çalışan her girişte ~3 000 önerinin tamamını çözümlüyordu (14 Aralık 2026 yük testi).
@@ -210,10 +218,10 @@ export async function loadState(
   // yalniz'daki gibi eklenebilir.
   // yalniz: yalnız bu öneriler (işlem yolu, IVM-04). Geçmiş de okunmaz ama eklenebilir: eklenen satır sıra numarasını
   // veritabanından alır, eski geçmişe bakılmaz.
-  const ps = opts.oneriler === false
-    ? { results: [] }
+  const oneriSorgusu = () => opts.oneriler === false
+    ? null
     : opts.yalniz
-    ? await d()
+    ? d()
         .prepare(
           `SELECT id,ord,rev,data FROM ws_proposal WHERE ws=? AND (id IN (SELECT value FROM json_each(?))${
             opts.yalniz.bolumdekiler
@@ -224,69 +232,79 @@ export async function loadState(
           }) ORDER BY ord DESC`,
         )
         .bind(ws, JSON.stringify(opts.yalniz.ids), ...(opts.yalniz.bolumdekiler ? [ws, opts.yalniz.ids[0]] : []))
-        .all()
     : opts.secim
-    ? await d()
+    ? d()
         .prepare(`SELECT id,ord,rev,data FROM ws_proposal WHERE ws='main' AND id IN (SELECT id FROM ws_liste WHERE ${opts.secim.sql}) ORDER BY ord DESC`)
         .bind(...opts.secim.args)
-        .all()
     : opts.kisi
-    ? await d()
+    ? d()
         .prepare("SELECT id,ord,rev,data FROM ws_proposal WHERE ws=? AND instr(data, ?) > 0 ORDER BY ord DESC")
         .bind(ws, JSON.stringify(opts.kisi))
-        .all()
-    : await d().prepare("SELECT id,ord,rev,data FROM ws_proposal WHERE ws=? ORDER BY ord DESC").bind(ws).all();
-  let ds = await d().prepare("SELECT k,rev,data FROM ws_doc WHERE ws=?").bind(ws).all();
-  if (rows(ds).some((r) => r.k === "rewards")) {
-    await splitRewards(ws);
-    ds = { results: rows(ds).filter((r) => r.k !== "rewards") } as any;
-  }
+    : d().prepare("SELECT id,ord,rev,data FROM ws_proposal WHERE ws=? ORDER BY ord DESC").bind(ws);
   // Ödüller: işlem yolunda yalnız dokunulan önerinin ödülleri, ekranda yalnız kişinin göreceği (odulKisi) okunur.
   // oduller: false → ödüle bakmayan yollar (yeni öneri, benzer öneri, tanınma ekranı).
-  const os =
+  const odulSorgusu = () =>
     opts.oduller === false || opts.oneriler === false
-      ? { results: [] }
+      ? null
       : opts.yalniz
-      ? await d()
+      ? d()
           .prepare(`SELECT id,rev,data FROM ws_reward WHERE ws=? AND pid IN (SELECT value FROM json_each(?)) ORDER BY ord`)
           .bind(ws, JSON.stringify(opts.yalniz.ids))
-          .all()
       : opts.odulAcik
-      ? await d().prepare(`SELECT id,rev,data FROM ws_reward WHERE ${ACIK_ODUL} ORDER BY ord`).all()
+      ? d().prepare(`SELECT id,rev,data FROM ws_reward WHERE ${ACIK_ODUL} ORDER BY ord`)
       : opts.odulKisi
-      ? await d()
+      ? d()
           .prepare("SELECT id,rev,data FROM ws_reward WHERE ws=? AND instr(data, ?) > 0 ORDER BY ord")
           .bind(ws, JSON.stringify(opts.odulKisi))
-          .all()
-      : await d().prepare("SELECT id,rev,data FROM ws_reward WHERE ws=? ORDER BY ord").bind(ws).all();
+      : d().prepare("SELECT id,rev,data FROM ws_reward WHERE ws=? ORDER BY ord").bind(ws);
   // Geçmiş her işlemde büyür; çalışan her yenilemede onu okuyup atıyordu (14 Aralık 2026 kurum yük testi).
-  const au =
+  const gecmisSorgusu = () =>
     opts.audit === false || opts.yalniz || (opts.secim && !opts.audit)
-      ? { results: [] }
-      : await d().prepare("SELECT seq,data FROM ws_audit WHERE ws=? ORDER BY seq DESC").bind(ws).all();
+      ? null
+      : d().prepare("SELECT seq,data FROM ws_audit WHERE ws=? ORDER BY seq DESC").bind(ws);
+  const oku = async () => {
+    const parca = {
+      ps: oneriSorgusu(),
+      ds: d().prepare("SELECT k,rev,data FROM ws_doc WHERE ws=?").bind(ws),
+      os: odulSorgusu(),
+      au: gecmisSorgusu(),
+      // Öneriler okunmadan yeni öneri eklenecekse sıranın sonu gerekir.
+      sira: opts.oneriler === false ? d().prepare("SELECT COALESCE(MAX(ord),0) AS m FROM ws_proposal WHERE ws=?").bind(ws) : null,
+    };
+    const adlar = (Object.keys(parca) as (keyof typeof parca)[]).filter((k) => parca[k]);
+    const t = await topluOku(ws, () => adlar.map((k) => parca[k]!));
+    const al = (k: keyof typeof parca) => (adlar.includes(k) ? t.r[adlar.indexOf(k)] : []);
+    return { head: t.head, ps: al("ps"), ds: al("ds"), os: al("os"), au: al("au"), sira: al("sira") };
+  };
+  let o = await oku();
+  if (o.ds.some((r) => r.k === "rewards")) {
+    await splitRewards(ws);
+    o = await oku();
+  }
+  const { head, ps, ds, os, au } = o;
+  if (!head) return null;
   const snap: Snapshot = { version: head.version, p: new Map(), d: new Map(), r: new Map(), auditLen: 0, maxOrd: 0, maxSeq: 0 };
   const state: any = {};
-  for (const r of rows(ds)) {
+  for (const r of ds) {
     state[r.k] = JSON.parse(r.data);
     snap.d.set(r.k, { rev: r.rev, data: r.data });
   }
-  state.proposals = rows(ps).map((r: any) => {
+  state.proposals = ps.map((r: any) => {
     snap.p.set(r.id, { rev: r.rev, data: r.data });
     snap.maxOrd = Math.max(snap.maxOrd, r.ord);
     return { ...JSON.parse(r.data), rev: r.rev, ord: r.ord };
   });
-  state.rewards = rows(os).map((r: any) => {
+  state.rewards = os.map((r: any) => {
     snap.r.set(r.id, { rev: r.rev, data: r.data });
     return JSON.parse(r.data);
   });
-  state.audit = rows(au).map((r: any) => {
+  state.audit = au.map((r: any) => {
     snap.maxSeq = Math.max(snap.maxSeq, r.seq);
     return JSON.parse(r.data);
   });
   snap.auditLen = state.audit.length;
   if (opts.oneriler === false) {
-    const m = await d().prepare("SELECT COALESCE(MAX(ord),0) AS m FROM ws_proposal WHERE ws=?").bind(ws).first<any>();
-    snap.maxOrd = Number(m?.m || 0);
+    snap.maxOrd = Number(o.sira[0]?.m || 0);
   }
   if (opts.audit === false) {
     // Geçmiş okunmadıysa sayısı da yok: yeni geçmiş satırı ekleyen işlem bu yolla yüklenmemeli.
@@ -329,22 +347,18 @@ export async function odulunOnerisi(ws: string, odulId: string): Promise<string 
 /** Tek öneri (ek dosya indirme gibi bütün alanı gerektirmeyen yollar için). */
 export async function loadProposal(ws: string, id: string) {
   await ensureStore();
-  await splitLegacy(ws);
-  const r = await d().prepare("SELECT ord,rev,data FROM ws_proposal WHERE ws=? AND id=?").bind(ws, id).first<any>();
+  const [r] = (await topluOku(ws, () => [d().prepare("SELECT ord,rev,data FROM ws_proposal WHERE ws=? AND id=?").bind(ws, id)])).r[0];
   return r ? { ...JSON.parse(r.data), rev: r.rev, ord: r.ord } : null;
 }
 
 /** Yalnız tek bir parça (ör. settings, matrix): görünürlük ve ayar okumak için bütün alanı kurmaya gerek yok. */
 export async function loadDocs(ws: string, keys: string[]) {
   await ensureStore();
-  await splitLegacy(ws);
-  const out: any = {};
-  for (const k of keys) {
-    const r = await d().prepare("SELECT data FROM ws_doc WHERE ws=? AND k=?").bind(ws, k).first<any>();
-    if (r) out[k] = JSON.parse(r.data);
-  }
-  return out;
+  return belgeler((await topluOku(ws, () => [belgeSorgusu(ws, keys)])).r[0]);
 }
+const belgeSorgusu = (ws: string, keys: string[]) =>
+  d().prepare("SELECT k,data FROM ws_doc WHERE ws=? AND k IN (SELECT value FROM json_each(?))").bind(ws, JSON.stringify(keys));
+const belgeler = (r: any[]) => Object.fromEntries(r.map((x) => [x.k, JSON.parse(x.data)])) as any;
 
 export async function headVersion(ws: string): Promise<number | null> {
   await ensureStore();
@@ -356,23 +370,28 @@ export async function headVersion(ws: string): Promise<number | null> {
  * Öneri dışı bir parça (ayar, matris, devir …) değiştiyse null: çağıran bütün durumu gönderir, çünkü
  * görünürlük ve yan kayıtlar bunlara bağlıdır. Ödül değiştiyse yalnız o ödülü görene null döner (odulKisi: yalnız
  * kendi ödülünü gören kişi; verilmezse hepsini görür). */
-export async function loadChanges(ws: string, known: number, odulKisi?: string) {
+export async function loadChanges(ws: string, known: number, odulKisi?: string, docKeys: string[] = []) {
   await ensureStore();
-  const docs = await d()
-    .prepare(
+  const { head, r } = await topluOku(ws, () => [
+    d().prepare(
       `SELECT (SELECT COUNT(*) FROM ws_doc WHERE ws=? AND rev>?) + (SELECT COUNT(*) FROM ws_reward WHERE ws=? AND rev>?${odulKisi ? " AND instr(data, ?) > 0" : ""})
         + (SELECT COUNT(*) FROM ws_gone WHERE ws=? AND rev>? AND id LIKE 'odul:%') AS n`,
     )
-    .bind(ws, known, ws, known, ...(odulKisi ? [JSON.stringify(odulKisi)] : []), ws, known)
-    .first<any>();
-  if (docs?.n) return null;
-  const ps = await d().prepare("SELECT id,ord,rev,data FROM ws_proposal WHERE ws=? AND rev>? ORDER BY ord DESC").bind(ws, known).all();
-  const gone = await d().prepare("SELECT id FROM ws_gone WHERE ws=? AND rev>?").bind(ws, known).all();
-  const au = await d().prepare("SELECT data FROM ws_audit WHERE ws=? AND rev>? ORDER BY seq DESC").bind(ws, known).all();
+    .bind(ws, known, ws, known, ...(odulKisi ? [JSON.stringify(odulKisi)] : []), ws, known),
+    d().prepare("SELECT id,ord,rev,data FROM ws_proposal WHERE ws=? AND rev>? ORDER BY ord DESC").bind(ws, known),
+    d().prepare("SELECT id FROM ws_gone WHERE ws=? AND rev>?").bind(ws, known),
+    d().prepare("SELECT data FROM ws_audit WHERE ws=? AND rev>? ORDER BY seq DESC").bind(ws, known),
+    belgeSorgusu(ws, docKeys),
+  ]);
+  const [docs, ps, gone, au, belge] = r;
+  if (!head || docs[0]?.n) return null;
   return {
-    proposals: rows(ps).map((r: any) => ({ ...JSON.parse(r.data), rev: r.rev, ord: r.ord })),
-    gone: rows(gone).map((r: any) => r.id as string),
-    audit: rows(au).map((r: any) => JSON.parse(r.data)),
+    /** Değişenlerle aynı anda okunan sürüm: istemciye başka bir anın sürümü verilirse arada yazılanı hiç görmez. */
+    version: head.version,
+    docs: belgeler(belge),
+    proposals: ps.map((r: any) => ({ ...JSON.parse(r.data), rev: r.rev, ord: r.ord })),
+    gone: gone.map((r: any) => r.id as string),
+    audit: au.map((r: any) => JSON.parse(r.data)),
   };
 }
 
@@ -505,17 +524,18 @@ export async function saveChanges(ws: string, snap: Snapshot, state: any, gonder
     );
   }
   try {
-    await d().batch([
+    // Yeni sürüm aynı işlemde okunur: ayrı okunsaydı arada yazan başka birinin sürümü dönebilirdi.
+    const sonuc = await d().batch([
       ...stmts,
       d().prepare("UPDATE workspace SET version=version+1 WHERE id=?").bind(ws),
       ...writes,
+      d().prepare("SELECT version FROM workspace WHERE id=?").bind(ws),
     ]);
+    return { ok: true as const, version: Number(rows(sonuc.at(-1))[0]?.version ?? snap.version + 1), changed: true };
   } catch (e) {
     if (conflictError(e)) return { ok: false as const };
     throw e;
   }
-  const v = await headVersion(ws);
-  return { ok: true as const, version: v ?? snap.version + 1, changed: true };
 }
 
 /** Yeni öneri için sıra numarası ayırır (atomik). Bin kişi aynı anda öneri yazarken hepsi aynı "en büyük + 1"i hesaplayıp

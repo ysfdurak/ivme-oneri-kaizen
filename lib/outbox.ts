@@ -3,7 +3,7 @@
 // Kişinin tercihi "digest" ise e-postalar bekletilir ve günde bir kez özet olarak gider.
 // Günlük işler (özet, gecikme hatırlatması) "tick" ile çalışır: uygulama kullanıldıkça kendiliğinden
 // tetiklenir; istenirse /api/notify/run adresi bir zamanlayıcıyla (cron, Power Automate) çağrılabilir.
-import { db } from "./server";
+import { arkada, db } from "./server";
 import { sendMail, providerInfo } from "./mailer";
 import { buildMessages, buildReminders, combine, Message, NotifyEvent, Recipient } from "./notify";
 import type { Proposal, State } from "./model";
@@ -35,9 +35,9 @@ async function recipients(): Promise<Recipient[]> {
 }
 
 /** E-postaları giden kutusuna yazar. Özet tercihi olanlarınki "digest" durumunda bekler. */
-export async function enqueue(messages: Message[]) {
+export async function enqueue(messages: Message[], people?: Recipient[]) {
   if (!messages.length) return;
-  const prefs = new Map((await recipients()).map((r) => [r.id, r.notify || "instant"]));
+  const prefs = new Map((people ?? (await recipients())).map((r) => [r.id, r.notify || "instant"]));
   await db().batch(
     messages.map((m) =>
       db()
@@ -51,7 +51,19 @@ export async function enqueue(messages: Message[]) {
 }
 
 /** Bekleyen e-postaları gönderir. Sağlayıcı ayarlı değilse dokunmaz (kayıtlar bekler). */
+let gonderimBitis = 0;
 export async function processOutbox(limit = 20) {
+  // Gönderim yanıtın arkasında sürdüğü için aynı anda ikinci bir gönderim başlayabilir ve aynı e-posta iki kez giderdi:
+  // süren varken yenisi başlamaz, kalanlar bir sonraki yenilemede gider. Yarıda kesilen gönderim 2 dakikada düşer.
+  if (Date.now() < gonderimBitis) return { sent: 0, failed: 0 };
+  gonderimBitis = Date.now() + 120_000;
+  try {
+    return await bekleyenleriGonder(limit);
+  } finally {
+    gonderimBitis = 0;
+  }
+}
+async function bekleyenleriGonder(limit: number) {
   if (!(await providerInfo()).ready) return { sent: 0, failed: 0 };
   const rows = (
     await db()
@@ -78,10 +90,11 @@ export async function processOutbox(limit = 20) {
 }
 
 /** Süreç olaylarını e-postalara çevirip kuyruğa ekler ve hemen göndermeyi dener. */
-export async function notifyEvents(events: NotifyEvent[], state: State, appUrl: string) {
+export async function notifyEvents(events: NotifyEvent[], state: State, appUrl: string, kisiler?: Recipient[]) {
   if (!events.length) return;
   await ensureSchema();
-  const msgs = buildMessages(events, state.proposals, await recipients(), {
+  const people = kisiler ?? (await recipients());
+  const msgs = buildMessages(events, state.proposals, people, {
     disabled: state.settings?.notify?.disabled,
     appUrl,
   });
@@ -90,19 +103,27 @@ export async function notifyEvents(events: NotifyEvent[], state: State, appUrl: 
   for (const m of msgs) byUser.set(m.userId, (byUser.get(m.userId) || 0) + 1);
   const many = msgs.filter((m) => (byUser.get(m.userId) || 0) > 3);
   const few = msgs.filter((m) => (byUser.get(m.userId) || 0) <= 3);
-  await enqueue([...few, ...combine(many, "Toplu güncelleme", appUrl)]);
-  await processOutbox(10);
+  await enqueue([...few, ...combine(many, "Toplu güncelleme", appUrl)], people);
+  // Kuyruğa yazıldı; gönderim (dış servis) kaydedeni bekletmez.
+  await arkada(() => processOutbox(10));
 }
 
 const trDate = kurulumGunu;
 
 /** Günlük işler: 07:00'den sonra günde bir kez gecikme hatırlatmaları ve özet e-postalar.
  * Her çağrıda en fazla bir kez çalışır (kv tablosunda son çalışma günü tutulur). */
+/** Bugünün işi çalıştıysa veritabanına yeniden sorulmaz (sunucu kopyası başına). */
+let gunlukBitti = "";
 export async function tick(source: State | (() => Promise<State>), appUrl: string, force = false) {
   await ensureSchema();
   const today = trDate();
+  if (!force && (gunlukBitti === today || kurulumSaati() < 7)) {
+    await processOutbox(10);
+    return { ran: false, reminders: 0 };
+  }
   const last = await db().prepare("SELECT v FROM kv WHERE k='daily'").first<any>();
-  if (!force && (last?.v === today || kurulumSaati() < 7)) {
+  if (!force && last?.v === today) {
+    gunlukBitti = today;
     await processOutbox(10);
     return { ran: false, reminders: 0 };
   }

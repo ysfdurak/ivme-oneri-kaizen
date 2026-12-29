@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const Module = require('node:module');
 const sqlite = new DatabaseSync(':memory:');
 sqlite.exec(fs.readFileSync('drizzle/0000_high_proudstar.sql', 'utf8'));
-const db = { prepare(sql) { return { params: [], bind(...params) { this.params = params; return this; }, async first() { return sqlite.prepare(sql).get(...this.params) || null; }, async all() { return { results: sqlite.prepare(sql).all(...this.params) }; }, async run() { const r = sqlite.prepare(sql).run(...this.params); return { meta: { changes: Number(r.changes) } }; } }; }, async batch(statements) { sqlite.exec('BEGIN'); try { const r = []; for (const s of statements) r.push(await s.run()); sqlite.exec('COMMIT'); return r; } catch (e) { sqlite.exec('ROLLBACK'); throw e; } } };
+const db = { prepare(sql) { return { params: [], bind(...params) { this.params = params; return this; }, async first() { return sqlite.prepare(sql).get(...this.params) || null; }, async all() { return { results: sqlite.prepare(sql).all(...this.params) }; }, async run() { if(/^\s*(SELECT|WITH)\b/i.test(sql))return{results:sqlite.prepare(sql).all(...this.params),meta:{changes:0}};const r = sqlite.prepare(sql).run(...this.params); return { meta: { changes: Number(r.changes) } }; } }; }, async batch(statements) { sqlite.exec('BEGIN'); try { const r = []; for (const s of statements) r.push(await s.run()); sqlite.exec('COMMIT'); return r; } catch (e) { sqlite.exec('ROLLBACK'); throw e; } } };
 const original = Module._load;
 const ENV = { DB: db, IVME_VITRIN: '1' };
 Module._load = function (name, parent, ...rest) { if (name === 'cloudflare:workers') return { env: ENV }; return original.call(this, name, parent, ...rest); };
