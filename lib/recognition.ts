@@ -151,7 +151,7 @@ export function buildRecognition(
       id: p.id,
       title: p.title,
       operation: p.operation,
-      department: p.department,
+      department: p.anonymous && !people(p).includes(me) ? "" : p.department,
       authors:
         p.anonymous && !people(p).includes(me)
           ? ["Anonim çalışan"]

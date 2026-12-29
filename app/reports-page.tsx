@@ -109,7 +109,7 @@ export default function ReportsPage({
               onChange={(e) => setDeptFilter(e.target.value)}
             >
               <option value="">Tüm departmanlar</option>
-              {[...new Set(proposals.map((p) => p.department))].sort((a, b) => a.localeCompare(b, "tr")).map(
+              {[...new Set(proposals.map((p) => p.department).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr")).map(
                 (x) => (
                   <option key={x}>{x}</option>
                 ),

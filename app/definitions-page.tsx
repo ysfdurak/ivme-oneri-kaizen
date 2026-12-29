@@ -3,10 +3,12 @@ import ProposalImport from "./proposal-import";
 import { GainCheckPanel } from "./gain-check-settings";
 // Tanımlar (yalnız sistem yöneticisi): bölümler, lokasyonlar, organizasyon hiyerarşisi, destek birimleri, kurum adı.
 // Organizasyon: Departman → Müdürlük → (Direktörlük) → (Genel Müdürlük). Üst iki seviye isteğe bağlı açılır.
-import React, { useEffect, useState } from "react";
+import { UygulaCubugu, listeFarki, useOtomatikKayit, useTaslak } from "./otomatik-kayit";
+import { adAnahtari, adDuzelt } from "../lib/model";
+import React, { useState } from "react";
 import {
   Building2,
-  Check,
+  ChevronDown,
   Layers,
   MapPin,
   Network,
@@ -19,7 +21,7 @@ import NotifySettings from "./notify-settings";
 import QrSheet from "./qr-sheet";
 import CampaignSettings from "./campaign-settings";
 import RewardSettings from "./reward-settings";
-import DefinitionLists from "./definition-lists";
+import { ListSettings, ScoringSettings, TargetDaysSettings } from "./definition-lists";
 import KurulumAyar from "./kurulum-ayar";
 import IlkKurulum from "./ilk-kurulum";
 
@@ -82,7 +84,8 @@ function LevelTable<T extends { name: string }>({
         </thead>
         <tbody>
           {rows.map((r, i) => {
-            const lock = lockRow?.(r);
+            // Aynı adla iki satır varsa fazlası silinebilir: kullanıcıya bağlı olan, kalan satırdır (kör test, 29 Aralık 2026).
+            const lock = rows.some((x, j) => j !== i && adAnahtari(x.name) === adAnahtari(r.name)) ? null : lockRow?.(r);
             return (
               <tr key={i}>
                 <td>
@@ -98,7 +101,8 @@ function LevelTable<T extends { name: string }>({
                       )
                     }
                   />
-                  {note && <small className="cell-sub">{note(r)}</small>}
+                  {note && r.name && <small className="cell-sub">{note(r)}</small>}
+                  {lock && <small className="cell-sub">{lock}</small>}
                 </td>
                 {parentKey && (
                   <td data-baslik={parentLabel}>
@@ -153,6 +157,42 @@ function LevelTable<T extends { name: string }>({
   );
 }
 
+/** Açık bölümler, başka ekrana gidip dönünce de açık kalır. */
+const ACIK = new Set<string>();
+/** Tanımlar'ın ana başlığı (grup) ya da alt bölümü: tıklanınca altında açılır (kullanıcı kararı 29 Aralık 2026: tek sayfada
+ * 25 bölüm, masaüstünde 19, telefonda 35 ekran boyuydu). */
+function Acilir({ id, ad, ozet, grup, children }: { id: string; ad: string; ozet?: string; grup?: boolean; children: React.ReactNode }) {
+  const [acik, setAcik] = useState(ACIK.has(id));
+  return (
+    <details
+      id={id}
+      className={grup ? "tanim-grup" : "tanim-alt"}
+      open={acik}
+      onToggle={(e) => {
+        if (e.target !== e.currentTarget) return;
+        const a = e.currentTarget.open;
+        if (a) ACIK.add(id);
+        else ACIK.delete(id);
+        setAcik(a);
+      }}
+    >
+      <summary>
+        <b>{ad}</b>
+        {ozet && <small>{ozet}</small>}
+        <ChevronDown size={18} aria-hidden />
+      </summary>
+      <div className="tanim-ic">{children}</div>
+    </details>
+  );
+}
+/** Kapalı bölümdeki bir ayara gider: üstündeki başlıkları açar, sonra kaydırır. */
+export function tanimaGit(id: string) {
+  const e = document.getElementById(id);
+  if (!e) return;
+  for (let d: Element | null | undefined = e.closest("details"); d; d = d.parentElement?.closest("details")) (d as HTMLDetailsElement).open = true;
+  requestAnimationFrame(() => e.scrollIntoView({ behavior: "smooth", block: "start" }));
+}
+
 export default function DefinitionsPage({
   state,
   users,
@@ -166,32 +206,44 @@ export default function DefinitionsPage({
   refresh,
   go,
 }: Props) {
-  const [org, setOrg] = useState<OrgDefinitions>(
-    state.settings?.org || emptyOrg,
+  const kayitliOrg = state.settings?.org || emptyOrg;
+  const orgT = useTaslak<OrgDefinitions>("org", kayitliOrg, (x) =>
+    command({ action: "defineOrg", org: x }, false, "Organizasyon yapısı kaydedildi."),
   );
-  const [locations, setLocations] = useState<string[]>(
-    state.settings?.locations || [],
+  const org = orgT.deger;
+  const edit = orgT.setDeger;
+  const orgFarki = [
+    ...(["division", "group"] as const)
+      .filter((k) => org.levels[k] !== kayitliOrg.levels[k])
+      .map((k) => (k === "division" ? "Direktörlük seviyesi" : "Genel müdürlük seviyesi") + (org.levels[k] ? " açılacak" : " kapanacak")),
+    ...listeFarki("Departman", kayitliOrg.departments, org.departments, (x) => x.name, (x) => x.directorate || "bağlı değil"),
+    ...listeFarki("Müdürlük", kayitliOrg.directorates, org.directorates, (x) => x.name, (x) => x.division || "bağlı değil"),
+    ...listeFarki("Direktörlük", kayitliOrg.divisions, org.divisions, (x) => x.name, (x) => x.group || "bağlı değil"),
+    ...listeFarki("Genel müdürlük", kayitliOrg.groups, org.groups, (x) => x, () => ""),
+  ];
+  const lok = useOtomatikKayit<string[]>(state.settings?.locations || [], () => true, (x) =>
+    command({ action: "defineLocations", locations: x }, false, ""),
   );
+  const locations = lok.deger;
   const [newLocation, setNewLocation] = useState("");
+  const [lokUyari, setLokUyari] = useState("");
   const toText = (g?: string[][]) =>
     (g || []).map((x) => x.join(", ")).join("\n");
-  const [synonyms, setSynonyms] = useState(toText(state.settings?.synonyms));
-  const [synDirty, setSynDirty] = useState(false);
-  useEffect(() => {
-    if (!synDirty) setSynonyms(toText(state.settings?.synonyms));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız sunucudaki ayar değişince ve yerelde düzenleme yokken yansıt
-  }, [state.settings?.synonyms]);
-  const [dirty, setDirty] = useState({ org: false, loc: false });
-  // Başka bir yöneticinin kaydettiği değişiklikler, yerelde düzenleme yoksa ekrana yansır.
-  useEffect(() => {
-    if (!dirty.org) setOrg(state.settings?.org || emptyOrg);
-    if (!dirty.loc) setLocations(state.settings?.locations || []);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız sunucudaki ayar değişince ve yerelde düzenleme yokken yansıt
-  }, [state.settings]);
-  const edit = (next: OrgDefinitions) => {
-    setOrg(next);
-    setDirty((d) => ({ ...d, org: true }));
-  };
+  const { deger: esanlam, setDeger: setEsanlam, kap: esKap, cubuk: esCubuk } = useOtomatikKayit<string>(toText(state.settings?.synonyms), () => true, (x) =>
+    command(
+      {
+        action: "defineSynonyms",
+        synonyms: x
+          .split("\n")
+          .map((line) => line.split(",").map((w) => w.trim()).filter(Boolean))
+          .filter((g) => g.length >= 2),
+      },
+      false,
+      "",
+    ),
+  );
+  const bolumKullanimi = (op: string) =>
+    state.proposals.filter((p) => p.operation === op).length;
   const usersIn = (dept: string) =>
     users.filter((u) => u.department === dept && u.active !== 0).length;
   const sortTr = (a: string, b: string) => a.localeCompare(b, "tr");
@@ -220,7 +272,9 @@ export default function DefinitionsPage({
         />
       )}
 
-      <section className="panel def-panel" id="tanim-bolumler">
+      <Acilir id="g-yerler" grup ad="Bölümler ve yerler" ozet="Bölüm, lokasyon, destek birimi, kurum adı, QR">
+        <Acilir id="tanim-bolumler" ad="Bölümler" ozet={state.operations.length + " bölüm"}>
+          <section className="panel def-panel">
         <div className="section-heading">
           <div>
             <h2>
@@ -228,7 +282,8 @@ export default function DefinitionsPage({
             </h2>
             <p>
               Önerinin yönlendirildiği iş alanları. Her bölümün tek sorumlusu
-              Atama matrisi'nde belirlenir.
+              Atama matrisi'nde belirlenir. Önerisi olan bölüm silinmez, başka
+              bölümle birleştirilir.
             </p>
           </div>
           <button
@@ -242,13 +297,27 @@ export default function DefinitionsPage({
           {state.matrix.map((r) => (
             <div key={r.operation} className="def-item">
               <b>{r.operation}</b>
-              <small>Sorumlu: {who(r.operationOwner)}</small>
+              <small>{r.operationOwner ? "Sorumlu: " + who(r.operationOwner) : "Sorumlu bekliyor"}</small>
+              {/* Yanlış eklenen bölüm silinir; önerisi olan bölüm Atama matrisi'nden birleştirilir. */}
+              {bolumKullanimi(r.operation) ? (
+                <small className="muted">{bolumKullanimi(r.operation)} öneri</small>
+              ) : (
+                <button
+                  type="button"
+                  className="text-button danger-text"
+                  disabled={busy}
+                  onClick={() => command({ action: "removeOperation", operation: r.operation }, false, "Bölüm silindi.")}
+                >
+                  <Trash2 size={14} /> Sil
+                </button>
+              )}
             </div>
           ))}
         </div>
       </section>
-
-      <section className="panel def-panel">
+        </Acilir>
+        <Acilir id="tanim-lokasyonlar" ad="Lokasyonlar" ozet={locations.length + " lokasyon"}>
+          <section className="panel def-panel">
         <div className="section-heading">
           <div>
             <h2>
@@ -259,20 +328,7 @@ export default function DefinitionsPage({
               bunları kullanır. Boşsa alan gösterilmez.
             </p>
           </div>
-          <button
-            className="primary"
-            disabled={!dirty.loc || busy}
-            onClick={async () => {
-              const ok = await command(
-                { action: "defineLocations", locations },
-                false,
-                "Lokasyonlar kaydedildi.",
-              );
-              if (ok) setDirty((d) => ({ ...d, loc: false }));
-            }}
-          >
-            <Check size={16} /> Kaydet
-          </button>
+          {lok.cubuk}
         </div>
         <div className="chip-list">
           {locations.map((x) => (
@@ -282,8 +338,7 @@ export default function DefinitionsPage({
                 type="button"
                 aria-label={x + " lokasyonunu kaldır"}
                 onClick={() => {
-                  setLocations(locations.filter((y) => y !== x));
-                  setDirty((d) => ({ ...d, loc: true }));
+                  lok.setDeger(locations.filter((y) => y !== x));
                 }}
               >
                 ×
@@ -298,12 +353,13 @@ export default function DefinitionsPage({
           className="inline-add"
           onSubmit={(e) => {
             e.preventDefault();
-            const v = newLocation.trim();
-            if (v && !locations.includes(v)) {
-              setLocations([...locations, v].sort(sortTr));
-              setDirty((d) => ({ ...d, loc: true }));
-            }
-            setNewLocation("");
+            const v = adDuzelt(newLocation, 80);
+            const ayni = locations.find((x) => adAnahtari(x) === adAnahtari(v));
+            setLokUyari(ayni ? "Bu lokasyon zaten var: " + ayni : "");
+            if (v && !ayni) lok.setDeger([...locations, v].sort(sortTr));
+            if (!ayni) setNewLocation("");
+            // Odak kutuda kalırsa kayıt yazının bitmesini beklerdi.
+            (document.activeElement as HTMLElement | null)?.blur();
           }}
         >
           <input
@@ -317,60 +373,62 @@ export default function DefinitionsPage({
             <Plus size={15} /> Ekle
           </button>
         </form>
+        {lokUyari && <p className="warn-text" role="alert">{lokUyari}</p>}
       </section>
-
-      <section className="panel def-panel">
+        </Acilir>
+        <Acilir id="tanim-birimler" ad="Destek birimleri ve kurum adı" ozet={state.units.length + " birim"}>
+          <section className="panel def-panel">
         <div className="section-heading">
           <div>
             <h2>
-              <Layers size={18} /> Eş anlamlılar (benzer öneri araması)
+              <Settings2 size={18} /> Destek birimleri ve kurum adı
             </h2>
             <p>
-              Her satır bir grup; kelimeleri virgülle ayır. Aynı gruptaki
-              kelimeler benzer öneri aramasında aynı sayılır. Örn. “palet, yük,
-              istif”.
+              Bekleme işaretlerinde kullanılan birimler. Kurum adı menüde ve
+              sayfa yolunda görünür: {orgName}
             </p>
           </div>
-          <button
-            className="primary"
-            disabled={!synDirty || busy}
-            onClick={async () => {
-              const groups = synonyms
-                .split("\n")
-                .map((line) =>
-                  line
-                    .split(",")
-                    .map((w) => w.trim())
-                    .filter(Boolean),
-                )
-                .filter((g) => g.length >= 2);
-              const ok = await command(
-                { action: "defineSynonyms", synonyms: groups },
-                false,
-                "Eş anlamlılar kaydedildi.",
-              );
-              if (ok) setSynDirty(false);
-            }}
-          >
-            <Check size={16} /> Kaydet
-          </button>
+          <div className="buttons">
+            <button
+              className="secondary"
+              onClick={() => openModal("unit", { unit: "" })}
+            >
+              <Plus size={17} /> Birim ekle
+            </button>
+            <button
+              className="secondary"
+              onClick={() => openModal("org", { orgName })}
+            >
+              Kurum adını değiştir
+            </button>
+          </div>
         </div>
-        <textarea
-          className="synonym-box"
-          aria-label="Eş anlamlı grupları"
-          rows={5}
-          value={synonyms}
-          placeholder={
-            "palet, yük\nforklift, istif makinesi, transpalet\nhata, kusur, uygunsuzluk"
-          }
-          onChange={(e) => {
-            setSynonyms(e.target.value);
-            setSynDirty(true);
-          }}
-        />
+        <div className="unit-tags">
+          {state.units.map((x) => (
+            <span key={x}>
+              <Building2 size={16} />
+              {x}
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={x + " birimini sil"}
+                disabled={busy}
+                onClick={() => command({ action: "removeUnit", unit: x }, false, "Destek birimi silindi.")}
+              >
+                <Trash2 size={14} />
+              </button>
+            </span>
+          ))}
+        </div>
       </section>
-
-      <section className="panel def-panel">
+        </Acilir>
+        <Acilir id="tanim-qr" ad="QR kodları">
+          <QrSheet operations={state.operations} locations={state.settings?.locations || []} orgName={orgName} />
+        </Acilir>
+      </Acilir>
+      <Acilir id="g-org" grup ad="Organizasyon" ozet="Departman, müdürlük, direktörlük">
+        <Acilir id="tanim-org" ad="Organizasyon yapısı" ozet={org.departments.length + " departman"}>
+          <section className="panel def-panel">
         <div className="section-heading">
           <div>
             <h2>
@@ -383,20 +441,6 @@ export default function DefinitionsPage({
               departman bu listeden seçilir; müdürlük otomatik gelir.
             </p>
           </div>
-          <button
-            className="primary"
-            disabled={!dirty.org || busy}
-            onClick={async () => {
-              const ok = await command(
-                { action: "defineOrg", org },
-                false,
-                "Organizasyon yapısı kaydedildi.",
-              );
-              if (ok) setDirty((d) => ({ ...d, org: false }));
-            }}
-          >
-            <Check size={16} /> Kaydet
-          </button>
         </div>
         <div className="level-toggles">
           <label className="toggle-row">
@@ -512,60 +556,62 @@ export default function DefinitionsPage({
             />
           )}
         </div>
-        {dirty.org && <p className="muted">Kaydedilmemiş değişiklikler var.</p>}
+        <UygulaCubugu t={orgT} farklar={orgFarki} />
       </section>
-
-      <NotifySettings
-        state={state}
-        busy={busy}
-        who={who}
-        command={command}
-        alert={alert}
-      />
-
-      <DefinitionLists state={state} busy={busy} command={command} />
-
-      <CampaignSettings state={state} busy={busy} command={command} />
-
-      <RewardSettings
-        state={state}
-        users={users}
-        busy={busy}
-        command={command}
-      />
-
-      {edition === "ai" && (
-        <section className="panel def-panel" aria-labelledby="ai-setting">
-          <div className="section-heading">
-            <h2 id="ai-setting">Yapay zekâ erişimi (MCP)</h2>
+        </Acilir>
+      </Acilir>
+      <Acilir id="g-oneri" grup ad="Öneri ve değerlendirme" ozet="Sınıf, tip, ret nedeni, kampanya, benzer öneri">
+        <Acilir id="tanim-siniflar" ad="Öneri sınıfları">
+          <ListSettings k="categories" state={state} busy={busy} command={command} />
+        </Acilir>
+        <Acilir id="tanim-tipler" ad="Öneri tipleri">
+          <ListSettings k="proposalTypes" state={state} busy={busy} command={command} />
+        </Acilir>
+        <Acilir id="tanim-ret" ad="Ret nedenleri">
+          <ListSettings k="rejectReasons" state={state} busy={busy} command={command} />
+        </Acilir>
+        <Acilir id="tanim-uygulanamama" ad="Uygulanamama nedenleri">
+          <ListSettings k="notImplementedReasons" state={state} busy={busy} command={command} />
+        </Acilir>
+        <Acilir id="tanim-kampanya" ad="Öneri kampanyaları">
+          <CampaignSettings state={state} busy={busy} command={command} />
+        </Acilir>
+        <Acilir id="tanim-esanlam" ad="Eş anlamlılar">
+          <section className="panel def-panel" ref={esKap}>
+        <div className="section-heading">
+          <div>
+            <h2>
+              <Layers size={18} /> Eş anlamlılar (benzer öneri araması)
+            </h2>
+            <p>
+              Her satır bir grup; kelimeleri virgülle ayır. Aynı gruptaki
+              kelimeler benzer öneri aramasında aynı sayılır. Örn. “palet, yük,
+              istif”.
+            </p>
           </div>
-          <label className="toggle-row">
-            <input
-              type="checkbox"
-              checked={!!state.settings?.ai?.mcp}
-              disabled={busy}
-              onChange={(e) =>
-                command(
-                  { action: "aiSettings", mcp: e.target.checked },
-                  false,
-                  e.target.checked
-                    ? "MCP erişimi açıldı."
-                    : "MCP erişimi kapatıldı; anahtarlar çalışmaz.",
-                )
-              }
-            />
-            <span>
-              Açıkken kullanıcılar kendi erişim anahtarını oluşturup kurumun{" "}
-              <b>kendi sunucusundaki</b> yapay zekâyı bağlayabilir. Model
-              yalnızca kişinin web'de görebildiği kayıtları okur; karar veremez,
-              kayıt değiştiremez, ekleri görmez. Dış bir yapay zekâ hizmetine
-              bağlamayın.
-            </span>
-          </label>
-        </section>
-      )}
-
-      <section className="panel def-panel" aria-labelledby="currency-setting">
+          {esCubuk}
+        </div>
+        <textarea
+          className="synonym-box"
+          aria-label="Eş anlamlı grupları"
+          rows={5}
+          value={esanlam}
+          placeholder={
+            "palet, yük\nforklift, istif makinesi, transpalet\nhata, kusur, uygunsuzluk"
+          }
+          onChange={(e) => {
+            setEsanlam(e.target.value);
+          }}
+        />
+      </section>
+        </Acilir>
+      </Acilir>
+      <Acilir id="g-kazanc" grup ad="Kazanç, puan ve ödül" ozet="Kazanç türü, para birimi, puan tablosu, ödül kuralı">
+        <Acilir id="tanim-kazanc-turu" ad="Kazanç türleri">
+          <ListSettings k="gainTypes" state={state} busy={busy} command={command} />
+        </Acilir>
+        <Acilir id="tanim-para" ad="Para birimi" ozet={state.settings?.currency || "₺"}>
+          <section className="panel def-panel" aria-labelledby="currency-setting">
         <div className="section-heading">
           <h2 id="currency-setting">Para birimi</h2>
         </div>
@@ -594,10 +640,26 @@ export default function DefinitionsPage({
           </span>
         </label>
       </section>
-
-      <GainCheckPanel state={state} busy={busy} command={command} />
-
-      <section className="panel def-panel" aria-labelledby="safety-setting">
+        </Acilir>
+        <Acilir id="tanim-kontrol" ad="Kazanç kontrolü">
+          <GainCheckPanel state={state} busy={busy} command={command} />
+        </Acilir>
+        <Acilir id="tanim-puan" ad="Puan tablosu">
+          <ScoringSettings state={state} command={command} />
+        </Acilir>
+        <Acilir id="tanim-odul" ad="Ödül kuralları">
+          <RewardSettings state={state} users={users} command={command} />
+        </Acilir>
+      </Acilir>
+      <Acilir id="g-sure" grup ad="Süreler ve bildirimler" ozet="Hedef süre, tatil, e-posta, acil risk, izin">
+        <Acilir id="tanim-sure" ad="Aşama hedef süreleri">
+          <TargetDaysSettings state={state} command={command} />
+        </Acilir>
+        <Acilir id="tanim-eposta" ad="E-posta bildirimleri">
+          <NotifySettings state={state} busy={busy} who={who} command={command} alert={alert} />
+        </Acilir>
+        <Acilir id="tanim-isg" ad="Acil risk ve izin">
+          <section className="panel def-panel" aria-labelledby="safety-setting">
         <div className="section-heading">
           <h2 id="safety-setting">Acil risk ve izin</h2>
         </div>
@@ -651,8 +713,11 @@ export default function DefinitionsPage({
           </span>
         </label>
       </section>
-
-      <section className="panel def-panel" aria-labelledby="rec-setting">
+        </Acilir>
+      </Acilir>
+      <Acilir id="g-erisim" grup ad="Ekran ve erişim" ozet="Tanınma ekranı, yapay zekâ erişimi, sürüm">
+        <Acilir id="tanim-taninma" ad="Tanınma ekranı">
+          <section className="panel def-panel" aria-labelledby="rec-setting">
         <div className="section-heading">
           <h2 id="rec-setting">Tanınma ekranı</h2>
         </div>
@@ -678,58 +743,48 @@ export default function DefinitionsPage({
           </span>
         </label>
       </section>
-
-      <ProposalImport
-        refresh={refresh || (() => {})}
-        alert={alert}
-        state={state}
-        who={who}
-        openModal={openModal}
-      />
-
-      <QrSheet
-        operations={state.operations}
-        locations={state.settings?.locations || []}
-        orgName={orgName}
-      />
-
-      <section className="panel def-panel" id="tanim-birimler">
-        <div className="section-heading">
-          <div>
-            <h2>
-              <Settings2 size={18} /> Destek birimleri ve kurum adı
-            </h2>
-            <p>
-              Bekleme işaretlerinde kullanılan birimler. Kurum adı menüde ve
-              sayfa yolunda görünür: {orgName}
-            </p>
+        </Acilir>
+        {edition === "ai" && (
+        <Acilir id="tanim-mcp" ad="Yapay zekâ erişimi (MCP)">
+          <section className="panel def-panel" aria-labelledby="ai-setting">
+          <div className="section-heading">
+            <h2 id="ai-setting">Yapay zekâ erişimi (MCP)</h2>
           </div>
-          <div className="buttons">
-            <button
-              className="secondary"
-              onClick={() => openModal("unit", { unit: "" })}
-            >
-              <Plus size={17} /> Birim ekle
-            </button>
-            <button
-              className="secondary"
-              onClick={() => openModal("org", { orgName })}
-            >
-              Kurum adını değiştir
-            </button>
-          </div>
-        </div>
-        <div className="unit-tags">
-          {state.units.map((x) => (
-            <span key={x}>
-              <Building2 size={16} />
-              {x}
+          <label className="toggle-row">
+            <input
+              type="checkbox"
+              checked={!!state.settings?.ai?.mcp}
+              disabled={busy}
+              onChange={(e) =>
+                command(
+                  { action: "aiSettings", mcp: e.target.checked },
+                  false,
+                  e.target.checked
+                    ? "MCP erişimi açıldı."
+                    : "MCP erişimi kapatıldı; anahtarlar çalışmaz.",
+                )
+              }
+            />
+            <span>
+              Açıkken kullanıcılar kendi erişim anahtarını oluşturup kurumun{" "}
+              <b>kendi sunucusundaki</b> yapay zekâyı bağlayabilir. Model
+              yalnızca kişinin web'de görebildiği kayıtları okur; karar veremez,
+              kayıt değiştiremez, ekleri görmez. Dış bir yapay zekâ hizmetine
+              bağlamayın.
             </span>
-          ))}
-        </div>
-      </section>
-
-      <KurulumAyar orgName={orgName} />
+          </label>
+        </section>
+        </Acilir>
+        )}
+        <Acilir id="tanim-kurulum" ad="Kurulum ve sürüm">
+          <KurulumAyar orgName={orgName} />
+        </Acilir>
+      </Acilir>
+      <Acilir id="g-aktarim" grup ad="Eski sistemden aktarım" ozet="Excel ile toplu öneri yükleme">
+        <Acilir id="tanim-aktarim" ad="Eski önerileri yükle">
+          <ProposalImport refresh={refresh || (() => {})} alert={alert} state={state} who={who} openModal={openModal} />
+        </Acilir>
+      </Acilir>
     </>
   );
 }

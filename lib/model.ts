@@ -127,6 +127,8 @@ export type Proposal = {
   rejectReason?: string;
   /** Bulunduğu aşamada karar verilmeden kaç kez yönlendirildi (aşama değişince sıfırlanır). */
   forwards?: number;
+  /** Ön değerlendirici işlem yaptı (yönlendirdi ya da bölümü düzeltti): öneren artık geri çekip düzeltemez. */
+  reviewed?: boolean;
   /** Öneriyi çalışan adına giren kişi (bilgisayarı olmayan çalışan için). Öneri ve ödül çalışanındır. */
   enteredBy?: string;
   /** Acil risk: kime iletildi, kim iletti, ilgilenildi mi. */
@@ -144,7 +146,7 @@ export type Proposal = {
   /** Öneriyi birlikte verenler (kullanıcı id). */
   coAuthors?: string[];
   /** Ortak önerenlerden "evet, bu öneride varım" diyenler (19 Aralık 2026 kararı). Onaylamayan kişi İşlerim'de
-   *  "Ortak öneren olarak eklendin" sorusunu görür; "Ben yokum" derse listeden çıkar. */
+   *  "Ortak öneren olarak eklendin" bilgisini görür; isterse kendini çıkarır. Onay 29 Aralık 2026'da kalktı, alan eski kayıtlarda kalır. */
   coAuthorAck?: string[];
   /** Lokasyon (Tanımlar'daki listeden) ve önerenin beklediği fayda. */
   location?: string;
@@ -157,6 +159,10 @@ export type Proposal = {
   campaign?: string;
   /** Öneri alt sınıfı (sınıfın alt sınıfı tanımlıysa). */
   subcategory?: string;
+  /** Öneri tipi (Tanımlar › proposalTypes): bölüm sorumlusu kabulde seçer (29 Aralık 2026 kararı). */
+  proposalType?: string;
+  /** Yaygınlaştırma: önerinin uygulandığı öteki bölümler. Bölüm sorumlusu yazar, puanlayan görür. Boş liste: yalnız bu bölümde. */
+  spread?: { operations: string[]; note?: string; by: string; at: string };
   /** Eski "fikre destek" kayıtları (18.12.2026'da özellik kaldırıldı). Silinmez, istemciye ve MCP'ye gitmez (endorseView). */
   endorsements?: string[];
   /** Uygulanamadı kapanışının nedeni (NOT_IMPLEMENTED_REASONS) ve açıklaması. */
@@ -437,17 +443,28 @@ export const operationDirectorate = (
 export const MANAGER_ROLES = ["manager", "director", "gm"];
 /** Raporlar ekranı (etki ve kazanç, rapor oluşturucu) ve onun sunucudaki karşılığı (MCP `kazanc_ozeti`) kimin.
  * Kullanıcı kararı 25 Aralık 2026: çalışan Raporlar'ı görmez; kendi önerilerinin sayısı ve kazancı ana sayfadadır.
- * Ekip lideri (yöneticisi olduğu etkin çalışanı olan çalışan) ekibi için görür; bölüm sorumlusu, yönetici, müdür,
- * direktör, genel müdür ve sistem yöneticisi eskisi gibi. Listede olmayan rol görmez (yeni rol açıkça eklenir).
+ * Kullanıcı kararı 29 Aralık 2026 (kör test): ekip lideri de görmez. Bölüm sorumlusu, yönetici, müdür,
+ * direktör, genel müdür ve sistem yöneticisi görür. Listede olmayan rol görmez (yeni rol açıkça eklenir).
  * Ekran (menü ve yönlendirici) ile sunucu aynı işlevi kullanır; test: tests/rapor-yetkisi.test.ts. */
 export const RAPOR_ROLLERI = ["admin", "operation", ...MANAGER_ROLES];
-export const raporGorur = (
-  u: { id: string; role: string } | null | undefined,
-  users: { id: string; manager?: string; active?: number }[],
-) =>
-  !!u &&
-  (RAPOR_ROLLERI.includes(u.role) ||
-    (u.role === "employee" && users.some((x) => x.manager === u.id && x.id !== u.id && x.active !== 0)));
+export const raporGorur = (u: { id: string; role: string } | null | undefined) =>
+  !!u && RAPOR_ROLLERI.includes(u.role);
+/** Tanım adının saklanan yazımı: baştaki, sondaki ve ardışık boşluk atılır. */
+export const adDuzelt = (x: unknown, sinir = 60) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, sinir).trim();
+/** İki ad aynı mı: büyük/küçük harf ve boşluk farkı ayrı ad sayılmaz ("Rampa 3" = "rampa 3", kör test 29 Aralık 2026). */
+export const adAnahtari = (x: unknown) => adDuzelt(x, 200).toLocaleLowerCase("tr");
+/** Zorunlu ya da yazılmışsa denetlenen her metnin en az uzunluğu (kör test, 29 Aralık 2026): gerekçe 3, başlık 5, sorun 10, aksiyon
+ * adı 1 karakter istiyordu. Sunucu ve formlar bu tek sayıyı kullanır. */
+export const MIN_METIN = 5;
+/** Uygulama maliyetinin kalemleri (29 Aralık 2026 kararı); toplamı program hesaplar. */
+export const MALIYET_KALEMLERI = [
+  ["material", "Malzeme"],
+  ["labor", "İşçilik"],
+  ["software", "Yazılım / lisans"],
+  ["service", "Dış hizmet"],
+] as const;
+/** Kazancın hesabı var mı: yalnız "Parasal" türde tutar, dönem ve maliyet sorulur ve gösterilir. */
+export const parasal = (g?: { type?: string } | null) => g?.type === "Parasal";
 /** Karar verilmeden en çok bu kadar yönlendirilir; sonrakinde karar sorumlunun üstüne geçer. */
 export const MAX_FORWARDS = 2;
 /** Değerlendirme aşamalarında karar verebilecek kişi: rolü uygun olan ya da atama matrisinde bu göreve yazılan.
@@ -490,17 +507,17 @@ export const kisiEtiketi = (
 };
 /** Başkası adına öneri girme (saha kararı 18.12.2026: "kendi ekibinden birine öneri girebilir"; saha turu:
  * yalnız Çalışan rolündekiler, çünkü özellik bilgisayarı olmayan çalışan için; değerlendirici ve yönetici sistemi kendi kullanır).
- * Ekip: aynı departmandaki çalışma arkadaşı ya da yöneticisi giren kişi olan çalışan. Kişi kendisi, pasif ya da başka
- * ekipten biri olamaz. Sunucu (lib/workflow.ts › create) ve form aynı işlevi kullanır. */
+ * Kullanıcı kararı 29 Aralık 2026 (kör test): yalnız ekip lideri, yöneticisi olduğu çalışan için. Aynı departmandaki
+ * çalışma arkadaşı adına girilmez. Kişi kendisi, pasif ya da başka ekipten biri olamaz. Sunucu (lib/workflow.ts › create) ve form aynı işlevi kullanır. */
 export const canEnterFor = (
-  u: { id: string; department: string },
-  target: { id: string; department: string; manager?: string; active?: number; role?: string } | undefined,
+  u: { id: string },
+  target: { id: string; manager?: string; active?: number; role?: string } | undefined,
 ) =>
   !!target &&
   target.role === "employee" &&
   target.id !== u.id &&
   target.active !== 0 &&
-  (target.department === u.department || target.manager === u.id);
+  target.manager === u.id;
 /** Öneri sayısına giren kayıt: iptal edilen ve "öneri değil" diye reddedilen girmez. */
 export const countsAsProposal = (p: {
   status: string;
@@ -559,6 +576,7 @@ export const ownerCanChange = (p: Proposal, userId: string) =>
   p.status === STAGES[0] &&
   (p.author === userId || p.enteredBy === userId) &&
   !p.forwards &&
+  !p.reviewed &&
   !p.stageLog?.length &&
   !(p.comments || []).some(
     (c) => c.actor !== p.author && c.actor !== p.enteredBy && !(p.coAuthors || []).includes(c.actor),
@@ -616,6 +634,8 @@ export type Transfer = {
   /** Toplu devirde aynı işlemle yapılan devirler aynı batch değerini taşır. */
   batch?: string;
   undone?: { at: string; actor: string; reverted: number; skipped: number };
+  /** Bölüm birleştirmesi: geri almada bölüm, matris satırı ve kampanyalar eski hâline döner. */
+  merge?: { from: string; to: string; row: any; index: number; campaigns: string[] };
 };
 
 /** Anonim önerilerde istemciye giden kayıtta önerenin yerine geçen değer. */
@@ -641,6 +661,8 @@ export function redactProposal<T extends Proposal>(p: T, viewerId: string, autho
   return {
     ...p,
     author: ANON,
+    // Küçük departmanda departman adı kişiyi ele verir (29 Aralık 2026 kararı).
+    department: "",
     owner: r(p.owner),
     history: (p.history || []).map((h: any) => ({ ...h, actor: r(h.actor), text: scrub(h.text) })),
     comments: p.comments?.map((c) => ({ ...c, actor: r(c.actor) })),

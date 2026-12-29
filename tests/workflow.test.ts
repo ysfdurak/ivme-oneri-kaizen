@@ -18,9 +18,8 @@ call({action:'supportFlag',id,unit:'IT',selected:true},operation);assert.equal(p
 call({action:'supportFlag',id,unit:'Teknik İşler',selected:true},operation);assert.deepEqual(waiting(p),['IT','Teknik İşler']);assert.throws(()=>call({action:'supportFlag',id,unit:'IT',selected:false},employee));assert.throws(()=>call({action:'supportFlag',id,unit:'Tanımsız',selected:true},operation));
 call({action:'supportFlag',id,unit:'IT',selected:false},operation);assert.deepEqual(waiting(p),['Teknik İşler']);call({action:'supportFlag',id,unit:'IT',selected:true},operation);call({action:'supportFlag',id,unit:'Teknik İşler',selected:false},operation);
 call({action:'actionUpdate',id,itemId:p.actions[0].id,status:'Tamamlandı'},operation);
-assert.throws(()=>call({action:'finish',id,outcome:'implemented'},operation));assert.deepEqual(waiting(p),['IT']);
-call({action:'supportFlag',id,unit:'IT',selected:false},operation);assert.deepEqual(waiting(p),[]);
-assert.equal(p.status,STAGES[4],'destek işareti kalkınca kendiliğinden ilerler');assert.equal(p.owner,'kazanc');
+assert.deepEqual(waiting(p),[],'son aksiyon kapanınca birim beklemesi de kapanır (29 Aralık 2026 kararı)');
+assert.equal(p.status,STAGES[4],'son aksiyon kapanınca kendiliğinden ilerler');assert.equal(p.owner,'kazanc');
 call({action:'gain',id,amount:12000,cost:500,period:'Yıllık',type:'Parasal',before:'100 dakika',after:'60 dakika',explanation:'Yıllık işlem sayısı üzerinden hesaplandı.'},users.find(u=>u.id==='kazanc'));assert.equal(p.owner,'operasyon','önce değerlendirici');assert.equal(p.status,STAGES[5]);
 assert.throws(()=>call({action:'score',id,values:[5,5,5]},employee));
 call({action:'gainReturn',id,reason:'Hesaplama detayını ekleyin'},operation);assert.equal(p.status,'Kazanç düzeltmesi bekliyor');

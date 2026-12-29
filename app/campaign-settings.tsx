@@ -1,7 +1,8 @@
 "use client";
 // Öneri kampanyaları (yalnız yönetici): belirli bir dönemde belirli bir konuya öneri toplamak için.
 // Açık kampanya öneri formunda görünür; sonuçları Tanınma ekranında izlenir.
-import React, { useEffect, useState } from "react";
+import React from "react";
+import { useOtomatikKayit } from "./otomatik-kayit";
 import { Megaphone, Plus, Trash2 } from "lucide-react";
 import { Campaign, State } from "../lib/model";
 import { activeNames } from "../lib/definitions";
@@ -25,17 +26,18 @@ export default function CampaignSettings({
   command: (data: any, close?: boolean, success?: string) => Promise<any>;
 }) {
   const saved = state.settings?.campaigns || [];
-  const [list, setList] = useState<Campaign[]>(saved);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- sunucudaki kayıt içerik olarak değişince yansıt (dizi kimliği her çizimde yeni)
-  useEffect(() => setList(saved), [JSON.stringify(saved)]);
-  const dirty = JSON.stringify(list) !== JSON.stringify(saved);
+  const { deger: list, setDeger: setList, kap, cubuk } = useOtomatikKayit<Campaign[]>(
+    saved,
+    (l) => l.every((c) => c.title.trim().length >= 3 && c.start && c.end && c.start <= c.end),
+    (l) => command({ action: "defineCampaigns", campaigns: l }, false, ""),
+  );
   const set = (i: number, patch: Partial<Campaign>) =>
     setList(list.map((c, j) => (j === i ? { ...c, ...patch } : c)));
   const count = (id: string) =>
     state.proposals.filter((p) => p.campaign === id).length;
 
   return (
-    <section className="panel def-panel" aria-labelledby="camp-title">
+    <section className="panel def-panel" aria-labelledby="camp-title" ref={kap}>
       <div className="section-heading">
         <div>
           <h2 id="camp-title">
@@ -155,23 +157,7 @@ export default function CampaignSettings({
         >
           <Plus size={16} /> Kampanya ekle
         </button>
-        <button
-          type="button"
-          className="primary"
-          disabled={busy || !dirty}
-          onClick={() =>
-            command(
-              { action: "defineCampaigns", campaigns: list },
-              false,
-              "Kampanyalar kaydedildi.",
-            )
-          }
-        >
-          Kaydet
-        </button>
-        {dirty && (
-          <span className="muted">Kaydedilmemiş değişiklikler var.</span>
-        )}
+        {cubuk}
       </div>
     </section>
   );

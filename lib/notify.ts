@@ -6,6 +6,7 @@ import { translate as tr } from "./i18n";
 import {
   CLOSED,
   Proposal,
+  STAGES,
   STAGE_TARGET_DAYS,
   age,
   dayUnit,
@@ -32,7 +33,9 @@ export type NotifyEvent = {
     | "safety"
     | "safetyDone"
     | "notImplemented"
-    | "coAuthorLeft";
+    | "coAuthorLeft"
+    | "cancelled"
+    | "gainEdited";
   proposalId: string;
   actor: string;
   from?: string;
@@ -47,12 +50,12 @@ export const NOTIFY_RULES = [
   {
     key: "created",
     title: "Öneri gönderildi",
-    to: "Öneren (alındı bilgisi), ortak önerenler (\"Ben yokum\" diyebilir) ve ön değerlendirici",
+    to: "Öneren (alındı bilgisi), ortak önerenler (kendini çıkarabilir) ve ön değerlendirici",
   },
   {
     key: "stage",
     title: "Kabul / aşama değişti",
-    to: "Öneren, birlikte önerenler ve yeni sorumlu",
+    to: "Yeni sorumlu; öneren ve birlikte önerenler yalnız uygulamaya alınınca",
   },
   {
     key: "revision",
@@ -78,7 +81,17 @@ export const NOTIFY_RULES = [
   {
     key: "coAuthorLeft",
     title: "Ortak öneren listeden çıktı",
-    to: "Öneren (\"Ben yokum\" diyen kişinin adıyla)",
+    to: "Öneren (çıkan kişinin adıyla)",
+  },
+  {
+    key: "cancelled",
+    title: "Öneri iptal edildi",
+    to: "Öneren, birlikte önerenler ve bölüm sorumlusu (gerekçeyle)",
+  },
+  {
+    key: "gainEdited",
+    title: "Müdür kazancı değiştirdi",
+    to: "Kazancı giren ve değerlendiren kişi (gerekçeyle)",
   },
   { key: "action", title: "Aksiyon atandı", to: "Aksiyon sorumlusu" },
   {
@@ -232,18 +245,26 @@ export function buildMessages(
           [
             head,
             "Numaran: " + p.id,
-            "Ön değerlendirme için " + name(p.owner) + " kişisine iletildi.",
+            p.owner
+              ? "Ön değerlendirme için " + name(p.owner) + " kişisine iletildi."
+              : "Bölümün sorumlusu atanınca değerlendirmeye başlanacak.",
             ...(p.enteredBy ? ["Senin adına giren: " + name(p.enteredBy)] : []),
           ],
           true,
         );
-        // Ortak önerene eklenen kişi haberdar olur ve "Ben yokum" diyebilir (19 Aralık 2026 kararı)
+        // Ortak önerene eklenen kişi haberdar olur ve kendini çıkarabilir (29 Aralık 2026 kararı)
         for (const c of p.coAuthors || [])
           add(c, ev, p, "Ortak öneren olarak eklendin", [
             head,
             "Ekleyen: " + name(p.enteredBy || p.author),
-            "Bu öneride yer almadıysan öneriyi açıp “Ben yokum” de; listeden çıkarsın.",
+            "Bu öneride yer almadıysan öneriyi açıp kendini çıkarabilirsin.",
           ]);
+        if (!p.owner)
+          for (const y of users.filter((x) => x.role === "admin"))
+            add(y.id, ev, p, "Sorumlusu olmayan bölüme öneri geldi", [
+              head,
+              "Atama matrisi'nden bölümün sorumlularını girince öneri kendiliğinden ona geçer.",
+            ]);
         add(p.owner, ev, p, "Değerlendirmeni bekleyen yeni öneri", [
           head,
           "Öneren: " + (p.anonymous ? "Anonim (adı gizli)" : name(p.author)),
@@ -251,12 +272,11 @@ export function buildMessages(
         ]);
         break;
       case "stage":
-        for (const a of authors)
-          add(a, ev, p, "Önerin bir sonraki aşamaya geçti", [
-            head,
-            "Yeni aşama: " + ev.to,
-            "Sorumlu: " + name(p.owner),
-          ]);
+        // Kullanıcı kararı 29 Aralık 2026: öneren her aşamada değil, uygulamaya alınınca haber alır (bir öneride 11 e-posta
+        // gidiyordu). Ara aşamalar önerinin sayfasındadır.
+        if (ev.to === STAGES[3])
+          for (const a of authors)
+            add(a, ev, p, "Önerin uygulamaya alındı", [head, "Sorumlu: " + name(p.owner)]);
         if (!CLOSED.includes(p.status))
           add(p.owner, ev, p, "Sende bekleyen öneri: " + ev.to, [
             head,
@@ -271,7 +291,9 @@ export function buildMessages(
         ]);
         break;
       case "safety": {
-        const to = p.safety?.to && who(p.safety.to)?.active !== 0 ? [p.safety.to] : [];
+        // İSG sorumlusunun e-postası yoksa risk kimseye ulaşmıyordu (kör test, 29 Aralık 2026): sistem yöneticilerine gider.
+        const isg = who(p.safety?.to);
+        const to = isg && isg.active !== 0 && isg.email ? [isg.id] : [];
         for (const id of to.length
           ? to
           : users.filter((x) => x.role === "admin").map((x) => x.id))
@@ -297,7 +319,8 @@ export function buildMessages(
         break;
       }
       case "safetyDone":
-        for (const a of authors)
+        // Başkası adına bildiren de sonucu öğrenir.
+        for (const a of new Set([...authors, p.enteredBy]))
           add(a, ev, p, "Bildirdiğin riskle ilgilenildi", [
             head,
             "Açıklama: " + (ev.text || "—"),
@@ -317,6 +340,14 @@ export function buildMessages(
             "Açıklama: " + (ev.text || "—"),
             "Düzenleyip tekrar gönderebilirsin.",
           ]);
+        break;
+      case "gainEdited":
+        for (const a of new Set([ev.to, p.evaluator]))
+          add(a, ev, p, "Girdiğin kazanç müdür tarafından değiştirildi", [head, "Açıklama: " + (ev.text || "—")]);
+        break;
+      case "cancelled":
+        for (const a of new Set([...authors, ev.to]))
+          add(a, ev, p, "Öneri iptal edildi", [head, "Açıklama: " + (ev.text || "—")]);
         break;
       case "rejected":
         for (const a of authors)
@@ -569,6 +600,12 @@ export function buildReminders(
   if (!opts.disabled?.includes("overdue"))
     for (const p of proposals) {
       const late = overdueDays(p);
+      // Havuzdaki öneri kimsenin listesinde görünmez; süresi geçince sistem yöneticisine hatırlatılır.
+      if (late && !p.owner) {
+        for (const y of users.filter((x) => x.role === "admin"))
+          slot(y.id)?.own.push({ sort: late, cells: [p.id, p.title, p.status, String(stageDays(p.stageAt)), String(late), "Bölüme sorumlu atanmadı"] });
+        continue;
+      }
       if (!late) continue;
       slot(p.owner)?.own.push({
         sort: late,

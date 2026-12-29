@@ -13,7 +13,7 @@ const translateParts = (p: string[]) => {
   return o === null ? null : withCurrency(o);
 };
 
-const ATTRS = ["title", "placeholder", "aria-label", "aria-description", "aria-valuetext", "alt"];
+const ATTRS = ["title", "placeholder", "aria-label", "aria-description", "aria-valuetext", "alt", "data-baslik"];
 // İçeriği kod ya da kullanıcı girdisi olan öğelerin içeriği çevrilmez (başlık, yer tutucu gibi nitelikleri çevrilir).
 const SKIP = new Set(["code", "pre", "textarea", "script", "style", "kbd", "samp"]);
 

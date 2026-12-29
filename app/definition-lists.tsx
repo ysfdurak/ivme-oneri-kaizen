@@ -1,8 +1,9 @@
 "use client";
-import { t, translate } from "../lib/i18n";
+import { gunYaz, t, translate } from "../lib/i18n";
 // Tanımlar: öneri sınıfları (alt sınıflarıyla), ret ve uygulanamama nedenleri, kazanç türleri,
 // puanlama kriterleri ve aşama hedef süreleri. Kurallar lib/definitions.ts içinde; burası yalnız düzenleme ekranı.
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
+import { UygulaCubugu, listeFarki, useOtomatikKayit, useTaslak } from "./otomatik-kayit";
 import {
   AlertTriangle,
   ArrowDown,
@@ -20,6 +21,8 @@ import {
   type DayCountMode,
   Proposal,
   State,
+  adAnahtari,
+  adDuzelt,
   daysBetween,
 } from "../lib/model";
 import { fixedHolidays } from "../lib/tatiller";
@@ -94,7 +97,7 @@ function ItemRows({
               {it.locked
                 ? "sistem maddesi"
                 : used
-                  ? used + " kayıtta"
+                  ? used + " kayıtta · silinmez, pasife alınır"
                   : "kullanılmadı"}
             </small>
             <span className="def-tools">
@@ -149,7 +152,7 @@ function ItemRows({
   );
 }
 
-function ListSettings({
+export function ListSettings({
   k,
   state,
   busy,
@@ -162,15 +165,17 @@ function ListSettings({
 }) {
   const meta = LIST_META[k];
   const saved = listOf(state, k);
-  const [items, setItems] = useState<ListItem[]>(saved);
   const [open, setOpen] = useState<string | null>(null);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- sunucudaki kayıt içerik olarak değişince yansıt (dizi kimliği her çizimde yeni)
-  useEffect(() => setItems(saved), [JSON.stringify(saved)]);
-  const dirty = !same(items, saved);
+  const adlarTamam = (l: ListItem[]): boolean =>
+    l.every((x) => adDuzelt(x.name).length >= 2 && adlarTamam(x.subs || [])) &&
+    new Set(l.map((x) => adAnahtari(x.name))).size === l.length;
+  const { deger: items, setDeger: setItems, kap, cubuk } = useOtomatikKayit<ListItem[]>(saved, (x) => x.length > 0 && adlarTamam(x), (x) =>
+    command({ action: "defineList", key: k, items: x }, false, ""),
+  );
   const ps = state.proposals as Proposal[];
   const nameOf = (id: string) => saved.find((x) => x.id === id)?.name;
   return (
-    <section className="panel def-panel" aria-labelledby={"def-" + k}>
+    <section className="panel def-panel" aria-labelledby={"def-" + k} ref={kap}>
       <div className="section-heading">
         <div>
           <h2 id={"def-" + k}>
@@ -253,7 +258,7 @@ function ListSettings({
         <button
           type="button"
           className="secondary"
-          disabled={items.length >= meta.max}
+          disabled={busy || items.length >= meta.max}
           onClick={() =>
             setItems([
               ...items,
@@ -268,23 +273,7 @@ function ListSettings({
         >
           <Plus size={16} /> Madde ekle
         </button>
-        <button
-          type="button"
-          className="primary"
-          disabled={busy || !dirty}
-          onClick={() =>
-            command(
-              { action: "defineList", key: k, items },
-              false,
-              meta.title + " kaydedildi.",
-            )
-          }
-        >
-          Kaydet
-        </button>
-        {dirty && (
-          <span className="muted">Kaydedilmemiş değişiklikler var.</span>
-        )}
+        {cubuk}
       </div>
     </section>
   );
@@ -306,21 +295,18 @@ const evenly = (levels: Level[], max: number): Level[] =>
     points: Math.round((max * k) / Math.max(1, levels.length - 1)),
   }));
 
-function ScoringSettings({
+export function ScoringSettings({
   state,
-  busy,
   command,
 }: {
   state: State;
-  busy: boolean;
   command: Cmd;
 }) {
   const saved = scoringOf(state);
-  const [sc, setSc] = useState<Scoring>(saved);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- sunucudaki kayıt içerik olarak değişince yansıt (dizi kimliği her çizimde yeni)
-  useEffect(() => setSc(saved), [JSON.stringify(saved)]);
-  // Eski biçimden çevrilmiş tablo, aynen kaydedilmek üzere de "değişmiş" sayılır (yönetici onaylasın).
-  const dirty = !same(sc, saved) || !!saved.converted;
+  const taslak = useTaslak<Scoring>("puan", saved, (x) =>
+    command({ action: "defineScoring", scoring: { ...x, converted: undefined } }, false, "Puan tablosu kaydedildi."),
+  );
+  const { deger: sc, setDeger: setSc } = taslak;
   const setC = (i: number, patch: Partial<Criterion>) =>
     setSc({
       ...sc,
@@ -680,13 +666,24 @@ function ScoringSettings({
           {scoreTotal(best, sc)}/100 olur. Eski tablo puanlarında rozet için
           önceki kural (80 ve üzeri) geçerlidir.
         </p>
-        {error && (
+        {/* Yeni eklenen boş ölçüt daha yazılmadan hata çıkmasın: yalnız değişiklik varken ve alandan çıkınca görünür. */}
+        {error && taslak.degisti && !sc.criteria.some((c) => !c.id && !c.name) && (
           <p className="warn-text" role="alert">
             {error}
           </p>
         )}
+        {taslak.degisti && sc.criteria.some((c) => !c.id && !c.name) && <p className="muted">Yeni ölçütün adını yaz; sonra uygulayabilirsin.</p>}
       </div>
-      <div className="buttons">
+      <UygulaCubugu
+        t={taslak}
+        engel={taslak.degisti ? error : ""}
+        zorla={!!saved.converted}
+        farklar={[
+          ...listeFarki("Ölçüt", saved.criteria, sc.criteria, (c) => c.name, (c) => "tavan " + c.max + ", basamaklar " + c.levels.map((l) => l.label + " " + l.points).join(" / ")),
+          ...listeFarki("Sınıf", saved.grades, sc.grades, (x) => x.name, (x) => "en az " + x.min),
+          ...(sc.badgeGrade !== saved.badgeGrade ? ["Rozet sınıfı: " + saved.badgeGrade + " → " + sc.badgeGrade] : []),
+        ]}
+      >
         <button
           type="button"
           className="secondary"
@@ -730,45 +727,19 @@ function ScoringSettings({
         >
           <Plus size={16} /> Sınıf ekle
         </button>
-        <button
-          type="button"
-          className="primary"
-          disabled={busy || !dirty || !!error}
-          onClick={() =>
-            command(
-              {
-                action: "defineScoring",
-                scoring: { ...sc, converted: undefined },
-              },
-              false,
-              "Puan tablosu kaydedildi.",
-            )
-          }
-        >
-          Kaydet
-        </button>
-        <button
-          type="button"
-          className="text-button"
-          onClick={() => setSc(DEFAULT_SCORING)}
-        >
+        <button type="button" className="text-button" onClick={() => setSc(DEFAULT_SCORING)}>
           Varsayılana dön
         </button>
-        {dirty && !error && (
-          <span className="muted">Kaydedilmemiş değişiklikler var.</span>
-        )}
-      </div>
+      </UygulaCubugu>
     </section>
   );
 }
 
-function TargetDaysSettings({
+export function TargetDaysSettings({
   state,
-  busy,
   command,
 }: {
   state: State;
-  busy: boolean;
   command: Cmd;
 }) {
   const saved = useMemo(
@@ -791,10 +762,24 @@ function TargetDaysSettings({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız gün sayımı içerik olarak değişince
     [JSON.stringify(state.settings?.dayCount)],
   );
-  const [days, setDays] = useState<Record<string, number>>(saved);
-  const [dc, setDc] = useState(savedDc);
-  useEffect(() => setDays(saved), [saved]);
-  useEffect(() => setDc(savedDc), [savedDc]);
+  const dcOku = (x: { mode: DayCountMode; holidays: string }) =>
+    validateDayCount({ mode: x.mode, holidays: x.holidays.split(/[\s,;]+/).filter(Boolean) });
+  const { deger, setDeger, kap, cubuk } = useOtomatikKayit<{ days: Record<string, number>; dc: { mode: DayCountMode; holidays: string } }>(
+    { days: saved, dc: savedDc },
+    (x) => {
+      try {
+        dcOku(x.dc);
+        return Object.values(x.days).every((n) => Number.isInteger(n) && n >= 1 && n <= 365);
+      } catch {
+        return false;
+      }
+    },
+    (x) => command({ action: "defineTargetDays", targetDays: x.days, dayCount: dcOku(x.dc) }, false, ""),
+  );
+  const { days, dc } = deger;
+  const setDays = (d: Record<string, number>) => setDeger({ days: d, dc });
+  const setDc = (d: { mode: DayCountMode; holidays: string }) => setDeger({ days, dc: d });
+  const [tatil, setTatil] = useState({ gun: "", kac: 1 });
   const holidayList = dc.holidays
     .split(/[\s,;]+/)
     .map((x) => x.trim())
@@ -836,7 +821,7 @@ function TargetDaysSettings({
   const unit = dc.mode === "is" ? "iş günü" : "takvim günü";
   const year = new Date().getFullYear();
   return (
-    <section className="panel def-panel" aria-labelledby="def-target">
+    <section className="panel def-panel" aria-labelledby="def-target" ref={kap}>
       <div className="section-heading">
         <div>
           <h2 id="def-target">
@@ -874,22 +859,52 @@ function TargetDaysSettings({
           </label>
         </fieldset>
         {dc.mode === "is" && (
-          <label className="field">
-            <span>Tatil günleri (YYYY-AA-GG, her satıra bir gün)</span>
-            <textarea
-              aria-label="Tatil günleri"
-              rows={5}
-              maxLength={8000}
-              value={dc.holidays}
-              placeholder={year + "-01-01\n" + year + "-04-23"}
-              onChange={(e) => setDc({ ...dc, holidays: e.target.value })}
-            />
+          <div className="field">
+            <span>Tatil günleri</span>
+            <div className="chip-list">
+              {holidayList.map((g) => (
+                <span key={g} className="person-chip">
+                  {gunYaz(g)}
+                  <button
+                    type="button"
+                    aria-label={gunYaz(g) + " tatilini kaldır"}
+                    onClick={() => setDc({ ...dc, holidays: holidayList.filter((x) => x !== g).join("\n") })}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+              {!holidayList.length && <span className="muted">Henüz tatil günü yok.</span>}
+            </div>
+            <div className="inline-add">
+              <input type="date" aria-label="Tatilin ilk günü" value={tatil.gun} onChange={(e) => setTatil({ ...tatil, gun: e.target.value })} />
+              <select aria-label="Kaç gün" value={tatil.kac} onChange={(e) => setTatil({ ...tatil, kac: Number(e.target.value) })}>
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+                  <option key={n} value={n}>
+                    {n + " gün"}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="secondary"
+                disabled={!tatil.gun}
+                onClick={() => {
+                  const [y, a, g] = tatil.gun.split("-").map(Number);
+                  const yeni = Array.from({ length: tatil.kac }, (_, i) => new Date(Date.UTC(y, a - 1, g + i)).toISOString().slice(0, 10));
+                  setDc({ ...dc, holidays: [...new Set([...holidayList, ...yeni])].sort().join("\n") });
+                  setTatil({ gun: "", kac: 1 });
+                }}
+              >
+                <Plus size={15} /> Ekle
+              </button>
+            </div>
             <small className="muted">
               Sabit resmî tatiller düğmeyle eklenir. Ramazan ve Kurban Bayramı
-              her yıl değişir: günlerini Diyanet İşleri Başkanlığı'nın dini
-              günler takviminden ekleyin. Arife (yarım gün) iş günü sayılır.
+              her yıl değişir: ilk gününü Diyanet İşleri Başkanlığı'nın dini
+              günler takviminden bulup gün sayısıyla ekleyin. Arife (yarım gün) iş günü sayılır.
             </small>
-          </label>
+          </div>
         )}
         {dc.mode === "is" && (
           <div className="buttons">
@@ -929,11 +944,11 @@ function TargetDaysSettings({
               type="number"
               min={1}
               max={365}
-              value={days[st]}
+              value={days[st] || ""}
               onChange={(e) =>
                 setDays({
                   ...days,
-                  [st]: Math.max(1, Number(e.target.value) || 1),
+                  [st]: Number(e.target.value),
                 })
               }
             />
@@ -941,20 +956,7 @@ function TargetDaysSettings({
         ))}
       </div>
       <div className="buttons">
-        <button
-          type="button"
-          className="primary"
-          disabled={busy || !dirty || !!dcError}
-          onClick={() =>
-            command(
-              { action: "defineTargetDays", targetDays: days, dayCount: cleanDc },
-              false,
-              "Hedef süreler kaydedildi.",
-            )
-          }
-        >
-          Kaydet
-        </button>
+        {cubuk}
         <button
           type="button"
           className="text-button"
@@ -973,31 +975,5 @@ function TargetDaysSettings({
         )}
       </div>
     </section>
-  );
-}
-
-export default function DefinitionLists({
-  state,
-  busy,
-  command,
-}: {
-  state: State;
-  busy: boolean;
-  command: Cmd;
-}) {
-  return (
-    <>
-      {(Object.keys(LIST_META) as ListKey[]).map((k) => (
-        <ListSettings
-          key={k}
-          k={k}
-          state={state}
-          busy={busy}
-          command={command}
-        />
-      ))}
-      <ScoringSettings state={state} busy={busy} command={command} />
-      <TargetDaysSettings state={state} busy={busy} command={command} />
-    </>
   );
 }

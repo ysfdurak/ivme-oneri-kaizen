@@ -12,14 +12,14 @@ const get = (id: string) => s.proposals.find((p: any) => p.id === id);
 const id = call({ action: "create", title: "Raf etiketi düzeni", problem: "Etiketler uzaktan okunmuyor.", solution: "Büyük punto kullan.", operation: "Mal Kabul" }, "calisan");
 call({ action: "accept", id }, "on");
 call({ action: "accept", id }, "operasyon");
-const ekle = (b: any) => call({ action: "addAction", id, owner: "operasyon", title: "Etiket bas", due: "2027-01-15", ...b }, "operasyon");
+const ekle = (b: any) => call({ action: "addAction", id, owner: "operasyon", title: "Etiket bas", due: "2099-01-15", ...b }, "operasyon");
 
 for (const due of ["0001-01-01", "9999-12-31", "2027-02-30", "2027-13-01"])
   assert.throws(() => ekle({ due }), /tarih/, `hedef tarih ${due} reddedilmeli`);
 assert.throws(() => ekle({ title: "W".repeat(201) }), /200/, "aksiyon adı 200 harfi aşamaz");
 ekle({});
 const a = get(id).actions[0];
-assert.equal(a.due, "2027-01-15");
+assert.equal(a.due, "2099-01-15");
 for (const due of ["yarın", "9999-12-31", "2027-02-30"])
   assert.throws(
     () => call({ action: "editWork", id, kind: "action", itemId: a.id, title: a.title, owner: "operasyon", due, reason: "tarih kaydı" }, "operasyon"),

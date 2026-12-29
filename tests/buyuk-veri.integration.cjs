@@ -109,7 +109,7 @@ const N = 900;
     const g = M.approvedGainTotals(tam), g0 = M.approvedGainTotals(acilis.filter((p) => !L.arsivde(p, sinir)));
     assert.ok(Math.abs(g.firstYear - g0.firstYear - o.kazanc) <= 1, `${u.role} kazanç ${g.firstYear} ${g0.firstYear}+${o.kazanc}`); assert.ok(Math.abs(g.pending - g0.pending - o.bekleyen) <= 1);
     assert.equal(o.aktarilan, eski.some((p) => p.legacyNo));
-    assert.deepEqual([...o.departmanlar].sort(), [...new Set(eski.map((p) => p.department))].sort());
+    assert.deepEqual([...o.departmanlar].sort(), [...new Set(eski.map((p) => p.department).filter(Boolean))].sort());
     assert.deepEqual([...o.onerenler].sort(), [...new Set(eski.map((p) => p.author).filter((x) => x !== 'anonim'))].sort(), 'anonim öneren listede yok');
     // Ödüller: açılıştaki + sayfalar = bütün; kendi ödülünü gören kişide fark yok
     const od = (l) => [...new Map(l.map((x) => [x.id, x])).values()].sort((a, b) => (a.id < b.id ? -1 : 1));

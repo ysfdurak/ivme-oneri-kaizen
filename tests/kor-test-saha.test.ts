@@ -20,7 +20,7 @@ const by = (id: string) => users.find((u) => u.id === id)!;
   // Saha turu: ekipteki değerlendirici ya da yönetici listede çıkmaz (sistemi kendisi kullanır).
   assert.equal(canEnterFor(ben, { ...ayniDept, role: "pre" }), false);
   assert.equal(canEnterFor(ben, { ...ayniDept, role: "manager" }), false);
-  assert.equal(canEnterFor(ben, ayniDept), true);
+  assert.equal(canEnterFor(ben, ayniDept), false, "aynı departman yetmez: yalnız ekip lideri (29 Aralık 2026 kararı)");
   assert.equal(canEnterFor(ben, bagli), true);
   assert.equal(canEnterFor(ben, baska), false);
   assert.equal(canEnterFor(ben, { ...ayniDept, active: 0 }), false);
@@ -165,4 +165,7 @@ for (const f of ["lib/vitrin/state.json", "lib/vitrin/en/state.json"]) {
       assert.equal(mudur.directorate, r.directorate, r.operation + ": onaylayan, bölümün müdürlüğünün müdürü");
     }
 }
+// Kaldırılan "fikre destek" (18.12.2026) hiçbir ekranda önerilmez. Benzer öneri uyarısında kalmıştı (kör test, 25.12.2026).
+for (const f of ["app/similar-panel.tsx", "app/uygulama.tsx", "lib/i18n/en.json"])
+  assert.ok(!/destekleyebilirsin|you can support it/i.test(readFileSync(f, "utf8")), f + ": kaldırılan fikre destek anlatılıyor");
 console.log("kor-test-saha: tamam");

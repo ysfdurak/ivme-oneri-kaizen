@@ -3,7 +3,9 @@
 // kademeyi veren uygulanır (lib/rewards.ts pickRule); yazılış sırası sonucu değiştirmez. Çakışan ya da
 // hiç uygulanamayacak kural girilirse kaydetmeden önce uyarı görünür (rewardRuleWarnings).
 // Kayıt puanlamada otomatik oluşur ve ödül sorumlusuna (İK) düşer.
-import React, { useEffect, useState } from "react";
+import React from "react";
+import { UygulaCubugu, listeFarki, useTaslak } from "./otomatik-kayit";
+import TutarKutusu from "./tutar-kutusu";
 import { AlertTriangle, Gift, Plus, Trash2 } from "lucide-react";
 import type { State } from "../lib/model";
 import { scoringOf, sortedGrades } from "../lib/definitions";
@@ -15,22 +17,26 @@ import {
   rewardText,
 } from "../lib/rewards";
 
+const sayisal = (x: RS): RS => ({
+  ...x,
+  rules: x.rules.map((k) => ({ ...k, value: Number(k.value) || 0, minNet: k.minNet == null ? null : Number(k.minNet) || 0 })),
+});
 export default function RewardSettings({
   state,
   users,
-  busy,
   command,
 }: {
   state: State;
   users: { role: string; active?: number }[];
-  busy: boolean;
   command: (data: any, close?: boolean, success?: string) => Promise<any>;
 }) {
   const saved = state.settings?.rewards || DEFAULT_REWARD_SETTINGS;
-  const [rs, setRs] = useState<RS>(saved);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- sunucudaki kayıt içerik olarak değişince yansıt (dizi kimliği her çizimde yeni)
-  useEffect(() => setRs(saved), [JSON.stringify(saved)]);
-  const dirty = JSON.stringify(rs) !== JSON.stringify(saved);
+  const taslak = useTaslak<RS>("odul", saved, (x) => command({ action: "rewardSettings", settings: sayisal(x) }, false, "Ödül kuralları kaydedildi."));
+  const { deger: rs, setDeger: setRs } = taslak;
+  const kural = (r: RewardRule) =>
+    [r.minGrade ? r.minGrade + " ve üstü" : "en az " + (Number(r.minScore) || 0) + " puan", r.minNet ? "net en az " + Number(r.minNet) : "", rewardText(r.kind, Number(r.value) || 0, r.label)]
+      .filter(Boolean)
+      .join(", ");
   const set = (i: number, patch: Partial<RewardRule>) =>
     setRs({
       ...rs,
@@ -148,20 +154,12 @@ export default function RewardSettings({
                     />
                   </td>
                   <td>
-                    <input
+                    <TutarKutusu
                       aria-label={"Kural " + (i + 1) + " en az net kazanç"}
-                      type="number"
-                      min={0}
                       placeholder="Şart yok"
                       value={r.minNet ?? ""}
-                      onChange={(e) =>
-                        set(i, {
-                          minNet:
-                            e.target.value === ""
-                              ? null
-                              : Number(e.target.value),
-                        })
-                      }
+                      // Yazılırken metin kalır ("1500," → "1500,5"); uygulanırken sayıya çevrilir.
+                      onChange={(v) => set(i, { minNet: v === "" ? null : (v as any) })}
                     />
                   </td>
                   <td>
@@ -188,16 +186,11 @@ export default function RewardSettings({
                     </select>
                   </td>
                   <td>
-                    <input
+                    <TutarKutusu
                       aria-label={"Kural " + (i + 1) + " değer"}
-                      type="number"
-                      min={0}
-                      step={r.kind === "salary" ? 0.05 : 100}
                       disabled={r.kind === "gift"}
                       value={r.kind === "gift" ? "" : r.value}
-                      onChange={(e) =>
-                        set(i, { value: Number(e.target.value) })
-                      }
+                      onChange={(v) => set(i, { value: v as any })}
                     />
                   </td>
                   <td>
@@ -210,7 +203,7 @@ export default function RewardSettings({
                     />
                   </td>
                   <td className="muted">
-                    {rewardText(r.kind, r.value, r.label)}
+                    {rewardText(r.kind, Number(r.value) || 0, r.label)}
                   </td>
                   <td>
                     <button
@@ -252,7 +245,15 @@ export default function RewardSettings({
           </p>
         )}
       </div>
-      <div className="buttons">
+      <UygulaCubugu
+        t={taslak}
+        uyari={warnings.length ? "Bazı kurallar hiç uygulanmayacak. Yukarıdaki uyarıları oku." : ""}
+        farklar={[
+          ...(rs.enabled !== saved.enabled ? [rs.enabled ? "Ödül kuralları açılacak" : "Ödül kuralları kapanacak"] : []),
+          ...(rs.split !== saved.split ? ["Birlikte önerenlerde paylaşım değişecek"] : []),
+          ...listeFarki("Kural", saved.rules, rs.rules, (x) => x.label, kural),
+        ]}
+      >
         <button
           type="button"
           className="secondary"
@@ -278,27 +279,7 @@ export default function RewardSettings({
         >
           <Plus size={16} /> Kural ekle
         </button>
-        <button
-          type="button"
-          className="primary"
-          disabled={busy || !dirty}
-          onClick={() =>
-            command(
-              { action: "rewardSettings", settings: rs },
-              false,
-              "Ödül kuralları kaydedildi.",
-            )
-          }
-        >
-          Kaydet
-        </button>
-        {dirty && (
-          <span className="muted">
-            Kaydedilmemiş değişiklikler var. Kurallar kayıtta ödül kademesine
-            göre (en yüksek ödül üstte) sıralanır.
-          </span>
-        )}
-      </div>
+      </UygulaCubugu>
     </section>
   );
 }

@@ -22,6 +22,12 @@ import {
   NOT_IMPLEMENTED_REASONS,
   MANAGER_ROLES,
   MAX_FORWARDS,
+  MIN_METIN,
+  waiting,
+  adDuzelt,
+  adAnahtari,
+  MALIYET_KALEMLERI,
+  parasal,
   MAX_REVISION_FILES,
   MAX_FILES_TOTAL,
   filesTotal,
@@ -59,6 +65,16 @@ import {
   validateRewardSettings,
 } from "./rewards";
 import { GAIN_CHECK_RESULTS, gainCheckDue, gainCheckSettings, validateGainCheck } from "./gain-check";
+/** Aşama → atama matrisindeki görev. */
+export const MATRIS_GOREVI: Record<string, string> = {
+  [STAGES[0]]: "pre",
+  [STAGES[1]]: "operationOwner",
+  [STAGES[2]]: "operationOwner",
+  [STAGES[3]]: "operationOwner",
+  [STAGES[4]]: "gain",
+  "Kazanç düzeltmesi bekliyor": "gain",
+  [STAGES[6]]: "score",
+};
 /** Pasife alınan kişinin işlerinin otomatik geçişinde devir kaydının nedeni. */
 const LEFT = "Kullanıcı pasife alındı";
 const NOTIFY_KEYS: string[] = NOTIFY_RULES.map((r) => r.key);
@@ -76,6 +92,7 @@ function isKontrol(b: any) {
     !!m && !!d && d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] && +m[1] >= 2000 && +m[1] <= 2100,
     "Hedef tarih geçerli bir gün olmalı (2000–2100).",
   );
+  assert(String(b.title).trim().length >= MIN_METIN, "İşin adı en az 5 karakter olmalı.");
   assert(String(b.title).trim().length <= 200, "İşin adı en çok 200 karakter olabilir.");
 }
 
@@ -84,7 +101,7 @@ function isKontrol(b: any) {
  * önerileri okumaya devam eder (güvenli yön); tests/tek-oneri.test.ts liste ile kodun uyuştuğunu denetler. */
 export const TEK_ONERI = new Set([
   "cancel", "rollback", "coAuthorAnswer", "comment", "safetyAck", "gainCheck", "forward", "transfer", "revision", "resubmit",
-  "safety", "reject", "addAction", "editWork", "actionUpdate", "finish", "support", "supportFlag", "addAttachment",
+  "safety", "reject", "correct", "spread", "gainEdit", "addAction", "editWork", "actionUpdate", "finish", "support", "supportFlag", "addAttachment",
   "supportTicket", "supportUpdate", "gain", "gainReturn", "gainApprove", "score", "withdraw", "editOwn",
 ]);
 /** İşlemin okuması gereken öneriler; null: bütünü. */
@@ -109,8 +126,8 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     us.some((x) => x.id === id && x.active !== 0);
   const reason = () =>
     assert(
-      typeof b.reason === "string" && b.reason.trim().length >= 3,
-      "En az 3 karakterlik gerekçe yazın.",
+      typeof b.reason === "string" && b.reason.trim().length >= MIN_METIN,
+      "En az 5 karakterlik gerekçe yazın.",
     );
   const audit = (text: string) =>
     s.audit.unshift({ at: now, actor: u.id, text });
@@ -132,7 +149,8 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
   };
   const recordTransfer = (t: Omit<Transfer, "id" | "at" | "actor">) => {
     for (const c of t.changes)
-      if (c.type === "owner" && c.proposalId)
+      if (c.type === "owner" && c.proposalId && c.prev === c.next) continue; // yalnız bölümü değişen kayıt
+      else if (c.type === "owner" && c.proposalId)
         emit({
           type: "transfer",
           proposalId: c.proposalId,
@@ -145,7 +163,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
           proposalId: c.proposalId,
           actionId: c.actionId,
         });
-    if (!t.changes.length) return;
+    if (!t.changes.length && !t.merge) return;
     s.transfers = [
       { id: crypto.randomUUID(), at: now, actor: u.id, ...t },
       ...(s.transfers || []),
@@ -236,6 +254,9 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
               : status === STAGES[6]
                 ? active("score")
                 : "";
+    // Bölümün bu görevine henüz kimse atanmadıysa öneri havuzda bekler (29 Aralık 2026 kararı); yönetici sorumluyu girince
+    // kendiliğinden ona geçer (matrix).
+    if (!id && !CLOSED.includes(status) && MATRIS_GOREVI[status]) return "";
     // Sorumlu pasife alınmışsa iş durmasın: önce onun müdürüne, o da yoksa sistem yöneticisine gider.
     // (Yedek zorunlu değildir; kalıcı çözüm için matriste yeni sorumlu seçilir veya "İşleri devret" kullanılır.)
     if (!CLOSED.includes(status) && id && !validUser(id)) {
@@ -316,12 +337,21 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         status +
         (p.owner
           ? " · " + (us.find((x) => x.id === p.owner)?.name || p.owner)
-          : ""),
+          : CLOSED.includes(status) || status === SAFETY
+            ? ""
+            : " · sorumlu bekleniyor"),
     );
   };
   // Uygulamanın ayrı "başlat / bitir" adımı yok (saha kuralı, 17.12.2026): ilk aksiyon yazılınca uygulama başlar,
   // son açık aksiyon kapanınca (en az biri yapıldıysa ve beklenen birim yoksa) öneri kazanç girişine geçer.
   const advance = (p: Proposal) => {
+    // Son aksiyon kapanınca birim beklemesi de kapanır: ayrıca işaret kaldırmak ikinci iş oluyordu (29 Aralık 2026).
+    if (b.action === "actionUpdate" && b.status !== "Başlamadı" && p.actions.some((a) => a.status === "Tamamlandı") && p.actions.every((a) => ["Tamamlandı", "Yapılamadı", "İptal edildi"].includes(a.status)))
+      for (const a of p.support)
+        if (!["Tamamlandı", "İptal edildi"].includes(a.status)) {
+          a.status = "Tamamlandı";
+          log(p, a.unit + " bekleme işareti kaldırıldı: bütün aksiyonlar kapandı.");
+        }
     if (p.status === STAGES[2] && p.actions.length) setStage(p, STAGES[3]);
     if (p.status === STAGES[3] && implementationState(p) === "ready")
       setStage(p, STAGES[4]);
@@ -342,8 +372,8 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
   if (b.action === "create") {
     assert(b.title?.trim().length >= 5, "Başlık en az 5 karakter olmalı.");
     assert(
-      b.problem?.trim().length >= 10,
-      "Mevcut durumu en az 10 karakterle açıklayın.",
+      b.problem?.trim().length >= MIN_METIN,
+      "Mevcut durumu en az 5 karakterle açıklayın.",
     );
     const urgent = !!b.urgent;
     assert(
@@ -467,6 +497,11 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         .slice(0, 1000),
     };
     if (urgent) {
+      // Acil bildirimde alan sorulmaz; iş güvenliği konusudur.
+      if (activeNames(s, "categories").includes("İş güvenliği")) {
+        p.category = "İş güvenliği";
+        delete p.subcategory;
+      }
       p.lastActiveStage = STAGES[0];
       p.status = SAFETY;
       p.safety = { to: s.settings?.safetyOfficer || "", by: u.id, at: now };
@@ -615,15 +650,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       !b.directorate || us.some((x) => x.directorate === b.directorate),
       "Geçerli bir müdürlük seçin.",
     );
-    const keys: any = {
-      [STAGES[0]]: "pre",
-      [STAGES[1]]: "operationOwner",
-      [STAGES[2]]: "operationOwner",
-      [STAGES[3]]: "operationOwner",
-      [STAGES[4]]: "gain",
-      ["Kazanç düzeltmesi bekliyor"]: "gain",
-      [STAGES[6]]: "score",
-    };
+    const keys = MATRIS_GOREVI;
     const affected = s.proposals.filter(
       (p) =>
         p.operation === b.operation &&
@@ -637,6 +664,16 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       score: b.score,
       directorate: b.directorate || r.directorate || "",
     });
+    // Havuzda bekleyenler, seçim ne olursa olsun yeni sorumluya geçer: bekleten zaten sorumlunun olmamasıydı.
+    let havuzdan = 0;
+    for (const p of affected) {
+      if (p.owner) continue;
+      p.owner = ownerFor(p, p.status);
+      if (!p.owner) continue;
+      havuzdan++;
+      log(p, "Bölüme sorumlu atandı: " + nameOf(p.owner));
+      emit({ type: "transfer", proposalId: p.id, text: "Bölüme sorumlu atandı" });
+    }
     if (b.transfer) {
       const changes: TransferChange[] = [];
       for (const p of affected) {
@@ -671,38 +708,58 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
           ? affected.length + " açık iş devredildi."
           : "Açık işler korundu."),
     );
-    return;
+    return { havuzdan } as any;
   }
   if (b.action === "unit") {
     assert(u.role === "admin", "Yetkiniz yok.");
-    const unit = String(b.unit || "").trim();
+    const unit = adDuzelt(b.unit);
     assert(
-      unit.length >= 2 && !s.units.includes(unit),
+      unit.length >= 2 && !s.units.some((x) => adAnahtari(x) === adAnahtari(unit)),
       "Benzersiz bir birim adı yazın.",
     );
-    s.units.push(unit.slice(0, 60));
+    s.units.push(unit);
     audit("Destek birimi eklendi: " + unit);
+    return;
+  }
+  // Yanlış eklenen birim ya da bölüm kalıcı oluyordu (kör test, 29 Aralık 2026).
+  if (b.action === "removeUnit") {
+    assert(u.role === "admin", "Yetkiniz yok.");
+    assert(s.units.includes(b.unit), "Birim bulunamadı.");
+    const n = s.proposals.filter((p) => waiting(p).includes(b.unit)).length;
+    assert(!n, n + " açık öneri bu birimi bekliyor. Önce o beklemeler kapanmalı.");
+    s.units = s.units.filter((x) => x !== b.unit);
+    audit("Destek birimi silindi: " + b.unit);
+    return;
+  }
+  if (b.action === "removeOperation") {
+    assert(u.role === "admin", "Yetkiniz yok.");
+    assert(s.operations.includes(b.operation), "Bölüm bulunamadı.");
+    const n = s.proposals.filter((p) => p.operation === b.operation || p.spread?.operations.includes(b.operation)).length;
+    assert(!n, n + " öneride kullanılan bölüm silinmez. Atama matrisi'nden başka bölümle birleştirin.");
+    assert(
+      !(s.settings?.campaigns || []).some((c) => c.operation === b.operation),
+      "Bölüm bir kampanyada kullanılıyor. Önce kampanyadan çıkarın.",
+    );
+    assert(!Object.values(s.settings?.mergedOperations || {}).includes(b.operation), "Bu bölümle birleştirilmiş bölüm var; silinemez.");
+    s.operations = s.operations.filter((x) => x !== b.operation);
+    s.matrix = s.matrix.filter((r) => r.operation !== b.operation);
+    audit("Bölüm silindi: " + b.operation);
     return;
   }
   if (b.action === "operation") {
     assert(u.role === "admin", "Yetkiniz yok.");
-    const op = String(b.operation || "").trim();
+    const op = adDuzelt(b.operation);
     assert(
-      op.length >= 2 && !s.operations.includes(op),
+      op.length >= 2 && !s.operations.some((x) => adAnahtari(x) === adAnahtari(op)),
       "Benzersiz bölüm adı yazın.",
     );
     if (s.settings?.mergedOperations?.[op]) {
       const { [op]: _eski, ...kalan } = s.settings.mergedOperations;
       s.settings = { ...s.settings, mergedOperations: kalan };
     }
-    s.operations.push(op.slice(0, 60));
-    s.matrix.push({
-      operation: op.slice(0, 60),
-      pre: u.id,
-      operationOwner: u.id,
-      gain: u.id,
-      score: u.id,
-    });
+    s.operations.push(op);
+    // Sorumlular boş gelir ve yöneticide bekleyen iş olarak görünür: ekleyen kişinin yazılması atama yapılmış sanılıyordu.
+    s.matrix.push({ operation: op, pre: "", operationOwner: "", gain: "", score: "" });
     audit("Bölüm eklendi: " + op);
     return;
   }
@@ -717,6 +774,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     );
     const byMatrix = [...STAGES.slice(0, 5), STAGES[6], "Kazanç düzeltmesi bekliyor"];
     let n = 0;
+    const changes: TransferChange[] = [];
     for (const p of s.proposals) {
       if (p.operation !== b.from || CLOSED.includes(p.status)) continue;
       const prev = p.owner;
@@ -731,14 +789,16 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
           b.to +
           (prev !== p.owner ? " · " + nameOf(prev) + " → " + nameOf(p.owner) : ""),
       );
-      if (prev !== p.owner)
-        emit({
-          type: "transfer",
-          proposalId: p.id,
-          prevOwner: prev,
-          text: "Bölüm birleşti: " + b.from + " → " + b.to,
-        });
+      changes.push({ type: "owner", proposalId: p.id, prev, next: p.owner, prevOperation: b.from, nextOperation: b.to });
     }
+    const merge = {
+      from: b.from,
+      to: b.to,
+      row: s.matrix.find((r) => r.operation === b.from),
+      index: s.operations.indexOf(b.from),
+      campaigns: (s.settings?.campaigns || []).filter((c) => c.operation === b.from).map((c) => c.id),
+    };
+    recordTransfer({ kind: "matrix", to: "", reason: "Bölüm birleşti: " + b.from + " → " + b.to, changes, merge });
     s.operations = s.operations.filter((x) => x !== b.from);
     s.matrix = s.matrix.filter((r) => r.operation !== b.from);
     s.settings = {
@@ -798,6 +858,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     }
     // Bugün izinde olanın elindeki açık işler (ayar "müdürüne geçsin" ise).
     let moved = 0;
+    const kime = new Set<string>();
     for (const p of s.proposals) {
       if (CLOSED.includes(p.status) || p.status === "Revizyon bekliyor") continue;
       if (!away(p.owner)) continue;
@@ -806,6 +867,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       if (!next || next === prev) continue;
       p.owner = next;
       moved++;
+      kime.add(next);
       log(p, nameOf(prev) + " izinde olduğu için iş " + nameOf(next) + " kişisine geçti.");
       recordTransfer({
         kind: "proposal",
@@ -815,7 +877,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         changes: [{ type: "owner", proposalId: p.id, prev, next }],
       });
     }
-    return { moved } as any;
+    return { moved, to: [...kime] } as any;
   }
   if (b.action === "reassignUser") {
     // Kullanıcının tüm açık işlerini (öneri sorumluluğu, aksiyonlar, matris görevleri) tek seferde devreder.
@@ -1013,6 +1075,22 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     let reverted = 0,
       skipped = 0;
     for (const t of list) {
+      if (t.merge) {
+        // Bölüm önce geri gelir ki öneriler ona dönebilsin.
+        const m = t.merge;
+        assert(!s.operations.some((x) => adAnahtari(x) === adAnahtari(m.from)), "Aynı adla yeni bir bölüm açılmış; birleştirme geri alınamaz.");
+        s.operations.splice(Math.min(m.index, s.operations.length), 0, m.from);
+        s.matrix.splice(Math.min(m.index, s.matrix.length), 0, m.row);
+        const { [m.from]: _eski, ...kalan } = s.settings?.mergedOperations || {};
+        void _eski;
+        s.settings = {
+          ...(s.settings || {}),
+          mergedOperations: kalan,
+          ...(s.settings?.campaigns
+            ? { campaigns: s.settings.campaigns.map((c) => (m.campaigns.includes(c.id) && c.operation === m.to ? { ...c, operation: m.from } : c)) }
+            : {}),
+        };
+      }
       let r0 = 0,
         s0 = 0;
       for (const c of [...t.changes].reverse()) {
@@ -1069,10 +1147,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       "Tanımları yalnızca sistem yöneticisi değiştirebilir.",
     );
     const o = b.org || {};
-    const clean = (v: any) =>
-      String(v || "")
-        .trim()
-        .slice(0, 80);
+    const clean = (v: any) => adDuzelt(v, 80);
     const levels = {
       division: !!o.levels?.division,
       group: !!o.levels?.group && !!o.levels?.division,
@@ -1093,7 +1168,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       }))
       .filter((d: any) => d.name);
     const unique = (a: { name: string }[]) =>
-      new Set(a.map((x) => x.name)).size === a.length;
+      new Set(a.map((x) => adAnahtari(x.name))).size === a.length;
     assert(
       unique(departments) && unique(directorates) && unique(divisions),
       "Aynı seviyede aynı ad iki kez kullanılamaz.",
@@ -1260,6 +1335,12 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       assert(
         /^\d{4}-(0[1-9]|1[0-2])$/.test(b.period || ""),
         "Bordro dönemini YYYY-AA biçiminde girin.",
+      );
+      // Yanlış yıl ya da ay yazımı bordroda kaybolan ödül demektir (kör test, 29 Aralık 2026): en çok bir ay ileri.
+      const [yil, ay] = kurulumGunu().split("-").map(Number);
+      assert(
+        b.period <= new Date(Date.UTC(yil, ay, 1)).toISOString().slice(0, 7),
+        "Bordro dönemi en çok bir ay ileri olabilir.",
       );
       r!.status = "Ödendi";
       r!.payrollPeriod = b.period;
@@ -1502,17 +1583,11 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       u.role === "admin",
       "Tanımları yalnızca sistem yöneticisi değiştirebilir.",
     );
-    const list: string[] = [
-      ...new Set<string>(
-        (Array.isArray(b.locations) ? b.locations : [])
-          .map((x: any) =>
-            String(x || "")
-              .trim()
-              .slice(0, 80),
-          )
-          .filter(Boolean),
-      ),
-    ];
+    // Harf ve boşluk farkıyla yazılan ikinci ad eklenmez; ilk yazım kalır.
+    const gorulen = new Set<string>();
+    const list: string[] = (Array.isArray(b.locations) ? b.locations : [])
+      .map((x: any) => adDuzelt(x, 80))
+      .filter((x: string) => x && !gorulen.has(adAnahtari(x)) && gorulen.add(adAnahtari(x)));
     assert(list.length <= 300, "En fazla 300 lokasyon tanımlanabilir.");
     s.settings = { ...(s.settings || {}), locations: list };
     audit("Lokasyon listesi güncellendi: " + list.length + " lokasyon.");
@@ -1573,6 +1648,13 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
   // talep numarası girmek gibi sorumlu işlemleri değerlendiricinindir.
   const responsible =
     admin || (p.owner === u.id && p.status !== "Revizyon bekliyor");
+  // Kayıt açıkken başka sekmede ya da başka birince ilerletilmiş olabilir: "bu aşamada verilemez" tek başına nedenini söylemez.
+  const degerlendirmede = (m: string) => {
+    if (canSee(p, u, ctx) && ![STAGES[0], STAGES[1]].includes(p.status))
+      throw new Error(m + " Öneri artık “" + p.status + "” aşamasında; başka biri ya da başka bir sekme işlem yapmış olabilir.");
+    assert(responsible, "Yetkiniz yok.");
+    assert([STAGES[0], STAGES[1]].includes(p.status), m);
+  };
   if (b.action === "cancel") {
     assert(admin || manager, "İptal yetkiniz yok.");
     assert(
@@ -1592,6 +1674,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     if (p.score) p.score.valid = false;
     setStage(p, "İptal edildi");
     log(p, "İptal gerekçesi: " + b.reason);
+    emit({ type: "cancelled", proposalId: p.id, to: s.matrix.find((r) => r.operation === p.operation)?.operationOwner, text: String(b.reason).slice(0, 500) });
     return;
   }
   // Öneren kendi önerisini ön değerlendirme başlamadan geri çeker ya da düzeltir (IVM-05, 24 Aralık 2026): yanlış ya da
@@ -1611,7 +1694,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       problem = String(b.problem || "").trim().slice(0, 6000),
       solution = String(b.solution || "").trim().slice(0, 6000);
     assert(title.length >= 5, "Başlık en az 5 karakter olmalı.");
-    assert(problem.length >= 10, "Mevcut durumu en az 10 karakterle açıklayın.");
+    assert(problem.length >= MIN_METIN, "Mevcut durumu en az 5 karakterle açıklayın.");
     assert(solution.length >= 5, "Çözüm önerisini açıklayın.");
     const old = [
       title !== p.title && "Önceki başlık: " + p.title,
@@ -1675,18 +1758,13 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     log(p, "Geri alma gerekçesi: " + b.reason);
     return;
   }
-  // Ortak öneren onayı (19 Aralık 2026 kararı B): öneren birini ortak önerene ekleyince kişiye haber gider; kişi
-  // "Evet, varım" ya da "Ben yokum" der. "Ben yokum" kişiyi listeden çıkarır (ödül ve "kendi önerisi" sayımı dahil).
+  // Ortak öneren (29 Aralık 2026 kararı, 19 Aralık'taki onay adımının yerine): eklenen kişiye haber gider, onay istenmez.
+  // Yer almadıysa kendini çıkarır (ödül ve "kendi önerisi" sayımı dahil).
   if (b.action === "coAuthorAnswer") {
     assert(
       (p.coAuthors || []).includes(u.id),
       "Bu önerinin ortak önerenleri arasında değilsin.",
     );
-    if (b.answer === "yes") {
-      p.coAuthorAck = Array.from(new Set([...(p.coAuthorAck || []), u.id]));
-      log(p, "Ortak öneren olduğunu onayladı: " + nameOf(u.id));
-      return;
-    }
     assert(b.answer === "no", "Yanıt geçersiz.");
     // Ödül kaydı kişileri o anki listeden alır; ödül oluştuktan sonra listeden çıkmak ödülü sessizce değiştirmez.
     assert(
@@ -1753,7 +1831,59 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     log(p, "Kazanç kontrolü: " + b.result + ".");
     return;
   }
-  assert(!CLOSED.includes(p.status), "Kapalı kayıtta işlem yapılamaz.");
+  // Tamamlanan öneriye "sonra" fotoğrafı sonradan da eklenir (kör test, 29 Aralık 2026).
+  assert(
+    !CLOSED.includes(p.status) || (b.action === "addAttachment" && p.status === STAGES[7]),
+    "Kapalı kayıtta işlem yapılamaz.",
+  );
+  // Ön değerlendirici yanlış bölümü ya da alanı kendisi düzeltir; yönlendirme hakkı harcanmaz (29 Aralık 2026 kararı).
+  if (b.action === "correct") {
+    assert(responsible && p.status === STAGES[0], "Bölüm ve alan yalnız ön değerlendirmede, sorumlusunca düzeltilir.");
+    const op = String(b.operation || p.operation),
+      cat = String(b.category || p.category);
+    assert(s.operations.includes(op), "Bölüm seçin.");
+    assert(cat === p.category || activeNames(s, "categories").includes(cat), "Öneri sınıfını listeden seçin.");
+    assert(op !== p.operation || cat !== p.category, "Bölüm ve alan aynı; değişiklik yok.");
+    p.reviewed = true;
+    if (cat !== p.category) {
+      log(p, "İyileştirme alanı düzeltildi: " + p.category + " → " + cat);
+      p.category = cat;
+      delete p.subcategory;
+    }
+    if (op !== p.operation) {
+      const prev = p.owner,
+        prevOperation = p.operation;
+      p.operation = op;
+      const next = ownerFor(p, p.status);
+      log(p, "Bölüm düzeltildi: " + prevOperation + " → " + op + (next !== prev ? " · Sorumlu: " + nameOf(next) : ""));
+      if (next !== prev) {
+        p.owner = next;
+        recordTransfer({
+          kind: "proposal",
+          from: prev,
+          to: next,
+          reason: "Bölüm düzeltildi",
+          changes: [{ type: "owner", proposalId: p.id, prev, next, prevOperation, nextOperation: op }],
+        });
+      }
+    }
+    return { owner: p.owner };
+  }
+  // Yaygınlaştırma bilgisini bölüm sorumlusu girer; puanlayan görerek puan verir (29 Aralık 2026 kararı).
+  if (b.action === "spread") {
+    const sorumlu = s.matrix.find((r) => r.operation === p.operation)?.operationOwner;
+    assert(admin || [p.evaluator, sorumlu].includes(u.id), "Yaygınlaştırma bilgisini bölüm sorumlusu girer.");
+    assert(
+      [STAGES[3], STAGES[4], STAGES[5], STAGES[6], "Kazanç düzeltmesi bekliyor"].includes(p.status),
+      "Yaygınlaştırma uygulama başladıktan sonra, puanlamaya kadar yazılır.",
+    );
+    const ops: string[] = Array.isArray(b.operations) ? Array.from(new Set(b.operations.map(String))) : [];
+    assert(ops.every((x) => s.operations.includes(x) && x !== p.operation), "Önerinin kendi bölümü dışındaki bölümleri listeden seçin.");
+    const note = String(b.note || "").trim().slice(0, 500);
+    p.spread = { operations: ops, ...(note ? { note } : {}), by: u.id, at: now };
+    log(p, ops.length ? "Yaygınlaştırma: " + ops.join(", ") + (note ? " · " + note : "") : "Yaygınlaştırma: başka bölümde uygulanmadı.");
+    return;
+  }
   // Fikre destek (18.12.2026 saha kararı) kaldırıldı: öneri sayısı ve puanlama dışında bir oy alanı istenmedi.
   // Eski kayıtlardaki destek listesi silinmez ama hiçbir yere gönderilmez (endorseView) ve yeni destek alınmaz.
   assert(b.action !== "endorse", "Fikre destek kaldırıldı.");
@@ -1788,7 +1918,13 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       !MANAGER_ROLES.includes(u.role)
         ? above(p, prev)
         : undefined;
+    if (!b.toUser) {
+      assert(s.operations.includes(b.operation), "Bölüm seçin.");
+      assert(b.operation !== prevOperation, "Öneri zaten bu bölümde. Başka bir bölüm ya da kişi seçin.");
+    }
     if (top) {
+      // Karar üste geçse de seçilen bölüm kaybolmaz.
+      if (!b.toUser) p.operation = b.operation;
       p.owner = top;
     } else if (b.toUser) {
       // Kişiye yönlendirme: bölüm aynı kalır, değerlendirme başka bir kişiye verilir.
@@ -1798,7 +1934,6 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       );
       p.owner = b.toUser;
     } else {
-      assert(s.operations.includes(b.operation), "Bölüm seçin.");
       p.operation = b.operation;
       p.owner = ownerFor(p, p.status);
     }
@@ -1808,7 +1943,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         nameOf(prev) +
         " → " +
         nameOf(p.owner) +
-        (b.toUser || top ? "" : " · Bölüm: " + p.operation) +
+        (b.toUser ? "" : " · Bölüm: " + p.operation) +
         (top
           ? " · Karar verilmeden " +
             MAX_FORWARDS +
@@ -1817,6 +1952,9 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         " · " +
         b.reason,
     );
+    p.reviewed = true;
+    // Hak, öneri başka birine geçince harcanır; aynı kişinin baktığı bölümler arasında düzeltme sayılmaz.
+    if (p.owner === prev) return;
     p.forwards = (p.forwards || 0) + 1;
     recordTransfer({
       kind: "proposal",
@@ -1841,6 +1979,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     assert(admin || manager, "Devir yetkiniz yok.");
     reason();
     assert(validUser(b.owner), "Aktif kullanıcı seçin.");
+    assert(b.batch || b.owner !== p.owner, "İş zaten bu kişide. Başka birini seçin.");
     assert(
       ![STAGES[0], STAGES[1]].includes(p.status) ||
         canEvaluate(
@@ -1873,10 +2012,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     return;
   }
   if (b.action === "revision") {
-    assert(
-      responsible && [STAGES[0], STAGES[1]].includes(p.status),
-      "Bu aşamada revizyon istenemez.",
-    );
+    degerlendirmede("Bu aşamada revizyon istenemez.");
     reason();
     p.revisionTarget = p.status;
     p.stageLog = [
@@ -1894,7 +2030,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     assert([p.author, p.owner, p.enteredBy].includes(u.id) || admin, "Yetkiniz yok.");
     assert(p.status === "Revizyon bekliyor", "Kayıt revizyonda değil.");
     assert(
-      b.problem?.length >= 10 && b.solution?.length >= 5,
+      b.problem?.trim().length >= MIN_METIN && b.solution?.trim().length >= MIN_METIN,
       "Açıklamaları tamamlayın.",
     );
     // Değerlendirici çoğu zaman fotoğraf ister; revizyonda da eklenebilmeli.
@@ -1928,6 +2064,10 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         at: now,
         by: u.id,
       });
+    assert(
+      files.length || b.problem.trim() !== p.problem.trim() || b.solution.trim() !== p.solution.trim(),
+      "Öneride değişiklik yok. İstenen düzeltmeyi yapın ya da dosya ekleyin.",
+    );
     if (files.length) log(p, "Revizyonda dosya eklendi: " + files.length);
     log(
       p,
@@ -1944,10 +2084,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
   }
   if (b.action === "duplicate") {
     // Mükerrer kararı: insan verir, gerekçe zorunlu; eski kayıtla bağlantı iki yönlü saklanır.
-    assert(
-      responsible && [STAGES[0], STAGES[1]].includes(p.status),
-      "Bu aşamada mükerrer kararı verilemez.",
-    );
+    degerlendirmede("Bu aşamada mükerrer kararı verilemez.");
     reason();
     const original = s.proposals.find((x) => x.id === b.of);
     assert(
@@ -1997,15 +2134,13 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     return;
   }
   if (b.action === "reject") {
-    assert(
-      responsible && [STAGES[0], STAGES[1]].includes(p.status),
-      "Bu aşamada ret verilemez.",
-    );
+    degerlendirmede("Bu aşamada ret verilemez.");
     reason();
     assert(
       !b.reasonCode || activeNames(s, "rejectReasons").includes(b.reasonCode),
       "Geçerli bir ret nedeni seçin.",
     );
+    assert(b.reasonCode !== "Mükerrer öneri", "Hangi önerinin tekrarı olduğunu yaz (öneri numarası).");
     const old = p.status;
     if (p.gain) p.gain.valid = false;
     if (p.score) p.score.valid = false;
@@ -2022,11 +2157,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     return;
   }
   if (b.action === "accept") {
-    assert(responsible, "Yetkiniz yok.");
-    assert(
-      [STAGES[0], STAGES[1]].includes(p.status),
-      "Bu aşamada kabul verilemez.",
-    );
+    degerlendirmede("Bu aşamada kabul verilemez.");
     notOwnProposal();
     if (p.status === STAGES[0]) {
       // Aynı bölümde çok benzer öneri varken kabul, "aynı konu mu" kararı verilmeden geçmez.
@@ -2064,6 +2195,12 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     if (p.status === STAGES[1]) {
       p.evaluator = u.id;
       assert(validUser(u.manager), "Değerlendiricinin müdürü tanımlı değil.");
+      const tip = String(b.proposalType || "");
+      assert(!tip || activeNames(s, "proposalTypes").includes(tip), "Öneri tipini listeden seçin.");
+      if (tip) {
+        p.proposalType = tip;
+        log(p, "Öneri tipi: " + tip);
+      }
     }
     // Hızlı kaizen: öneren "zaten uyguladım" dediyse bölüm sorumlusu kabulde açıkça seçer: uygulandığını
     // gördüyse aksiyon planlama ve uygulama atlanır, öneri kazanç girişine geçer; görmediyse normal akış.
@@ -2205,6 +2342,8 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       advance(p);
       return { status: p.status, owner: p.owner };
     }
+    const kanit = typeof b.evidence === "string" ? b.evidence.trim() : "";
+    assert(!kanit || kanit.length >= MIN_METIN, "Sonuç notu en az 5 karakter olmalı ya da boş bırakılmalı.");
     a.status = b.status;
     if (
       b.status === "Tamamlandı" &&
@@ -2400,42 +2539,73 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     advance(p);
     return;
   }
+  // Kazanç alanları: hesap yalnız "Parasal" türde istenir; ötekinde kısa açıklama yeter (29 Aralık 2026 kararı).
+  const kazancOku = (g: any) => {
+    assert(activeNames(s, "gainTypes").includes(g.type) || g.type === p.gain?.type, "Kazanç türü seçin.");
+    const explanation = String(g.explanation || "").trim().slice(0, 4000);
+    assert(explanation.length >= MIN_METIN, "Kazanç açıklamasını en az 5 karakterle yazın.");
+    if (!parasal(g)) return { amount: 0, cost: 0, period: "Tek seferlik", type: String(g.type), explanation };
+    const amount = Number(g.amount);
+    // Kalemler verilmişse maliyet onların toplamıdır; eski istemci ve MCP tek tutar gönderebilir.
+    const kalemler = g.costItems && typeof g.costItems === "object" ? g.costItems : null;
+    const costItems = kalemler
+      ? Object.fromEntries(MALIYET_KALEMLERI.map(([k]) => [k, Number(kalemler[k] || 0)]).filter(([, v]) => v !== 0))
+      : undefined;
+    const cost = costItems
+      ? Math.round(Object.values(costItems).reduce((t: number, v) => t + Number(v), 0) * 100) / 100
+      : Number(g.cost);
+    assert(
+      Number.isFinite(amount) &&
+        Number.isFinite(cost) &&
+        amount > 0 &&
+        cost >= 0 &&
+        Object.values(costItems || {}).every((v) => Number.isFinite(v) && Number(v) > 0),
+      "Geçerli kazanç ve maliyet girin. Parasal kazanç yoksa başka bir tür seçin.",
+    );
+    assert(["Tek seferlik", "Aylık", "Yıllık"].includes(g.period), "Hesaplama dönemi seçin.");
+    return { amount, cost, ...(costItems ? { costItems } : {}), period: String(g.period), type: String(g.type), explanation };
+  };
+  const kazancFarki = (a: any, b: any) =>
+    ["amount", "cost", "period", "type", "explanation"].some((k) => (a[k] ?? "") !== (b[k] ?? ""));
+  // Onaydaki müdür kazancı kendisi değiştirebilir (29 Aralık 2026 kararı): gerekçe yazar, eski tutar geçmişte kalır, kazancı
+  // girene ve değerlendirene haber gider. Kazancı giren kişi (by) değişmez; dört göz kuralı onun için sürer.
+  if (b.action === "gainEdit") {
+    assert(
+      responsible && p.status === STAGES[5] && p.gain && !p.gain.evaluatorPending,
+      "Kazancı yalnız son onaydaki müdür değiştirebilir.",
+    );
+    notOwnProposal();
+    gainSecondEye(p, u.id);
+    reason();
+    const eski = p.gain!,
+      yeni = kazancOku(b);
+    assert(kazancFarki(eski, yeni), "Kazançta değişiklik yok.");
+    const yaz = (g: any) => (parasal(g) ? g.amount + " (" + g.period + "), maliyet " + g.cost : g.type);
+    const { amount: _a, cost: _c, costItems: _k, period: _p, type: _t, explanation: _e, before: _b, after: _s, previous, ...kalan } = eski as any;
+    void [_a, _c, _k, _p, _t, _e, _b, _s];
+    p.gain = {
+      ...kalan,
+      ...yeni,
+      editedBy: { by: u.id, at: now, reason: String(b.reason).trim().slice(0, 500) },
+      previous: [...(previous || []), { ...eski, previous: undefined }],
+    };
+    log(p, "Kazanç müdür tarafından değiştirildi: " + yaz(eski) + " → " + yaz(yeni) + " · Gerekçe: " + b.reason);
+    emit({ type: "gainEdited", proposalId: p.id, to: eski.by, text: String(b.reason).slice(0, 500) });
+    return;
+  }
   if (b.action === "gain") {
     assert(
       responsible &&
         [STAGES[4], "Kazanç düzeltmesi bekliyor"].includes(p.status),
       "Kazanç giriş yetkiniz yok.",
     );
-    const amount = Number(b.amount),
-      cost = Number(b.cost);
+    const yeni = kazancOku(b);
     assert(
-      Number.isFinite(amount) &&
-        Number.isFinite(cost) &&
-        amount >= 0 &&
-        cost >= 0,
-      "Geçerli kazanç ve maliyet girin.",
-    );
-    assert(
-      ["Tek seferlik", "Aylık", "Yıllık"].includes(b.period) &&
-        activeNames(s, "gainTypes").includes(b.type),
-      "Kazanç türü ve dönem seçin.",
-    );
-    assert(
-      b.explanation?.trim().length >= 10 && b.before && b.after,
-      "Önce, sonra ve hesaplama açıklaması zorunlu.",
-    );
-    assert(
-      b.type === "Parasal" || amount === 0,
-      "Parasal olmayan kazançta tutar sıfır olmalı.",
+      p.status !== "Kazanç düzeltmesi bekliyor" || !p.gain || kazancFarki(p.gain, yeni),
+      "Kazançta değişiklik yok. İstenen düzeltmeyi yapın.",
     );
     p.gain = {
-      amount,
-      cost,
-      period: b.period,
-      type: b.type,
-      before: b.before,
-      after: b.after,
-      explanation: b.explanation,
+      ...yeni,
       approved: false,
       valid: true,
       // Kontrol işi (lib/gain-check.ts) bu kişiye düşer. Kendi önerisinin kazancını giren yazılmaz: kontrol değerlendirene gider.
