@@ -2,10 +2,21 @@ import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
 import { LANG_COOKIE, localeFrom, setLocale } from "../lib/i18n";
+import { saatDilimiKur } from "../lib/saat-dilimi.mjs";
 import { istekDili, sayfaDiliyle, sayfaIstegi } from "../lib/sayfa-dili";
 
 /** Sunucuda üretilen metinlerin (e-posta, MCP) dili kurulumun varsayılanıdır: IVME_LANG (tr | en). */
-const serverLocale = (env: Cloudflare.Env) => setLocale(localeFrom((env as any).IVME_LANG) ?? "tr");
+const serverLocale = (env: Cloudflare.Env) => {
+  setLocale(localeFrom((env as any).IVME_LANG) ?? "tr");
+  // Kurulumun saat dilimi (gün, ay, yıl sınırı ve ekrandaki saatler). Tanınmayan ad Türkiye'de kalır ve kayda yazılır; kendi
+  // sunucusunda kurulum bu durumda hiç başlamaz (kurulum/baslat.sh).
+  const dilim = (env as any).IVME_SAAT_DILIMI;
+  if (!saatDilimiKur(dilim) && !dilimUyarisi) {
+    dilimUyarisi = true;
+    console.error(`IVME_SAAT_DILIMI tanınmadı: "${dilim}". Türkiye saati kullanılıyor. Örnek: Europe/London`);
+  }
+};
+let dilimUyarisi = false;
 
 /** Adresteki ?lang=en|tr seçimi çereze yazılır ve parametresiz adrese yönlendirilir. */
 function languageRedirect(request: Request): Response | null {

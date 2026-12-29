@@ -15,7 +15,7 @@ import {
   supportWaits,
   supportWaitText,
 } from "./model";
-import { trGunu } from "./ortak-zaman.mjs";
+import { kurulumGunu } from "./saat-dilimi.mjs";
 
 export type NotifyEvent = {
   type:
@@ -534,7 +534,7 @@ export function buildReminders(
     settings?: import("./model").State["settings"];
   },
 ): Message[] {
-  const today = opts.today || trGunu();
+  const today = opts.today || kurulumGunu();
   const who = (id?: string) => users.find((u) => u.id === id);
   const waitText = (p: Proposal) =>
     supportWaits(p)

@@ -12,7 +12,7 @@ import { applyCommand, okunacakOneriler } from "../../../lib/workflow";
 import { runSystem } from "../../../lib/system-command";
 import { isSampleKey, planImport } from "../../../lib/proposal-import";
 import { getLocale, localeFrom } from "../../../lib/i18n";
-import { loadDocs, loadState, maxOneriNo, reserveNumber, saveChanges } from "../../../lib/store";
+import { gonderilmis, gonderimAnahtari, loadDocs, loadState, maxOneriNo, odulunOnerisi, reserveNumber, saveChanges } from "../../../lib/store";
 import { migrateState } from "../../../lib/migrate";
 import { ROLES } from "../../../lib/model";
 import { ensureTokenSchema } from "../../../lib/tokens";
@@ -22,11 +22,11 @@ import { adAnahtari } from "../../../lib/ortak-metin.mjs";
 const appUrl = (req: Request) =>
   String((env as any).APP_URL || new URL(req.url).origin).replace(/\/$/, "");
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-/** Ödül kararında dokunulan öneri ödül kaydının içinde yazar. */
+/** Ödül kararı yalnız ödülün önerisini ve o önerinin ödüllerini okur. */
 async function odulOnerisi(ws: string, b: any) {
   if (b.action !== "rewardDecide" && b.action !== "rewardPaid") return null;
-  const r = ((await loadDocs(ws, ["rewards"])).rewards || []).find((x: any) => x.id === b.rewardId);
-  return r ? { ids: [String(r.proposalId)] } : null;
+  const pid = await odulunOnerisi(ws, String(b.rewardId || ""));
+  return pid ? { ids: [pid] } : null;
 }
 export async function POST(req: Request) {
   try {
@@ -226,11 +226,16 @@ export async function POST(req: Request) {
         "Başka bir kullanıcı bu kaydı güncelledi. Liste yenilendi; işleminizi tekrar yapın.",
     };
     delete b._no; // sıra numarasını yalnız sunucu verir
+    const anahtar = b.action === "create" ? gonderimAnahtari(b.gonderim) : "";
+    delete b.gonderim;
     for (let attempt = 0; attempt < 3; attempt++) {
       // Yeni öneri var olan önerilerin hiçbirine dokunmaz: öneriler okunmaz, yalnız tanımlar (bölüm, sınıf, kampanya).
       // Önceden her yeni öneri bütün önerileri okuyup çözümlüyor ve yeniden yazıp karşılaştırıyordu: 3 000 öneride
       // ~180 ms, tek iş parçacıklı kurum kurulumunda kuyruğun asıl nedeni (14 Aralık 2026 yük testi).
       const yeni = b.action === "create";
+      // Yanıtı yolda kaybolan gönderim yinelenince aynı öneri ikinci kez açılmaz.
+      const onceki = anahtar ? await gonderilmis(ws, u.id, anahtar) : null;
+      if (onceki) return json({ ok: true, id: onceki, tekrar: true });
       // Tek öneriye dokunan işlem yalnız o öneriyi okur (IVM-04): bellek ve süre öneri sayısıyla büyümesin.
       const loaded = await loadState(
         ws,
@@ -244,7 +249,11 @@ export async function POST(req: Request) {
           ? s.proposals.find((p: any) => p.id === b.id)
           : null;
         // Yeni öneri var olan hiçbir kaydı değiştirmez; arada başka öneriler değişmiş olması onu eskitmez.
-        const docsChanged = [...loaded.snap.d.values()].some((x) => x.rev > b.version);
+        // Ödül kararında kararın verildiği ödül de eskimiş olabilir; başka önerinin ödülü değiştiyse eskimez.
+        const odulKarari = b.action === "rewardDecide" || b.action === "rewardPaid";
+        const docsChanged =
+          [...loaded.snap.d.values()].some((x) => x.rev > b.version) ||
+          (odulKarari && (loaded.snap.r.get(String(b.rewardId))?.rev || 0) > b.version);
         const stale =
           b.action === "create"
             ? false
@@ -258,7 +267,12 @@ export async function POST(req: Request) {
       const events = (s as any)._events || [];
       delete (s as any)._events;
       // Yalnız değişen satırlar yazılır; okunduğundan beri aynı satırı başkası değiştirdiyse ok=false → yeniden dene.
-      const r = await saveChanges(ws, loaded.snap, s);
+      const r = await saveChanges(
+        ws,
+        loaded.snap,
+        s,
+        anahtar && typeof id === "string" ? { kisi: u.id, anahtar, id } : undefined,
+      );
       if (r.ok) {
         // Departmanın bağlı olduğu müdürlük değiştiyse kullanıcı kayıtları da güncellenir.
         // Geri alınan aktarımın açtığı pasif kullanıcılar, başka hiçbir kayıtta geçmiyorsa silinir.

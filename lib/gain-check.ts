@@ -1,7 +1,7 @@
 // Kazanç kontrolü (kullanıcı kararı 22–23.12.2026): onaylanan kazanç 30, 60 ya da 90 gün sonra yeniden ölçülür.
 // Kurum parametresidir ve varsayılanı kapalıdır. Sonuç yalnız bilgi verir: onaylı kazanç, puan ve ödül değişmez.
 import { gainFigures, hasApprovedGain, type Proposal, type State } from "./model";
-import { trGunu } from "./ortak-zaman.mjs";
+import { kurulumGunu } from "./saat-dilimi.mjs";
 
 export const GAIN_CHECK_DAYS = [30, 60, 90];
 export const GAIN_CHECK_RESULTS = ["Sürüyor", "Azaldı", "Kayboldu"] as const;
@@ -40,7 +40,7 @@ export function gainCheckDate(p: Proposal, s?: Pick<State, "settings"> | null): 
   if (p.gain.type !== "Parasal" || !["Aylık", "Yıllık"].includes(p.gain.period) || !p.gain.approvedAt) return null;
   const { annual } = gainFigures(p.gain);
   if (annual <= 0 || annual < c.minAmount) return null;
-  const approved = trGunu(Date.parse(p.gain.approvedAt));
+  const approved = kurulumGunu(Date.parse(p.gain.approvedAt));
   return c.since && approved < c.since ? null : addDays(approved, c.days);
 }
 
@@ -63,7 +63,7 @@ export function gainCheckDue(
   p: Proposal,
   s: Pick<State, "settings"> | null | undefined,
   users: { id: string; active?: number; role?: string }[],
-  today = trGunu(),
+  today = kurulumGunu(),
 ): { owner?: string; date: string; days: number } | null {
   const date = gainCheckDate(p, s);
   if (!date || date > today) return null;

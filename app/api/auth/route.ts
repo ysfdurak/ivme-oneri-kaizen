@@ -122,6 +122,9 @@ export async function POST(req: Request) {
         )) !== u.password
       )
         return json({ error: "Mevcut şifre yanlış." }, 400);
+      // Geçici ya da ilk kurulum şifresini yönetici de bilir: aynısı "yeni şifre" olarak kabul edilmez.
+      if (b.password === String(b.oldPassword || ""))
+        return json({ error: "Yeni şifre şimdiki şifreden farklı olmalı." }, 400);
       const p = await password(b.password);
       await db().batch([
         db()
@@ -168,6 +171,7 @@ export async function POST(req: Request) {
     return json({ user: publicUser(u) }, 200, { "Set-Cookie": cookie(token) });
   } catch (e) {
     if (e instanceof SetupError) return json({ error: e.message }, 503);
+    console.error("Oturum isteği hatası", e); // Neden sunucu günlüğünde görünsün; kullanıcıya ayrıntı gitmez.
     return json({ error: "İşlem tamamlanamadı. Tekrar deneyin." }, 500);
   }
 }

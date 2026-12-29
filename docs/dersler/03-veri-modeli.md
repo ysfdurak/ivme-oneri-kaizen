@@ -183,13 +183,14 @@ Tetikleyen ölçüm: kurum kipinde bin kişi aynı tek satıra yazınca 385 öne
 |---|---|---|
 | `workspace` | Yalnız başlık: her yazmada bir artan `version` (`data` boş; 1.x'te bütün JSON) | — |
 | `ws_proposal` | Öneri başına bir satır: `data` (önerinin JSON'u), `ord` (sıra, yeni en üstte), `rev` (son yazan sürüm) | Satır başına `rev` |
-| `ws_doc` | Öneri dışı parçalar: `settings`, `matrix`, `units`, `operations`, `rewards`, `transfers`, `importBatches` | Parça başına `rev` |
+| `ws_doc` | Öneri dışı parçalar: `settings`, `matrix`, `units`, `operations`, `transfers`, `importBatches` | Parça başına `rev` |
+| `ws_reward` | Ödül başına bir satır (26 Aralık 2026): `pid` önerisi, `ord` sıra. Önce `ws_doc`'ta tek diziydi; dizi büyüyünce satır sınırına takılıp ödül kararı kaydedilemiyordu | Satır başına `rev` |
 | `ws_audit` | İşlem geçmişi, yalnız eklenir | Yok (ekleme çakışmaz) |
 | `ws_gone` | Silinen önerinin izi | — |
 
 Bir işlemin yolu (`lib/store.ts`): satırlardan bütün durum bellekte kurulur → `applyCommand` aynen çalışır → okunan anla karşılaştırılıp **yalnız değişen satırlar** tek toplu yazmada (D1 `batch` = işlem) yazılır. Her değişen satır "okuduğum sürümde mi" diye denetlenir; değilse `ws_guard` tablosuna `CHECK (ok = 1)`'i bozan bir satır eklenmeye çalışılır, hata bütün toplu yazmayı geri alır ve işlem baştan denenir. Farklı önerilere yazan iki kişi artık birbirini hiç görmez.
 
-Okuma yolu: 30 sn'lik yoklama `?v=` ile gelir; arada yalnız öneriler değiştiyse yalnız onlar gider (yerel ölçüm: 147 KB yerine 15 KB). Görünürlüğü etkileyen bir parça (ayar, matris, ödül, devir) değiştiyse bütün durum gider, çünkü görünürlük ve anonimlik gizlemesi onlara bağlıdır.
+Okuma yolu: 30 sn'lik yoklama `?v=` ile gelir; arada yalnız öneriler değiştiyse yalnız onlar gider (yerel ölçüm: 147 KB yerine 15 KB). Görünürlüğü etkileyen bir parça (ayar, matris, devir) değiştiyse bütün durum gider; ödül değiştiyse yalnız o ödülü gören kişiye, çünkü görünürlük ve anonimlik gizlemesi onlara bağlıdır.
 
 Yolda çıkan iki şey:
 - **Öneri numarası sıcak nokta oldu.** Herkes "en büyük + 1"i hesaplayınca 30 eşzamanlı öneriden 26'sı birincil anahtarda çakışıp "yoğun" aldı. Numara artık atomik bir sayaçtan ayrılıyor (`reserveNumber`): 30/30. Bedeli: doğrulamada reddedilen öneri numarasını harcar, numaralarda boşluk olabilir.

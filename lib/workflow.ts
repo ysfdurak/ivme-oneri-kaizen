@@ -1,3 +1,4 @@
+import { kurulumGunu } from "./saat-dilimi.mjs";
 import { applyImport } from "./proposal-import";
 import { possibleDuplicates } from "./similar";
 import {
@@ -417,7 +418,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     const p: Proposal = {
       id:
         "KZ-" +
-        new Date().getFullYear() +
+        kurulumGunu().slice(0, 4) +
         "-" +
         String(
           Math.max(

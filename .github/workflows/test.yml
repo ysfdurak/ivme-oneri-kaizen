@@ -57,8 +57,19 @@ jobs:
         run: pip install playwright && python -m playwright install --with-deps chromium
       - name: Ekran testleri
         run: python tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8799 --ayar tests/ekran/ekran.json
+      # Kör test (29 Aralık 2026): kısa ekranda çıkış ve dil düğmesi görünür; yanıtı kaybolan gönderim ikinci öneri açmaz.
+      - name: Kısa ekranda sol menü ve yanıtı kaybolan gönderim
+        run: python tests/ekran/kor_test_acil.py http://127.0.0.1:8799
+      # Rol × ekran (25 Aralık 2026): her rol menüsündeki her ekranı açar; okuma istekleri 401/403/404/5xx almamalı, rolün
+      # menüsündeki her öğe tests/yuk/ekranlar.json'da olmalı (Nabız'da PIN'siz şefin Özet'i 403 alıyordu; senaryo yalnız
+      # kendi ekranlarına bakar). Kurum kipi (Docker imajı) bu adımda yok: ysfdurak.com araclar/portfoy/kapsam.py eksik listesi.
+      - name: Rol × ekran okuma yetkisi (vitrin)
+        run: python tests/yuk/rol_ekran.py --adres http://127.0.0.1:8799/ --senaryo tests/yuk/senaryo.py --ekranlar tests/yuk/ekranlar.json
       - name: Açılış hızı ve kayma (telefon, yavaş ağ; LCP ≤ 2500 ms, CLS ≤ 0,1)
         run: python tests/ekran/kayma_testi.py http://127.0.0.1:8799
+      # 27 Aralık 2026: demo alanında arşiv oluşmaz; kurum alanı 412 öneriyle kurulup iki yol yan yana karşılaştırılır.
+      - name: Eski kayıtlar sayfa sayfa gelince ekranlar aynı (kurum alanı, dört rol)
+        run: python tests/ekran/arsiv_testi.py
       # İngilizce demo (ivme-en) ayrı derleme ve ayrı örnek veridir; Türkçe derlemede ?lang=en yalnız arayüzü çevirir.
       # 23 Aralık 2026: bütün ekranlar ve dosyalar İngilizce derlemede taranır, Türkçe kalan metin kırmızıdır.
       - name: İngilizce demoda Türkçe kalmadı (ayrı derleme, bütün ekranlar)

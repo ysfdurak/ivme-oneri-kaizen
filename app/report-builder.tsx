@@ -21,12 +21,12 @@ import {
   MEASURES,
   monthNames,
   ReportConfig,
-  dateOf,
+  dayOf,
   describe,
   presets,
   runReport,
 } from "../lib/report-builder";
-import { trGunu } from "../lib/ortak-zaman.mjs";
+import { kurulumGunu } from "../lib/saat-dilimi.mjs";
 import { csvText } from "../lib/csv-cell";
 
 type Props = {
@@ -68,7 +68,7 @@ export default function ReportBuilder({
   categories,
   userId,
 }: Props) {
-  const thisYear = String(new Date().getFullYear());
+  const thisYear = kurulumGunu().slice(0, 4);
   const [c, setC] = useState<ReportConfig>(presets(thisYear)[0].config);
   const [view, setView] = useState<"chart" | "table">("chart");
   const [saved, setSaved] = useState<ReportConfig[]>([]);
@@ -109,7 +109,7 @@ export default function ReportBuilder({
       [
         ...new Set(
           proposals
-            .map((p) => dateOf(p, c.dateBasis)?.slice(0, 4))
+            .map((p) => dayOf(p, c.dateBasis)?.slice(0, 4))
             .filter(Boolean) as string[],
         ),
       ]
@@ -160,7 +160,7 @@ export default function ReportBuilder({
     set({ measures, sortBy: has && c.sortBy === id ? measures[0] : c.sortBy });
   };
   const exportCsv = () =>
-    csv("ivme-rapor-" + trGunu() + ".csv", [
+    csv("ivme-rapor-" + kurulumGunu() + ".csv", [
       [c.name || "İvme raporu", describe(c)],
       [],
       [groupLabel, ...result.columns.map((x) => x.label)],

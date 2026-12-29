@@ -1,5 +1,5 @@
 import { intlLocale, gunYaz } from "./i18n";
-import { trGunu } from "./ortak-zaman.mjs";
+import { kurulumGunu } from "./saat-dilimi.mjs";
 export const STAGES = [
   "Ön değerlendirme",
   "Bölüm değerlendirmesi",
@@ -169,8 +169,12 @@ export type Proposal = {
   /** Eski sistemden toplu aktarımla gelen kayıt: eski numara ve aktarım bilgisi. */
   legacyNo?: string;
   imported?: { at: string; by: string; batch?: string };
+  /** Listeye yeten kısa kayıt (lib/veri/arsiv.ts › kisaKayit): ayrıntı açılınca tamamı istenir. Yalnız istemcide görülür. */
+  kisa?: boolean;
 };
 export type State = {
+  /** Büyük kurumda indirilmemiş eski kayıtların özeti (lib/veri/arsiv.ts). Saklanmaz, yalnız istemciye gider. */
+  arsiv?: import("./veri/arsiv").ArsivOzet;
   proposals: Proposal[];
   matrix: any[];
   units: string[];
@@ -336,9 +340,21 @@ export const DAY_COUNT: { mode: DayCountMode; holidays: Set<string> } = {
 };
 export const dayUnit = () => (DAY_COUNT.mode === "is" ? "iş günü" : "takvim günü");
 const DAY_MS = 86400000;
-/** Türkiye saatine göre takvim tarihi (YYYY-AA-GG). */
-const trDay = trGunu;
-/** İş günü mü? Hafta sonu ve tatil listesi düşülür (gün Türkiye saatine göre). */
+/** Kurulumun saatine göre takvim tarihi (YYYY-AA-GG). */
+const trDay = kurulumGunu;
+/**
+ * Kayıttaki an metninin (created, stageAt, approvedAt, history.at: "2026-12-31T21:30:00.000Z") kurulumdaki günü (IVME_SAAT_DILIMI; Türkiye'de "2027-01-01").
+ * Gün, ay ya da yıl kesen her yer (rapor dönemi, liste süzgeci, MCP tarihleri, ödül listesi) bunu kullanır; an metni doğrudan
+ * kesilmez (`created.slice(0, 10)` UTC günüdür: Türkiye 00:00-03:00 arası kayıt önceki güne, ay başında önceki aya düşer).
+ * Yalnız gün taşıyan eski kayıt ("2026-12-31", içe aktarılan) olduğu gibi kalır. Koruma: tests/tr-gunu.test.ts.
+ */
+export const trGunuIso = (an?: string | null): string => {
+  const s = String(an ?? "");
+  if (s.length <= 10) return s;
+  const t = Date.parse(s);
+  return Number.isNaN(t) ? s.slice(0, 10) : kurulumGunu(t);
+};
+/** İş günü mü? Hafta sonu ve tatil listesi düşülür (gün kurulumun saatine göre). */
 export const isWorkDay = (ymd: string, holidays: Set<string> = DAY_COUNT.holidays) => {
   const d = new Date(ymd + "T12:00:00Z").getUTCDay();
   return d !== 0 && d !== 6 && !holidays.has(ymd);
@@ -419,6 +435,19 @@ export const operationDirectorate = (
   return row?.directorate || dirOf(ctx, row?.operationOwner);
 };
 export const MANAGER_ROLES = ["manager", "director", "gm"];
+/** Raporlar ekranı (etki ve kazanç, rapor oluşturucu) ve onun sunucudaki karşılığı (MCP `kazanc_ozeti`) kimin.
+ * Kullanıcı kararı 25 Aralık 2026: çalışan Raporlar'ı görmez; kendi önerilerinin sayısı ve kazancı ana sayfadadır.
+ * Ekip lideri (yöneticisi olduğu etkin çalışanı olan çalışan) ekibi için görür; bölüm sorumlusu, yönetici, müdür,
+ * direktör, genel müdür ve sistem yöneticisi eskisi gibi. Listede olmayan rol görmez (yeni rol açıkça eklenir).
+ * Ekran (menü ve yönlendirici) ile sunucu aynı işlevi kullanır; test: tests/rapor-yetkisi.test.ts. */
+export const RAPOR_ROLLERI = ["admin", "operation", ...MANAGER_ROLES];
+export const raporGorur = (
+  u: { id: string; role: string } | null | undefined,
+  users: { id: string; manager?: string; active?: number }[],
+) =>
+  !!u &&
+  (RAPOR_ROLLERI.includes(u.role) ||
+    (u.role === "employee" && users.some((x) => x.manager === u.id && x.id !== u.id && x.active !== 0)));
 /** Karar verilmeden en çok bu kadar yönlendirilir; sonrakinde karar sorumlunun üstüne geçer. */
 export const MAX_FORWARDS = 2;
 /** Değerlendirme aşamalarında karar verebilecek kişi: rolü uygun olan ya da atama matrisinde bu göreve yazılan.
@@ -438,8 +467,8 @@ export const canEvaluate = (
     );
   return false;
 };
-/** Türkiye saatiyle bugünün tarihi (YYYY-AA-GG). */
-export const todayTR = () => trGunu();
+/** Kurulumun saatiyle bugünün tarihi (YYYY-AA-GG). */
+export const todayTR = () => kurulumGunu();
 /** Kişi o gün izinde mi; izindeyse tarihleri döner. */
 export const leaveOf = (
   s: { settings?: State["settings"] } | null | undefined,
@@ -535,7 +564,7 @@ export const ownerCanChange = (p: Proposal, userId: string) =>
     (c) => c.actor !== p.author && c.actor !== p.enteredBy && !(p.coAuthors || []).includes(c.actor),
   );
 
-/** Kullanıcının bir öneriyi görüp göremeyeceği. Sunucu (state, ek, yorum) aynı kuralı kullanır.
+/** Kullanıcının bir öneriyi görüp göremeyeceği. Sunucu (state, ek, yorum) aynı kuralı kullanır; SQL karşılığı lib/veri/arsiv.ts › gorur.
  * Değerlendiriciler, süreçte işlem yaptıkları kayıtları sonraki aşamalarda da görmeye devam eder. */
 export const canSee = (
   p: Proposal,
@@ -658,6 +687,21 @@ export function endorseView<T extends Proposal>(p: T, _viewerId?: string): T {
   return rest as T;
 }
 
+/** İstemciye giden öneri: anonimlik uygulanır; eklerin içeriği değil yalnız adı ve boyutu gider (/api/attachment). */
+export function sunulan(p: any, viewerId: string, users: { id: string; name: string }[]): any {
+  return {
+    // Anonim önerilerde önerenin kimliği yalnızca önerenin kendisine gider.
+    ...endorseView(redactProposal(p, viewerId, users.find((x) => x.id === p.author)?.name), viewerId),
+    attachments: (p.attachments || []).map((a: any, i: number) => ({
+      index: i,
+      name: a.name,
+      kind: a.kind || "",
+      size: Math.round(((a.data || "").length * 3) / 4),
+      type: (a.data || "").slice(5, (a.data || "").indexOf(";")),
+    })),
+  };
+}
+
 export type Campaign = {
   id: string;
   title: string;
@@ -671,10 +715,10 @@ export type Campaign = {
   /** Ödül / tanınma açıklaması (ör. "En yüksek puanlı 3 öneriye hediye çeki"). */
   reward?: string;
 };
-/** Bugün (Türkiye saati) açık olan kampanyalar. */
+/** Bugün (kurulumun saati) açık olan kampanyalar. */
 export const activeCampaigns = (
   campaigns: Campaign[] = [],
-  today = trGunu(),
+  today = kurulumGunu(),
 ) => campaigns.filter((c) => c.start <= today && today <= c.end);
 
 /** Onaylı kazancın sayıldığı kayıt mı? Geçerli, müdür onaylı ve sonuçsuz kapanmamış. Ana sayfa kutusu ve

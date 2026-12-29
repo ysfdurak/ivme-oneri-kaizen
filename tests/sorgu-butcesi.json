@@ -1,0 +1,11 @@
+{
+  "_aciklama": "Uç → en çok SQL sorgusu (küçük veride ölçülen + yaklaşık %20). Test: tests/sorgu-butcesi.test.*; şablon: ysfdurak.com/sablonlar/sorgu-butcesi. Sayı veriyle büyürse ya da bütçeyi aşarsa kırmızı. Bütçeyi yükseltmeden önce satır başına sorgu olmadığını doğrula; düzeltme sayıyı düşürünce bütçe de düşer (gevşek bütçe kırmızı).",
+  "uclar": {
+    "GET /api/auth": 3,
+    "GET /api/state": 14,
+    "GET /api/state?v (yenileme)": 4,
+    "POST /api/command create": 23,
+    "GET /api/state?v (kısmi)": 15,
+    "POST /api/command comment": 15
+  }
+}

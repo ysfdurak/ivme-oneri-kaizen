@@ -1095,6 +1095,13 @@ tbody tr:last-child td {
   grid-template-columns: 1fr 1fr;
   gap: 15px;
 }
+
+/* iOS/Chrome tarih kutusu kendi en az genişliğiyle dar ekranda 3 px taşıyordu (hoyrat, 26 Aralık 2026) */
+.two-col > *,
+.two-col input {
+  min-width: 0;
+  max-width: 100%;
+}
 .upload {
   display: flex;
   gap: 12px;
@@ -9382,5 +9389,61 @@ b.overdue {
   }
   .report-controls.dash-filters:not(.acik) {
     display: none;
+  }
+}
+.arsiv-notu {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.arsiv-notu progress {
+  flex: 1 1 140px;
+  height: 8px;
+  accent-color: currentColor;
+}
+.arsiv-araniyor {
+  padding: 32px 20px;
+  text-align: center;
+}
+
+/* Sol menü kısa ekranda kendi içinde kayar; ad, çıkış ve TR/EN düğmesi altta sabit kalır (kör test, 29 Aralık 2026: 786 px
+ * yükseklikte yöneticinin menüsü 1039 px'ti, çıkış ve dil düğmesi ekranın altında kalıyor, menü kaymıyordu). */
+.sidebar {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.sidebar > * {
+  flex-shrink: 0;
+}
+.sidebar-hesap {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  background: white;
+}
+@media (min-width: 761px) and (max-height: 900px) {
+  .sidebar {
+    padding-top: 18px;
+  }
+  .sidebar .brand {
+    margin-bottom: 18px;
+  }
+  .sidebar nav {
+    gap: 2px;
+  }
+  .sidebar nav button {
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+  .sidebar-new {
+    margin-top: 14px;
+  }
+  .sidebar .pilot-label {
+    padding-top: 6px;
+    padding-bottom: 10px;
+  }
+  .sidebar .profile {
+    padding: 12px 0;
   }
 }

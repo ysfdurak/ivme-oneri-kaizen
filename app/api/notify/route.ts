@@ -1,11 +1,13 @@
 import { translate as tr } from "../../../lib/i18n";
-import { loadState } from "../../../lib/store";
+import { loadDocs, loadState } from "../../../lib/store";
+import { isBekleyen } from "../../../lib/veri/arsiv";
 import { current, db, json, sameOrigin, showcase, users } from "../../../lib/server";
 import { migrateState } from "../../../lib/migrate";
 import { graphOturumunuUnut, providerInfo } from "../../../lib/mailer";
 import { epostaGorunum, epostaKaydet } from "../../../lib/kurulum";
 import { enqueue, processOutbox, recentOutbox, tick, ensureSchema } from "../../../lib/outbox";
 import { renderEmail } from "../../../lib/notify";
+import { runSystem } from "../../../lib/system-command";
 import { env } from "cloudflare:workers";
 /** E-posta bildirim yönetimi.
  * GET  (yönetici): sağlayıcı durumu ve son e-postalar (giden kutusu).
@@ -59,7 +61,11 @@ export async function POST(req: Request) {
     return json({ ok: true, ...(await processOutbox(30)) });
   }
   if (b.action === "run") {
-    const loaded = await loadState("main");
+    // İzni bugün başlayanların işleri burada da taşınır. Günlük iş bugünü "yapıldı" diye işaretler; ekran açılışındaki
+    // taşıma (app/api/state) o günü atlar, sabah görevi kurulu kurumda iş izindeki kişide kalırdı (kör test, 29 Aralık 2026).
+    // Hatırlatmalardan önce: gecikme e-postası izindekine değil işi devralana gitsin.
+    await runSystem("main", { action: "applyLeaves" }, null, appUrl(req));
+    const loaded = await loadState("main", { secim: isBekleyen((await loadDocs("main", ["settings"])).settings), audit: false });
     if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
     const state = migrateState(loaded.state, await users());
     return json({ ok: true, ...(await tick(state, appUrl(req), true)) });

@@ -10,6 +10,7 @@
 // Şablonlar: "{0} öneri bekliyor" gibi anahtarlar, değişken kısmı herhangi bir metin olan kalıplardır.
 // Çeviride {0} yer tutucusu kullanılır; {0|proposal|proposals} sayıya göre tekil / çoğul seçer.
 // Yakalanan değer sözlükte varsa (ör. aşama adı) o da çevrilir.
+import { saatDilimi, saatFarki } from "./saat-dilimi.mjs";
 import en from "./i18n/en.json";
 import demoEn from "./i18n/demo-en.json";
 
@@ -40,14 +41,29 @@ export const intlLocale = (l: Locale = getLocale()) => (l === "en" ? "en-GB" : "
 /** Tarih ekranda: İngilizcede ay adıyla ("18 Dec 2026"), çünkü 18/12/2026 ile 12/18/2026 okura göre değişir
  * (hata defteri "İngilizce sürümde tarih gg/aa/yyyy çıktı"). Türkçede 18.12.2026. */
 const GUN_EN: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
+// Gün kurulumun saat dilimine göre yazılır (IVME_SAAT_DILIMI, varsayılan Türkiye; lib/saat-dilimi.mjs): rapor dönemi ve liste
+// süzgeci de aynı günü keser. Tarayıcı ya da sunucu başka saat dilimindeyse (Worker UTC'dir) ekrandaki gün raporun gününden
+// ayrılmaz. Yalnız gün taşıyan metin ("2026-12-31": hedef tarih, içe aktarılan kayıt) bir an değildir, dilime çevrilmez:
+// yoksa New York kurulumunda 30 Aralık görünürdü.
+const yalnizGun = (v: unknown) => typeof v === "string" && v.length === 10;
 export const gunYaz = (v: string | number | Date) =>
-  new Date(v).toLocaleDateString(intlLocale(), getLocale() === "en" ? GUN_EN : undefined);
-/** Tarih ve saat ekranda (aynı kural). */
+  new Date(v).toLocaleDateString(intlLocale(), { timeZone: yalnizGun(v) ? "UTC" : saatDilimi(), ...(getLocale() === "en" ? GUN_EN : {}) });
+/** Tarih ve saat ekranda (aynı kural). Saat de kurulumun saatidir (kullanıcı kararı 27 Aralık 2026): yoksa başka ülkeden bakan
+ * kişi aynı kaydın gününü yalnız gün yazan satırda ayrı, saatli satırda ayrı görürdü. */
 export const anYaz = (v: string | number | Date) =>
   new Date(v).toLocaleString(
     intlLocale(),
-    getLocale() === "en" ? { ...GUN_EN, hour: "2-digit", minute: "2-digit" } : undefined,
+    { timeZone: saatDilimi(), ...(getLocale() === "en" ? { ...GUN_EN, hour: "2-digit", minute: "2-digit" } : {}) } as Intl.DateTimeFormatOptions,
   );
+
+/** Kişinin cihazı kurulumdan başka saatteyse üst çubuktaki tarihin yanına yazılır (" · Istanbul time"): saatler onun saatine
+ * göre ileri ya da geri görünür, nedeni ekranda dursun. Aynı saatteyse boştur. */
+export const saatNotu = (simdi = new Date()) => {
+  if (-simdi.getTimezoneOffset() * 60_000 === saatFarki(simdi)) return "";
+  const dilim = saatDilimi(), en = getLocale() === "en";
+  const sehir = dilim === "Europe/Istanbul" ? (en ? "Istanbul" : "Türkiye") : dilim.split("/").pop()!.replace(/_/g, " ");
+  return ` · ${sehir} ${en ? "time" : "saati"}`;
+};
 
 const dict: Record<string, string> = { ...(en as any) };
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();

@@ -152,3 +152,57 @@ Yeni öneri dışındaki her işlem bütün önerileri ve geçmişi okuyordu. Ar
 
 **Kalan:** yönetici ve müdür ilk girişte bütün listeyi (23 MB) indirir; sonrası kısmi yenilemedir. Kapanmış öneriler için arşiv
 panoların ve raporların sayısını değiştireceği için ayrı karar ister.
+
+## 100.000 öneri denemesi (26 Aralık 2026, yerel kurum kipi, 2.4.0)
+
+10 tesisli, 2.053 kişilik kurum; öneriler iş akışından çıkmış 300 örneğin 5 yıla yayılmış kopyası (öneri başına ~3 KB, %3'ü
+açık). 2 çekirdek, bellek sınırı konmadı. Betikler: `tools/yuk-testi/buyuk-veri/`. Satır süreleri tek kişi, sistem boşken.
+
+| Ölçü | 10.000 | 20.000 | 30.000 | 60.000 | 100.000 |
+|---|---|---|---|---|---|
+| Yeni öneri | 0,1 sn | 0,1 sn | 0,1 sn | 0,2 sn | 0,8 sn |
+| Yorum | 0,1 sn | 0,1 sn | 0,1 sn | 0,1 sn | 0,1 sn |
+| Çalışanın ekranı | 0,2 sn | 0,3 sn | 0,4 sn | 0,8 sn | 1,4 sn |
+| Müdürün ekranı | 1,0 sn | 1,8 sn | 2,4 sn | 4,8 sn | 8,5 sn |
+| Yöneticinin ekranı | 1,9 sn / 35 MB | 4,6 sn / 66 MB | 5,8 sn / 98 MB | 12 sn / 193 MB | 21 sn / 320 MB |
+| Benzer öneri uyarısı | 1,0 sn | 1,9 sn | 2,8 sn | 5,5 sn | 6 sn sonra hata; tekrarında 16 sn |
+| 10 müdür aynı anda | 10 sn, 2,3 GB | 8'i hata, çalışma zamanı düştü | 8'i hata, düştü | denenmedi | denenmedi |
+
+20.000 ve üstünde ödül sayısı 3.000'de tutuldu; ödülün o sürümde kendi sınırı vardı (aşağıda).
+
+**Ödüller satırlara bölündü (26 Aralık 2026, 2.5.0).** Bütün ödüller `ws_doc`'ta tek kayıttı. Dizi satır sınırına
+gelince yazılamıyordu: yerelde 8 MB'ta (15.725 ödülle başlayıp 35 karar sonra) ödül kararı `SQLITE_TOOBIG` ile düştü;
+ekranlar ve yeni öneri çalışmaya devam etti. Puanlama da aynı kayda yazdığı için aynı sınıra takılır. Cloudflare D1'de satır
+sınırı 2 MB'tır, yani yaklaşık 3.700 ödül (bulutta denenmedi). Artık ödül başına bir satır (`ws_reward`) var:
+
+| Ölçü (ödül sayısı kısılmadan) | 10.000 öneri, 5.291 ödül | 30.000 öneri, 15.862 ödül | 100.000 öneri, 52.870 ödül |
+|---|---|---|---|
+| Önceki sürüm | çalışıyor | bu veriyle açılmıyor | bu veriyle açılmıyor |
+| Çalışanın ekranı | 0,2 sn | 0,6 sn | 1,2 sn |
+| Müdürün ekranı | 0,7 sn | 2,4 sn | 8,6 sn |
+| Yöneticinin ekranı | 1,9 sn | 6,5 sn | 22 sn |
+| Ödül kararı | ölçülmedi | ölçülmedi | 0,03–0,12 sn |
+| 10 müdür aynı anda | 9 sn, 2,2 GB | 8'i hata, çalışma zamanı düştü | denenmedi |
+
+**Sütunlar, kelime dizini ve sayfa sayfa eski kayıtlar (27 Aralık 2026, 2.5.0).** Süzme ve sayım öneri metnine
+dokunmadan dar bir tablodan (`ws_liste`), yetki `ws_kisi` eşlemesinden okunur. Açılışta açık işler ve en yeni 1.000 kapanmış
+öneri gelir; kişinin gördüğü kapanmış öneri 3.000'i geçmiyorsa her şey eskisi gibi tek seferdedir. Benzer öneri kelime
+dizininden bulunur (`lib/veri/`). Aynı makine, aynı veri, tek kişi:
+
+| Ölçü, 100.000 öneri ve 52.870 ödül | Önce | Sonra |
+|---|---|---|
+| Çalışanın ekranı | 1,2 sn | 0,1–0,2 sn |
+| Müdürün ekranı | 8,6 sn | 0,5 sn |
+| Yöneticinin ekranı | 22 sn, 320 MB | 0,9 sn, 10 MB |
+| Benzer öneri uyarısı | 16 sn, çalışma zamanı düştü | 0,06 sn |
+| Tanınma ekranı | ölçülmedi | 0,5–0,6 sn |
+| Listede arama (tarayıcıda) | bütün liste inince | 0,5 sn |
+| Raporlar ekranı (bütün kayıtlar iner) | açılıştaki 22 sn'nin içinde | 13 sn, ilerleme çubuğuyla |
+| 10 müdür aynı anda | denenmedi (30.000'de 8'i hata) | 4 sn, hatasız, 0,75 GB |
+
+10.000 öneride 10 müdür aynı anda: 9 sn ve 2,2 GB'tan 1,8 sn ve 0,65 GB'a indi. Yükseltmeden sonraki ilk istek tabloları doldurur:
+100.000 öneride bir kez 8 sn. Kelime dizini kullanım sırasında azar azar kurulur (toplam ~11 sn iş).
+
+**Kalan sınır:** toplu aktarım, bölüm birleştirme ve ad değiştirme gibi seyrek yönetici işlemleri ile (varsayılan kapalı) MCP hâlâ
+bütün önerileri belleğe alır. Raporlar ve Tanımlar ekranı bütün kayıtları indirir (100.000'de ~116 MB); süreler aynı makinedeki
+tarayıcıdan ölçüldü, yavaş bağlantıda uzar.

@@ -17,6 +17,7 @@ node "$TSX" tests/improvements.test.ts
 node "$TSX" tests/dashboard.test.ts
 node "$TSX" tests/round3.test.ts
 node "$TSX" tests/round5.test.ts
+node "$TSX" tests/benzer-oneri.test.ts
 node "$TSX" tests/round6.test.ts
 node "$TSX" tests/dort-goz.test.ts
 node "$TSX" tests/mcp.test.ts
@@ -47,6 +48,9 @@ node "$TSX" tests/pasif-uyari.test.ts
 node "$TSX" tests/kazanc-kontrolu.test.ts
 node "$TSX" tests/tek-oneri.test.ts
 node "$TSX" tests/geri-cek.test.ts
+node "$TSX" tests/rapor-yetkisi.test.ts
+node "$TSX" tests/tr-gunu.test.ts
+node "$TSX" tests/saat-dilimi.test.ts
 rm -rf /tmp/kaizen-server-tests
 node_modules/.bin/tsc --ignoreConfig --ignoreDeprecations 6.0 lib/*.ts app/api/*/route.ts --outDir /tmp/kaizen-server-tests --module commonjs --target es2022 --moduleResolution node --skipLibCheck --esModuleInterop --types @cloudflare/workers-types,node >/dev/null || true
 cp lib/*.mjs /tmp/kaizen-server-tests/lib/ && mkdir -p /tmp/kaizen-server-tests/lib/vitrin /tmp/kaizen-server-tests/lib/i18n && cp lib/vitrin/*.json /tmp/kaizen-server-tests/lib/vitrin/ && mkdir -p /tmp/kaizen-server-tests/lib/vitrin/en && cp lib/vitrin/en/*.json /tmp/kaizen-server-tests/lib/vitrin/en/ && cp lib/i18n/*.json /tmp/kaizen-server-tests/lib/i18n/
@@ -62,6 +66,10 @@ node tests/olcum.integration.cjs
 node tests/kurulum.integration.cjs
 node tests/kurum-ilk.integration.cjs
 node tests/satir-depolama.integration.cjs
+node tests/odul-satirlari.integration.cjs
+node tests/buyuk-veri.integration.cjs
+node tests/kor-test-acil.integration.cjs
 node tests/pasif-oturum.integration.cjs
 node tests/giris-siniri.integration.cjs
 node tests/oturum-dizin.integration.cjs
+node tests/sorgu-butcesi.integration.cjs

@@ -6,10 +6,43 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ## [Yayınlanmadı]
 
+### Eklendi
+- **Kurumun saat dilimi ayarlanabilir (`IVME_SAAT_DILIMI`):** Türkiye dışındaki kurum kendi dilimini yazar (ör. `Europe/London`); ekrandaki saatler, raporlarda gün/ay/yıl sınırı, liste süzgeci, öneri numarasının yılı ve sabah e-postası ona göre hesaplanır, yaz saati kendiliğinden işler. Boşsa Türkiye'dir, var olan kurulumda hiçbir şey değişmez. Tanınmayan ad yazılırsa kurulum açık bir iletiyle durur. Cihazı başka saatte olan kişi üst çubukta hangi şehrin saatini gördüğünü okur. Test: `tests/saat-dilimi.test.ts`. / Time zone is now a setting (`IVME_SAAT_DILIMI`, default Turkey): displayed times, report periods, filters, proposal-number year and the morning e-mail follow it, daylight saving included.
+
+### Düzeltildi
+Kör testte çıkan dört acil hata (29 Aralık 2026). Testler: `tests/kor-test-acil.integration.cjs`, `tests/ekran/kor_test_acil.py`. / Four urgent fixes from the blind test.
+- **Bağlantı koparsa öneri iki kez açılmıyor:** sunucu öneriyi kaydedip yanıt telefona ulaşmazsa ekran "Bağlantı kurulamadı" diyor, kişi yeniden gönderince ikinci öneri oluşuyordu. Her gönderim artık bir kimlik taşır; yinelenirse ilk öneri açılır ve "zaten kaydedilmişti" yazar. Sayfa yenilense de geçerlidir. Metni değiştirilen öneri yeni öneri sayılır. / Resending after a lost response no longer creates a second proposal.
+- **Önceden girilen izin, sabah görevi olan kurumda da işliyor:** izin günü geldiğinde açık işler müdüre geçmiyordu (sabah görevi günü "yapıldı" diye işaretliyor, devir yapılmıyordu). Sabah görevi önce devri yapar, gecikme e-postası da işi devralana gider. / Planned leave now hands work over when the morning job is configured.
+- **Geçici şifre kalıcı şifre olamıyor:** ilk girişte verilen şifrenin aynısı "yeni şifre" diye kabul ediliyordu; yönetici bu şifreyi bildiği için hesap ona açık kalıyordu. / The temporary password can no longer be kept as the new password.
+- **Çıkış ve TR/EN düğmesi her ekranda görünüyor:** kısa ekranda sol menü sığmıyor ve kaymıyordu. Menü kendi içinde kayar, ad, çıkış ve dil düğmesi altta sabit kalır. / Sign-out and language buttons stay visible on short screens.
+
+## [2.5.1] - 2026-12-27
+
+### Düzeltildi
+- **Ay ve yıl sınırında rapor yanlış aya yazıyordu (zor veri turu, 27 Aralık 2026):** dönem raporu, öneri listesinin tarih süzgeci ve MCP tarihleri günü UTC saatinden kesiyordu; Türkiye saatiyle 00:00-03:00 arasında girilen öneri ya da onaylanan kazanç önceki güne, ayın ilk günü önceki aya, 1 Ocak'ta önceki yıla yazılıyordu (1 Ocak 2027 00:30'daki öneri "Aralık 2026" satırındaydı). Artık hepsi Türkiye gününü kullanır (`lib/model.ts` › `trGunuIso`): rapor oluşturucunun üç tarih esası ve ay, çeyrek, yıl kırılımı, liste ve eski kayıt süzgeci, MCP `oneri_detayi` ve `kazanc_ozeti`, ödül listesindeki tarihler, yeni öneri numarasındaki yıl. Ekrandaki gün de Türkiye saatine göre yazılır. Saatli gösterimler de (yorum, geçmiş, bildirim) Türkiye saatidir. Kayıtlı veri değişmez; yalnız hangi güne sayıldığı düzelir. Test: `tests/tr-gunu.test.ts`. / Reports, list date filters and MCP dates now cut days, months and years in Turkey time instead of UTC.
+- **"En uzun bekleyen önce" sıralaması sabit:** aynı anda aşama değiştiren öneriler ekran her açıldığında yer değiştirebiliyordu. / Proposals that changed stage at the same moment no longer swap places in the "longest waiting" order.
+
+## [2.5.0] - 2026-12-27
+
+### Güncelleme notu
+- **Önce yedek alın**, sonra `.env` → `IVME_SURUM=2.5.0` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. İlk açılışta ödüller yeni biçime bölünür, arama ve süzme tabloları dolar; 2.4.0 ve öncesi yeni biçimdeki ödülleri göstermez, geri dönüş yalnız yedekten. / Back up first: the first start converts rewards to a new format that 2.4.0 cannot read.
+
+### Hız ve bellek
+- **100.000 öneriye kadar hızlı ekran (27 Aralık 2026):** durum, bölüm ve tarih gibi alanlar ayrı bir tabloda tutulur (`ws_liste`, `ws_kisi`; veritabanı tetikleyicileri günceller). Kapanmış öneri çoksa (kişinin gördüğü 3.000'den fazla) açılışta açık işler ve en yeni 1.000 kapanmış öneri gelir; eskiler listede sayfa çevirdikçe, arayınca ya da Raporlar açılınca istenir. Sayılar ve toplamlar eski kayıtlar inmeden de doğrudur. Sonuçlanmış ödüller 50'şer gelir. 100.000 öneride müdürün ekranı 8,6 → 0,5 sn, yöneticinin 22 → 0,9 sn; on müdür aynı anda 4 sn. / Older closed proposals load page by page; screens stay fast up to 100,000 proposals.
+- **Benzer öneri kelime dizininden bulunur:** 2.000'den çok öneride bütün metinler okunmaz; 100.000 öneride 16 sn sürüp sunucuyu düşüren arama 0,06 sn. Sonuç aynıdır. / Similar-proposal search uses a word index.
+- Yükseltmeden sonraki ilk açılış yeni tabloları doldurur (100.000 öneride bir kez yaklaşık 8 sn). Test: `tests/buyuk-veri.integration.cjs` yeni yolu her rolde bütün önerileri okuyan yolla, `tests/ekran/arsiv_testi.py` ekranları tarayıcıda yan yana karşılaştırır.
+
+### Düzeltildi
+- **Benzer öneri araması yanlış sonuç veriyordu (kör test, 27 Aralık 2026):** yalnız bölüm adı ya da "süresinin azaltılması" gibi kalıp sözler ortak diye ilgisiz öneriler çıkıyor, aynı konudaki öneri kaçıyordu. Artık az geçen kelime çok, her yerde geçen az puan alır; çekim ekleri ayrılır ("akü", "aküleri", "aküsü" aynı kelime); hazır depo ve üretim eş anlamlıları gelir, kurumun listesi bunlara eklenir. 100 örneklik deneme setinde karşılığı bulunan 60 öneriden 32 yerine 56, karşılığı olmayan 40 öneride boş uyarı 14 yerine 8. "Versin", "ediliyor" gibi fiiller de az puan alır. / Similar-proposal search now weights rare words, strips Turkish suffixes and ships with built-in synonyms.
+- **Ödül çoğalınca karar kaydedilemiyordu (26 Aralık 2026):** bütün ödüller tek kayıtta tutuluyordu; kayıt veritabanının satır sınırına gelince (Cloudflare'de yaklaşık 3.700, kendi sunucunda yaklaşık 15.700 ödül) ödül kararı hata veriyordu. Artık ödül başına bir satır var; eski kayıt ilk açılışta kendiliğinden bölünür. **Yükseltmeden önce yedek alın**, 2.4.0 yeni biçimi okumaz. Başkasının ödülü değişince çalışanın ekranı baştan yüklenmez. Test: `tests/odul-satirlari.integration.cjs`. / Rewards are stored one per row; approvals no longer fail once thousands of rewards accumulate. Back up before upgrading.
+
+## [2.4.0] - 2026-12-26
+
 ### Hız ve bellek
 - **10.000 öneride işlem (24 Aralık 2026, IVM-04):** yorum, yönlendirme, kazanç, onay gibi tek öneriye dokunan işlemler bütün önerileri değil yalnız o öneriyi okur; kabul yalnız aynı bölümdekilere bakar. Tek yorum 2-4 sn → 0,3 sn; 20 kişi aynı anda işlem yaparken bellek 0,5 GB'ın altında (önce 6 kişide 1,6 GB, 20 kişide sunucu hatası).
 
 ### Güvenlik ve yetki
+- **Çalışan Raporlar'ı görmez (kullanıcı kararı 25 Aralık 2026):** Raporlar (etki ve kazanç, rapor oluşturucu) çalışanın menüsünden, yönlendiricisinden (geri tuşu, geçmiş kaydı) ve sunucudan kalktı: MCP `kazanc_ozeti` ve `gecikenler` (gecikmelerin kişi ve müdürlük kırılımı) çalışana listelenmez, çağrılırsa yetki hatası döner; çalışanın kendi gecikmeleri `bekleyen_islerim`'de. Ana sayfadaki kendi öneri ve kazanç kutuları yerinde; kazanç kutusu çalışanda tamamlanan önerilerini açar. Ekip lideri (ekibi olan çalışan), bölüm sorumlusu, müdür, direktör, genel müdür ve sistem yöneticisi eskisi gibi görür. Akışta tek adımı yapan roller (ön değerlendirici, kazanç, puanlama, destek, İK) web'de zaten görmüyordu; MCP'de de artık görmez. Kural tek yerde: `lib/model.ts` › `raporGorur`; test: `tests/rapor-yetkisi.test.ts`, `tests/mcp.integration.cjs`. / Employees no longer see Reports (menu, navigation and the MCP `kazanc_ozeti` and `gecikenler` tools); team leads and managers are unchanged.
 - **Kazançta dört göz:** kazancı giren kişi onay işini kendine devredip kendi kazancını onaylayamaz; ilk onayı veren ikincisini veremez. Yetkili başka kimse yoksa süreç kilitlenmez.
 - **IPv6'da giriş ve demo sınırı (DIY-02):** ağ sınırı tam adres yerine /64 bloğuyla sayılır; aynı bağlantı adres değiştirerek sınırı aşamaz (`lib/ag-anahtari.ts`).
 - **Ödülü ödenmiş öneri iptal edilemez:** iptal, kazancı geçersiz yapıp ödenmiş ödülü dayanaksız bırakıyordu ve geri dönüşü yoktu.

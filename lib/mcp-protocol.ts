@@ -13,7 +13,7 @@ const trDeep = (v: any): any =>
         : v && typeof v === "object"
           ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, trDeep(x)]))
           : v;
-import { MCP_TOOLS, ToolError } from "./mcp-tools";
+import { MCP_TOOLS, ToolError, type ToolDef } from "./mcp-tools";
 
 export const SUPPORTED_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 export const SERVER_INFO = {
@@ -37,8 +37,9 @@ const error = (id: any, code: number, message: string) => ({
 });
 const result = (id: any, value: any) => ({ jsonrpc: "2.0", id, result: value });
 
-/** Tek bir JSON-RPC mesajını işler. Bildirimlere (id yok) yanıt verilmez: null döner. */
-export async function handleRpc(msg: Rpc, run: Runner) {
+/** Tek bir JSON-RPC mesajını işler. Bildirimlere (id yok) yanıt verilmez: null döner.
+ * `araclar`: kullanıcının yetkisindeki araçlar (mcp-tools › araclarOf); listede olmayan araç bilinmeyen sayılır. */
+export async function handleRpc(msg: Rpc, run: Runner, araclar: ToolDef[] = MCP_TOOLS) {
   if (
     !msg ||
     typeof msg !== "object" ||
@@ -67,7 +68,7 @@ export async function handleRpc(msg: Rpc, run: Runner) {
       return result(id, {});
     case "tools/list":
       return result(id, {
-        tools: MCP_TOOLS.map((t) => ({
+        tools: araclar.map((t) => ({
           ...t,
           title: tr(t.title),
           description: tr(t.description),

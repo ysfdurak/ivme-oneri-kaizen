@@ -36,6 +36,7 @@ export default function SimilarPanel({ id, draft, onOpen, onDuplicate, compact }
   const [items, setItems] = useState<SimilarItem[] | null>(() => (id && seen.get(id)) || null);
   const key = id || JSON.stringify(draft);
   const [openId, setOpenId] = useState("");
+  const [eksik, setEksik] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -53,6 +54,7 @@ export default function SimilarPanel({ id, draft, onOpen, onDuplicate, compact }
         if (!alive) return;
         if (id) seen.set(id, b.items || []);
         setItems(b.items || []);
+        setEksik(!!b.hazirlaniyor);
       })
       .catch(() => alive && setItems([]));
     return () => {
@@ -68,6 +70,7 @@ export default function SimilarPanel({ id, draft, onOpen, onDuplicate, compact }
         <h4>
           <Layers size={16} /> Benzer öneri bulunamadı
         </h4>
+        {eksik && <p className="muted">Arama dizini hazırlanıyor; birkaç dakika sonra daha çok sonuç çıkabilir.</p>}
       </section>
     );
   return (
@@ -75,6 +78,7 @@ export default function SimilarPanel({ id, draft, onOpen, onDuplicate, compact }
       <h4 id={"similar-" + (id || "draft")}>
         <Layers size={16} /> {compact ? "Buna benzer öneriler var" : "Benzer öneriler"} <small>{items.length}</small>
       </h4>
+      {eksik && <p className="muted">Arama dizini hazırlanıyor; birkaç dakika sonra daha çok sonuç çıkabilir.</p>}
       {compact && (
         <p className="muted">
           Aynı konu daha önce önerilmiş olabilir. Aynı fikirse yeniden göndermene gerek yok; farklıysa gönder,

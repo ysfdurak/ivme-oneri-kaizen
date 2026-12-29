@@ -21,12 +21,14 @@ import {
   gainFigures,
   supportWaits,
   todayTR,
+  raporGorur,
+  trGunuIso,
 } from "./model";
 import { isLegacyScore, scoreGrade, scoringOf } from "./definitions";
 import { findSimilarSafe } from "./similarity";
 import { aramaKatla } from "./baslik";
 import { gainCheckDue } from "./gain-check";
-import { trGunu } from "./ortak-zaman.mjs";
+import { kurulumGunu } from "./saat-dilimi.mjs";
 
 type Viewer = {
   id: string;
@@ -134,6 +136,13 @@ export const MCP_TOOLS: ToolDef[] = [
 
 export class ToolError extends Error {}
 
+/** Rapor araçları: web'deki Raporlar ekranının karşılığı (kazanç kırılımı; gecikmelerin kişi ve müdürlük kırılımı).
+ * Raporlar'ı görmeyen (çalışan) bunları listede görmez, çağırırsa yetki hatası alır (kullanıcı kararı 25 Aralık 2026;
+ * lib/model.ts › raporGorur). Çalışanın kendi gecikmeleri `bekleyen_islerim`'de, gecikenler önce gelir. */
+export const RAPOR_ARACLARI = ["kazanc_ozeti", "gecikenler"];
+export const araclarOf = (viewer: { id: string; role: string }, users: U[]) =>
+  raporGorur(viewer, users) ? MCP_TOOLS : MCP_TOOLS.filter((t) => !RAPOR_ARACLARI.includes(t.name));
+
 export async function runTool(
   name: string,
   args: any,
@@ -142,6 +151,8 @@ export async function runTool(
   viewer: Viewer,
 ) {
   const a = args && typeof args === "object" ? args : {};
+  if (RAPOR_ARACLARI.includes(name) && !raporGorur(viewer, users))
+    throw new ToolError("Bu rapor yetkinizde değil: Raporlar'ı yönetici, bölüm sorumlusu ve ekip lideri görür.");
   const ctx = { users, matrix: state.matrix, org: state.settings?.org };
   const visible = state.proposals
     .filter((p) => canSee(p, viewer as any, ctx))
@@ -262,7 +273,7 @@ export async function runTool(
         kategori: p.category,
         lokasyon: p.location || null,
         kampanya: campaign || null,
-        gonderim: p.created.slice(0, 10),
+        gonderim: trGunuIso(p.created),
         sorun: p.problem,
         cozum: p.solution,
         beklenen_fayda: p.expectedBenefit || null,
@@ -288,7 +299,7 @@ export async function runTool(
                       sonuc: p.gain.check.result,
                       olculen_tutar: p.gain.check.amount,
                       not: p.gain.check.note,
-                      tarih: trGunu(Date.parse(p.gain.check.at)),
+                      tarih: kurulumGunu(Date.parse(p.gain.check.at)),
                     }
                   : null,
               }
@@ -314,12 +325,12 @@ export async function runTool(
                 : "belge",
         })),
         son_hareketler: (p.history || []).slice(0, 10).map((h: any) => ({
-          tarih: String(h.at).slice(0, 10),
+          tarih: trGunuIso(String(h.at)),
           kisi: name_(h.actor),
           not: h.text,
         })),
         yorumlar: (p.comments || []).slice(-10).map((c) => ({
-          tarih: c.at.slice(0, 10),
+          tarih: trGunuIso(c.at),
           kisi: name_(c.actor),
           metin: c.text,
         })),
@@ -419,7 +430,7 @@ export async function runTool(
           ["Reddedildi", "İptal edildi"].includes(p.status)
         )
           return false;
-        const at = String(g.approvedAt || p.stageAt).slice(0, 10);
+        const at = trGunuIso(String(g.approvedAt || p.stageAt));
         return (
           (!a.baslangic || at >= a.baslangic) &&
           (!a.bitis || at <= a.bitis) &&

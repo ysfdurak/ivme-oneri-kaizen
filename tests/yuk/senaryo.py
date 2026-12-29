@@ -7,7 +7,6 @@ gerçek metinle doldurur ve gönderir.
 k6 katmanı ayrıdır (tools/yuk-testi/senaryo.js); bu dosya ortak ajanın (yuk/ajan.py) ve tarayıcı katmanının girişidir.
 """
 import random
-import re
 
 ROLLER = {"calisan": 8, "ondeg": 2, "mudur": 1}
 ROL_EKRAN = {"calisan": 390, "ondeg": 1280, "mudur": 1280}
@@ -52,24 +51,35 @@ def kapat(sayfa):
         sayfa.wait_for_selector(".drawer", state="detached")
 
 
+def ekranda(oge):
+    """Öğe yatayda ekranın içinde mi. Kapanmakta olan telefon çekmecesi kayarken (CSS geçişi) öğeleri Playwright'a
+    "görünür" gelir ama ekranın solundadır; tıklama "outside of the viewport" ile düşüyordu (25 Aralık 2026, CI'da
+    rol × ekran testi: çalışanın Tanınma ve Raporlar'ı). Kullanıcı yalnız ekrandakine dokunabilir."""
+    k = oge.bounding_box()
+    return bool(k) and k["x"] >= 0 and k["x"] + k["width"] <= oge.page.viewport_size["width"] + 1
+
+
 def menu(sayfa, *adlar):
-    # Masaüstünde yan menü, telefonda alt çubuk: aynı hedefin görünen ilk bağlantısına tıklanır
+    # Masaüstünde yan menü, telefonda alt çubuk: aynı hedefin ekrandaki ilk görünen bağlantısına tıklanır
     kapat(sayfa)
     sayfa.wait_for_selector("nav a:visible, nav button:visible")
-    hedefler = re.compile("|".join(map(re.escape, adlar)))
     for deneme in range(2):
         for ad in adlar:
             hedef = sayfa.locator("nav a:visible, nav button:visible").filter(has_text=ad)
-            if hedef.count():
-                # force: gönderim sonrası bildirim kısa süre alt çubuğun üstünde kalır
-                hedef.first.click(force=True)
-                return
-        # Telefonda tam menü çekmecededir: "Menüyü aç" ile açılır, hedef görünene kadar beklenir
+            for i in range(hedef.count()):
+                if ekranda(hedef.nth(i)):
+                    # force: gönderim sonrası bildirim kısa süre alt çubuğun üstünde kalır
+                    hedef.nth(i).click(force=True)
+                    return
+        # Telefonda tam menü çekmecededir: "Menüyü aç" ile açılır, hedef kayarak ekrana girene kadar beklenir
         ac = sayfa.get_by_role("button", name="Menüyü aç").locator("visible=true")
         if not ac.count():
             break
         ac.first.click()
-        sayfa.locator("nav a:visible, nav button:visible").filter(has_text=hedefler).first.wait_for()
+        for _ in range(50):
+            sayfa.wait_for_timeout(100)
+            if any(ekranda(h.nth(i)) for ad in adlar for h in [sayfa.locator("nav a:visible, nav button:visible").filter(has_text=ad)] for i in range(h.count())):
+                break
     raise AssertionError(f"menüde görünür değil: {adlar}")
 
 

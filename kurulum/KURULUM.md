@@ -121,6 +121,7 @@ Yol B'de `.env` dosyasına, Yol A'da Cloudflare paneline yazılır.
 |---|---|---|
 | `IVME_ILK_SIFRE` | ✔ | İlk yönetici şifresi (en az 12 karakter). Yalnız ilk açılışta kullanılır |
 | `IVME_LANG` | | `tr` (varsayılan) ya da `en`. Kişi kendi dilini TR/EN düğmesiyle seçer |
+| `IVME_SAAT_DILIMI` | | Kurumun saat dilimi, ör. `Europe/London` (boşsa `Europe/Istanbul`). Ekrandaki saatler, raporlarda gün/ay/yıl sınırı, öneri numarasının yılı ve sabah e-postası buna göredir; yaz saati kendiliğinden işler. Herkes aynı saati görür, kişinin cihaz saati ya da dili değiştirmez. Sonradan değiştirilirse eski kayıtların anı değişmez, yalnız yeni dilimde gösterilir |
 | `IVME_EDITION` | | Boş (varsayılan): yapay zekâ (MCP) bağlantısı pakette var, sistem yöneticisi Tanımlar'dan açana kadar **kapalı**. `surec`: BT kilidi, MCP hiçbir şekilde açılamaz. Ayrıntı: [docs/MCP_REHBERI.md)) |
 | `APP_URL` | | E-postadaki bağlantıların adresi, ör. `https://oneri.sirketiniz.com.tr` |
 | `EMAIL_PROVIDER` | | Boş bırakılabilir: e-posta yönetici tarafından uygulamadan (Tanımlar → E-posta bildirimleri → E-posta ayarları) ayarlanır. `graph` (Microsoft 365) ya da `webhook` yazılırsa sunucu ayarı geçerli olur ve uygulamadan değiştirilemez; gizli değerlerin veritabanında değil sunucuda durmasını isteyen BT ekipleri için |
@@ -204,6 +205,9 @@ docker compose -f compose.yml pull && docker compose -f compose.yml up -d
 ## 11. Sınırlar ve ölçek
 
 - 2.0.0'dan beri her öneri veritabanında kendi satırındadır (satır bazlı depolama). Eski tek-kayıt sınırı (≈800 öneri) kalktı; sınırı tek öneri (fotoğraflarıyla birlikte ~2 MB) belirler. Farklı önerilere aynı anda yazan kişiler birbirini beklemez, açık sekmeler 30 sn'de bir yalnız değişen önerileri alır. 1.x verisi yükseltmeden sonraki ilk açılışta kendiliğinden yeni biçime bölünür; **önce yedek alın** (2.0.0 verisini 1.x okuyamaz, geri dönüş yalnız yedekten).
+- Büyük kurumda bilinen sınır (26 Aralık 2026 ölçümü): 10.000 önerinin üstünde birçok müdür aynı anda girerse 2 GB bellek yetmez. Ayrıntı: docs/YUK_TESTI.md.
+- 2.5.0 ilk açılışta arama ve süzme tablolarını doldurur; çok önerili kurulumda ilk istek birkaç saniye sürer (100.000 öneride yaklaşık 8 sn), sonra tekrarlanmaz. Ek disk: 100.000 öneride yaklaşık 150 MB.
+- 2.5.0 ödülleri de satırlara böler. Bölme ilk açılışta kendiliğinden olur; **önce yedek alın**: 2.4.0 ve öncesi yeni biçimdeki ödülleri göstermez, geri dönüş yalnız yedekten.
 - Yol B'deki çalışma zamanı (workerd, wrangler yerel kipi) Cloudflare'in buluttaki ürünüyle aynı motorla çalışır, ama Cloudflare bunu sunucu ürünü olarak desteklemez. Pilot, tek tesis ve birkaç yüz kullanıcı için uygundur. Kurum genelinde ve yüksek erişilebilirlik isteniyorsa Yol A önerilir.
 - Tek konteyner, tek veritabanı dosyası. Yatay ölçekleme (birden çok kopya) desteklenmez.
 

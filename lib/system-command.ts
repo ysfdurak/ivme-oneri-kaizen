@@ -1,7 +1,8 @@
 // Kullanıcının tek bir isteğine bağlı olmayan işler (pasife alma, izin başlangıcı) için ortak yol:
 // güncel durumu oku → süreç komutunu uygula → yaz; araya başka yazma girdiyse yeniden dene → e-postaları kuyruğa ekle.
 import { users } from "./server";
-import { loadState, saveChanges } from "./store";
+import { isBekleyen } from "./veri/arsiv";
+import { loadDocs, loadState, saveChanges } from "./store";
 import { migrateState } from "./migrate";
 import { applyCommand } from "./workflow";
 import { notifyEvents } from "./outbox";
@@ -10,7 +11,10 @@ import { notifyEvents } from "./outbox";
 export async function runSystem(ws: string, b: any, u: any, appUrl: string): Promise<any> {
   for (let i = 0; i < 5; i++) {
     const us = await users();
-    const loaded = await loadState(ws);
+    // İzin geçişi yalnız açık önerilere dokunur; büyük kurumda kapanmışlar belleğe alınmaz.
+    const secim =
+      b.action === "applyLeaves" && ws === "main" ? isBekleyen((await loadDocs(ws, ["settings"])).settings) : undefined;
+    const loaded = await loadState(ws, { secim });
     if (!loaded) return null;
     const actor = u || us.find((x: any) => x.role === "admin" && x.active);
     if (!actor) return null;

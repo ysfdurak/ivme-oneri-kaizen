@@ -1,5 +1,6 @@
 import { STAGES, State } from "./model";
-import { gunEkle, trGunu } from "./ortak-zaman.mjs";
+import { gunEkle } from "./ortak-zaman.mjs";
+import { kurulumGunu } from "./saat-dilimi.mjs";
 export const DEMO_USERS = [
   {
     id: "admin",
@@ -157,7 +158,7 @@ export function initialState(): State {
           status === "Reddedildi" ? STAGES[1] : status === "İptal edildi" ? STAGES[3] : undefined,
         created,
         stageAt,
-        due: gunEkle(trGunu(), (i % 4) - 1),
+        due: gunEkle(kurulumGunu(), (i % 4) - 1),
         actions:
           n >= 3
             ? [

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { env } from "cloudflare:workers";
 import "./globals.css";
+import { saatDilimi, saatDilimiKur } from "../lib/saat-dilimi.mjs";
 import { LANG_COOKIE, localeFrom, translate, type Locale } from "../lib/i18n";
 
 /** Arayüz dili: kişinin seçimi (çerez) → kurulumun varsayılanı (IVME_LANG) → Türkçe. */
@@ -70,8 +71,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Giriş ekranı HTML'de hazır geldiğinden (app/page.tsx) yazı tipleri CSS'i bekleyip geç gelince metin kayıyordu
   // (DM Sans gelince başlık 33 → 38 px). Latin yazı tipleri önceden istenir (20 Aralık 2026, tests/ekran/kayma_testi.py).
   // Tarayıcıdaki çeviri (app/i18n-jsx.ts) dili bu lang değerinden okur.
+  // Tarih ve saatler kurulumun saat diliminde yazılır; tarayıcı dilimi bu öznitelikten okur (lib/saat-dilimi.mjs).
+  saatDilimiKur((env as any)?.IVME_SAAT_DILIMI);
   return (
-    <html lang={await pageLocale()}>
+    <html lang={await pageLocale()} data-saat-dilimi={saatDilimi()}>
       <head>
         <link rel="preload" href="/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />

@@ -1,3 +1,4 @@
+import { kurulumGunu } from "./saat-dilimi.mjs";
 // Tanınma ekranı hesapları (saf fonksiyon; sunucu ve testler kullanır).
 // İlke: kişiler arasında sıralama yok. Herkese açık olan yalnızca tamamlanmış iyileştirmeler ve
 // bölüm/departman düzeyindeki katılım; kişisel sayılar ve rozetler yalnızca kişinin kendisine gösterilir.
@@ -168,13 +169,11 @@ export function buildRecognition(
     })),
     departments,
     campaigns: (state.settings?.campaigns || [])
-      .filter((c) => c.end >= from.slice(0, 10))
+      .filter((c) => c.end >= kurulumGunu(Date.parse(from)))
       .sort((a, b) => b.start.localeCompare(a.start))
       .map((c) => {
         const ps = live.filter((p) => p.campaign === c.id);
-        const t = new Date(today.getTime() + 3 * 3600_000)
-          .toISOString()
-          .slice(0, 10);
+        const t = kurulumGunu(today.getTime());
         return {
           id: c.id,
           title: c.title,
