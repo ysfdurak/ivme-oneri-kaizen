@@ -421,6 +421,8 @@
   }
  ],
  "hoyrat": {
+  "haric": "[aria-label='Çıkış yap'], [aria-label='Sign out']",
+  "_haric_neden": "Bütün ekranlar aynı oturumu paylaşır. Rastgele bölüm Çıkış'a basınca sonraki iki ekran giriş sayfasında açılıyor, 26 Aralık'tan beri gece testi bu yüzden kırmızıydı.",
   "_not": "Dosya alanları düğmeyle ya da form adımıyla açılır.",
   "dosya": [
    {
