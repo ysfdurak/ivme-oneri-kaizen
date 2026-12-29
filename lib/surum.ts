@@ -1,4 +1,4 @@
 // Uygulamanın sürümü. package.json ve CHANGELOG.md ile aynı olmalı (tests/kurulum.test.ts denetler).
 // Yeni sürüm: üçünü birlikte güncelle, sonra "git tag v<sürüm>" → GitHub Releases paketi kendiliğinden çıkar.
-export const SURUM = "2.5.1";
+export const SURUM = "2.6.0";
 export const PROJE = "ivme";
