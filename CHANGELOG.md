@@ -9,6 +9,15 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 ### Eklendi
 - **Kurumun saat dilimi ayarlanabilir (`IVME_SAAT_DILIMI`):** Türkiye dışındaki kurum kendi dilimini yazar (ör. `Europe/London`); ekrandaki saatler, raporlarda gün/ay/yıl sınırı, liste süzgeci, öneri numarasının yılı ve sabah e-postası ona göre hesaplanır, yaz saati kendiliğinden işler. Boşsa Türkiye'dir, var olan kurulumda hiçbir şey değişmez. Tanınmayan ad yazılırsa kurulum açık bir iletiyle durur. Cihazı başka saatte olan kişi üst çubukta hangi şehrin saatini gördüğünü okur. Test: `tests/saat-dilimi.test.ts`. / Time zone is now a setting (`IVME_SAAT_DILIMI`, default Turkey): displayed times, report periods, filters, proposal-number year and the morning e-mail follow it, daylight saving included.
 
+### Değişti
+Kör test kararları (29 Aralık 2026). Testler: `tests/kararlar-29-aralik.test.ts`, `tests/kararlar-19-aralik.test.ts`, `tests/rapor-yetkisi.test.ts`, `tests/kor-test-saha.test.ts`. / Decisions from the blind test.
+- **Ekip lideri Raporlar'ı görmez:** menü, yönlendirici ve MCP rapor araçları kapandı. / Team leads no longer see Reports.
+- **Başkası adına öneriyi yalnız ekip lideri girer,** o da yöneticisi olduğu çalışan için. Aynı departmandan arkadaş adına girilmez. / Only a team lead can submit on behalf of someone, for their own team.
+- **Ortak önerenden onay istenmez:** eklenen kişiye haber gider, yer almadıysa kendini çıkarır. / Co-proposers are informed, no confirmation step.
+- **Önerene daha az e-posta:** ara aşamalarda e-posta gitmez, uygulamaya alınınca gider. Alındı, revizyon, ret, hayata geçti ve ödül e-postaları sürer. / Proposers get e-mail when implementation starts, not at every stage.
+- **İptalde haber:** iptal edilen öneri, gerekçesiyle önerene, birlikte önerenlere ve bölüm sorumlusuna bildirilir. / Cancelling notifies the proposers and the unit owner.
+- **Bordro dönemi en çok bir ay ileri olabilir.** / The payroll period can be at most one month ahead.
+
 ### Düzeltildi
 Kör testte çıkan dört acil hata (29 Aralık 2026). Testler: `tests/kor-test-acil.integration.cjs`, `tests/ekran/kor_test_acil.py`. / Four urgent fixes from the blind test.
 - **Bağlantı koparsa öneri iki kez açılmıyor:** sunucu öneriyi kaydedip yanıt telefona ulaşmazsa ekran "Bağlantı kurulamadı" diyor, kişi yeniden gönderince ikinci öneri oluşuyordu. Her gönderim artık bir kimlik taşır; yinelenirse ilk öneri açılır ve "zaten kaydedilmişti" yazar. Sayfa yenilense de geçerlidir. Metni değiştirilen öneri yeni öneri sayılır. / Resending after a lost response no longer creates a second proposal.

@@ -141,7 +141,7 @@ export class ToolError extends Error {}
  * lib/model.ts › raporGorur). Çalışanın kendi gecikmeleri `bekleyen_islerim`'de, gecikenler önce gelir. */
 export const RAPOR_ARACLARI = ["kazanc_ozeti", "gecikenler"];
 export const araclarOf = (viewer: { id: string; role: string }, users: U[]) =>
-  raporGorur(viewer, users) ? MCP_TOOLS : MCP_TOOLS.filter((t) => !RAPOR_ARACLARI.includes(t.name));
+  raporGorur(viewer) ? MCP_TOOLS : MCP_TOOLS.filter((t) => !RAPOR_ARACLARI.includes(t.name));
 
 export async function runTool(
   name: string,
@@ -151,8 +151,8 @@ export async function runTool(
   viewer: Viewer,
 ) {
   const a = args && typeof args === "object" ? args : {};
-  if (RAPOR_ARACLARI.includes(name) && !raporGorur(viewer, users))
-    throw new ToolError("Bu rapor yetkinizde değil: Raporlar'ı yönetici, bölüm sorumlusu ve ekip lideri görür.");
+  if (RAPOR_ARACLARI.includes(name) && !raporGorur(viewer))
+    throw new ToolError("Bu rapor yetkinizde değil: Raporlar'ı yönetici ve bölüm sorumlusu görür.");
   const ctx = { users, matrix: state.matrix, org: state.settings?.org };
   const visible = state.proposals
     .filter((p) => canSee(p, viewer as any, ctx))

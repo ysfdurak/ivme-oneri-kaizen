@@ -144,7 +144,7 @@ export type Proposal = {
   /** Öneriyi birlikte verenler (kullanıcı id). */
   coAuthors?: string[];
   /** Ortak önerenlerden "evet, bu öneride varım" diyenler (19 Aralık 2026 kararı). Onaylamayan kişi İşlerim'de
-   *  "Ortak öneren olarak eklendin" sorusunu görür; "Ben yokum" derse listeden çıkar. */
+   *  "Ortak öneren olarak eklendin" bilgisini görür; isterse kendini çıkarır. Onay 29 Aralık 2026'da kalktı, alan eski kayıtlarda kalır. */
   coAuthorAck?: string[];
   /** Lokasyon (Tanımlar'daki listeden) ve önerenin beklediği fayda. */
   location?: string;
@@ -437,17 +437,12 @@ export const operationDirectorate = (
 export const MANAGER_ROLES = ["manager", "director", "gm"];
 /** Raporlar ekranı (etki ve kazanç, rapor oluşturucu) ve onun sunucudaki karşılığı (MCP `kazanc_ozeti`) kimin.
  * Kullanıcı kararı 25 Aralık 2026: çalışan Raporlar'ı görmez; kendi önerilerinin sayısı ve kazancı ana sayfadadır.
- * Ekip lideri (yöneticisi olduğu etkin çalışanı olan çalışan) ekibi için görür; bölüm sorumlusu, yönetici, müdür,
- * direktör, genel müdür ve sistem yöneticisi eskisi gibi. Listede olmayan rol görmez (yeni rol açıkça eklenir).
+ * Kullanıcı kararı 29 Aralık 2026 (kör test): ekip lideri de görmez. Bölüm sorumlusu, yönetici, müdür,
+ * direktör, genel müdür ve sistem yöneticisi görür. Listede olmayan rol görmez (yeni rol açıkça eklenir).
  * Ekran (menü ve yönlendirici) ile sunucu aynı işlevi kullanır; test: tests/rapor-yetkisi.test.ts. */
 export const RAPOR_ROLLERI = ["admin", "operation", ...MANAGER_ROLES];
-export const raporGorur = (
-  u: { id: string; role: string } | null | undefined,
-  users: { id: string; manager?: string; active?: number }[],
-) =>
-  !!u &&
-  (RAPOR_ROLLERI.includes(u.role) ||
-    (u.role === "employee" && users.some((x) => x.manager === u.id && x.id !== u.id && x.active !== 0)));
+export const raporGorur = (u: { id: string; role: string } | null | undefined) =>
+  !!u && RAPOR_ROLLERI.includes(u.role);
 /** Karar verilmeden en çok bu kadar yönlendirilir; sonrakinde karar sorumlunun üstüne geçer. */
 export const MAX_FORWARDS = 2;
 /** Değerlendirme aşamalarında karar verebilecek kişi: rolü uygun olan ya da atama matrisinde bu göreve yazılan.
@@ -490,17 +485,17 @@ export const kisiEtiketi = (
 };
 /** Başkası adına öneri girme (saha kararı 18.12.2026: "kendi ekibinden birine öneri girebilir"; saha turu:
  * yalnız Çalışan rolündekiler, çünkü özellik bilgisayarı olmayan çalışan için; değerlendirici ve yönetici sistemi kendi kullanır).
- * Ekip: aynı departmandaki çalışma arkadaşı ya da yöneticisi giren kişi olan çalışan. Kişi kendisi, pasif ya da başka
- * ekipten biri olamaz. Sunucu (lib/workflow.ts › create) ve form aynı işlevi kullanır. */
+ * Kullanıcı kararı 29 Aralık 2026 (kör test): yalnız ekip lideri, yöneticisi olduğu çalışan için. Aynı departmandaki
+ * çalışma arkadaşı adına girilmez. Kişi kendisi, pasif ya da başka ekipten biri olamaz. Sunucu (lib/workflow.ts › create) ve form aynı işlevi kullanır. */
 export const canEnterFor = (
-  u: { id: string; department: string },
-  target: { id: string; department: string; manager?: string; active?: number; role?: string } | undefined,
+  u: { id: string },
+  target: { id: string; manager?: string; active?: number; role?: string } | undefined,
 ) =>
   !!target &&
   target.role === "employee" &&
   target.id !== u.id &&
   target.active !== 0 &&
-  (target.department === u.department || target.manager === u.id);
+  target.manager === u.id;
 /** Öneri sayısına giren kayıt: iptal edilen ve "öneri değil" diye reddedilen girmez. */
 export const countsAsProposal = (p: {
   status: string;

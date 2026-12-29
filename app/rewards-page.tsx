@@ -34,6 +34,11 @@ type Props = {
 const money = (n: number) =>
   currency() + n.toLocaleString(intlLocale(), { maximumFractionDigits: 0 });
 const thisMonth = () => kurulumGunu().slice(0, 7);
+/** Sunucuyla aynı sınır (lib/workflow.ts › rewardPaid): bordro dönemi en çok bir ay ileri. */
+const nextMonth = () => {
+  const [y, m] = thisMonth().split("-").map(Number);
+  return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
+};
 
 function download(name: string, rows: (string | number)[][]) {
   const text = csvText(rows, getLocale() === "en", translate);
@@ -409,6 +414,7 @@ export default function RewardsPage({
                             <span>Bordro dönemi</span>
                             <input
                               type="month"
+                              max={nextMonth()}
                               value={form.period}
                               onChange={(e) =>
                                 setForm({ ...form, period: e.target.value })

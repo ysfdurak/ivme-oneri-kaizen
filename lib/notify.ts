@@ -6,6 +6,7 @@ import { translate as tr } from "./i18n";
 import {
   CLOSED,
   Proposal,
+  STAGES,
   STAGE_TARGET_DAYS,
   age,
   dayUnit,
@@ -32,7 +33,8 @@ export type NotifyEvent = {
     | "safety"
     | "safetyDone"
     | "notImplemented"
-    | "coAuthorLeft";
+    | "coAuthorLeft"
+    | "cancelled";
   proposalId: string;
   actor: string;
   from?: string;
@@ -47,12 +49,12 @@ export const NOTIFY_RULES = [
   {
     key: "created",
     title: "Öneri gönderildi",
-    to: "Öneren (alındı bilgisi), ortak önerenler (\"Ben yokum\" diyebilir) ve ön değerlendirici",
+    to: "Öneren (alındı bilgisi), ortak önerenler (kendini çıkarabilir) ve ön değerlendirici",
   },
   {
     key: "stage",
     title: "Kabul / aşama değişti",
-    to: "Öneren, birlikte önerenler ve yeni sorumlu",
+    to: "Yeni sorumlu; öneren ve birlikte önerenler yalnız uygulamaya alınınca",
   },
   {
     key: "revision",
@@ -78,7 +80,12 @@ export const NOTIFY_RULES = [
   {
     key: "coAuthorLeft",
     title: "Ortak öneren listeden çıktı",
-    to: "Öneren (\"Ben yokum\" diyen kişinin adıyla)",
+    to: "Öneren (çıkan kişinin adıyla)",
+  },
+  {
+    key: "cancelled",
+    title: "Öneri iptal edildi",
+    to: "Öneren, birlikte önerenler ve bölüm sorumlusu (gerekçeyle)",
   },
   { key: "action", title: "Aksiyon atandı", to: "Aksiyon sorumlusu" },
   {
@@ -237,12 +244,12 @@ export function buildMessages(
           ],
           true,
         );
-        // Ortak önerene eklenen kişi haberdar olur ve "Ben yokum" diyebilir (19 Aralık 2026 kararı)
+        // Ortak önerene eklenen kişi haberdar olur ve kendini çıkarabilir (29 Aralık 2026 kararı)
         for (const c of p.coAuthors || [])
           add(c, ev, p, "Ortak öneren olarak eklendin", [
             head,
             "Ekleyen: " + name(p.enteredBy || p.author),
-            "Bu öneride yer almadıysan öneriyi açıp “Ben yokum” de; listeden çıkarsın.",
+            "Bu öneride yer almadıysan öneriyi açıp kendini çıkarabilirsin.",
           ]);
         add(p.owner, ev, p, "Değerlendirmeni bekleyen yeni öneri", [
           head,
@@ -251,12 +258,11 @@ export function buildMessages(
         ]);
         break;
       case "stage":
-        for (const a of authors)
-          add(a, ev, p, "Önerin bir sonraki aşamaya geçti", [
-            head,
-            "Yeni aşama: " + ev.to,
-            "Sorumlu: " + name(p.owner),
-          ]);
+        // Kullanıcı kararı 29 Aralık 2026: öneren her aşamada değil, uygulamaya alınınca haber alır (bir öneride 11 e-posta
+        // gidiyordu). Ara aşamalar önerinin sayfasındadır.
+        if (ev.to === STAGES[3])
+          for (const a of authors)
+            add(a, ev, p, "Önerin uygulamaya alındı", [head, "Sorumlu: " + name(p.owner)]);
         if (!CLOSED.includes(p.status))
           add(p.owner, ev, p, "Sende bekleyen öneri: " + ev.to, [
             head,
@@ -317,6 +323,10 @@ export function buildMessages(
             "Açıklama: " + (ev.text || "—"),
             "Düzenleyip tekrar gönderebilirsin.",
           ]);
+        break;
+      case "cancelled":
+        for (const a of new Set([...authors, ev.to]))
+          add(a, ev, p, "Öneri iptal edildi", [head, "Açıklama: " + (ev.text || "—")]);
         break;
       case "rejected":
         for (const a of authors)

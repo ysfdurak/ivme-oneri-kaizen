@@ -556,8 +556,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   const admin = user?.role === "admin",
     manager = MANAGER_ROLES.includes(user?.role || ""),
     canManage = admin || manager;
-  // Raporlar ekranı: çalışan görmez, ekibi olan çalışan (ekip lideri) görür (kullanıcı kararı 25 Aralık 2026, lib/model.ts › raporGorur).
-  const raporlar = raporGorur(user, users);
+  // Raporlar ekranı: çalışan ve ekip lideri görmez (kullanıcı kararı 25 ve 29 Aralık 2026, lib/model.ts › raporGorur).
+  const raporlar = raporGorur(user);
   // Aktarılanlar süzgecinde yönetici kapalı kayıtları da seçebilir (silmek için).
   const selectableOf = (p: Proposal) =>
     !CLOSED.includes(p.status) || (admin && statusFilter === "__imported");
@@ -820,7 +820,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     olcumHazir ? olc("geriBildirimAc", yer) : window.geriBildirim?.ac();
   function navigate(p: string) {
     // Yönlendirici: yetkisi olmayan ekrana (geri tuşu, geçmiş kaydı, eski bağlantı) gidilmez, başlangıç ekranına dönülür.
-    if (p === "reports" && !preOnly && !raporGorur(user, users)) p = "overview";
+    if (p === "reports" && !preOnly && !raporGorur(user)) p = "overview";
     if (preOnly && (p === "overview" || p === "reports"))
       p =
         user?.role === "reward" &&
@@ -893,9 +893,6 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         kontrol(p)?.owner === user?.id ||
         (!CLOSED.includes(p.status) && (
         p.owner === user?.id ||
-        // Ortak önerene eklenen kişi onay ya da "Ben yokum" diyene kadar İşlerim'de görür (19 Aralık 2026 kararı)
-        ((p.coAuthors || []).includes(user?.id || "") &&
-          !(p.coAuthorAck || []).includes(user?.id || "")) ||
         p.actions.some(
           (a) =>
             a.owner === user?.id &&
@@ -4131,32 +4128,14 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
               {error && !modal && <div className="error">{error}</div>}
               {detailTab === "summary" && (
                 <>
-                  {(p.coAuthors || []).includes(user.id) &&
-                    !(p.coAuthorAck || []).includes(user.id) && (
+                  {(p.coAuthors || []).includes(user.id) && !CLOSED.includes(p.status) && (
                       <div className="info-strip co-author-ask" role="note">
                         <ShieldCheck size={20} />
                         <div>
                           <b>Ortak öneren olarak eklendin</b>
                           <span>{"Ekleyen: " + who(p.enteredBy || p.author)}</span>
-                          <span>
-                            Öneride yer aldıysan onayla. Yer almadıysan “Ben
-                            yokum” de; ortak önerenlerden ve ödül
-                            paylaşımından çıkarsın.
-                          </span>
+                          <span>Onay gerekmez. Yer almadıysan kendini çıkar; ödül paylaşımından da çıkarsın.</span>
                           <div className="button-row">
-                            <button
-                              className="secondary"
-                              disabled={busy}
-                              onClick={() =>
-                                command(
-                                  { action: "coAuthorAnswer", id: p.id, answer: "yes" },
-                                  false,
-                                  "Ortak öneren olduğun onaylandı.",
-                                )
-                              }
-                            >
-                              Evet, bu öneride varım
-                            </button>
                             <button
                               className="text-button danger-text"
                               disabled={busy}
@@ -4168,7 +4147,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                                 ).then((b) => b && setDetail(null))
                               }
                             >
-                              Ben yokum
+                              Beni çıkar
                             </button>
                           </div>
                         </div>

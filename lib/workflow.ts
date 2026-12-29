@@ -1261,6 +1261,12 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         /^\d{4}-(0[1-9]|1[0-2])$/.test(b.period || ""),
         "Bordro dönemini YYYY-AA biçiminde girin.",
       );
+      // Yanlış yıl ya da ay yazımı bordroda kaybolan ödül demektir (kör test, 29 Aralık 2026): en çok bir ay ileri.
+      const [yil, ay] = kurulumGunu().split("-").map(Number);
+      assert(
+        b.period <= new Date(Date.UTC(yil, ay, 1)).toISOString().slice(0, 7),
+        "Bordro dönemi en çok bir ay ileri olabilir.",
+      );
       r!.status = "Ödendi";
       r!.payrollPeriod = b.period;
       r!.paidAt = now;
@@ -1592,6 +1598,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     if (p.score) p.score.valid = false;
     setStage(p, "İptal edildi");
     log(p, "İptal gerekçesi: " + b.reason);
+    emit({ type: "cancelled", proposalId: p.id, to: s.matrix.find((r) => r.operation === p.operation)?.operationOwner, text: String(b.reason).slice(0, 500) });
     return;
   }
   // Öneren kendi önerisini ön değerlendirme başlamadan geri çeker ya da düzeltir (IVM-05, 24 Aralık 2026): yanlış ya da
@@ -1675,18 +1682,13 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     log(p, "Geri alma gerekçesi: " + b.reason);
     return;
   }
-  // Ortak öneren onayı (19 Aralık 2026 kararı B): öneren birini ortak önerene ekleyince kişiye haber gider; kişi
-  // "Evet, varım" ya da "Ben yokum" der. "Ben yokum" kişiyi listeden çıkarır (ödül ve "kendi önerisi" sayımı dahil).
+  // Ortak öneren (29 Aralık 2026 kararı, 19 Aralık'taki onay adımının yerine): eklenen kişiye haber gider, onay istenmez.
+  // Yer almadıysa kendini çıkarır (ödül ve "kendi önerisi" sayımı dahil).
   if (b.action === "coAuthorAnswer") {
     assert(
       (p.coAuthors || []).includes(u.id),
       "Bu önerinin ortak önerenleri arasında değilsin.",
     );
-    if (b.answer === "yes") {
-      p.coAuthorAck = Array.from(new Set([...(p.coAuthorAck || []), u.id]));
-      log(p, "Ortak öneren olduğunu onayladı: " + nameOf(u.id));
-      return;
-    }
     assert(b.answer === "no", "Yanıt geçersiz.");
     // Ödül kaydı kişileri o anki listeden alır; ödül oluştuktan sonra listeden çıkmak ödülü sessizce değiştirmez.
     assert(

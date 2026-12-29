@@ -20,7 +20,7 @@ const by = (id: string) => users.find((u) => u.id === id)!;
   // Saha turu: ekipteki değerlendirici ya da yönetici listede çıkmaz (sistemi kendisi kullanır).
   assert.equal(canEnterFor(ben, { ...ayniDept, role: "pre" }), false);
   assert.equal(canEnterFor(ben, { ...ayniDept, role: "manager" }), false);
-  assert.equal(canEnterFor(ben, ayniDept), true);
+  assert.equal(canEnterFor(ben, ayniDept), false, "aynı departman yetmez: yalnız ekip lideri (29 Aralık 2026 kararı)");
   assert.equal(canEnterFor(ben, bagli), true);
   assert.equal(canEnterFor(ben, baska), false);
   assert.equal(canEnterFor(ben, { ...ayniDept, active: 0 }), false);
