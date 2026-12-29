@@ -1,4 +1,5 @@
 "use client";
+import { excelIndir } from "./excel-indir";
 import { getLocale, translate, untranslate } from "../lib/i18n";
 import { metinDosyasiOku, metniTabloyaCevir } from "../lib/metin-dosyasi";
 import { baslikKatla } from "../lib/baslik";
@@ -43,7 +44,8 @@ function toRows(table: any[][]): { rows: Row[]; missing: string[] } {
   const index = Object.fromEntries(
     (Object.keys(HEADERS) as (keyof Row)[]).map((k) => [
       k,
-      head.findIndex((h) => HEADERS[k].some((a) => norm(a) === h)),
+      // Ad sırası önceliktir: dosyada hem "Kullanıcı adı" hem "Sicil" varsa Kullanıcı adı okunur (kör test, 29 Aralık 2026).
+      HEADERS[k].map((a) => head.indexOf(norm(a))).find((i) => i >= 0) ?? -1,
     ]),
   ) as Record<keyof Row, number>;
   const missing = (["name", "username", "department"] as (keyof Row)[])
@@ -232,6 +234,8 @@ export default function UserImport({
       }
       else {
         setCreated(b.created || []);
+        // Liste bir kez gösterilir; indirmeden sayfa yenilenince herkesin şifresi tek tek sıfırlanıyordu. Kendiliğinden iner.
+        if (b.created?.length) sifreIndir(b.created);
         setPreview(null);
         await onDone();
         alert(
@@ -245,6 +249,11 @@ export default function UserImport({
     }
   }
 
+  const sifreIndir = (kisiler: { name: string; username: string; password: string }[]) => {
+    excelIndir(getLocale() === "en" ? "ivme-temporary-passwords" : "ivme-gecici-sifreler", [
+      { ad: "Geçici şifreler", satirlar: [["Ad soyad", "Kullanıcı adı", "Geçici şifre"], ...kisiler.map((c) => [c.name, c.username, c.password])] },
+    ]);
+  };
   const template = () =>
     getLocale() === "en"
       ? download(
@@ -277,26 +286,14 @@ export default function UserImport({
           <p>
             <b>Yükleme tamamlandı.</b>{" "}
             {created.length
-              ? `${created.length} yeni kişiye tek kullanımlık şifre verildi. Listeyi indirip kişilere güvenli bir yoldan iletin; bu ekran kapanınca şifreler bir daha gösterilmez.`
+              ? `${created.length} yeni kişiye tek kullanımlık şifre verildi. Liste bilgisayarınıza indi; kişilere güvenli bir yoldan iletin. İnmediyse aşağıdan yeniden indirin: bu ekran kapanınca şifreler bir daha gösterilmez.`
               : "Yeni kişi yok; mevcut kayıtlar güncellendi."}
           </p>
           <div className="buttons">
             {created.length > 0 && (
               <button
                 className="primary"
-                onClick={() =>
-                  getLocale() === "en"
-                    ? download(
-                        "ivme-temporary-passwords.csv",
-                        translate("Ad soyad;Kullanıcı adı;Geçici şifre").replaceAll(";", ",") + "\n" +
-                          created.map((c) => [c.name, c.username, c.password].map((v) => csvCell(v, ",")).join(",")).join("\n"),
-                      )
-                    : download(
-                        "ivme-gecici-sifreler.csv",
-                        "Ad soyad;Kullanıcı adı;Geçici şifre\n" +
-                          created.map((c) => [c.name, c.username, c.password].map((v) => csvCell(v)).join(";")).join("\n"),
-                      )
-                }
+                onClick={() => sifreIndir(created)}
               >
                 <Download size={16} /> Geçici şifreleri indir
               </button>

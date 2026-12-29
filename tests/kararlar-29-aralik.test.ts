@@ -111,4 +111,45 @@ const id4 = call({ action: "create", urgent: true, title: "Kırık korkuluk", pr
 assert.equal(get(id4).category, "İş güvenliği");
 assert.ok(mails().some((x) => x.userId === "admin" && x.subject.includes("ACİL")));
 by("teknik").email = eposta;
+
+// 9) Yeni bölüm sorumlusuz gelir: öneri havuzda bekler, yönetici haber alır; sorumlu girilince "Hayır" seçilse de ona geçer.
+assert.throws(() => call({ action: "operation", operation: " mal   KABUL " }, "admin"), /Benzersiz/, "harf ve boşluk farkı ayrı bölüm sayılmaz");
+call({ action: "operation", operation: "Paketleme  Hattı" }, "admin");
+assert.ok(s.operations.includes("Paketleme Hattı"));
+mails();
+const id5 = call({ action: "create", title: "Bant yüksekliği", problem: "Bant alçak kalıyor.", solution: "Bandı yükselt.", operation: "Paketleme Hattı" }, "calisan");
+assert.deepEqual([get(id5).owner, get(id5).status], ["", STAGES[0]]);
+assert.ok(mails().some((x) => x.userId === "admin" && x.subject.includes("Sorumlusu olmayan bölüme")));
+assert.throws(() => call({ action: "accept", id: id5 }, "on"), /Yetkiniz yok/);
+const atama = call({ action: "matrix", operation: "Paketleme Hattı", pre: "on", operationOwner: "operasyon", gain: "kazanc", score: "puan", transfer: false }, "admin");
+assert.deepEqual([atama.havuzdan, get(id5).owner], [1, "on"]);
+assert.ok(mails().some((x) => x.userId === "on"));
+
+// 10) Kullanılmayan bölüm ve birim silinir, kullanılan silinmez.
+assert.throws(() => call({ action: "removeOperation", operation: "Paketleme Hattı" }, "admin"), /1 öneride kullanılan/);
+call({ action: "operation", operation: "Yanlış bölüm" }, "admin");
+assert.throws(() => call({ action: "removeOperation", operation: "Yanlış bölüm" }, "mudur"), /Yetkiniz yok/);
+call({ action: "removeOperation", operation: "Yanlış bölüm" }, "admin");
+assert.ok(!s.operations.includes("Yanlış bölüm") && !s.matrix.some((r: any) => r.operation === "Yanlış bölüm"));
+assert.throws(() => call({ action: "unit", unit: "ıt" }, "admin") || call({ action: "unit", unit: "IT" }, "admin"), /Benzersiz/);
+call({ action: "unit", unit: "Deneme birimi" }, "admin");
+call({ action: "removeUnit", unit: "Deneme birimi" }, "admin");
+assert.ok(!s.units.includes("Deneme birimi"));
+
+// 11) Bölüm birleştirme geri alınır: bölüm, matris satırı ve öneriler eski yerine döner.
+const satir = JSON.stringify(s.matrix.find((r: any) => r.operation === "Paketleme Hattı"));
+call({ action: "mergeOperation", from: "Paketleme Hattı", to: "Mal Kabul" }, "admin");
+assert.deepEqual([get(id5).operation, s.operations.includes("Paketleme Hattı")], ["Mal Kabul", false]);
+assert.throws(() => call({ action: "removeOperation", operation: "Mal Kabul" }, "admin"), /kullanılan/);
+call({ action: "undoTransfer", transferId: s.transfers[0].id }, "admin");
+assert.deepEqual([get(id5).operation, get(id5).owner], ["Paketleme Hattı", "on"]);
+assert.equal(JSON.stringify(s.matrix.find((r: any) => r.operation === "Paketleme Hattı")), satir);
+
+// 12) Lokasyonda harf farkı ikinci kayıt açmaz; izin girince kaç işin kime geçtiği döner.
+call({ action: "defineLocations", locations: ["Rampa 3", "rampa  3", "Hat 2"] }, "admin");
+assert.deepEqual(s.settings.locations, ["Rampa 3", "Hat 2"]);
+call({ action: "leaveSettings", mode: "manager" }, "admin");
+const izin = call({ action: "leave", userId: "on", from: todayTR(), to: todayTR() }, "admin");
+assert.ok(izin.moved >= 1);
+assert.deepEqual(izin.to, ["mudur"]);
 console.log("29 Aralık kararları: önerene giden e-postalar, iptal haberi, bordro dönemi sınırı, düzeltme, tip, yaygınlaştırma, kazanç, anonim departman, İSG e-postası: tamam");

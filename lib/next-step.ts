@@ -1,4 +1,4 @@
-import { implementationState, type Proposal } from "./model";
+import { CLOSED, SAFETY, implementationState, type Proposal } from "./model";
 /** Kaydın sıradaki adımı. Sıra kullanıcıdaysa emir kipinde ("Öneriyi değerlendir"),
  * başkasındaysa durum bildiren ifadeyle ("Bölüm değerlendirmesi bekleniyor") gösterilir. */
 export function nextStep(p: Proposal, id: string, kontrol?: { owner?: string } | null) {
@@ -25,7 +25,9 @@ export function nextStep(p: Proposal, id: string, kontrol?: { owner?: string } |
     )
   )
     return { title: "Aksiyonunu kapat", tab: "actions", mine: true };
-    const steps: Record<string, [string, string, string]> = {
+  if (!p.owner && !CLOSED.includes(p.status) && p.status !== SAFETY)
+    return { title: "Bölüme sorumlu atanması bekleniyor", tab: "summary", mine: false };
+  const steps: Record<string, [string, string, string]> = {
     "Ön değerlendirme": [
       "Ön değerlendirme yap",
       "Ön değerlendirme bekleniyor",

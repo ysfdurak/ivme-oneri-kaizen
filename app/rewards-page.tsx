@@ -10,6 +10,7 @@ import { currency, gainFigures, trGunuIso } from "../lib/model";
 import { kurulumGunu } from "../lib/saat-dilimi.mjs";
 import { REWARD_STATUSES, Reward, rewardText } from "../lib/rewards";
 import { excelIndir } from "./excel-indir";
+import TutarKutusu from "./tutar-kutusu";
 import { hataMetni } from "../lib/hata-metni";
 
 /** Karar bekleyen ve onaylananlar her zaman eldedir; bunlar büyük kurumda sayfa sayfa gelir. */
@@ -316,14 +317,9 @@ export default function RewardsPage({
                                   ? "Toplam maaş katı"
                                   : "Toplam tutar (₺)"}
                               </span>
-                              <input
-                                type="number"
-                                min={0}
-                                step={r.kind === "salary" ? 0.05 : 100}
+                              <TutarKutusu
                                 value={form.total}
-                                onChange={(e) =>
-                                  setForm({ ...form, total: e.target.value })
-                                }
+                                onChange={(v) => setForm({ ...form, total: v })}
                               />
                             </label>
                           )}

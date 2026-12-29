@@ -7,6 +7,7 @@
 //  - Kullanılmış madde silinemez, pasife alınır: yeni kayıtta seçilmez, eski kayıtta ve raporda görünür.
 //  - Kilitli maddeler sistemin kendi kuralıdır ("Mükerrer öneri", "Parasal"): adı değişmez, silinmez.
 import {
+  adDuzelt,
   CATEGORY_LIST,
   DAY_COUNT,
   DEFAULT_TARGET_DAYS,
@@ -364,9 +365,7 @@ export function validateList(
   ): ListItem[] => {
     const seen = new Set<string>();
     const out = items.map((x) => {
-      const name = String(x?.name || "")
-        .trim()
-        .slice(0, 60);
+      const name = adDuzelt(x?.name);
       if (name.length < 2)
         throw new Error(meta.title + ": madde adı en az 2 karakter olmalı.");
       if (seen.has(name.toLocaleLowerCase("tr")))

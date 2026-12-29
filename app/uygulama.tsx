@@ -162,6 +162,13 @@ const kazancTaslagi = (g?: any) => ({
   explanation: g?.explanation || "",
   costItems: g?.costItems || (g?.cost ? { material: g.cost } : {}),
 });
+const MATRIS_BASLIK: Record<string, string> = {
+  pre: "Ön değerlendirme",
+  operationOwner: "Bölüm sorumlusu",
+  gain: "Kazanç girişi",
+  score: "Puanlama",
+};
+const eksikGorev = (r: any) => Object.keys(MATRIS_BASLIK).some((k) => !r[k]);
 const initialForm = {
   title: "",
   problem: "",
@@ -517,6 +524,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     if (!modal && !detail) return;
     const t = setTimeout(() => {
       const root = document.querySelector(modal ? ".modal" : ".drawer");
+      // Dokunmatik ekranda yazı alanına odaklanmak klavyeyi açıp düğmeleri kapatıyordu: odak pencerenin kendisine gider.
+      const dokunmatik = window.matchMedia("(pointer: coarse)").matches;
+      if (modal && dokunmatik) return root?.querySelector<HTMLElement>("#modal-title")?.focus();
       const target = root?.querySelector<HTMLElement>(
         modal
           ? "textarea, input, select, button:not(.icon-button)"
@@ -546,6 +556,11 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   const sortedUsers = users
     .slice()
     .sort((a, b) => a.name.localeCompare(b.name, "tr"));
+  /** Devir kaydında adı geçen kişiler ("Devirleri" düğmesi yalnız onlarda çıkar). */
+  const devirli = React.useMemo(
+    () => new Set((state?.transfers || []).flatMap((t) => [t.from, t.to, ...t.changes.flatMap((c) => [c.prev, c.next])])),
+    [state?.transfers],
+  );
   const inactiveIds = users.filter((u) => u.active === 0).map((u) => u.id);
   // Kurum kurulumunda ad girilene kadar ürün adı görünür; demoda örnek şirket adı.
   const orgName = state?.settings?.orgName || (demo || showcase ? "Lojistik" : "İvme");
@@ -588,6 +603,11 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   // Aktarılanlar süzgecinde yönetici kapalı kayıtları da seçebilir (silmek için).
   const selectableOf = (p: Proposal) =>
     !CLOSED.includes(p.status) || (admin && statusFilter === "__imported");
+  /** Vitrinde sunucunun reddettiği pencereler: form doldurulmadan söylenir (kör test, 29 Aralık 2026). */
+  const demodaKapali = !!showcase && ["user", "resetPass", "prefs"].includes(modal?.type);
+  /** Kullanıcılar ekranının sekmesi ve devir geçmişinin kişi süzgeci. */
+  const [kisiSekmesi, setKisiSekmesi] = useState<"kisiler" | "devirler">("kisiler");
+  const [devirKisi, setDevirKisi] = useState("");
   const [toastWarn, setToastWarn] = useState(false);
   /** Kaydı süren destek birimi: kutu yanıtı beklemeden işaretlenir. */
   const [birimBekliyor, setBirimBekliyor] = useState<{ id: string; unit: string; selected: boolean } | null>(null);
@@ -838,11 +858,13 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
       if (b.durum) durumIsle(b.durum);
       else await refresh();
       if (close) setModal(null);
-      alert(
-        typeof success === "function"
-          ? success(b)
-          : success || "İşlem kaydedildi.",
-      );
+      // Boş metin: kendi durumunu gösteren ekran (Tanımlar, otomatik kayıt) bildirim istemez.
+      if (success !== "")
+        alert(
+          typeof success === "function"
+            ? success(b)
+            : success || "İşlem kaydedildi.",
+        );
       return b;
     } catch (e: any) {
       setError(hataMetni(e));
@@ -1132,6 +1154,26 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     setDetailTab("summary");
     setError("");
   }
+  /** Sorumlusu girilmemiş bölümler yöneticinin bekleyen işidir (29 Aralık 2026 kararı). */
+  const atamaKarti = () => {
+    const eksik = admin ? (state?.matrix || []).filter(eksikGorev) : [];
+    const bekleyen = proposals.filter((p) => !p.owner && !CLOSED.includes(p.status) && p.status !== SAFETY).length;
+    return eksik.length ? (
+      <button className="draft-resume stranded-alert" onClick={() => navigate("matrix")}>
+        <span className="metric-icon pale-orange">
+          <AlertCircle size={20} />
+        </span>
+        <div>
+          <b>{eksik.length} bölüm sorumlu bekliyor</b>
+          <small>
+            {eksik.map((r) => r.operation).join(", ")}
+            {bekleyen > 0 && " · " + bekleyen + " öneri havuzda bekliyor"}
+          </small>
+        </div>
+        <ArrowRight size={18} />
+      </button>
+    ) : null;
+  };
   const riskCard = () => {
                   const risk = proposals.filter(
                     (x) =>
@@ -1639,6 +1681,12 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
             </button>
           </div>
           <LanguageSwitch className="side-lang" />
+          {/* Bu demonun önerileri Türkçedir; dili çevirmek yalnız ekranı çevirir. Örnek verisi de İngilizce olan demo ayrı adrestedir. */}
+          {altDemo && getLocale() === altDemo.lang && (
+            <a className="alt-demo" href={altDemo.url} lang={altDemo.lang}>
+              {altDemo.label}
+            </a>
+          )}
         </div>
       </aside>
       {mobile && (
@@ -1754,6 +1802,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                   <IlkKurulumHatirlatma state={state} users={users} go={navigate} />
                 )}
                 {riskCard()}
+                {atamaKarti()}
                 {admin && strandedUsers.length > 0 && (
                   <button
                     className="draft-resume stranded-alert"
@@ -2238,7 +2287,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 )}
                 <div className="bottom-note">
                   <ShieldCheck size={15} /> Yetkin kapsamındaki kayıtlar
-                  gösterilir. Örnek kayıtlar demo verisidir.
+                  gösterilir.{(demo || showcase) && <> Örnek kayıtlar demo verisidir.</>}
                 </div>
               </>
             )}
@@ -2528,7 +2577,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           onChange={(e) => setDeptFilter(e.target.value)}
                         >
                           <option value="">Tüm departmanlar</option>
-                          {[...new Set([...proposals.map((p) => p.department), ...(arsiv?.departmanlar || [])])]
+                          {[...new Set([...proposals.map((p) => p.department), ...(arsiv?.departmanlar || [])])].filter(Boolean)
                             .sort((a, b) => a.localeCompare(b, "tr"))
                             .map((x) => (
                               <option key={x}>{x}</option>
@@ -3468,7 +3517,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     role="region"
                     aria-label="Tablo"
                   >
-                    <table>
+                    <table className="kart-tablo">
                       <thead>
                         <tr>
                           <th>Bölüm</th>
@@ -3484,11 +3533,18 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       </thead>
                       <tbody>
                         {state.matrix.map((r) => (
-                          <tr key={r.operation}>
+                          <tr
+                            key={r.operation}
+                            className="tiklanir"
+                            onClick={(e) => {
+                              if (!(e.target as HTMLElement).closest("button")) open("matrix", { ...r, transfer: true });
+                            }}
+                          >
                             <td>
                               <b>{r.operation}</b>
+                              {eksikGorev(r) && <span className="subtle-tag red">Sorumlu bekliyor</span>}
                             </td>
-                            <td>
+                            <td data-baslik="Bağlı müdürlük">
                               {r.directorate || (
                                 <span className="muted">
                                   {users.find((u) => u.id === r.operationOwner)
@@ -3501,11 +3557,12 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                               (k) => (
                                 <td
                                   key={k}
+                                  data-baslik={MATRIS_BASLIK[k]}
                                   className={
                                     inactiveIds.includes(r[k]) ? "overdue" : ""
                                   }
                                 >
-                                  {who(r[k])}
+                                  {r[k] ? who(r[k]) : <span className="overdue">Atanmadı</span>}
                                   {inactiveIds.includes(r[k]) && (
                                     <small className="cell-sub">
                                       Pasif · yeni işler müdürüne gider
@@ -3514,7 +3571,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                                 </td>
                               ),
                             )}
-                            <td>
+                            <td className="islem">
                               <button
                                 className="text-button"
                                 onClick={() =>
@@ -3594,10 +3651,12 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     </button>
                     <button
                       className="secondary"
+                      disabled={!!showcase}
                       onClick={() => setImportOpen(true)}
                     >
                       <Upload size={17} /> Excel'den yükle
                     </button>
+                    {showcase && <small className="muted">Canlı demoda yükleme kapalı.</small>}
                   </div>
                 </div>
                 {importOpen && (
@@ -3632,6 +3691,29 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     </span>
                   </div>
                 )}
+                <div className="segmented" role="tablist" aria-label="Kullanıcılar ekranı">
+                  <button role="tab" aria-selected={kisiSekmesi === "kisiler"} className={kisiSekmesi === "kisiler" ? "active" : ""} onClick={() => setKisiSekmesi("kisiler")}>
+                    Kişiler
+                  </button>
+                  <button
+                    role="tab"
+                    aria-selected={kisiSekmesi === "devirler"}
+                    className={kisiSekmesi === "devirler" ? "active" : ""}
+                    onClick={() => {
+                      setDevirKisi("");
+                      setKisiSekmesi("devirler");
+                    }}
+                  >
+                    Devir geçmişi
+                  </button>
+                </div>
+                {kisiSekmesi === "kisiler" && (() => {
+                  const bulunan = sortedUsers.filter(
+                    (u) =>
+                      !userSearch ||
+                      aramaKatla([u.name, u.username, u.department, u.directorate, ROLES[u.role]].join(" ")).includes(aramaKatla(userSearch)),
+                  );
+                  return (<>
                 <div className="users-toolbar">
                   <div className="search">
                     <Search size={17} />
@@ -3642,7 +3724,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       onChange={(e) => setUserSearch(e.target.value)}
                     />
                   </div>
-                  <span className="muted">{users.length} kullanıcı</span>
+                  <span className="muted" role="status">
+                    {userSearch ? bulunan.length + " / " + users.length + " kullanıcı" : users.length + " kullanıcı"}
+                  </span>
                 </div>
                 <section className="panel">
                   <div
@@ -3651,7 +3735,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     role="region"
                     aria-label="Tablo"
                   >
-                    <table>
+                    <table className="kart-tablo">
                       <thead>
                         <tr>
                           <th>Kullanıcı</th>
@@ -3666,24 +3750,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         </tr>
                       </thead>
                       <tbody>
-                        {sortedUsers
-                          .filter(
-                            (u) =>
-                              !userSearch ||
-                              (
-                                u.name +
-                                " " +
-                                u.username +
-                                " " +
-                                u.department +
-                                " " +
-                                u.directorate +
-                                " " +
-                                ROLES[u.role]
-                              )
-                                .replace(/[\s\S]+/, aramaKatla)
-                                .includes(aramaKatla(userSearch)),
-                          )
+                        {bulunan
                           .map((u) => {
                             const w = workload(u.id);
                             const total = w.proposals + w.actions + w.matrix;
@@ -3703,13 +3770,13 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                                     </span>
                                   </div>
                                 </td>
-                                <td>
+                                <td data-baslik="Departman / müdürlük">
                                   {u.department}
                                   <small>{u.directorate}</small>
                                 </td>
-                                <td>{ROLES[u.role]}</td>
-                                <td>{who(u.manager)}</td>
-                                <td>
+                                <td data-baslik="Rol">{ROLES[u.role]}</td>
+                                <td data-baslik="Yöneticisi">{who(u.manager)}</td>
+                                <td data-baslik="Açık iş">
                                   {total ? (
                                     <>
                                       <b className={!u.active ? "overdue" : ""}>
@@ -3726,7 +3793,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                                     <span className="muted">—</span>
                                   )}
                                 </td>
-                                <td>
+                                <td data-baslik="Hesap">
                                   <span
                                     className={
                                       "subtle-tag " + (!u.active ? "red" : "")
@@ -3739,7 +3806,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                                       : "Pasif"}
                                   </span>
                                 </td>
-                                <td>
+                                <td className="islem">
                                   <button
                                     className="text-button"
                                     onClick={() =>
@@ -3797,6 +3864,17 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                                       İşleri devret
                                     </button>
                                   )}
+                                  {devirli.has(u.id) && (
+                                    <button
+                                      className="text-button"
+                                      onClick={() => {
+                                        setDevirKisi(u.id);
+                                        setKisiSekmesi("devirler");
+                                      }}
+                                    >
+                                      Devirleri
+                                    </button>
+                                  )}
                                 </td>
                               </tr>
                             );
@@ -3805,7 +3883,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     </table>
                   </div>
                 </section>
-                <section
+                </>);
+                })()}
+                {kisiSekmesi === "devirler" && <section
                   className="panel transfer-panel"
                   aria-labelledby="transfer-title"
                 >
@@ -3824,20 +3904,35 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     // Toplu devirler (aynı batch) tek satırda gösterilir.
                     const groups: { key: string; items: any[] }[] = [];
                     for (const t of state.transfers || []) {
+                      if (devirKisi && ![t.from, t.to, ...t.changes.flatMap((c: any) => [c.prev, c.next])].includes(devirKisi)) continue;
                       const key = t.batch || t.id;
                       const g = groups.find((x) => x.key === key);
                       if (g) g.items.push(t);
                       else groups.push({ key, items: [t] });
                     }
+                    const suzgec = devirKisi && (
+                      <div className="info-strip filter-chip">
+                        Yalnız <b>{who(devirKisi)}</b> ile ilgili devirler
+                        <button aria-label="Kişi filtresini kaldır" onClick={() => setDevirKisi("")}>
+                          <X size={15} />
+                        </button>
+                      </div>
+                    );
                     if (!groups.length)
-                      return <p className="muted">Henüz devir yapılmadı.</p>;
+                      return (
+                        <>
+                          {suzgec}
+                          <p className="muted">Henüz devir yapılmadı.</p>
+                        </>
+                      );
                     const kinds: Record<string, string> = {
                       user: "Kullanıcı devri",
                       proposal: "Öneri devri / yönlendirme",
                       bulk: "Toplu devir",
                       matrix: "Matris değişikliği",
                     };
-                    return (
+                    return (<>
+                      {suzgec}
                       <div
                         className="table-scroll"
                         tabIndex={0}
@@ -3869,7 +3964,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                                     {anYaz(t.at)}
                                   </td>
                                   <td>
-                                    {kinds[t.kind] || t.kind}
+                                    {t.merge ? "Bölüm birleştirme" : kinds[t.kind] || t.kind}
                                     <small className="cell-sub">
                                       Yapan: {who(t.actor)}
                                     </small>
@@ -3884,7 +3979,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                                         " → " +
                                         who(t.to)
                                       : t.kind === "matrix"
-                                        ? "Yeni matris sorumluları"
+                                        ? t.merge
+                                          ? t.merge.from + " → " + t.merge.to
+                                          : "Yeni matris sorumluları"
                                         : who(t.from) + " → " + who(t.to)}
                                   </td>
                                   <td>
@@ -3939,9 +4036,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           </tbody>
                         </table>
                       </div>
-                    );
+                    </>);
                   })()}
-                </section>
+                </section>}
               </>
             )}
             {arsiv && ["definitions", "dashboard", "reports"].includes(page) && (
@@ -4136,7 +4233,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
             )}
             <div className="detail-owner">
               <span>
-                <UserRound size={17} /> Sorumlu <b>{who(p.owner)}</b>
+                <UserRound size={17} /> Sorumlu{" "}
+                <b>{p.owner || CLOSED.includes(p.status) || p.status === SAFETY ? who(p.owner) : "Bekleniyor (bölüme atanmadı)"}</b>
               </span>
               <span>
                 <Clock size={16} /> <StageAge p={p} />
@@ -4190,6 +4288,24 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
               {error && !modal && <div className="error">{error}</div>}
               {detailTab === "summary" && (
                 <>
+                  {/* Benzerler en üstte: pencerenin altında kalınca görülmeden karar veriliyordu (kör test, 28 Aralık 2026). */}
+                  {[STAGES[0], STAGES[1]].includes(p.status) &&
+                    (p.author !== user.id || admin) && (
+                      <SimilarPanel
+                        id={p.id}
+                        onOpen={(id) => selectDetail(id)}
+                        onDuplicate={
+                          p.owner === user.id || admin || manager
+                            ? (x) =>
+                                open("duplicate", {
+                                  of: x.id,
+                                  ofTitle: x.title,
+                                  reason: "",
+                                })
+                            : undefined
+                        }
+                      />
+                    )}
                   {(p.coAuthors || []).includes(user.id) && !CLOSED.includes(p.status) && (
                       <div className="info-strip co-author-ask" role="note">
                         <ShieldCheck size={20} />
@@ -4379,23 +4495,6 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       )}
                     </div>
                   )}
-                  {[STAGES[0], STAGES[1]].includes(p.status) &&
-                    (p.author !== user.id || admin) && (
-                      <SimilarPanel
-                        id={p.id}
-                        onOpen={(id) => selectDetail(id)}
-                        onDuplicate={
-                          p.owner === user.id || admin || manager
-                            ? (x) =>
-                                open("duplicate", {
-                                  of: x.id,
-                                  ofTitle: x.title,
-                                  reason: "",
-                                })
-                            : undefined
-                        }
-                      />
-                    )}
                   <BeforeAfter
                     id={p.id}
                     attachments={p.attachments}
@@ -5400,7 +5499,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
             className="modal"
           >
             <div className="modal-heading">
-              <h2 id="modal-title">
+              <h2 id="modal-title" tabIndex={-1}>
                 {
                   {
                     process: "Süreç işlemleri",
@@ -5465,6 +5564,12 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
             </div>
             <form onSubmit={submitModal}>
               <div className="modal-body">
+                {demodaKapali && (
+                  <div className="warning" role="status">
+                    <AlertCircle size={18} />
+                    <span>Canlı demoda kullanıcı ekleme, düzenleme ve şifre işlemleri kapalı; form yalnız incelemek için açılır. Kendi kurulumunda çalışır.</span>
+                  </div>
+                )}
                 {modal.type === "deleteImported" && (
                   <div className="delete-imported">
                     <p>
@@ -6194,9 +6299,13 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           ).length
                         }{" "}
                         açık öneri taşınır. Kapanmış öneriler eski bölüm adıyla
-                        kalır. Bu işlem geri alınamaz.
+                        kalır. Sonradan Kullanıcılar → Devir geçmişi'nden geri alınabilir.
                       </span>
                     </div>
+                    <p className="muted">
+                      İki bölüm tek bölüm olduğunda ya da bir bölüm kapandığında kullanılır. Yanlış eklenen, hiç önerisi olmayan bölümü
+                      Tanımlar → Bölümler'den silebilirsin.
+                    </p>
                     <Field label="Açık öneriler hangi bölüme geçsin? *">
                       <select
                         required
@@ -6215,6 +6324,22 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           ))}
                       </select>
                     </Field>
+                    {draft.to && (
+                      <dl className="score-context" aria-label="Birleştirince ne olur">
+                        <div>
+                          <dt>Listeden kalkan</dt>
+                          <dd>{draft.from}</dd>
+                        </div>
+                        <div>
+                          <dt>Açık önerilerin yeni bölümü</dt>
+                          <dd>{draft.to}</dd>
+                        </div>
+                        <div>
+                          <dt>Yeni bölüm sorumlusu</dt>
+                          <dd>{who(state?.matrix.find((r) => r.operation === draft.to)?.operationOwner || "")}</dd>
+                        </div>
+                      </dl>
+                    )}
                   </>
                 )}
                 {modal.type === "prefs" && edition === "ai" && <McpAccess />}
@@ -6443,16 +6568,11 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         label="Bugün ölçülen tutar (₺) *"
                         hint="Onaylanan kazançla aynı dönem için yazın."
                       >
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.01"
+                        <TutarKutusu
                           required
                           disabled={!draft.result || draft.result === "Kayboldu"}
                           value={draft.amount}
-                          onChange={(e) =>
-                            setDraft({ ...draft, amount: e.target.value })
-                          }
+                          onChange={(v) => setDraft({ ...draft, amount: v })}
                         />
                       </Field>
                     </div>
@@ -6764,10 +6884,19 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       );
                       return affected.length > 0 ? (
                         <div className="transfer-question">
-                          <h3>{affected.length} açık iş etkilenecek</h3>
+                          <h3>
+                            {draft.transfer
+                              ? affected.length + " açık iş yeni sorumluya geçecek"
+                              : affected.filter((p) => p.owner).length + " açık iş şimdiki sorumluda kalacak"}
+                          </h3>
                           <p>
                             Mevcut işler de yeni sorumlulara devredilsin mi?
                           </p>
+                          {affected.some((p) => !p.owner) && (
+                            <p className="muted">
+                              {affected.filter((p) => !p.owner).length} öneri sorumlu bekliyor; kaydedince kendiliğinden yeni sorumluya geçer.
+                            </p>
+                          )}
                           <label>
                             <input
                               type="radio"
@@ -6791,11 +6920,15 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                             Hayır, yalnızca yeni atamalarda uygula
                           </label>
                           <details>
-                            <summary>Etkilenen işleri gör</summary>
+                            <summary>İşleri gör</summary>
                             {affected.map((p) => (
                               <div key={p.id}>
                                 {p.id} · {p.title} ·{" "}
-                                {who(draft[keys[p.status]])}
+                                {draft.transfer || !p.owner ? (
+                                  <b>{who(draft[keys[p.status]])}</b>
+                                ) : (
+                                  <>{who(p.owner)} (şimdiki sorumluda kalır)</>
+                                )}
                               </div>
                             ))}
                           </details>
@@ -6834,9 +6967,10 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           }
                         />
                       </Field>
-                      <Field label="Kullanıcı adı *">
+                      <Field label="Kullanıcı adı *" hint="En az 3 karakter: küçük harf, rakam, nokta, tire. Türkçe harf ve boşluk olmaz.">
                         <input
                           required
+                          title="En az 3 karakter: küçük harf, rakam, nokta, tire"
                           pattern="[a-z0-9._\-]{3,40}"
                           value={draft.username}
                           onChange={(e) =>
@@ -6982,6 +7116,21 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       />{" "}
                       Hesap aktif
                     </label>
+                    {draft.userId && !!draft.active && (
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() =>
+                          open("leave", {
+                            userId: draft.userId,
+                            from: state?.settings?.leaves?.[draft.userId]?.from || "",
+                            to: state?.settings?.leaves?.[draft.userId]?.to || "",
+                          })
+                        }
+                      >
+                        İzin tarihleri gir
+                      </button>
+                    )}
                     {draft.userId &&
                       !draft.active &&
                       (() => {
@@ -7218,7 +7367,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 </button>
                 {modal.type !== "process" && modal.type !== "tempPass" && (
                   <button
-                    disabled={busy}
+                    disabled={busy || demodaKapali}
                     className={
                       ["cancel", "withdraw", "reject", "deleteImported"].includes(
                         modal.type,
@@ -7273,7 +7422,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         </div>
       )}
       {toast && (
-        <div role="status" className={"toast" + (toastWarn ? " warn" : "")}>
+        <div role="status" className={"toast" + (toastWarn ? " warn" : "") + (modal ? " ustte" : "")}>
           {toastWarn ? <AlertCircle size={19} /> : <CheckCircle2 size={19} />}
           {toast}
         </div>
@@ -7680,11 +7829,17 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                   ? `Tüm aksiyonlar kapandı. Kazancı ${kim} girecek, sonra onaya gidecek.`
                   : messages.actionDone;
               }
+          : modal.type === "leave"
+            ? (b: any) =>
+                "İzin tarihleri kaydedildi." +
+                (b.id?.moved ? " " + b.id.moved + " açık iş " + (b.id.to || []).map(who).join(", ") + " kişisine geçti." : "")
+          : modal.type === "matrix"
+            ? (b: any) => (b.id?.havuzdan ? "Atama kaydedildi; bekleyen " + b.id.havuzdan + " öneri yeni sorumlusuna geçti." : "Atama matrisi kaydedildi.")
           : modal.type === "mergeOperation"
             ? (b: any) =>
                 "Bölüm birleştirildi; " +
                 (b.id?.moved ?? 0) +
-                " açık öneri taşındı."
+                " açık öneri taşındı. Devir geçmişinden geri alınabilir."
           : modal.type === "user"
             ? (b: any) =>
                 b.released && b.released.proposals + b.released.actions > 0
@@ -7700,7 +7855,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     if (result?.temp) open("tempPass", result.temp);
     if (result && modal.type === "operation")
       alert(
-        "Bölüm eklendi. Varsayılan atamalar yöneticiye yapıldı; matrisi düzenleyebilirsin.",
+        "Bölüm eklendi. Sorumlularını Atama matrisi'nden gir; o zamana kadar gelen öneriler bekler.",
       );
   }
 }

@@ -9447,3 +9447,257 @@ b.overdue {
     padding: 12px 0;
   }
 }
+
+/* ---- Kör test, 29 Aralık 2026 ---- */
+/* Simgesiz bilgi kutusunda cümle, kalın sözcükleriyle birlikte tek parça akar (esnek kutu onu sütunlara bölüyordu). */
+.info-strip:not(:has(> svg)):not(.filter-chip) {
+  display: block;
+}
+.info-strip:not(:has(> svg)) > b,
+.info-strip:not(:has(> svg)) > span {
+  display: inline;
+}
+/* Pencere açıkken bildirim üstte çıkar; altta Vazgeç ve Kaydet düğmelerini kapatıyordu. */
+.toast.ustte {
+  top: 14px;
+  bottom: auto;
+}
+#modal-title:focus {
+  outline: none;
+}
+.mobile-bottom-nav i {
+  background: #6b4b8a;
+}
+.mobile-create > span {
+  background: #6b4b8a;
+  color: white;
+}
+.alt-demo {
+  display: block;
+  padding: 4px 2px 0;
+  font-size: 12px;
+}
+/* Tablodaki düğmeler her genişlikte görünür: son sütun sağda sabit durur. */
+.kart-tablo td.islem {
+  position: sticky;
+  right: 0;
+  background: white;
+  box-shadow: -8px 0 8px -8px #2c244733;
+  max-width: 210px;
+}
+.kart-tablo tr.row-warning td.islem {
+  background: inherit;
+}
+.kart-tablo tr.tiklanir {
+  cursor: pointer;
+}
+.kart-tablo tr.tiklanir:hover td {
+  background: #faf7fd;
+}
+.kart-tablo .subtle-tag.red {
+  margin-left: 6px;
+}
+/* Telefonda tablo yerine kart. */
+@media (max-width: 760px) {
+  .table-scroll:has(> .kart-tablo) {
+    overflow-x: visible;
+  }
+  .table-scroll:not(.desktop-proposals) table.kart-tablo {
+    display: block;
+    min-width: 0;
+    width: 100%;
+  }
+  .kart-tablo thead {
+    display: none;
+  }
+  .kart-tablo tbody,
+  .kart-tablo tr {
+    display: block;
+  }
+  .kart-tablo tr {
+    border-bottom: 1px solid var(--border);
+    padding: 12px 4px;
+  }
+  .table-scroll:not(.desktop-proposals) .kart-tablo td {
+    display: block;
+    min-width: 0;
+    max-width: none;
+    padding: 4px 8px;
+    border: 0;
+    white-space: normal;
+    text-align: left;
+  }
+  .kart-tablo td[data-baslik]::before {
+    content: attr(data-baslik) ": ";
+    color: #65557a;
+    font-size: 13px;
+  }
+  .kart-tablo td small {
+    display: inline;
+    margin-left: 6px;
+  }
+  .kart-tablo td.islem {
+    position: static;
+    box-shadow: none;
+    background: none;
+  }
+}
+/* Parmakla basılan küçük düğmeler. */
+@media (pointer: coarse) {
+  .kart-tablo td.islem .text-button,
+  .person-chip button,
+  .chip-x {
+    min-height: 40px;
+    min-width: 40px;
+    justify-content: center;
+  }
+}
+.kart-tablo td.islem .text-button {
+  padding: 6px 8px;
+}
+.score-context {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 18px;
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  background: #faf5fe;
+  border-radius: 10px;
+}
+.score-context dt {
+  font-size: 12px;
+  color: #65557a;
+}
+.score-context dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+.maliyet-kalemleri {
+  margin-bottom: 14px;
+}
+.similar-ozet {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: #65557a;
+}
+.bordro-donemi {
+  margin-left: auto;
+}
+/* Tanımlar: ana başlık, tıklanınca açılan alt bölümler. */
+.tanim-grup,
+.tanim-alt {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.tanim-grup > summary,
+.tanim-alt > summary {
+  display: flex;
+  align-items: center;
+  gap: 4px 14px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  cursor: pointer;
+  list-style: none;
+}
+.tanim-grup > summary::-webkit-details-marker,
+.tanim-alt > summary::-webkit-details-marker {
+  display: none;
+}
+.tanim-grup > summary > b {
+  font-size: 17px;
+}
+.tanim-grup > summary > small,
+.tanim-alt > summary > small {
+  color: #65557a;
+  font-size: 13px;
+}
+.tanim-grup > summary > svg,
+.tanim-alt > summary > svg {
+  margin-left: auto;
+  flex-shrink: 0;
+  transition: transform 0.15s;
+}
+.tanim-grup[open] > summary > svg,
+.tanim-alt[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.tanim-grup > .tanim-ic {
+  padding: 0 14px 6px;
+}
+.tanim-alt {
+  background: #fcfaff;
+  margin-bottom: 8px;
+}
+.tanim-alt > summary {
+  padding: 12px 16px;
+}
+.tanim-alt > .tanim-ic > .panel {
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+/* Alt bölümün adı başlık çubuğunda; panelin kendi başlığı yalnız ekran okuyucuya kalır. */
+.tanim-alt > .tanim-ic > .panel > .section-heading h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tanim-grup > summary > svg,
+  .tanim-alt > summary > svg {
+    transition: none;
+  }
+}
+@media (max-width: 760px) {
+  .tanim-grup > .tanim-ic {
+    padding: 0 6px 4px;
+  }
+  /* Seçim kutusu ile açıklaması yan yana sığmıyor, açıklama incecik sütuna düşüyordu. */
+  .tanim-ic .toggle-row:has(> select) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .tanim-ic .toggle-row > select {
+    width: 100%;
+    max-width: none;
+  }
+  .def-items li {
+    flex-wrap: wrap;
+  }
+  .def-items li > input {
+    flex: 1 0 100%;
+  }
+}
+.kayit-durumu {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 13px;
+  color: #65557a;
+  min-height: 34px;
+}
+.uygula-cubugu {
+  margin-top: 14px;
+}
+.uygula-farklar {
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border: 1px solid #edddf8;
+  border-radius: 10px;
+  background: #faf5fe;
+  font-size: 14px;
+}
+.uygula-farklar ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.unit-tags .icon-button {
+  min-width: 32px;
+  min-height: 32px;
+}

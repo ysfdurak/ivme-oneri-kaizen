@@ -12,7 +12,7 @@ const get = (id: string) => s.proposals.find((p: any) => p.id === id);
 const id = call({ action: "create", title: "Raf etiketi düzeni", problem: "Etiketler uzaktan okunmuyor.", solution: "Büyük punto kullan.", operation: "Mal Kabul" }, "calisan");
 call({ action: "accept", id }, "on");
 call({ action: "accept", id }, "operasyon");
-const ekle = (b: any) => call({ action: "addAction", id, owner: "operasyon", title: "Etiket bas", due: "2027-01-15", ...b }, "operasyon");
+const ekle = (b: any) => call({ action: "addAction", id, owner: "operasyon", title: "Etiket bas", due: "2099-01-15", ...b }, "operasyon");
 
 for (const due of ["0001-01-01", "9999-12-31", "2027-02-30", "2027-13-01"])
   assert.throws(() => ekle({ due }), /tarih/, `hedef tarih ${due} reddedilmeli`);

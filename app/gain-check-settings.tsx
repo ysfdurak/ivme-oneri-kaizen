@@ -1,6 +1,7 @@
 "use client";
 // Tanımlar › Kazanç kontrolü: onaylanan kazancın 30/60/90 gün sonra yeniden ölçülmesi. Varsayılan kapalı (kullanıcı kararı).
 import { useState } from "react";
+import TutarKutusu from "./tutar-kutusu";
 import { GAIN_CHECK_DAYS, gainCheckSettings } from "@/lib/gain-check";
 import type { State } from "@/lib/model";
 
@@ -58,15 +59,12 @@ export function GainCheckPanel({
             <span>Kazancın onaylandığı günden kaç gün sonra ölçülsün?</span>
           </label>
           <label className="toggle-row">
-            <input
-              type="number"
-              min={0}
-              step="1"
+            <TutarKutusu
               style={{ width: 120, flex: "0 0 auto" }}
               aria-label="Kontrole girecek en az ilk yıl kazancı"
               value={min}
               disabled={busy}
-              onChange={(e) => setMin(e.target.value)}
+              onChange={setMin}
               onBlur={() => {
                 if (min.trim() === "" || !(Number(min) >= 0)) setMin(String(c.minAmount));
                 else if (Number(min) !== c.minAmount) save({ minAmount: Number(min) });

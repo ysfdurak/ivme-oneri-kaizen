@@ -23,6 +23,9 @@ import {
   MANAGER_ROLES,
   MAX_FORWARDS,
   MIN_METIN,
+  waiting,
+  adDuzelt,
+  adAnahtari,
   MALIYET_KALEMLERI,
   parasal,
   MAX_REVISION_FILES,
@@ -62,6 +65,16 @@ import {
   validateRewardSettings,
 } from "./rewards";
 import { GAIN_CHECK_RESULTS, gainCheckDue, gainCheckSettings, validateGainCheck } from "./gain-check";
+/** Aşama → atama matrisindeki görev. */
+export const MATRIS_GOREVI: Record<string, string> = {
+  [STAGES[0]]: "pre",
+  [STAGES[1]]: "operationOwner",
+  [STAGES[2]]: "operationOwner",
+  [STAGES[3]]: "operationOwner",
+  [STAGES[4]]: "gain",
+  "Kazanç düzeltmesi bekliyor": "gain",
+  [STAGES[6]]: "score",
+};
 /** Pasife alınan kişinin işlerinin otomatik geçişinde devir kaydının nedeni. */
 const LEFT = "Kullanıcı pasife alındı";
 const NOTIFY_KEYS: string[] = NOTIFY_RULES.map((r) => r.key);
@@ -136,7 +149,8 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
   };
   const recordTransfer = (t: Omit<Transfer, "id" | "at" | "actor">) => {
     for (const c of t.changes)
-      if (c.type === "owner" && c.proposalId)
+      if (c.type === "owner" && c.proposalId && c.prev === c.next) continue; // yalnız bölümü değişen kayıt
+      else if (c.type === "owner" && c.proposalId)
         emit({
           type: "transfer",
           proposalId: c.proposalId,
@@ -149,7 +163,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
           proposalId: c.proposalId,
           actionId: c.actionId,
         });
-    if (!t.changes.length) return;
+    if (!t.changes.length && !t.merge) return;
     s.transfers = [
       { id: crypto.randomUUID(), at: now, actor: u.id, ...t },
       ...(s.transfers || []),
@@ -240,6 +254,9 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
               : status === STAGES[6]
                 ? active("score")
                 : "";
+    // Bölümün bu görevine henüz kimse atanmadıysa öneri havuzda bekler (29 Aralık 2026 kararı); yönetici sorumluyu girince
+    // kendiliğinden ona geçer (matrix).
+    if (!id && !CLOSED.includes(status) && MATRIS_GOREVI[status]) return "";
     // Sorumlu pasife alınmışsa iş durmasın: önce onun müdürüne, o da yoksa sistem yöneticisine gider.
     // (Yedek zorunlu değildir; kalıcı çözüm için matriste yeni sorumlu seçilir veya "İşleri devret" kullanılır.)
     if (!CLOSED.includes(status) && id && !validUser(id)) {
@@ -320,7 +337,9 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         status +
         (p.owner
           ? " · " + (us.find((x) => x.id === p.owner)?.name || p.owner)
-          : ""),
+          : CLOSED.includes(status) || status === SAFETY
+            ? ""
+            : " · sorumlu bekleniyor"),
     );
   };
   // Uygulamanın ayrı "başlat / bitir" adımı yok (saha kuralı, 17.12.2026): ilk aksiyon yazılınca uygulama başlar,
@@ -631,15 +650,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       !b.directorate || us.some((x) => x.directorate === b.directorate),
       "Geçerli bir müdürlük seçin.",
     );
-    const keys: any = {
-      [STAGES[0]]: "pre",
-      [STAGES[1]]: "operationOwner",
-      [STAGES[2]]: "operationOwner",
-      [STAGES[3]]: "operationOwner",
-      [STAGES[4]]: "gain",
-      ["Kazanç düzeltmesi bekliyor"]: "gain",
-      [STAGES[6]]: "score",
-    };
+    const keys = MATRIS_GOREVI;
     const affected = s.proposals.filter(
       (p) =>
         p.operation === b.operation &&
@@ -653,6 +664,16 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       score: b.score,
       directorate: b.directorate || r.directorate || "",
     });
+    // Havuzda bekleyenler, seçim ne olursa olsun yeni sorumluya geçer: bekleten zaten sorumlunun olmamasıydı.
+    let havuzdan = 0;
+    for (const p of affected) {
+      if (p.owner) continue;
+      p.owner = ownerFor(p, p.status);
+      if (!p.owner) continue;
+      havuzdan++;
+      log(p, "Bölüme sorumlu atandı: " + nameOf(p.owner));
+      emit({ type: "transfer", proposalId: p.id, text: "Bölüme sorumlu atandı" });
+    }
     if (b.transfer) {
       const changes: TransferChange[] = [];
       for (const p of affected) {
@@ -687,38 +708,58 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
           ? affected.length + " açık iş devredildi."
           : "Açık işler korundu."),
     );
-    return;
+    return { havuzdan } as any;
   }
   if (b.action === "unit") {
     assert(u.role === "admin", "Yetkiniz yok.");
-    const unit = String(b.unit || "").trim();
+    const unit = adDuzelt(b.unit);
     assert(
-      unit.length >= 2 && !s.units.includes(unit),
+      unit.length >= 2 && !s.units.some((x) => adAnahtari(x) === adAnahtari(unit)),
       "Benzersiz bir birim adı yazın.",
     );
-    s.units.push(unit.slice(0, 60));
+    s.units.push(unit);
     audit("Destek birimi eklendi: " + unit);
+    return;
+  }
+  // Yanlış eklenen birim ya da bölüm kalıcı oluyordu (kör test, 29 Aralık 2026).
+  if (b.action === "removeUnit") {
+    assert(u.role === "admin", "Yetkiniz yok.");
+    assert(s.units.includes(b.unit), "Birim bulunamadı.");
+    const n = s.proposals.filter((p) => waiting(p).includes(b.unit)).length;
+    assert(!n, n + " açık öneri bu birimi bekliyor. Önce o beklemeler kapanmalı.");
+    s.units = s.units.filter((x) => x !== b.unit);
+    audit("Destek birimi silindi: " + b.unit);
+    return;
+  }
+  if (b.action === "removeOperation") {
+    assert(u.role === "admin", "Yetkiniz yok.");
+    assert(s.operations.includes(b.operation), "Bölüm bulunamadı.");
+    const n = s.proposals.filter((p) => p.operation === b.operation || p.spread?.operations.includes(b.operation)).length;
+    assert(!n, n + " öneride kullanılan bölüm silinmez. Atama matrisi'nden başka bölümle birleştirin.");
+    assert(
+      !(s.settings?.campaigns || []).some((c) => c.operation === b.operation),
+      "Bölüm bir kampanyada kullanılıyor. Önce kampanyadan çıkarın.",
+    );
+    assert(!Object.values(s.settings?.mergedOperations || {}).includes(b.operation), "Bu bölümle birleştirilmiş bölüm var; silinemez.");
+    s.operations = s.operations.filter((x) => x !== b.operation);
+    s.matrix = s.matrix.filter((r) => r.operation !== b.operation);
+    audit("Bölüm silindi: " + b.operation);
     return;
   }
   if (b.action === "operation") {
     assert(u.role === "admin", "Yetkiniz yok.");
-    const op = String(b.operation || "").trim();
+    const op = adDuzelt(b.operation);
     assert(
-      op.length >= 2 && !s.operations.includes(op),
+      op.length >= 2 && !s.operations.some((x) => adAnahtari(x) === adAnahtari(op)),
       "Benzersiz bölüm adı yazın.",
     );
     if (s.settings?.mergedOperations?.[op]) {
       const { [op]: _eski, ...kalan } = s.settings.mergedOperations;
       s.settings = { ...s.settings, mergedOperations: kalan };
     }
-    s.operations.push(op.slice(0, 60));
-    s.matrix.push({
-      operation: op.slice(0, 60),
-      pre: u.id,
-      operationOwner: u.id,
-      gain: u.id,
-      score: u.id,
-    });
+    s.operations.push(op);
+    // Sorumlular boş gelir ve yöneticide bekleyen iş olarak görünür: ekleyen kişinin yazılması atama yapılmış sanılıyordu.
+    s.matrix.push({ operation: op, pre: "", operationOwner: "", gain: "", score: "" });
     audit("Bölüm eklendi: " + op);
     return;
   }
@@ -733,6 +774,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     );
     const byMatrix = [...STAGES.slice(0, 5), STAGES[6], "Kazanç düzeltmesi bekliyor"];
     let n = 0;
+    const changes: TransferChange[] = [];
     for (const p of s.proposals) {
       if (p.operation !== b.from || CLOSED.includes(p.status)) continue;
       const prev = p.owner;
@@ -747,14 +789,16 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
           b.to +
           (prev !== p.owner ? " · " + nameOf(prev) + " → " + nameOf(p.owner) : ""),
       );
-      if (prev !== p.owner)
-        emit({
-          type: "transfer",
-          proposalId: p.id,
-          prevOwner: prev,
-          text: "Bölüm birleşti: " + b.from + " → " + b.to,
-        });
+      changes.push({ type: "owner", proposalId: p.id, prev, next: p.owner, prevOperation: b.from, nextOperation: b.to });
     }
+    const merge = {
+      from: b.from,
+      to: b.to,
+      row: s.matrix.find((r) => r.operation === b.from),
+      index: s.operations.indexOf(b.from),
+      campaigns: (s.settings?.campaigns || []).filter((c) => c.operation === b.from).map((c) => c.id),
+    };
+    recordTransfer({ kind: "matrix", to: "", reason: "Bölüm birleşti: " + b.from + " → " + b.to, changes, merge });
     s.operations = s.operations.filter((x) => x !== b.from);
     s.matrix = s.matrix.filter((r) => r.operation !== b.from);
     s.settings = {
@@ -814,6 +858,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     }
     // Bugün izinde olanın elindeki açık işler (ayar "müdürüne geçsin" ise).
     let moved = 0;
+    const kime = new Set<string>();
     for (const p of s.proposals) {
       if (CLOSED.includes(p.status) || p.status === "Revizyon bekliyor") continue;
       if (!away(p.owner)) continue;
@@ -822,6 +867,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       if (!next || next === prev) continue;
       p.owner = next;
       moved++;
+      kime.add(next);
       log(p, nameOf(prev) + " izinde olduğu için iş " + nameOf(next) + " kişisine geçti.");
       recordTransfer({
         kind: "proposal",
@@ -831,7 +877,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         changes: [{ type: "owner", proposalId: p.id, prev, next }],
       });
     }
-    return { moved } as any;
+    return { moved, to: [...kime] } as any;
   }
   if (b.action === "reassignUser") {
     // Kullanıcının tüm açık işlerini (öneri sorumluluğu, aksiyonlar, matris görevleri) tek seferde devreder.
@@ -1029,6 +1075,22 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     let reverted = 0,
       skipped = 0;
     for (const t of list) {
+      if (t.merge) {
+        // Bölüm önce geri gelir ki öneriler ona dönebilsin.
+        const m = t.merge;
+        assert(!s.operations.some((x) => adAnahtari(x) === adAnahtari(m.from)), "Aynı adla yeni bir bölüm açılmış; birleştirme geri alınamaz.");
+        s.operations.splice(Math.min(m.index, s.operations.length), 0, m.from);
+        s.matrix.splice(Math.min(m.index, s.matrix.length), 0, m.row);
+        const { [m.from]: _eski, ...kalan } = s.settings?.mergedOperations || {};
+        void _eski;
+        s.settings = {
+          ...(s.settings || {}),
+          mergedOperations: kalan,
+          ...(s.settings?.campaigns
+            ? { campaigns: s.settings.campaigns.map((c) => (m.campaigns.includes(c.id) && c.operation === m.to ? { ...c, operation: m.from } : c)) }
+            : {}),
+        };
+      }
       let r0 = 0,
         s0 = 0;
       for (const c of [...t.changes].reverse()) {
@@ -1085,10 +1147,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       "Tanımları yalnızca sistem yöneticisi değiştirebilir.",
     );
     const o = b.org || {};
-    const clean = (v: any) =>
-      String(v || "")
-        .trim()
-        .slice(0, 80);
+    const clean = (v: any) => adDuzelt(v, 80);
     const levels = {
       division: !!o.levels?.division,
       group: !!o.levels?.group && !!o.levels?.division,
@@ -1109,7 +1168,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       }))
       .filter((d: any) => d.name);
     const unique = (a: { name: string }[]) =>
-      new Set(a.map((x) => x.name)).size === a.length;
+      new Set(a.map((x) => adAnahtari(x.name))).size === a.length;
     assert(
       unique(departments) && unique(directorates) && unique(divisions),
       "Aynı seviyede aynı ad iki kez kullanılamaz.",
@@ -1524,17 +1583,11 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       u.role === "admin",
       "Tanımları yalnızca sistem yöneticisi değiştirebilir.",
     );
-    const list: string[] = [
-      ...new Set<string>(
-        (Array.isArray(b.locations) ? b.locations : [])
-          .map((x: any) =>
-            String(x || "")
-              .trim()
-              .slice(0, 80),
-          )
-          .filter(Boolean),
-      ),
-    ];
+    // Harf ve boşluk farkıyla yazılan ikinci ad eklenmez; ilk yazım kalır.
+    const gorulen = new Set<string>();
+    const list: string[] = (Array.isArray(b.locations) ? b.locations : [])
+      .map((x: any) => adDuzelt(x, 80))
+      .filter((x: string) => x && !gorulen.has(adAnahtari(x)) && gorulen.add(adAnahtari(x)));
     assert(list.length <= 300, "En fazla 300 lokasyon tanımlanabilir.");
     s.settings = { ...(s.settings || {}), locations: list };
     audit("Lokasyon listesi güncellendi: " + list.length + " lokasyon.");

@@ -449,6 +449,10 @@ export const MANAGER_ROLES = ["manager", "director", "gm"];
 export const RAPOR_ROLLERI = ["admin", "operation", ...MANAGER_ROLES];
 export const raporGorur = (u: { id: string; role: string } | null | undefined) =>
   !!u && RAPOR_ROLLERI.includes(u.role);
+/** Tanım adının saklanan yazımı: baştaki, sondaki ve ardışık boşluk atılır. */
+export const adDuzelt = (x: unknown, sinir = 60) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, sinir).trim();
+/** İki ad aynı mı: büyük/küçük harf ve boşluk farkı ayrı ad sayılmaz ("Rampa 3" = "rampa 3", kör test 29 Aralık 2026). */
+export const adAnahtari = (x: unknown) => adDuzelt(x, 200).toLocaleLowerCase("tr");
 /** Zorunlu ya da yazılmışsa denetlenen her metnin en az uzunluğu (kör test, 29 Aralık 2026): gerekçe 3, başlık 5, sorun 10, aksiyon
  * adı 1 karakter istiyordu. Sunucu ve formlar bu tek sayıyı kullanır. */
 export const MIN_METIN = 5;
@@ -630,6 +634,8 @@ export type Transfer = {
   /** Toplu devirde aynı işlemle yapılan devirler aynı batch değerini taşır. */
   batch?: string;
   undone?: { at: string; actor: string; reverted: number; skipped: number };
+  /** Bölüm birleştirmesi: geri almada bölüm, matris satırı ve kampanyalar eski hâline döner. */
+  merge?: { from: string; to: string; row: any; index: number; campaigns: string[] };
 };
 
 /** Anonim önerilerde istemciye giden kayıtta önerenin yerine geçen değer. */

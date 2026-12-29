@@ -23,9 +23,9 @@ async function req(h,body){const r=await h[body?'POST':'GET'](new Request(origin
   assert.equal(sqlite.prepare('SELECT manager FROM users').get().manager,null,'yöneticinin müdürü yok');
   assert.deepEqual([b.state.operations,b.state.units,b.state.matrix],[[],[],[]],'bölüm, destek birimi ve atama yok');
   assert.equal(sqlite.prepare('SELECT department FROM users').get().department,'Yönetim');
-  // İlk bölüm eklenince sorumlusu yönetici olur.
+  // Yeni bölüm sorumlusuz gelir (29 Aralık 2026 kararı): atama yapılana kadar öneriler havuzda bekler.
   [r,b]=await req(command,{action:'operation',version:b.version,operation:'Mal Kabul'});assert.equal(r.status,200,JSON.stringify(b));
-  [r,b]=await req(state);assert.deepEqual(b.state.matrix,[{operation:'Mal Kabul',pre:'admin',operationOwner:'admin',gain:'admin',score:'admin'}]);
+  [r,b]=await req(state);assert.deepEqual(b.state.matrix,[{operation:'Mal Kabul',pre:'',operationOwner:'',gain:'',score:''}]);
   // Kişi aktarımı: Tanımlar'da olmayan departman, seçenek kapalıyken hata; açıkken (Müdürlük sütunuyla) eklenir.
   const kisiler=[{name:'Elif Yılmaz',username:'elif.yilmaz',email:'elif@ornek.test',department:'Depo',role:'Bölüm sorumlusu',manager:'emre.demir',directorate:'Lojistik Müdürlüğü'},{name:'Emre Demir',username:'emre.demir',email:'',department:'Depo',role:'Müdür',manager:''}];
   [r,b]=await req(command,{action:'importUsers',rows:kisiler,dryRun:true});assert.equal(r.status,400);assert.match(b.errors.join(' '),/departman Tanımlar'da yok/);

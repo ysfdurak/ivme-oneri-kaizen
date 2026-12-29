@@ -245,7 +245,9 @@ export function buildMessages(
           [
             head,
             "Numaran: " + p.id,
-            "Ön değerlendirme için " + name(p.owner) + " kişisine iletildi.",
+            p.owner
+              ? "Ön değerlendirme için " + name(p.owner) + " kişisine iletildi."
+              : "Bölümün sorumlusu atanınca değerlendirmeye başlanacak.",
             ...(p.enteredBy ? ["Senin adına giren: " + name(p.enteredBy)] : []),
           ],
           true,
@@ -257,6 +259,12 @@ export function buildMessages(
             "Ekleyen: " + name(p.enteredBy || p.author),
             "Bu öneride yer almadıysan öneriyi açıp kendini çıkarabilirsin.",
           ]);
+        if (!p.owner)
+          for (const y of users.filter((x) => x.role === "admin"))
+            add(y.id, ev, p, "Sorumlusu olmayan bölüme öneri geldi", [
+              head,
+              "Atama matrisi'nden bölümün sorumlularını girince öneri kendiliğinden ona geçer.",
+            ]);
         add(p.owner, ev, p, "Değerlendirmeni bekleyen yeni öneri", [
           head,
           "Öneren: " + (p.anonymous ? "Anonim (adı gizli)" : name(p.author)),
@@ -311,7 +319,8 @@ export function buildMessages(
         break;
       }
       case "safetyDone":
-        for (const a of authors)
+        // Başkası adına bildiren de sonucu öğrenir.
+        for (const a of new Set([...authors, p.enteredBy]))
           add(a, ev, p, "Bildirdiğin riskle ilgilenildi", [
             head,
             "Açıklama: " + (ev.text || "—"),
@@ -591,6 +600,12 @@ export function buildReminders(
   if (!opts.disabled?.includes("overdue"))
     for (const p of proposals) {
       const late = overdueDays(p);
+      // Havuzdaki öneri kimsenin listesinde görünmez; süresi geçince sistem yöneticisine hatırlatılır.
+      if (late && !p.owner) {
+        for (const y of users.filter((x) => x.role === "admin"))
+          slot(y.id)?.own.push({ sort: late, cells: [p.id, p.title, p.status, String(stageDays(p.stageAt)), String(late), "Bölüme sorumlu atanmadı"] });
+        continue;
+      }
       if (!late) continue;
       slot(p.owner)?.own.push({
         sort: late,
