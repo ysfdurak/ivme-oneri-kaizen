@@ -7,6 +7,7 @@ import { graphOturumunuUnut, providerInfo } from "../../../lib/mailer";
 import { epostaGorunum, epostaKaydet } from "../../../lib/kurulum";
 import { enqueue, processOutbox, recentOutbox, tick, ensureSchema } from "../../../lib/outbox";
 import { renderEmail } from "../../../lib/notify";
+import { runSystem } from "../../../lib/system-command";
 import { env } from "cloudflare:workers";
 /** E-posta bildirim yönetimi.
  * GET  (yönetici): sağlayıcı durumu ve son e-postalar (giden kutusu).
@@ -60,6 +61,10 @@ export async function POST(req: Request) {
     return json({ ok: true, ...(await processOutbox(30)) });
   }
   if (b.action === "run") {
+    // İzni bugün başlayanların işleri burada da taşınır. Günlük iş bugünü "yapıldı" diye işaretler; ekran açılışındaki
+    // taşıma (app/api/state) o günü atlar, sabah görevi kurulu kurumda iş izindeki kişide kalırdı (kör test, 29 Aralık 2026).
+    // Hatırlatmalardan önce: gecikme e-postası izindekine değil işi devralana gitsin.
+    await runSystem("main", { action: "applyLeaves" }, null, appUrl(req));
     const loaded = await loadState("main", { secim: isBekleyen((await loadDocs("main", ["settings"])).settings), audit: false });
     if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
     const state = migrateState(loaded.state, await users());

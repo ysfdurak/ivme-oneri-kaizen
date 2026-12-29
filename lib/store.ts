@@ -16,6 +16,8 @@ import { ACIK_ODUL, arsivSemasi, type Kosul } from "./veri/arsiv";
  *   ws_reward(ws, id, pid, ord, rev, data) → ödül başına bir satır (26 Aralık 2026); pid önerisi, ord oluşma sırası
  *   ws_audit(ws, seq, rev, data)   → işlem geçmişi; yalnız eklenir
  *   ws_gone(ws, id, rev)           → silinen önerinin izi (açık sekmeler listeden çıkarsın)
+ *   ws_gonderim(ws, kisi, anahtar, id, at) → yeni önerinin gönderim kimliği: yanıtı kaybolan istek yinelenirse ikinci
+ *                                    kayıt açılmaz, ilk önerinin numarası döner (kör test, 29 Aralık 2026)
  * Durum, bölüm, tarih gibi sütunlar (ws_liste) ve kişi eşlemesi (ws_kisi): lib/veri/arsiv.ts.
  *
  * İş kuralları (lib/workflow.ts → applyCommand) değişmedi: durum bellekte bütün olarak kurulur, işlem uygulanır, sonra
@@ -64,6 +66,9 @@ export async function ensureStore() {
     ),
     d().prepare("CREATE INDEX IF NOT EXISTS ws_reward_pid ON ws_reward (ws, pid)"),
     d().prepare("CREATE INDEX IF NOT EXISTS ws_reward_rev ON ws_reward (ws, rev)"),
+    d().prepare(
+      "CREATE TABLE IF NOT EXISTS ws_gonderim (ws TEXT NOT NULL, kisi TEXT NOT NULL, anahtar TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (ws, kisi, anahtar))",
+    ),
     // İyimser kilidin bekçisi: koşul tutmazsa buraya 0 yazılmaya çalışılır, CHECK hatası bütün toplu yazmayı geri alır.
     d().prepare("CREATE TABLE IF NOT EXISTS ws_guard (ok INTEGER NOT NULL CHECK (ok = 1))"),
   ]);
@@ -93,6 +98,7 @@ export function writeFullStatements(ws: string, state: any, version = 1) {
     d().prepare("DELETE FROM ws_reward WHERE ws=?").bind(ws),
     d().prepare("DELETE FROM ws_audit WHERE ws=?").bind(ws),
     d().prepare("DELETE FROM ws_gone WHERE ws=?").bind(ws),
+    d().prepare("DELETE FROM ws_gonderim WHERE ws=?").bind(ws),
     d()
       .prepare(
         "INSERT INTO workspace (id,data,version) VALUES (?,'',?) ON CONFLICT(id) DO UPDATE SET data='', version=excluded.version",
@@ -370,7 +376,22 @@ export async function loadChanges(ws: string, known: number, odulKisi?: string) 
 /** Okunduğu andan (snap) bu yana değişen satırları yazar. Dönüş:
  *  { ok: true, version }  yazıldı (version: yeni başlık sürümü; hiçbir şey değişmediyse eskisi)
  *  { ok: false }          bir satır bu sırada başkası tarafından değiştirildi; çağıran yeniden okuyup dener */
-export async function saveChanges(ws: string, snap: Snapshot, state: any) {
+export type Gonderim = { kisi: string; anahtar: string; id: string };
+const GONDERIM_OMRU = 7 * 86400000;
+
+/** İstemcinin gönderim kimliği; biçimi tutmayan değer yok sayılır (eski istemci göndermez). */
+export const gonderimAnahtari = (v: unknown) => (typeof v === "string" && /^[\w-]{16,64}$/.test(v) ? v : "");
+
+/** Bu kişinin aynı kimlikle daha önce açtığı önerinin numarası; yoksa null. Kimlik kişiye bağlıdır. */
+export async function gonderilmis(ws: string, kisi: string, anahtar: string): Promise<string | null> {
+  await ensureStore();
+  const r = await d().prepare("SELECT id FROM ws_gonderim WHERE ws=? AND kisi=? AND anahtar=?").bind(ws, kisi, anahtar).first<any>();
+  return r?.id || null;
+}
+
+/** gonderim: yeni önerinin kimliği aynı toplu yazmada kaydedilir. Aynı anda gelen ikinci istek birincil anahtara takılır
+ * (ok: false), çağıran yeniden denerken ilk kaydı bulur. */
+export async function saveChanges(ws: string, snap: Snapshot, state: any, gonderim?: Gonderim) {
   const stmts: D1PreparedStatement[] = [];
   const rev = "(SELECT version FROM workspace WHERE id=?)";
   const guard = (sql: string, ...args: any[]) =>
@@ -471,6 +492,15 @@ export async function saveChanges(ws: string, snap: Snapshot, state: any) {
     );
 
   if (!writes.length) return { ok: true as const, version: snap.version, changed: false };
+  if (gonderim) {
+    const simdi = Date.now();
+    writes.push(
+      d()
+        .prepare("INSERT INTO ws_gonderim (ws,kisi,anahtar,id,at) VALUES (?,?,?,?,?)")
+        .bind(ws, gonderim.kisi, gonderim.anahtar, gonderim.id, simdi),
+      d().prepare("DELETE FROM ws_gonderim WHERE at<?").bind(simdi - GONDERIM_OMRU),
+    );
+  }
   try {
     await d().batch([
       ...stmts,
@@ -501,7 +531,7 @@ export async function reserveNumber(ws: string, nextFromData: number) {
 
 /** Bütün çalışma alanının ve onun yan tablolarının silinmesi (vitrin gece sıfırlaması). */
 export function deleteAllStatements() {
-  return ["workspace", "ws_proposal", "ws_doc", "ws_reward", "ws_audit", "ws_gone"].map((t) => d().prepare(`DELETE FROM ${t}`));
+  return ["workspace", "ws_proposal", "ws_doc", "ws_reward", "ws_audit", "ws_gone", "ws_gonderim"].map((t) => d().prepare(`DELETE FROM ${t}`));
 }
 
 /** Ziyaretçi alanı sayısı (yalnız başlık satırları). */

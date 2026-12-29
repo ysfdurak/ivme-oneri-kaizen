@@ -124,6 +124,7 @@ import { geriBildirimBaslat, olc, olcumBaslat, type OlcumAyari } from "./olcum";
 import { pickRule, rewardText } from "../lib/rewards";
 import { REPORTS } from "../lib/dashboard";
 import { csvText } from "../lib/csv-cell";
+import { gonderimKimligi, type GonderimKimligi } from "../lib/gonderim";
 import { BAGLANTI_HATASI, hataMetni } from "../lib/hata-metni";
 import { sayiAlaniKoru } from "../lib/ortak-arayuz.mjs";
 const NAV = [
@@ -158,6 +159,7 @@ const initialForm = {
   onBehalfOf: "",
   urgent: false,
   alreadyImplemented: false,
+  gonderim: null as GonderimKimligi | null,
 };
 const CATEGORIES = CATEGORY_LIST;
 const draftKey = (userId: string) => "ivme-taslak-" + userId;
@@ -1572,6 +1574,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 ? orgName + " pilot sürümü"
                 : orgName}
           </div>
+        </div>
+        {/* Kısa ekranda menü kayar; ad, çıkış ve dil düğmesi hep görünür (globals.css › .sidebar-hesap). */}
+        <div className="sidebar-hesap">
           <div className="profile">
             <Avatar name={user.name} />
             <div>
@@ -2736,11 +2741,15 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         state.matrix.find((r) => r.operation === form.operation)
                           ?.pre || "",
                       );
+                      const gonderim = gonderimKimligi(form);
+                      setForm((f) => ({ ...f, gonderim }));
                       const result = await command(
-                        { action: "create", ...form },
+                        { action: "create", ...form, gonderim: gonderim.k },
                         true,
                         (b) =>
-                          form.urgent
+                          b.tekrar
+                            ? b.id + " numarasıyla zaten kaydedilmişti; ikinci kez açılmadı."
+                            : form.urgent
                             ? b.id + " numaralı acil risk İSG'ye iletildi."
                             : b.id +
                           " numaralı önerin gönderildi. Ön değerlendirmeyi " +
