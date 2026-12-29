@@ -246,6 +246,30 @@ export const ownerCanChange = (p: Proposal, userId: string) =>
 
 **Test:** `tests/geri-cek.test.ts` (yetki, geçmiş kaydı, dört başlama biçimi, anonim öneride ad sızmaması, İngilizce geçmiş).
 
+## 5f. Kör test kararları (29 Aralık 2026)
+
+Uygulama bütün rollerle elle denendi; çıkan kararların kuralı `lib/workflow.ts` ve `lib/model.ts`'te, testleri `tests/kararlar-29-aralik.test.ts` (kural) ve `tests/ekran/kararlar_testi.py` (ekran, masaüstü ve telefon). Bu bölüm daha önceki belgelerle çelişirse burası geçerlidir.
+
+| Konu | Eskiden | Şimdi | Neden ve bedeli |
+|---|---|---|---|
+| **Raporlar** (`raporGorur`) | Ekip lideri görüyordu | Ekip lideri de görmez | Kişi kırılımı yönetim görünümüdür. Ekip lideri kendi ekibinin önerilerini listeden izler |
+| **Adına öneri** (`canEnterFor`) | Aynı departmandan herkes | Yalnız ekip lideri, yöneticisi olduğu kişi için | Kimin adına yazıldığı belirsiz kalıyordu |
+| **Birlikte öneren** | Onay isteniyordu | Haber gider, kişi kendini çıkarabilir | Onay bekleyen kayıt akışa bir şey katmıyordu |
+| **Yanlış bölüm** (`correct`) | Yönlendirme hakkından düşüyordu | Bölüm ve alan doğrudan düzeltilir | Yanlış seçim ile iş devri aynı şey değildir |
+| **Öneri tipi** (`proposalType`) | Yoktu | Bölüm sorumlusu kabulde seçer | Çalışana formda bir soru daha sormamak için değerlendirene bırakıldı |
+| **Kazanç** (`kazancOku`) | Zaman kazancında da tutar ve maliyet soruluyordu | Parasal değilse yalnız açıklama; parasalsa dört maliyet kalemi, toplam hesaplanır | Uydurma tutar yazılmasın. Bedeli: parasal olmayan iyileştirmenin maliyeti artık izlenmez |
+| **Müdür kazancı değiştirir** (`gainEdit`) | Yalnız geri gönderebiliyordu | Gerekçeyle değiştirir; giren kişiye haber gider, eski tutar `gain.previous`'ta kalır | `gain.by` değişmez, çünkü "giren onaylayamaz" kuralı ona bakar |
+| **Yaygınlaştırma** (`spread`) | Puanlayan kişi tahmin ediyordu | Bölüm sorumlusu uygulanan bölümleri yazar | Puanlama ölçütlerinden biri yaygınlık; verisi yoktu |
+| **Anonim öneri** (`redactProposal`) | Ad gizli, departman açıktı | Departman da gizli | Küçük departmanda departman kişiyi ele verir |
+| **Yeni bölüm** | Sorumlular girilmeden açılamıyordu | Sorumlusuz açılır; öneri havuzda (`owner: ""`) bekler, matris kaydedilince geçer (`havuzdan`) | Öneri kaybolmasın, yanlış kişiye de gitmesin |
+| **Tanımlar** (`app/otomatik-kayit.tsx`) | Her bölümde ayrı Kaydet, geri alma yok | Listeler alandan çıkınca kaydedilir ve geri alınır; puan, ödül ve organizasyon "Uygula" ister | Puan tablosu yarım kaydedilirse o sırada puanlanan öneri yanlış puan alır |
+| **Dosyalar** (`lib/xlsx.ts`) | CSV | Gerçek .xlsx, tutar ve tarih kendi türünde | Yazıcı pakete bağımlı değildir (zip ve XML elle yazılır); biçimlendirme temel düzeydedir |
+| **Raporlarım** (`ws_rapor`) | Tarayıcıda | Hesapta | Başka cihazdan açılmıyordu |
+
+**İşlem hızı:** Ekran önce işlemi gönderiyor, sonra bütün durumu ayrıca istiyordu. Yanıt artık yeni durumu birlikte getirir. `wrangler.jsonc` › `placement: smart` Worker'ı veritabanına yakın çalıştırır; etkisi canlıda ölçülecek.
+
+**Açık kalanlar:** Yönlendirme listesinin müdürlüğe daraltılması, bölüm ile lokasyon uyumu, ön değerlendiricinin geçmişte ne kadar göreceği.
+
 ## 6. Yayın: GitHub → Cloudflare
 
 > ✅ **Doğrulandı (4.12.2026):** Canlı demo Cloudflare Workers + D1'de. Cloudflare DNS'te `ivme` kaydı **Worker** türünde ve **turuncu bulut** (proxy açık). `DURUM.md`'deki eski "VPS, Docker Compose + Caddy" satırı 28.11.2026 kurulum kiti denemesinden kalmıştı; düzeltildi. VPS/Docker yolu yalnız **kurum kurulumu** için geçerli.
@@ -496,6 +520,7 @@ Bu proje hakkında sorulan her soru cevabıyla birlikte: [SORU_BANKASI.md](SORU_
 | 17.12.2026 | 2.2.0 kullanıcı kararları: puan tablosu (tavanlar, basamaklar, A–E sınıfı, sınıfa bağlı ödül ve rozet, eski puanlar "eski tablo"), hızlı kaizen, ödülde kazanç dönemi şartı, iş günü ve tatil listesi, MCP kazanç özetinde ilk yıl tutarı (bölüm 5c) |
 | 17.12.2026 | 2.1.0 yöntem uygunluğu: ödül kuralı en yüksek kademe ve editör uyarısı, ana sayfada ilk yıl onaylı kazanç (aylık dahil), uygulaması süren / biten ayrımı, net kazançta parasal olmayan maliyet, gecikmede takvim günü (bölüm 5b) |
 | 05.12.2026 | 1.2.0: tamamen boş başlangıç (bölüm/birim/atama yok), e-posta ayarı uygulamadan, liste 10 adım, kişileri Microsoft 365'ten getirme, e-posta kalıbı, aktarımda eksik departman ekleme (1.0.3 dalı, 1.1.0'dan sonra birleşti) |
+| 29.12.2026 | Kör test kararları: öneri tipi, bölüm düzeltme, kazancı müdürün değiştirmesi, yaygınlaştırma, sorumlu bekleyen bölüm, Tanımlar'da otomatik kayıt, gerçek Excel dosyaları (bölüm 5f) |
 | 24.12.2026 | Öneren, değerlendirme başlamadan önerisini düzeltir ya da geri çeker (bölüm 5e, IVM-05). Test betiği listesinde olmayan testi yakalar; CI'da tür denetimi ve lint (IVM-08). Ağ sınırı IPv6'da /64 bloğuyla sayılır. Test sayısı, yük ölçümü ve dosya boyu güncellendi |
 | 24.12.2026 (2) | Öneri listesinde durum ve sorumlu tek sütunda, 1280 pikselde yana kaymaz; telefonda Durum panosu sayılarla açılır (IVM-06). Demo adları ayrı sözlükte (`lib/i18n/demo-en.json`): demoda eksiksiz çevrilir, kurumda bölüm adı hiç çevrilmez (IVM-07) |
 

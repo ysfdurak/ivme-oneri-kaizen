@@ -9722,10 +9722,10 @@ b.overdue {
   font-weight: 600;
 }
 @media (max-width: 600px) {
-  .page-heading:has(.buttons) {
+  .page-heading:has(.buttons, .heading-actions) {
     flex-wrap: wrap;
   }
-  .page-heading:has(.buttons) > :first-child {
+  .page-heading:has(.buttons, .heading-actions) > :first-child {
     flex: 1 1 100%;
   }
   .page-heading .buttons {

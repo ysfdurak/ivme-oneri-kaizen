@@ -6,8 +6,28 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ## [Yayınlanmadı]
 
+Kör testte çıkan karar ve hatalar (29 Aralık 2026). Testler: `tests/kararlar-29-aralik.test.ts`, `tests/ekran/kararlar_testi.py`, `tests/tutar.test.ts`, `tests/xlsx.test.ts`, `tests/rapor-yetkisi.test.ts`, `tests/kor-test-saha.test.ts`. / Decisions and fixes from the blind test.
+
+### Eklendi
+- **Öneri tipi:** bölüm sorumlusu kabul ederken seçer (Süreç geliştirme, Sistem, Ekipman ve düzen, Kutu dışı). Liste Tanımlar'dan değişir, raporlarda gruplanır. / Proposal type, chosen by the unit owner on approval.
+- **Yanlış bölümü ya da alanı doğrudan düzeltme:** ön değerlendirici ve bölüm sorumlusu düzeltir, yönlendirme hakkı harcanmaz. / Wrong unit or area can be corrected without using a forward.
+- **Müdür kazancı değiştirebilir:** gerekçe zorunlu; giren kişiye haber gider, eski tutar geçmişte kalır. / Managers can change the gain with a reason.
+- **Yaygınlaştırma:** bölüm sorumlusu önerinin uygulandığı öteki bölümleri yazar; puanlayan kişi bunu ve kazancı pencerenin üstünde görür. / Roll-out units are recorded and shown while scoring.
+- **Sorumlu bekleyen bölüm:** yeni bölüm sorumlusuz açılır; gelen öneri havuzda bekler, yöneticinin ana sayfasında iş olarak görünür, sorumlu atanınca kendiliğinden geçer. / New units may start without owners; proposals wait and move once owners are set.
+- **Bölüm birleştirmede önizleme ve geri alma;** kullanılmayan bölüm ve destek birimi silinebilir. / Unit merge has a preview and undo; unused units can be deleted.
+- **Dosyalar gerçek Excel (.xlsx):** liste, pano, rapor, bordro ve geçici şifreler. Bordroda dönem seçilir, ödenecek ve ödenen ayrı sayfadadır. / Exports are real .xlsx files.
+- **Kaydedilen raporlar hesapta durur,** başka cihazdan da açılır. / Saved reports follow the account.
+- **Tamamlanan öneriye fotoğraf eklenebilir.** / Photos can be added after completion.
+
 ### Değişti
-Kör test kararları (29 Aralık 2026). Testler: `tests/kararlar-29-aralik.test.ts`, `tests/kararlar-19-aralik.test.ts`, `tests/rapor-yetkisi.test.ts`, `tests/kor-test-saha.test.ts`. / Decisions from the blind test.
+- **Tanımlar 7 başlıkta toplandı:** alt bölümler tıklanınca açılır. Listeler kendiliğinden kaydedilir ve geri alınır; puan tablosu, ödül kuralı ve organizasyon değişiklikleri gösterip "Uygula" ile kaydeder, o da geri alınır. / Settings are grouped, auto-saved and undoable; scoring, rewards and organisation use Apply.
+- **Kazanç penceresi:** parasal olmayan kazançta tutar, dönem ve maliyet sorulmaz. Maliyet malzeme, işçilik, yazılım/lisans ve dış hizmet olarak girilir, toplam hesaplanır. Tutarlar binlik ayırıcıyla yazılır. / Non-monetary gains ask only for a description; cost has four items with an automatic total.
+- **Anonim öneride departman da gizli:** liste, detay, arşiv süzgeci, tanınma ve rapor grupları. / Anonymous proposals hide the department too.
+- **Benzer öneri ilk adımda,** kısa açıklaması ve durumuyla görünür; birlikte öneren de ilk adımda seçilir. / Similar proposals appear in the first step.
+- **Atama matrisi ve Kullanıcılar:** işlem düğmeleri hep görünür, telefonda satırlar kart olur; devir geçmişi ayrı sekmede. / Action buttons stay visible; rows become cards on phones.
+- **Aynı ad iki kez eklenemez:** büyük/küçük harf ve boşluk farkı ayrı ad sayılmaz. / Names differing only by case or spaces are rejected.
+- **"Mükerrer öneri" reddi öteki önerinin numarasını ister.** / Rejecting as duplicate requires the other proposal's number.
+- **İşlemden sonra ekran tek istekle yenilenir;** önce işlem, sonra bütün durum ayrı isteniyordu. / Actions return the new state in one request.
 - **Ekip lideri Raporlar'ı görmez:** menü, yönlendirici ve MCP rapor araçları kapandı. / Team leads no longer see Reports.
 - **Başkası adına öneriyi yalnız ekip lideri girer,** o da yöneticisi olduğu çalışan için. Aynı departmandan arkadaş adına girilmez. / Only a team lead can submit on behalf of someone, for their own team.
 - **Ortak önerenden onay istenmez:** eklenen kişiye haber gider, yer almadıysa kendini çıkarır. / Co-proposers are informed, no confirmation step.
@@ -17,6 +37,11 @@ Kör test kararları (29 Aralık 2026). Testler: `tests/kararlar-29-aralik.test.
 
 ### Düzeltildi
 - **Benzer öneri uyarısı kaldırılmış özelliği anlatmıyor:** "onu destekleyebilirsin" diyordu; fikre destek 18 Aralık 2026'da kalkmıştı. Metni `tests/kor-test-saha.test.ts` denetler. / The similar-proposal hint no longer offers the removed "support" action.
+- **Üçüncü yönlendirmede seçilen bölüm korunur;** aynı kişiye ya da bölüme yönlendirme ve değişmeden yeniden gönderme reddedilir. / The chosen unit is kept on the third forward.
+- **Acil risk alanı İş güvenliği olur;** iş güvenliği sorumlusunun e-postası yoksa haber yöneticiye gider. / Urgent risks are filed under Safety and always reach someone.
+- **Son aksiyon kapanınca bekleyen destek birimi işareti de kapanır.** / Closing the last action clears the waiting unit.
+- **Taslak kaybolmaz:** silinen taslak geri alınır, kampanyadan dönünce öneri yerinde kalır, aynı dosya iki kez eklenmez. / Drafts survive navigation and can be restored.
+- **Telefonda pencere açılınca klavye kendiliğinden açılmaz,** bildirim pencerenin altında kalmaz. / The keyboard no longer pops up with dialogs.
 
 ## [2.6.0] - 2026-12-29
 

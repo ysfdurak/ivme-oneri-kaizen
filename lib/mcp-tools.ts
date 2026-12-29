@@ -315,6 +315,8 @@ export async function runTool(
             : "güncel"
           : null,
         hizli_kaizen: !!p.quickKaizen,
+        oneri_tipi: p.proposalType || null,
+        yayginlastirma: p.spread ? { bolumler: p.spread.operations, not: p.spread.note || null } : null,
         ekler: (p.attachments || []).map((x: any) => ({
           ad: x.name,
           tur:

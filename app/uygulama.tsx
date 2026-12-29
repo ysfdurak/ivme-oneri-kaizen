@@ -896,7 +896,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
           : "tasks";
     window.scrollTo({ top: 0, behavior: "instant" });
     // Okunmuş bildirim yeni ekranın üstünde kalmaz; işlemin kendisi ekran değiştirdiyse yeni bildirim durur.
-    if (Date.now() - bildirimSuresi.current.an > 1500) setToast("");
+    if (Date.now() - bildirimSuresi.current.an > 600) setToast("");
     if (p === "new") setFormStep(1);
     setPage(p);
     setMobile(false);

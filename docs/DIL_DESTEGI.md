@@ -29,7 +29,7 @@ Sunucu `app/layout.tsx` içinde `<html lang>` değerini bu sırayla yazar. Taray
 | JSX parçaları | `<b>{n} gün gecikti</b>` | Metin ve sayı çocukları birlikte denenir; değişken kısım tam bir çocuğa denk gelmek zorunda |
 | Birleşik metin | `Kazanç onay tarihi: 2026`, `2026 · Kas · Tamamlanan` | "Etiket: değer" ve ` · ` ile ayrılmış parçalar ayrı ayrı çevrilir |
 
-JSX dışında ekrana çıkan metinler de kapsanır: `alert` / `confirm` pencereleri, form doğrulama mesajları, CSV dışa aktarımlar (`translate(...)` hücre hücre) ve Excel şablonları. Aktarımda İngilizce yazılmış sabitler (`Completed`, `Employee`, `Yes`) `untranslate()` ile Türkçe koduna döner.
+JSX dışında ekrana çıkan metinler de kapsanır: `alert` / `confirm` pencereleri, form doğrulama mesajları, Excel dışa aktarımlar (`translate(...)` hücre hücre) ve Excel şablonları. Aktarımda İngilizce yazılmış sabitler (`Completed`, `Employee`, `Yes`) `untranslate()` ile Türkçe koduna döner.
 
 Sayı ve tarih biçimi `intlLocale()` ile dile göre seçilir (`tr-TR` / `en-GB`); yüzde `pct()` ile yazılır (`%14` / `14%`).
 
