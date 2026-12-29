@@ -79,9 +79,18 @@ with sync_playwright() as p:
         b = t.new_context(viewport={"width": 1280, "height": 900})
         b.add_cookies([{"name": "ivme_lang", "value": dil, "url": adres}])
         s = b.new_page()
+        girisler = []
+        s.on("response", lambda r: girisler.append((r.status, r.request.method)) if "/api/auth" in r.url else None)
         s.route(DIS, lambda r: r.abort())
         s.goto(adres + "/")
         s.locator(".showcase-roles button").nth(4).click()  # müdür: en geniş liste (seçme kutusu da var)
+        try:
+            s.wait_for_selector(".login-wrap", state="detached", timeout=30_000)
+        except Exception:
+            print(f"Rol düğmesine basıldı, giriş olmadı ({dil}). Giriş yanıtları: {girisler}. Ekranda: {s.locator('.login-wrap').inner_text()[:400]!r}")
+            hata += 1
+            b.close()
+            continue
         s.locator("[data-ekran=list]").first.click()
         s.wait_for_selector(".proposals-table .status-owner", timeout=30_000)
         en, kap = s.evaluate("() => { const k = document.querySelector('.desktop-proposals'); return [k.scrollWidth, k.clientWidth]; }")

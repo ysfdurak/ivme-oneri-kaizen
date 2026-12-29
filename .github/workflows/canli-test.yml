@@ -1,0 +1,41 @@
+# Yayından sonra aynı ekran testleri canlı demoya karşı koşar ve işlem hızını ölçer. Elle: Actions > Canlı deneme > Run workflow.
+# Her tarayıcı kendi demo alanını açar; ziyaretçi verisine dokunmaz, ziyaret sayacına yazmaz.
+name: Canlı deneme
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/canli-test.yml', 'tests/ekran/canli_hiz.py']
+permissions:
+  contents: read
+concurrency:
+  group: canli-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  canli:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ADRES: https://ivme.ysfdurak.com
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: pip install 'playwright==1.*' && python3 -m playwright install chromium
+      - name: İşlem hızı
+        run: python3 tests/ekran/canli_hiz.py "$ADRES"
+      - name: Ekran testleri
+        if: ${{ !cancelled() }}
+        run: |
+          sonuc=0
+          for t in kor_test_acil kararlar_testi kayma_testi; do
+            [ -f "tests/ekran/$t.py" ] || { echo "$t bu sürümde yok"; continue; }
+            echo "== $t"; python3 "tests/ekran/$t.py" "$ADRES" || sonuc=1
+          done
+          exit $sonuc
+      - name: İngilizce demoda Türkçe metin
+        if: ${{ !cancelled() }}
+        run: python3 tests/ekran/ekran_testleri.py --adres https://ivme-en.ysfdurak.com --ayar tests/ekran/ekran.json --yalniz turkce
