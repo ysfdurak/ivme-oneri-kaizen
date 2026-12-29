@@ -14,7 +14,7 @@ OLC = """async () => {
   const id = tam.state.proposals.find((x) => x.status === 'Ön değerlendirme').id;
   let v = tam.version;
   // Ekranın gönderdiği sorgunun aynısı: yalnız değişen kayıtlar istenir (uygulama.tsx › durumSorgusu).
-  const sorgu = () => 'v=' + v + (tam.usersVersion ? '&uv=' + encodeURIComponent(tam.usersVersion) : '');
+  const sorgu = () => 'v=' + v + (tam.uv ? '&uv=' + encodeURIComponent(tam.uv) : '');
   const sonuc = [];
   for (let i = 0; i < 20; i++) {
     const birlikte = i % 2 === 1;
