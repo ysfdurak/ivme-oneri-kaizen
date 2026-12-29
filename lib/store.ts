@@ -16,6 +16,7 @@ import { ACIK_ODUL, arsivSemasi, type Kosul } from "./veri/arsiv";
  *   ws_reward(ws, id, pid, ord, rev, data) → ödül başına bir satır (26 Aralık 2026); pid önerisi, ord oluşma sırası
  *   ws_audit(ws, seq, rev, data)   → işlem geçmişi; yalnız eklenir
  *   ws_gone(ws, id, rev)           → silinen önerinin izi (açık sekmeler listeden çıkarsın)
+ *   ws_rapor(ws, kisi, ad, veri, at) → kişinin kaydettiği rapor ayarları (/api/raporlarim)
  *   ws_gonderim(ws, kisi, anahtar, id, at) → yeni önerinin gönderim kimliği: yanıtı kaybolan istek yinelenirse ikinci
  *                                    kayıt açılmaz, ilk önerinin numarası döner (kör test, 29 Aralık 2026)
  * Durum, bölüm, tarih gibi sütunlar (ws_liste) ve kişi eşlemesi (ws_kisi): lib/veri/arsiv.ts.
@@ -66,6 +67,7 @@ export async function ensureStore() {
     ),
     d().prepare("CREATE INDEX IF NOT EXISTS ws_reward_pid ON ws_reward (ws, pid)"),
     d().prepare("CREATE INDEX IF NOT EXISTS ws_reward_rev ON ws_reward (ws, rev)"),
+    d().prepare("CREATE TABLE IF NOT EXISTS ws_rapor (ws TEXT NOT NULL, kisi TEXT NOT NULL, ad TEXT NOT NULL, veri TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (ws, kisi, ad))"),
     d().prepare(
       "CREATE TABLE IF NOT EXISTS ws_gonderim (ws TEXT NOT NULL, kisi TEXT NOT NULL, anahtar TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (ws, kisi, anahtar))",
     ),
@@ -99,6 +101,7 @@ export function writeFullStatements(ws: string, state: any, version = 1) {
     d().prepare("DELETE FROM ws_audit WHERE ws=?").bind(ws),
     d().prepare("DELETE FROM ws_gone WHERE ws=?").bind(ws),
     d().prepare("DELETE FROM ws_gonderim WHERE ws=?").bind(ws),
+    d().prepare("DELETE FROM ws_rapor WHERE ws=?").bind(ws),
     d()
       .prepare(
         "INSERT INTO workspace (id,data,version) VALUES (?,'',?) ON CONFLICT(id) DO UPDATE SET data='', version=excluded.version",
@@ -531,7 +534,7 @@ export async function reserveNumber(ws: string, nextFromData: number) {
 
 /** Bütün çalışma alanının ve onun yan tablolarının silinmesi (vitrin gece sıfırlaması). */
 export function deleteAllStatements() {
-  return ["workspace", "ws_proposal", "ws_doc", "ws_reward", "ws_audit", "ws_gone", "ws_gonderim"].map((t) => d().prepare(`DELETE FROM ${t}`));
+  return ["workspace", "ws_proposal", "ws_doc", "ws_reward", "ws_audit", "ws_gone", "ws_gonderim", "ws_rapor"].map((t) => d().prepare(`DELETE FROM ${t}`));
 }
 
 /** Ziyaretçi alanı sayısı (yalnız başlık satırları). */
@@ -547,4 +550,30 @@ function rows(r: any) {
 
 export function conflictError(e: any) {
   return /constraint|UNIQUE|CHECK/i.test(String(e?.message || e));
+}
+
+/** Kişinin kaydettiği raporlar (en çok 20, eskiden yeniye). Rapor ayarı yalnız sahibine döner. */
+const RAPOR_SINIRI = 20;
+export async function raporlar(ws: string, kisi: string): Promise<any[]> {
+  await ensureStore();
+  const r = await d().prepare("SELECT veri FROM ws_rapor WHERE ws=? AND kisi=? ORDER BY at, ad").bind(ws, kisi).all();
+  return rows(r).map((x: any) => JSON.parse(x.veri));
+}
+export async function raporYaz(ws: string, kisi: string, liste: any[]) {
+  await ensureStore();
+  const simdi = Date.now();
+  await d().batch([
+    ...liste.map((x, i) =>
+      d()
+        .prepare("INSERT INTO ws_rapor (ws,kisi,ad,veri,at) VALUES (?,?,?,?,?) ON CONFLICT(ws,kisi,ad) DO UPDATE SET veri=excluded.veri, at=excluded.at")
+        .bind(ws, kisi, x.name, JSON.stringify(x), simdi + i),
+    ),
+    d()
+      .prepare("DELETE FROM ws_rapor WHERE ws=? AND kisi=? AND ad NOT IN (SELECT ad FROM ws_rapor WHERE ws=? AND kisi=? ORDER BY at DESC, ad DESC LIMIT ?)")
+      .bind(ws, kisi, ws, kisi, RAPOR_SINIRI),
+  ]);
+}
+export async function raporSil(ws: string, kisi: string, ad: string) {
+  await ensureStore();
+  await d().prepare("DELETE FROM ws_rapor WHERE ws=? AND kisi=? AND ad=?").bind(ws, kisi, ad).run();
 }

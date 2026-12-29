@@ -9,7 +9,7 @@ import type { Proposal, User } from "../lib/model";
 import { currency, gainFigures, trGunuIso } from "../lib/model";
 import { kurulumGunu } from "../lib/saat-dilimi.mjs";
 import { REWARD_STATUSES, Reward, rewardText } from "../lib/rewards";
-import { csvText } from "../lib/csv-cell";
+import { excelIndir } from "./excel-indir";
 import { hataMetni } from "../lib/hata-metni";
 
 /** Karar bekleyen ve onaylananlar her zaman eldedir; bunlar büyük kurumda sayfa sayfa gelir. */
@@ -39,17 +39,6 @@ const nextMonth = () => {
   const [y, m] = thisMonth().split("-").map(Number);
   return new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 7);
 };
-
-function download(name: string, rows: (string | number)[][]) {
-  const text = csvText(rows, getLocale() === "en", translate);
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(
-    new Blob([text], { type: "text/csv;charset=utf-8" }),
-  );
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
 
 export default function RewardsPage({
   rewards,
@@ -127,6 +116,7 @@ export default function RewardsPage({
     setOpen(r.id);
     setForm({ total: String(r.total), reason: "", period: thisMonth() });
   };
+  const [listeDonemi, setListeDonemi] = useState(thisMonth());
   const exportPayroll = async () => {
     // Bordro listesi ödenenlerin hepsini içerir: inmemiş sayfalar önce tamamlanır, eksik dosya verilmez.
     let odenen = rewards.filter((r) => r.status === "Ödendi");
@@ -146,36 +136,28 @@ export default function RewardsPage({
         setYukleniyor(false);
       }
     }
-    download("ivme-odul-bordro-" + thisMonth() + ".csv", [
-      [
-        "Ödül no",
-        "Öneri no",
-        "Öneri",
-        "Ad soyad",
-        "Kullanıcı adı",
-        "Departman",
-        "Ödül",
-        "Kişi başı",
-        "Durum",
-        "Bordro dönemi",
-      ],
-      ...[...rewards.filter((r) => r.status === "Onaylandı"), ...odenen]
-        .flatMap((r) =>
-          r.recipients.map((x) => [
-            r.id,
-            r.proposalId,
-            baslik.get(r.proposalId) || "",
-            who(x.userId)?.name || (x.userId === "anonim" ? "Öneren (anonim)" : x.userId),
-            who(x.userId)?.username || "",
-            who(x.userId)?.department || "",
-            r.ruleLabel,
-            rewardText(r.kind, x.value, r.ruleLabel),
-            r.status,
-            r.payrollPeriod || "",
-          ]),
-        ),
-    ]);
-  };
+    // Ödenecekler ile ödenmişler ayrı sayfada: aynı listede duran eski ödeme bordroya ikinci kez girebilirdi (kör test, 29 Aralık 2026).
+    const satirlar = (liste: Reward[], donem: boolean) => [
+      ["Ödül no", "Öneri no", "Öneri", "Ad soyad", "Kullanıcı adı", "Departman", "Ödül", "Ödül türü", "Kişi başı değer", ...(donem ? ["Bordro dönemi"] : [])],
+      ...liste.flatMap((r) =>
+        r.recipients.map((x) => [
+          r.id,
+          r.proposalId,
+          baslik.get(r.proposalId) || "",
+          who(x.userId)?.name || (x.userId === "anonim" ? "Öneren (anonim)" : x.userId),
+          who(x.userId)?.username || "",
+          who(x.userId)?.department || "",
+          r.ruleLabel,
+          r.kind === "salary" ? "Brüt maaş katı" : r.kind === "gift" ? "Hediye / belge" : "Tutar (" + currency() + ")",
+          r.kind === "gift" ? "" : Number(x.value),
+          ...(donem ? [r.payrollPeriod || ""] : []),
+        ]),
+      ),
+    ];
+    excelIndir("ivme-odul-bordro-" + listeDonemi, [
+      { ad: "Ödenecek", satirlar: satirlar(rewards.filter((r) => r.status === "Onaylandı"), false) },
+      { ad: listeDonemi + " ödenen", satirlar: satirlar(odenen.filter((r) => r.payrollPeriod === listeDonemi), true) },
+    ]);  };
 
   return (
     <div className="rewards-page">
@@ -190,6 +172,10 @@ export default function RewardsPage({
             ödülünün tutarını bordro sistemi hesaplar.
           </p>
         </div>
+        <label className="field compact-field bordro-donemi">
+          <span>Liste dönemi</span>
+          <input type="month" max={nextMonth()} value={listeDonemi} onChange={(e) => setListeDonemi(e.target.value || thisMonth())} />
+        </label>
         <button
           className="secondary"
           onClick={exportPayroll}

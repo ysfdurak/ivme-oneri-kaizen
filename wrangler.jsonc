@@ -7,6 +7,9 @@
   "main": "./worker/index.ts",
   "compatibility_date": "2026-05-15",
   "compatibility_flags": ["nodejs_compat"],
+  // Bir istek veritabanına art arda birkaç kez gider. Uygulama ziyaretçinin değil veritabanının yakınında çalışırsa her
+  // gidiş geliş kısalır (kör test, 29 Aralık 2026: kaydetme 1,5-3 sn sürüyordu).
+  "placement": { "mode": "smart" },
   // Kimliksiz D1 bağlaması: ilk "wrangler deploy" veritabanını kendisi oluşturur (otomatik kaynak oluşturma).
   // Tablolar uygulamanın ilk açılışında kurulur (lib/server.ts → ensureBaseSchema).
   "d1_databases": [{ "binding": "DB", "database_name": "ivme-db" }],

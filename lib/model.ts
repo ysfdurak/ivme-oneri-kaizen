@@ -127,6 +127,8 @@ export type Proposal = {
   rejectReason?: string;
   /** Bulunduğu aşamada karar verilmeden kaç kez yönlendirildi (aşama değişince sıfırlanır). */
   forwards?: number;
+  /** Ön değerlendirici işlem yaptı (yönlendirdi ya da bölümü düzeltti): öneren artık geri çekip düzeltemez. */
+  reviewed?: boolean;
   /** Öneriyi çalışan adına giren kişi (bilgisayarı olmayan çalışan için). Öneri ve ödül çalışanındır. */
   enteredBy?: string;
   /** Acil risk: kime iletildi, kim iletti, ilgilenildi mi. */
@@ -157,6 +159,10 @@ export type Proposal = {
   campaign?: string;
   /** Öneri alt sınıfı (sınıfın alt sınıfı tanımlıysa). */
   subcategory?: string;
+  /** Öneri tipi (Tanımlar › proposalTypes): bölüm sorumlusu kabulde seçer (29 Aralık 2026 kararı). */
+  proposalType?: string;
+  /** Yaygınlaştırma: önerinin uygulandığı öteki bölümler. Bölüm sorumlusu yazar, puanlayan görür. Boş liste: yalnız bu bölümde. */
+  spread?: { operations: string[]; note?: string; by: string; at: string };
   /** Eski "fikre destek" kayıtları (18.12.2026'da özellik kaldırıldı). Silinmez, istemciye ve MCP'ye gitmez (endorseView). */
   endorsements?: string[];
   /** Uygulanamadı kapanışının nedeni (NOT_IMPLEMENTED_REASONS) ve açıklaması. */
@@ -443,6 +449,18 @@ export const MANAGER_ROLES = ["manager", "director", "gm"];
 export const RAPOR_ROLLERI = ["admin", "operation", ...MANAGER_ROLES];
 export const raporGorur = (u: { id: string; role: string } | null | undefined) =>
   !!u && RAPOR_ROLLERI.includes(u.role);
+/** Zorunlu ya da yazılmışsa denetlenen her metnin en az uzunluğu (kör test, 29 Aralık 2026): gerekçe 3, başlık 5, sorun 10, aksiyon
+ * adı 1 karakter istiyordu. Sunucu ve formlar bu tek sayıyı kullanır. */
+export const MIN_METIN = 5;
+/** Uygulama maliyetinin kalemleri (29 Aralık 2026 kararı); toplamı program hesaplar. */
+export const MALIYET_KALEMLERI = [
+  ["material", "Malzeme"],
+  ["labor", "İşçilik"],
+  ["software", "Yazılım / lisans"],
+  ["service", "Dış hizmet"],
+] as const;
+/** Kazancın hesabı var mı: yalnız "Parasal" türde tutar, dönem ve maliyet sorulur ve gösterilir. */
+export const parasal = (g?: { type?: string } | null) => g?.type === "Parasal";
 /** Karar verilmeden en çok bu kadar yönlendirilir; sonrakinde karar sorumlunun üstüne geçer. */
 export const MAX_FORWARDS = 2;
 /** Değerlendirme aşamalarında karar verebilecek kişi: rolü uygun olan ya da atama matrisinde bu göreve yazılan.
@@ -554,6 +572,7 @@ export const ownerCanChange = (p: Proposal, userId: string) =>
   p.status === STAGES[0] &&
   (p.author === userId || p.enteredBy === userId) &&
   !p.forwards &&
+  !p.reviewed &&
   !p.stageLog?.length &&
   !(p.comments || []).some(
     (c) => c.actor !== p.author && c.actor !== p.enteredBy && !(p.coAuthors || []).includes(c.actor),
@@ -636,6 +655,8 @@ export function redactProposal<T extends Proposal>(p: T, viewerId: string, autho
   return {
     ...p,
     author: ANON,
+    // Küçük departmanda departman adı kişiyi ele verir (29 Aralık 2026 kararı).
+    department: "",
     owner: r(p.owner),
     history: (p.history || []).map((h: any) => ({ ...h, actor: r(h.actor), text: scrub(h.text) })),
     comments: p.comments?.map((c) => ({ ...c, actor: r(c.actor) })),

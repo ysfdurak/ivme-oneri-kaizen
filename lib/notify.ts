@@ -34,7 +34,8 @@ export type NotifyEvent = {
     | "safetyDone"
     | "notImplemented"
     | "coAuthorLeft"
-    | "cancelled";
+    | "cancelled"
+    | "gainEdited";
   proposalId: string;
   actor: string;
   from?: string;
@@ -86,6 +87,11 @@ export const NOTIFY_RULES = [
     key: "cancelled",
     title: "Öneri iptal edildi",
     to: "Öneren, birlikte önerenler ve bölüm sorumlusu (gerekçeyle)",
+  },
+  {
+    key: "gainEdited",
+    title: "Müdür kazancı değiştirdi",
+    to: "Kazancı giren ve değerlendiren kişi (gerekçeyle)",
   },
   { key: "action", title: "Aksiyon atandı", to: "Aksiyon sorumlusu" },
   {
@@ -277,7 +283,9 @@ export function buildMessages(
         ]);
         break;
       case "safety": {
-        const to = p.safety?.to && who(p.safety.to)?.active !== 0 ? [p.safety.to] : [];
+        // İSG sorumlusunun e-postası yoksa risk kimseye ulaşmıyordu (kör test, 29 Aralık 2026): sistem yöneticilerine gider.
+        const isg = who(p.safety?.to);
+        const to = isg && isg.active !== 0 && isg.email ? [isg.id] : [];
         for (const id of to.length
           ? to
           : users.filter((x) => x.role === "admin").map((x) => x.id))
@@ -323,6 +331,10 @@ export function buildMessages(
             "Açıklama: " + (ev.text || "—"),
             "Düzenleyip tekrar gönderebilirsin.",
           ]);
+        break;
+      case "gainEdited":
+        for (const a of new Set([ev.to, p.evaluator]))
+          add(a, ev, p, "Girdiğin kazanç müdür tarafından değiştirildi", [head, "Açıklama: " + (ev.text || "—")]);
         break;
       case "cancelled":
         for (const a of new Set([...authors, ev.to]))

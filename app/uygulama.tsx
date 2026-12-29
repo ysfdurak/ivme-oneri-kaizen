@@ -67,6 +67,7 @@ import {
   State,
   User,
   money,
+  currency,
   date,
   waiting,
   supportWaits,
@@ -88,6 +89,10 @@ import {
   ownerCanChange,
   canEnterFor,
   raporGorur,
+  trGunuIso,
+  MIN_METIN,
+  MALIYET_KALEMLERI,
+  parasal,
   todayTR,
   workloadOf,
 } from "../lib/model";
@@ -120,10 +125,11 @@ import { useBackButton } from "./use-back-button";
 import { aramaKatla } from "../lib/baslik";
 import { arsivEkle, arsivSorgusu, arsivde, listeSuz, odulEkle } from "../lib/liste";
 import { ArsivNotu, useArsiv, type ArsivIstek } from "./use-arsiv";
+import TutarKutusu from "./tutar-kutusu";
+import { excelIndir } from "./excel-indir";
 import { geriBildirimBaslat, olc, olcumBaslat, type OlcumAyari } from "./olcum";
 import { pickRule, rewardText } from "../lib/rewards";
 import { REPORTS } from "../lib/dashboard";
-import { csvText } from "../lib/csv-cell";
 import { gonderimKimligi, type GonderimKimligi } from "../lib/gonderim";
 import { BAGLANTI_HATASI, hataMetni } from "../lib/hata-metni";
 import { sayiAlaniKoru } from "../lib/ortak-arayuz.mjs";
@@ -143,6 +149,19 @@ const NAV = [
  * Pano, kazanç toplamı, raporlar ve dışa aktarım yönetimin işidir. */
 const TASK_ROLES = ["pre", "gain", "score", "support", "reward"];
 const TASK_NAV = ["tasks", "rewards", "list", "recognition"];
+const maliyetToplami = (k?: Record<string, string | number>) =>
+  Math.round(Object.values(k || {}).reduce<number>((t, v) => t + (Number(v) || 0), 0) * 100) / 100;
+/** Kazanç penceresinde yazılan tutarların ilk yıl neti. */
+const taslakNet = (d: any) =>
+  gainFigures({ amount: Number(d.amount), cost: maliyetToplami(d.costItems), period: d.period }).net;
+/** Kazanç penceresinin başlangıcı. Kalemsiz eski maliyet kaybolmasın diye Malzeme'ye yazılır; kişi dağıtır. */
+const kazancTaslagi = (g?: any) => ({
+  amount: g?.amount || "",
+  period: g?.period || "Yıllık",
+  type: g?.type || "Parasal",
+  explanation: g?.explanation || "",
+  costItems: g?.costItems || (g?.cost ? { material: g.cost } : {}),
+});
 const initialForm = {
   title: "",
   problem: "",
@@ -253,10 +272,11 @@ function TicketRow({
   );
 }
 /** Detaydan eklenen tek dosyayı hazırlar: fotoğraf küçültülür, PDF 500 KB sınırına bakılır. */
+/** Öneri formu ve "sonra" fotoğrafı aynı türleri kabul eder; fotoğraf tarayıcıda JPG'ye çevrilir. */
+const fotografMi = (f: File) =>
+  /^image\/(png|jpeg|webp|heic|heif)$/.test(f.type) || /\.(heic|heif)$/i.test(f.name);
 async function prepareFile(f: File) {
-  const isImage =
-    /^image\/(png|jpeg|webp|heic|heif)$/.test(f.type) ||
-    /\.(heic|heif)$/i.test(f.name);
+  const isImage = fotografMi(f);
   if (!isImage && f.type !== "application/pdf")
     throw Error("Yalnızca fotoğraf veya PDF eklenebilir.");
   if (!isImage && f.size > MAX_ATTACHMENT)
@@ -539,6 +559,13 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   /** Kullanıcının üzerindeki açık iş sayısı: sorumlu olduğu açık öneriler, açık aksiyonları ve matris görevleri. */
   const workload = (id: string) =>
     workloadOf(state?.proposals || [], state?.matrix || [], id);
+  /** Yaygınlaştırmayı bölüm sorumlusu yazar (sunucu aynı kuralı uygular: lib/workflow.ts › spread). */
+  const yaygGirer = (p: Proposal) =>
+    [STAGES[3], STAGES[4], STAGES[5], STAGES[6], "Kazanç düzeltmesi bekliyor"].includes(p.status) &&
+    (user?.role === "admin" ||
+      [p.evaluator, state?.matrix.find((r) => r.operation === p.operation)?.operationOwner].includes(user?.id));
+  const yaygMetni = (p: Proposal) =>
+    p.spread ? p.spread.operations.join(", ") || "Başka bölümde uygulanmadı" : "";
   /** Destek birimini sorumlu seçer; revizyondaki öneri önerende olsa da o seçemez (sunucu aynı kuralı uygular). */
   const canPickUnits = (p: Proposal) =>
     user?.role === "admin" ||
@@ -562,6 +589,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   const selectableOf = (p: Proposal) =>
     !CLOSED.includes(p.status) || (admin && statusFilter === "__imported");
   const [toastWarn, setToastWarn] = useState(false);
+  /** Kaydı süren destek birimi: kutu yanıtı beklemeden işaretlenir. */
+  const [birimBekliyor, setBirimBekliyor] = useState<{ id: string; unit: string; selected: boolean } | null>(null);
   const alert = (m: string, warn = false) => {
     setToast(m);
     setToastWarn(warn);
@@ -579,17 +608,25 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   const usersVersionRef = React.useRef("");
   // Büyük kurumda indirilmemiş eski kayıtların özeti (lib/veri/arsiv.ts); küçük kurumda yoktur.
   const arsivRef = React.useRef<State["arsiv"]>(undefined);
-  async function refresh(force = false) {
+  const durumSorgusu = (force = false) => {
     const known = force ? 0 : versionRef.current;
     const q = new URLSearchParams();
     if (known) q.set("v", String(known));
     if (!force && usersVersionRef.current) q.set("uv", usersVersionRef.current);
     if (known && arsivRef.current) q.set("s", arsivRef.current.sinir);
-    const r = await fetch("/api/state" + (q.size ? "?" + q : ""), {
+    return q.toString();
+  };
+  async function refresh(force = false) {
+    const q = durumSorgusu(force);
+    const r = await fetch("/api/state" + (q ? "?" + q : ""), {
         cache: "no-store",
       }),
       b: any = await r.json();
     if (!r.ok) throw Error(b.error);
+    durumIsle(b);
+  }
+  /** Sunucudan gelen durumu ekrana işler: 30 sn'lik yenileme ve işlem yanıtı (command) aynı yolu kullanır. */
+  function durumIsle(b: any) {
     if (b.users) setUsers(b.users);
     if (b.uv) usersVersionRef.current = b.uv;
     if (b.unchanged) return;
@@ -702,6 +739,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   }, [state, user?.id, user?.mustChange]);
   // Yarım kalan öneri taslağı cihazda kullanıcıya özel saklanır; gönderilince silinir.
   const [draftRestored, setDraftRestored] = useState(false);
+  /** "Temizle ve baştan başla" sonrası geri almak için; yeni bir şey yazılınca düğme kalkar. */
+  const [silinenTaslak, setSilinenTaslak] = useState<typeof initialForm | null>(null);
   useEffect(() => {
     if (!user || user.mustChange) return;
     try {
@@ -734,6 +773,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     } catch {}
     setDraftRestored(false);
   }
+  const kampanyaOncesi = React.useRef<{ category: string; operation: string } | null>(null);
   const hasDraft = !!(form.title || form.problem || form.solution);
   async function auth(action: string) {
     setBusy(true);
@@ -785,7 +825,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
       const r = await fetch("/api/command", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...data, version }),
+          // yenile: değişen kayıtlar aynı yanıtta gelir; kaydetmenin ardından ikinci istek beklenmez (kör test, 29 Aralık 2026).
+          body: JSON.stringify({ ...data, version, yenile: durumSorgusu() }),
         }),
         b: any = await r.json();
       if (!r.ok) {
@@ -794,7 +835,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
       }
       // Ölçüm: yalnızca işlemin adı (ör. "islem:create"); içeriği gönderilmez.
       if (typeof data?.action === "string") olc("olay", "islem:" + data.action);
-      await refresh();
+      if (b.durum) durumIsle(b.durum);
+      else await refresh();
       if (close) setModal(null);
       alert(
         typeof success === "function"
@@ -1120,81 +1162,66 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     setUnitFilter(unit);
   }
   function download() {
-    const rows = [
-      [
-        "Öneri no",
-        "Başlık",
-        "Öneren",
-        "Departman",
-        "Müdürlük",
-        "Bölüm",
-        "Durum",
-        "Sorumlu",
-        "Beklenen birimler",
-        "Destek talep no",
-        "Kampanya",
-        "Anonim",
-        "Kazanç",
-        "Dönem",
-        "Onay",
-        "Puan",
-        "Puan sınıfı",
-        "Hızlı kaizen",
-        "Ret nedeni",
-        "Aşamada geçen gün",
-        "Gecikme (gün)",
-      ],
-      ...filtered.map((p) => [
-        p.id,
-        p.title,
-        who(p.author),
-        p.department,
-        p.directorate,
-        p.operation,
-        p.status,
-        who(p.owner),
-        waiting(p).join(", "),
-        supportWaits(p)
-          .filter((w) => w.ticket)
-          .map((w) => w.unit + ": " + w.ticket)
-          .join(", "),
-        state?.settings?.campaigns?.find((c) => c.id === p.campaign)?.title ||
-          "",
-        p.anonymous ? "Evet" : "",
-        p.gain?.valid ? p.gain.amount : "",
-        p.gain?.period || "",
-        p.gain?.approved ? "Onaylı" : "",
-        p.score?.valid ? p.score.total : "",
-        p.score?.valid
-          ? isLegacyScore(p.score)
-            ? "Eski tablo"
-            : scoreGrade(p.score, scoringOf(state).grades)
-          : "",
-        p.quickKaizen ? "Evet" : "",
-        p.rejectReason || "",
-        CLOSED.includes(p.status) ? "" : stageDays(p.stageAt),
-        overdueDays(p) || "",
-      ]),
-    ];
-    const csv = csvText(rows, getLocale() === "en", translate);
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(
-      new Blob([csv], { type: "text/csv;charset=utf-8" }),
-    );
-    a.download = getLocale() === "en" ? "ivme-suggestions.csv" : "ivme-oneriler.csv";
-    a.click();
-    URL.revokeObjectURL(a.href);
+    const gelir = (p: Proposal) => p.gain?.valid && parasal(p.gain);
+    excelIndir(getLocale() === "en" ? "ivme-suggestions" : "ivme-oneriler", [
+      {
+        ad: "Öneriler",
+        satirlar: [
+          [
+            "Öneri no", "Başlık", "Gönderim tarihi", "Öneren", "Departman", "Müdürlük", "Bölüm", "İyileştirme alanı", "Alt sınıf",
+            "Öneri tipi", "Lokasyon", "Durum", "Sorumlu", "Beklenen birimler", "Destek talep no", "Kampanya", "Anonim",
+            "Kazanç türü", "Kazanç", "Dönem", "Uygulama maliyeti", ...MALIYET_KALEMLERI.map(([, ad]) => ad), "İlk yıl net kazanç", "Onay",
+            "Yaygınlaştırma", "Puan", "Puan sınıfı", "Hızlı kaizen", "Ret nedeni", "Aşamada geçen gün", "Gecikme (gün)",
+          ],
+          ...filtered.map((p) => [
+            p.id,
+            p.title,
+            trGunuIso(p.created),
+            who(p.author),
+            p.department,
+            p.directorate,
+            p.operation,
+            p.category,
+            p.subcategory || "",
+            p.proposalType || "",
+            p.location || "",
+            p.status,
+            who(p.owner),
+            waiting(p).join(", "),
+            supportWaits(p)
+              .filter((w) => w.ticket)
+              .map((w) => w.unit + ": " + w.ticket)
+              .join(", "),
+            state?.settings?.campaigns?.find((c) => c.id === p.campaign)?.title || "",
+            p.anonymous ? "Evet" : "",
+            p.gain?.valid ? p.gain.type : "",
+            gelir(p) ? Number(p.gain.amount) : "",
+            gelir(p) ? p.gain.period : "",
+            p.gain?.valid && (gelir(p) || p.gain.cost > 0) ? Number(p.gain.cost) : "",
+            ...MALIYET_KALEMLERI.map(([k]) => (p.gain?.valid && p.gain.costItems?.[k]) || ""),
+            gelir(p) ? gainFigures(p.gain).net : "",
+            p.gain?.approved ? "Onaylı" : "",
+            yaygMetni(p),
+            p.score?.valid ? Number(p.score.total) : "",
+            p.score?.valid ? (isLegacyScore(p.score) ? "Eski tablo" : scoreGrade(p.score, scoringOf(state).grades)) : "",
+            p.quickKaizen ? "Evet" : "",
+            p.rejectReason || "",
+            CLOSED.includes(p.status) ? "" : stageDays(p.stageAt),
+            overdueDays(p) || "",
+          ]),
+        ],
+        notlar: ["İlk yıl net kazanç: aylık kazancın 12 katı, yıllık ya da tek seferlik kazancın kendisi, eksi maliyet. Yalnız parasal kazançta hesaplanır."],
+      },
+    ]);
   }
   async function attachments(files: FileList | null) {
     if (!files) return;
     setError("");
     const items: { name: string; data: string }[] = [];
     for (const f of Array.from(files)) {
-      const isImage = ["image/png", "image/jpeg", "image/webp"].includes(
-        f.type,
-      );
+      const isImage = fotografMi(f);
       if (!isImage && f.type !== "application/pdf") {
-        setError("Yalnızca fotoğraf (PNG, JPG, WebP) veya PDF eklenebilir.");
+        setError("Yalnızca fotoğraf veya PDF eklenebilir.");
         return;
       }
       if (!isImage && f.size > MAX_ATTACHMENT) {
@@ -1213,15 +1240,24 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         // Telefon fotoğrafları birkaç MB olduğu için tarayıcıda küçültülür ve 500 KB altına indirilir.
         const data = isImage ? await shrinkImage(f) : await readAsDataUrl(f);
         const name = isImage
-          ? f.name.replace(/\.(png|jpe?g|webp)$/i, "") + ".jpg"
+          ? f.name.replace(/\.(png|jpe?g|webp|hei[cf])$/i, "") + ".jpg"
           : f.name;
         items.push({ name, data });
       } catch {
-        setError("Dosya okunamadı. Başka bir dosya dene.");
+        setError(
+          /\.hei[cf]$/i.test(f.name)
+            ? "Bu tarayıcı iPhone'un HEIC fotoğrafını açamıyor. Fotoğrafı JPG olarak kaydedip ekle."
+            : "Dosya okunamadı. Başka bir dosya dene.",
+        );
         return;
       }
     }
     // En fazla 3 dosya: sığmayanlar sessizce atılmaz, adlarıyla söylenir (hata defteri "Fazla seçilen fotoğraflar söylenmeden atıldı").
+    // Aynı dosya ikinci kez eklenmez; üç dosyalık hakkı boşa harcıyordu.
+    const ayni: string[] = [];
+    for (let i = items.length - 1; i >= 0; i--)
+      if ([...form.attachments, ...items.slice(0, i)].some((x) => x.data === items[i].data)) ayni.unshift(...items.splice(i, 1).map((x) => x.name));
+    if (ayni.length) setError("Bu dosya zaten ekli: " + ayni.join(", ") + ".");
     const room = Math.max(0, 3 - form.attachments.length);
     const dropped = items.slice(room).map((x) => x.name);
     if (dropped.length)
@@ -1452,7 +1488,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
             >
               <input
                 type="password"
-                minLength={10}
+                minLength={MIN_METIN}
                 autoComplete="new-password"
                 value={pw.password}
                 onChange={(e) => setPw({ ...pw, password: e.target.value })}
@@ -2253,9 +2289,14 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 >
                   {(() => {
                     // Sayaçlar sayfanın kendi kayıtlarından hesaplanır: İşlerim'de yalnızca senden bekleyen işler.
-                    const base = page === "tasks" ? myTasks : proposals.filter((p) => !arsivde(p, arsiv?.sinir));
+                    const base =
+                      page === "tasks"
+                        ? myTasks
+                        : proposals.filter(
+                            (p) => !arsivde(p, arsiv?.sinir) && listeSuz({ tab: listTab }, user.id, who)(p),
+                          );
                     const eskide = (v: string) =>
-                      page === "tasks" || !arsiv ? 0 : v ? arsiv.durumlar[v] || 0 : arsiv.toplam;
+                      page === "tasks" || !arsiv || listTab !== "all" ? 0 : v ? arsiv.durumlar[v] || 0 : arsiv.toplam;
                     const chips: [string, string][] =
                       page === "tasks"
                         ? [
@@ -2271,14 +2312,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           ]
                         : ([
                             ["", "Tüm öneriler"],
-                            ["Ön değerlendirme", "Ön değerlendirme"],
-                            ["Bölüm değerlendirmesi", "Bölüm değerlendirmesi"],
-                            ["Uygulamada", "Uygulamada"],
-                            ["Kazanç onayı", "Kazanç onayı"],
-                            ["Tamamlandı", "Tamamlandı"],
-                            ["Reddedildi", "Reddedildi"],
-                            [NOT_IMPLEMENTED, NOT_IMPLEMENTED],
-                            [SAFETY, SAFETY],
+                            // Her durum bir düğmede: sayıların toplamı "Tüm öneriler"i verir (kör test). Sıra akışın sırasıdır.
+                            ...["Revizyon bekliyor", ...STAGES.slice(0, 5), "Kazanç düzeltmesi bekliyor", ...STAGES.slice(5), "Reddedildi", NOT_IMPLEMENTED, "İptal edildi", SAFETY].map((x) => [x, x]),
                             ["__late", "Geciken"],
                           ] as [string, string][]).filter(
                             // Kör test: sıfır sayılı süzgeçler gösterilmez (seçili olan hariç).
@@ -2734,10 +2769,6 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         setFormStep(formStep + 1);
                         return;
                       }
-                      const pre = who(
-                        state.matrix.find((r) => r.operation === form.operation)
-                          ?.pre || "",
-                      );
                       const gonderim = gonderimKimligi(form);
                       setForm((f) => ({ ...f, gonderim }));
                       const result = await command(
@@ -2748,10 +2779,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                             ? b.id + " numarasıyla zaten kaydedilmişti; ikinci kez açılmadı."
                             : form.urgent
                             ? b.id + " numaralı acil risk İSG'ye iletildi."
-                            : b.id +
-                          " numaralı önerin gönderildi. Ön değerlendirmeyi " +
-                          pre +
-                          " yapacak.",
+                            : form.onBehalfOf
+                            ? `${b.id} numaralı öneri ${who(form.onBehalfOf)} adına gönderildi. Ön değerlendirmeyi ${who(b.sahip)} yapacak.`
+                            : `${b.id} numaralı önerin gönderildi. Ön değerlendirmeyi ${who(b.sahip)} yapacak.`,
                       );
                       if (result) {
                         clearDraft();
@@ -2794,11 +2824,27 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           <button
                             type="button"
                             onClick={() => {
+                              setSilinenTaslak(form);
                               clearDraft();
                               setForm(initialForm);
                             }}
                           >
                             Temizle ve baştan başla
+                          </button>
+                        </div>
+                      )}
+                      {silinenTaslak && !hasDraft && formStep === 1 && (
+                        <div className="draft-note" role="status">
+                          <FileText size={17} />
+                          <span>Taslak temizlendi.</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setForm(silinenTaslak);
+                              setSilinenTaslak(null);
+                            }}
+                          >
+                            Geri al
                           </button>
                         </div>
                       )}
@@ -2837,12 +2883,15 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                                       const c = activeCampaigns(
                                         state?.settings?.campaigns,
                                       ).find((x) => x.id === e.target.value);
+                                      // Kampanyanın doldurduğu alanlar, vazgeçilince kişinin kendi seçimine döner.
+                                      const once = kampanyaOncesi.current;
+                                      const kendi = form.campaign && once ? once : { category: form.category, operation: form.operation };
+                                      kampanyaOncesi.current = c ? kendi : null;
                                       setForm({
                                         ...form,
                                         campaign: e.target.value,
-                                        category: c?.category || form.category,
-                                        operation:
-                                          c?.operation || form.operation,
+                                        category: c?.category || kendi.category,
+                                        operation: c?.operation || kendi.operation,
                                       });
                                     }}
                                   >
@@ -2898,10 +2947,31 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                               </small>
                             </div>
                           )}
+                          {!form.anonymous && (
+                            <div className="field">
+                              <span>Öneriyi birlikte verdiğin kişiler</span>
+                              <PersonPicker
+                                users={sortedUsers}
+                                value={form.coAuthors}
+                                multiple
+                                max={5}
+                                exclude={[form.onBehalfOf || user.id]}
+                                label="Birlikte öneren"
+                                placeholder="Ad yazmaya başla…"
+                                onChange={(v: string[]) =>
+                                  setForm({ ...form, coAuthors: v })
+                                }
+                              />
+                              <small>
+                                En fazla 5 kişi. Onlar da öneriyi ve durumunu
+                                görür.
+                              </small>
+                            </div>
+                          )}
                           <Field label="Önerine bir başlık ver *">
                             <input
                               required
-                              minLength={5}
+                              minLength={MIN_METIN}
                               maxLength={200}
                               placeholder="Örn. Sevkiyatta yanlış etiketlerin önlenmesi"
                               value={form.title}
@@ -2930,7 +3000,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                                 ))}
                               </select>
                             </Field>
-                            <Field label="İyileştirme alanı *">
+                            {!form.urgent && <Field label="İyileştirme alanı *">
                               <select
                                 required
                                 value={form.category}
@@ -2949,8 +3019,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                                   <option key={x}>{x}</option>
                                 ))}
                               </select>
-                            </Field>
-                            {activeSubs(state, form.category).length > 0 && (
+                            </Field>}
+                            {!form.urgent && activeSubs(state, form.category).length > 0 && (
                               <Field label="Alt sınıf">
                                 <select
                                   value={form.subcategory || ""}
@@ -2997,7 +3067,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           >
                             <textarea
                               required
-                              minLength={10}
+                              minLength={MIN_METIN}
                               maxLength={6000}
                               rows={5}
                               placeholder="Örn. Etiketler elle kontrol edildiği için bazı yanlışlıklar yükleme sırasında fark ediliyor…"
@@ -3007,6 +3077,19 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                               }
                             />
                           </Field>
+                          {/* Aynı fikir varsa çözüm yazılmadan görülsün (kör test, 29 Aralık 2026). */}
+                          {!form.urgent && form.title.trim().length >= MIN_METIN && (
+                            <SimilarPanel
+                              compact
+                              draft={{
+                                title: form.title,
+                                problem: form.problem,
+                                solution: "",
+                                operation: form.operation,
+                                category: form.category,
+                              }}
+                            />
+                          )}
                         </>
                       )}
                       {formStep === 2 && (
@@ -3024,7 +3107,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           <Field label="Çözüm önerin *">
                             <textarea
                               required
-                              minLength={5}
+                              minLength={MIN_METIN}
                               maxLength={6000}
                               rows={6}
                               placeholder="Örn. Yüklemeden önce barkod okutularak etiket ile siparişin eşleşmesi kontrol edilsin…"
@@ -3076,24 +3159,21 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                             <input
                               type="checkbox"
                               checked={!!form.anonymous}
+                              disabled={!form.anonymous && !!(form.onBehalfOf || form.coAuthors.length)}
                               onChange={(e) =>
-                                setForm({
-                                  ...form,
-                                  anonymous: e.target.checked,
-                                  onBehalfOf: e.target.checked
-                                    ? ""
-                                    : form.onBehalfOf,
-                                  coAuthors: e.target.checked
-                                    ? []
-                                    : form.coAuthors,
-                                })
+                                setForm({ ...form, anonymous: e.target.checked })
                               }
                             />
                             <span>
                               <b>Adımı göstermeden gönder (anonim öneri)</b>
+                              {!!(form.onBehalfOf || form.coAuthors.length) && (
+                                <small>
+                                  İlk adımda başka bir kişi seçtin; anonim göndermek için önce o seçimi kaldır.
+                                </small>
+                              )}
                               <small>
-                                Değerlendiriciler ve yöneticiler adını görmez;
-                                departmanın raporlarda görünür. Sen önerini
+                                Değerlendiriciler ve yöneticiler adını ve
+                                departmanını görmez. Sen önerini
                                 takip edersin, bildirim sana gelir. Revizyon
                                 istenirse yine sen düzenlersin. Ödül hak edersen
                                 adın yalnızca ödeme için ödül sorumlusuna (İK)
@@ -3103,27 +3183,6 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                               </small>
                             </span>
                           </label>
-                          {!form.anonymous && (
-                            <div className="field">
-                              <span>Öneriyi birlikte verdiğin kişiler</span>
-                              <PersonPicker
-                                users={sortedUsers}
-                                value={form.coAuthors}
-                                multiple
-                                max={5}
-                                exclude={[form.onBehalfOf || user.id]}
-                                label="Birlikte öneren"
-                                placeholder="Ad yazmaya başla…"
-                                onChange={(v: string[]) =>
-                                  setForm({ ...form, coAuthors: v })
-                                }
-                              />
-                              <small>
-                                En fazla 5 kişi. Onlar da öneriyi ve durumunu
-                                görür.
-                              </small>
-                            </div>
-                          )}
                           <div className="upload">
                             <span className="upload-icon">
                               <Paperclip size={23} />
@@ -3152,7 +3211,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                                 type="file"
                                 multiple
                                 disabled={form.attachments.length >= 3}
-                                accept="image/png,image/jpeg,image/webp,application/pdf"
+                                accept="image/png,image/jpeg,image/webp,image/heic,image/heif,application/pdf"
                                 onChange={async (e) => {
                                   await attachments(e.target.files);
                                   e.target.value = "";
@@ -4054,7 +4113,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
               <div className="detail-person">
                 <Avatar name={who(p.author)} small />
                 <span>
-                  {who(p.author)} · {p.department}
+                  {who(p.author)}
+                  {p.department && <> · {p.department}</>}
                 </span>
               </div>
             </div>
@@ -4096,6 +4156,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 ["history", "Geçmiş"],
               ]
                 // Ön değerlendiricinin işi öneriyi okuyup karar vermektir; sonraki aşamaların sekmeleri ona iş düşerse görünür.
+                // İSG'ye iletilen bildirimde aksiyon, destek ve kazanç adımı yoktur.
+                .filter(([id]) => p.status !== SAFETY || ["summary", "history"].includes(id))
                 .filter(
                   ([id]) =>
                     !preOnly ||
@@ -4165,6 +4227,12 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         {p.subcategory ? " › " + p.subcategory : ""}
                       </b>
                     </div>
+                    {p.proposalType && (
+                      <div>
+                        <small>Öneri tipi</small>
+                        <b>{p.proposalType}</b>
+                      </div>
+                    )}
                     <div>
                       <small>Gönderim tarihi</small>
                       <b>{date(p.created)}</b>
@@ -4757,9 +4825,11 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                   ) : (
                     <div className="empty">
                       <ListChecks />
-                      <h3>Henüz aksiyon eklenmedi</h3>
+                      <h3>{p.quickKaizen ? "Aksiyon planı yok" : "Henüz aksiyon eklenmedi"}</h3>
                       <p>
-                        {(admin || p.owner === user.id) &&
+                        {p.quickKaizen
+                          ? "Öneri zaten uygulanmıştı; bölüm sorumlusu yerinde doğruladı, bu yüzden aksiyon aşaması atlandı."
+                          : (admin || p.owner === user.id) &&
                         p.status === STAGES[2]
                           ? "“Aksiyon” ile yapılacak işi, sorumlusunu ve hedef tarihini ekle. Son aksiyon kapanınca öneri kazanç girişine geçer."
                           : "Aksiyon planı, bölüm değerlendirmesi kabul edildikten sonra oluşturulur."}
@@ -4782,7 +4852,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                   </div>
                   <div className="support-flags">
                     {state?.units.map((unit) => {
-                      const checked = waiting(p).includes(unit);
+                      const bekliyor = birimBekliyor?.id === p.id && birimBekliyor.unit === unit ? birimBekliyor : null;
+                      const checked = bekliyor ? bekliyor.selected : waiting(p).includes(unit);
                       return (
                         <label
                           key={unit}
@@ -4799,14 +4870,11 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                               CLOSED.includes(p.status) ||
                               !canPickUnits(p)
                             }
-                            onChange={(e) =>
-                              command({
-                                action: "supportFlag",
-                                id: p.id,
-                                unit,
-                                selected: e.target.checked,
-                              })
-                            }
+                            onChange={(e) => {
+                              const is = { id: p.id, unit, selected: e.target.checked };
+                              setBirimBekliyor(is);
+                              command({ action: "supportFlag", ...is }).finally(() => setBirimBekliyor(null));
+                            }}
                           />
                           <span className="unit-icon">
                             {unit === "IT" ? (
@@ -4819,7 +4887,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           </span>
                           <b>{unit}</b>
                           <span className="support-flag-state">
-                            {checked ? "Bekleniyor" : "Bekleme yok"}
+                            {bekliyor ? "Kaydediliyor…" : checked ? "Bekleniyor" : "Bekleme yok"}
                           </span>
                         </label>
                       );
@@ -4900,7 +4968,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     <>
                       <div className="gain-hero">
                         <span>
-                          {p.gain.type} kazanım · {p.gain.period}
+                          {p.gain.type} kazanım
+                          {parasal(p.gain) && <> · {p.gain.period}</>}
                         </span>
                         <strong>
                           {p.gain.type === "Parasal"
@@ -4916,18 +4985,31 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         </span>
                       </div>
                       <div className="detail-meta">
-                        <div>
-                          <small>Önce</small>
-                          <b>{p.gain.before}</b>
-                        </div>
-                        <div>
-                          <small>Sonra</small>
-                          <b>{p.gain.after}</b>
-                        </div>
-                        <div>
-                          <small>Uygulama maliyeti</small>
-                          <b>{money(p.gain.cost)}</b>
-                        </div>
+                        {/* Önce / sonra 29 Aralık 2026'da formdan kalktı; eski kayıtlarda görünür. */}
+                        {p.gain.before && (
+                          <div>
+                            <small>Önce</small>
+                            <b>{p.gain.before}</b>
+                          </div>
+                        )}
+                        {p.gain.after && (
+                          <div>
+                            <small>Sonra</small>
+                            <b>{p.gain.after}</b>
+                          </div>
+                        )}
+                        {(parasal(p.gain) || p.gain.cost > 0) && (
+                          <div>
+                            <small>Uygulama maliyeti</small>
+                            <b>{money(p.gain.cost)}</b>
+                            {p.gain.costItems &&
+                              MALIYET_KALEMLERI.filter(([k]) => p.gain.costItems[k]).map(([k, ad]) => (
+                                <small key={k}>
+                                  {ad}: {money(p.gain.costItems[k])}
+                                </small>
+                              ))}
+                          </div>
+                        )}
                         {p.gain.type === "Parasal" && (
                           <>
                             <div>
@@ -4993,7 +5075,14 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           </summary>
                           {p.gain.previous.map((g: any, i: number) => (
                             <p key={i}>
-                              {money(g.amount)} · {g.period} · {g.explanation}
+                              {parasal(g) ? (
+                                <>
+                                  {money(g.amount)} · {g.period}
+                                </>
+                              ) : (
+                                g.type
+                              )}{" "}
+                              · {g.explanation}
                               {g.check && (
                                 <> · Kontrol sonucu: {g.check.result}</>
                               )}
@@ -5010,6 +5099,33 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         Uygulama tamamlandığında ölçüm ve hesaplamalar
                         kaydedilir.
                       </p>
+                    </div>
+                  )}
+                  {p.gain?.editedBy && (
+                    <div className="text-section">
+                      <h3>Müdür kazancı değiştirdi</h3>
+                      <p>{p.gain.editedBy.reason}</p>
+                      <p className="muted">
+                        {who(p.gain.editedBy.by)} · {gunYaz(p.gain.editedBy.at)}
+                      </p>
+                    </div>
+                  )}
+                  {(p.spread || yaygGirer(p)) && (
+                    <div className="text-section">
+                      <h3>Yaygınlaştırma</h3>
+                      <p>
+                        {yaygMetni(p) ||
+                          "Henüz yazılmadı. Öneri başka bölümlerde de uygulandıysa puanlamadan önce yaz."}
+                      </p>
+                      {p.spread?.note && <p className="muted">{p.spread.note}</p>}
+                      {yaygGirer(p) && (
+                        <button
+                          className="secondary"
+                          onClick={() => open("spread", { operations: p.spread?.operations || [], note: p.spread?.note || "" })}
+                        >
+                          {p.spread ? "Yaygınlaştırmayı düzelt" : "Uygulandığı bölümleri yaz"}
+                        </button>
+                      )}
                     </div>
                   )}
                   {p.score && (
@@ -5100,7 +5216,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       <button
                         disabled={busy}
                         className="primary"
-                        onClick={() => open("accept", { note: "" })}
+                        onClick={() => open("accept", { note: "", proposalType: p.proposalType || "" })}
                       >
                         <Check size={16} /> Kabul et
                       </button>
@@ -5121,14 +5237,21 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       <button
                         className="secondary"
                         onClick={() =>
-                          open("forward", {
-                            operation: p.operation,
-                            reason: "",
-                          })
+                          open("forward", { operation: "", reason: "" })
                         }
                       >
                         Yönlendir
                       </button>
+                      {p.status === STAGES[0] && (
+                        <button
+                          className="secondary"
+                          onClick={() =>
+                            open("correct", { operation: p.operation, category: p.category })
+                          }
+                        >
+                          Bölümü / alanı düzelt
+                        </button>
+                      )}
                       <button
                         className="secondary"
                         onClick={() => open("safety", { reason: "" })}
@@ -5177,18 +5300,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     <button
                       className="primary"
                       onClick={() =>
-                        open(
-                          "gain",
-                          p.gain || {
-                            amount: 0,
-                            cost: 0,
-                            period: "Yıllık",
-                            type: "Parasal",
-                            before: "",
-                            after: "",
-                            explanation: "",
-                          },
-                        )
+                        open("gain", kazancTaslagi(p.gain))
                       }
                     >
                       Kazanç gir <TrendingUp size={16} />
@@ -5235,6 +5347,14 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     >
                       Kazancı onayla <Check size={16} />
                     </button>
+                    {!p.gain?.evaluatorPending && (
+                      <button
+                        className="secondary"
+                        onClick={() => open("gainEdit", { ...kazancTaslagi(p.gain), reason: "" })}
+                      >
+                        Kazancı değiştir
+                      </button>
+                    )}
                     <button
                       className="secondary"
                       onClick={() => open("gainReturn", { reason: "" })}
@@ -5285,6 +5405,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                   {
                     process: "Süreç işlemleri",
                     accept: "Öneriyi kabul et",
+                    correct: "Bölümü ya da alanı düzelt",
+                    spread: "Yaygınlaştırma",
+                    gainEdit: "Kazancı değiştir",
                     reports: "Durum panosu raporları",
                     org: "Kurum / birim adı",
                     reassign: "Kullanıcının işlerini devret",
@@ -5508,6 +5631,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           <>
                             <Field label="Yeni bölüm">
                               <select
+                                required
                                 value={draft.operation}
                                 onChange={(e) =>
                                   setDraft({
@@ -5516,23 +5640,28 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                                   })
                                 }
                               >
-                                {state?.operations.map((x) => (
+                                <option value="" disabled>
+                                  Bölüm seç
+                                </option>
+                                {state?.operations.filter((x) => x !== p?.operation).map((x) => (
                                   <option key={x}>{x}</option>
                                 ))}
                               </select>
                             </Field>
-                            <div className="info-strip">
-                              Yeni sorumlu:{" "}
-                              {who(
-                                state?.matrix.find(
-                                  (r) => r.operation === draft.operation,
-                                )?.[
-                                  p?.status === STAGES[0]
-                                    ? "pre"
-                                    : "operationOwner"
-                                ] || "",
-                              )}
-                            </div>
+                            {draft.operation && (
+                              <div className="info-strip">
+                                Yeni sorumlu:{" "}
+                                {who(
+                                  state?.matrix.find(
+                                    (r) => r.operation === draft.operation,
+                                  )?.[
+                                    p?.status === STAGES[0]
+                                      ? "pre"
+                                      : "operationOwner"
+                                  ] || "",
+                                )}
+                              </div>
+                            )}
                           </>
                         )}
                       </>
@@ -5556,9 +5685,13 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           (v) => setDraft({ ...draft, owner: v }),
                           false,
                           // Kazanç onayında kazancı giren kişi listede görünmez (sunucu da reddeder)
-                          modal.type === "transfer" && p?.status === STAGES[5]
-                            ? (x) => x.id !== p?.gain?.by
-                            : undefined,
+                          // Genel müdüre günlük iş devredilmez; şimdiki sorumlu da seçenek değildir.
+                          modal.type === "transfer"
+                            ? (x) =>
+                                x.id !== p?.owner &&
+                                x.role !== "gm" &&
+                                (p?.status !== STAGES[5] || x.id !== p?.gain?.by)
+                            : (x) => x.role !== "gm",
                         )}
                       </Field>
                     )}
@@ -5580,6 +5713,18 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         </select>
                       </Field>
                     )}
+                    {modal.type === "reject" && draft.reasonCode === "Mükerrer öneri" && (
+                      <Field label="Hangi önerinin tekrarı? *" hint="Öneri numarası. İki öneri birbirine bağlanır.">
+                        <input
+                          required
+                          pattern="\s*[A-Za-z]{2}-\d{4}-\d{3,}\s*"
+                          title="KZ-2026-0014 biçiminde"
+                          placeholder="KZ-2026-0014"
+                          value={draft.of || ""}
+                          onChange={(e) => setDraft({ ...draft, of: e.target.value.toUpperCase() })}
+                        />
+                      </Field>
+                    )}
                     <Field
                       label={
                         modal.type === "reject"
@@ -5597,7 +5742,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       <textarea
                         rows={3}
                         required
-                        minLength={3}
+                        minLength={MIN_METIN}
                         value={draft.reason}
                         onChange={(e) =>
                           setDraft({ ...draft, reason: e.target.value })
@@ -5629,7 +5774,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       <textarea
                         rows={2}
                         required
-                        minLength={3}
+                        minLength={MIN_METIN}
                         value={draft.reason}
                         onChange={(e) =>
                           setDraft({ ...draft, reason: e.target.value })
@@ -5730,6 +5875,62 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       </label>
                     </fieldset>
                   )}
+                {modal.type === "correct" && p && (
+                  <>
+                    <Field label="Bölüm *">
+                      <select value={draft.operation} onChange={(e) => setDraft({ ...draft, operation: e.target.value })}>
+                        {state?.operations.map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </select>
+                    </Field>
+                    <Field label="İyileştirme alanı *">
+                      <select value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })}>
+                        {[...new Set([p.category, ...activeNames(state, "categories")])].map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </select>
+                    </Field>
+                    <div className="info-strip">
+                      Düzeltme geçmişte görünür, yönlendirme sayılmaz. Yeni bölümün ön değerlendiricisi başka biriyse öneri ona geçer.
+                    </div>
+                  </>
+                )}
+                {modal.type === "spread" && p && (
+                  <>
+                    <fieldset className="radio-group">
+                      <legend>Öneri başka hangi bölümlerde uygulandı?</legend>
+                      {state?.operations.filter((x) => x !== p.operation).map((x) => (
+                        <label className="checkbox-line" key={x}>
+                          <input
+                            type="checkbox"
+                            checked={draft.operations.includes(x)}
+                            onChange={(e) =>
+                              setDraft({
+                                ...draft,
+                                operations: e.target.checked
+                                  ? [...draft.operations, x]
+                                  : draft.operations.filter((y: string) => y !== x),
+                              })
+                            }
+                          />
+                          {x}
+                        </label>
+                      ))}
+                    </fieldset>
+                    <div className="info-strip">
+                      Puanlayan kişi yaygınlığı buna göre puanlar. Hiçbirini seçmezsen “başka bölümde uygulanmadı” olarak kaydedilir.
+                    </div>
+                    <Field label="Not (isteğe bağlı)">
+                      <textarea
+                        rows={2}
+                        maxLength={500}
+                        value={draft.note || ""}
+                        onChange={(e) => setDraft({ ...draft, note: e.target.value })}
+                      />
+                    </Field>
+                  </>
+                )}
                 {modal.type === "accept" && p && (
                   <>
                     <div className="info-strip">
@@ -5756,6 +5957,22 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         </>
                       )}
                     </div>
+                    {p.status === STAGES[1] && (
+                      <Field label="Öneri tipi *" hint="Raporlarda dağılımı görülür. Liste Tanımlar'dan yönetilir.">
+                        <select
+                          required
+                          value={draft.proposalType || ""}
+                          onChange={(e) => setDraft({ ...draft, proposalType: e.target.value })}
+                        >
+                          <option value="" disabled>
+                            Tip seç
+                          </option>
+                          {activeNames(state, "proposalTypes").map((x) => (
+                            <option key={x}>{x}</option>
+                          ))}
+                        </select>
+                      </Field>
+                    )}
                     {p.status === STAGES[0] && (
                       <DuplicateGate
                         id={p.id}
@@ -5784,6 +6001,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     <Field label="Yapılacak iş *">
                       <input
                         required
+                        minLength={MIN_METIN}
                         maxLength={200}
                         value={draft.title}
                         onChange={(e) =>
@@ -6012,7 +6230,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       <textarea
                         rows={3}
                         required
-                        minLength={3}
+                        minLength={MIN_METIN}
                         value={draft.reason}
                         onChange={(e) =>
                           setDraft({ ...draft, reason: e.target.value })
@@ -6065,7 +6283,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         <textarea
                           rows={2}
                           required
-                          minLength={3}
+                          minLength={MIN_METIN}
                           maxLength={1000}
                           value={draft.reason || ""}
                           onChange={(e) =>
@@ -6119,7 +6337,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       <textarea
                         rows={2}
                         required
-                        minLength={3}
+                        minLength={MIN_METIN}
                         maxLength={1000}
                         value={draft.reason || ""}
                         onChange={(e) =>
@@ -6162,7 +6380,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           <textarea
                             rows={3}
                             required
-                            minLength={3}
+                            minLength={MIN_METIN}
                             maxLength={1000}
                             value={draft.reason}
                             onChange={(e) =>
@@ -6179,7 +6397,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                   <Field label="Değişiklik gerekçesi *">
                     <textarea
                       required
-                      minLength={3}
+                      minLength={MIN_METIN}
                       rows={2}
                       value={draft.reason}
                       onChange={(e) =>
@@ -6241,7 +6459,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     <Field label="Nasıl ölçtün? *">
                       <textarea
                         required
-                        minLength={10}
+                        minLength={MIN_METIN}
                         maxLength={1000}
                         rows={3}
                         value={draft.note}
@@ -6253,130 +6471,122 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     </Field>
                   </>
                 )}
-                {modal.type === "gain" && (
+                {["gain", "gainEdit"].includes(modal.type) && (
                   <>
-                    <div className="two-col">
-                      <Field label="Kazanç türü">
-                        <select
-                          value={draft.type}
-                          onChange={(e) =>
-                            setDraft({
-                              ...draft,
-                              type: e.target.value,
-                              amount:
-                                e.target.value === "Parasal" ? draft.amount : 0,
-                            })
-                          }
-                        >
-                          {[
-                            ...activeNames(state, "gainTypes"),
-                            // Düzeltilen kazancın türü pasife alınmışsa yine görünsün.
-                            ...(draft.type &&
-                            !activeNames(state, "gainTypes").includes(
-                              draft.type,
-                            )
-                              ? [draft.type]
-                              : []),
-                          ].map((x) => (
-                            <option key={x}>{x}</option>
-                          ))}
-                        </select>
-                      </Field>
-                      <Field label="Hesaplama dönemi">
-                        <select
-                          value={draft.period}
-                          onChange={(e) =>
-                            setDraft({ ...draft, period: e.target.value })
-                          }
-                        >
-                          {["Tek seferlik", "Aylık", "Yıllık"].map((x) => (
-                            <option key={x}>{x}</option>
-                          ))}
-                        </select>
-                      </Field>
-                    </div>
-                    <div className="two-col">
-                      <Field label="Kazanç tutarı (₺)">
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          disabled={draft.type !== "Parasal"}
-                          value={draft.amount}
-                          required
-                          onChange={(e) =>
-                            setDraft({ ...draft, amount: e.target.value })
-                          }
-                        />
-                      </Field>
-                      <Field
-                        label="Uygulama maliyeti (₺)"
-                        hint={
-                          "Malzeme, işçilik, dış hizmet; yoksa 0." +
-                          (draft.type === "Parasal" && Number(draft.amount) > 0
-                            ? " İlk yıl net: " +
-                              money(
-                                gainFigures({
-                                  amount: Number(draft.amount),
-                                  cost: Number(draft.cost),
-                                  period: draft.period,
-                                }).net,
-                              )
-                            : "")
-                        }
+                    <Field label="Kazanç türü">
+                      <select
+                        value={draft.type}
+                        onChange={(e) => setDraft({ ...draft, type: e.target.value })}
                       >
-                        <input
-                          type="number"
-                          min={0}
-                          step="0.01"
-                          value={draft.cost}
-                          required
-                          onChange={(e) =>
-                            setDraft({ ...draft, cost: e.target.value })
-                          }
-                        />
-                      </Field>
-                      <Field label="Önceki değer *">
-                        <input
-                          value={draft.before}
-                          required
-                          onChange={(e) =>
-                            setDraft({ ...draft, before: e.target.value })
-                          }
-                        />
-                      </Field>
-                      <Field label="Sonraki değer *">
-                        <input
-                          value={draft.after}
-                          required
-                          onChange={(e) =>
-                            setDraft({ ...draft, after: e.target.value })
-                          }
-                        />
-                      </Field>
-                    </div>
-                    <Field label="Hesaplama / ölçüm açıklaması *">
+                        {/* Düzeltilen kazancın türü pasife alınmışsa yine görünsün. */}
+                        {[...new Set([...activeNames(state, "gainTypes"), draft.type])].map((x) => (
+                          <option key={x}>{x}</option>
+                        ))}
+                      </select>
+                    </Field>
+                    {parasal(draft) ? (
+                      <>
+                        <div className="two-col">
+                          <Field label={"Kazanç tutarı (" + currency() + ") *"}>
+                            <TutarKutusu
+                              required
+                              value={draft.amount}
+                              onChange={(v) => setDraft({ ...draft, amount: v })}
+                            />
+                          </Field>
+                          <Field label="Hesaplama dönemi">
+                            <select
+                              value={draft.period}
+                              onChange={(e) => setDraft({ ...draft, period: e.target.value })}
+                            >
+                              {["Tek seferlik", "Aylık", "Yıllık"].map((x) => (
+                                <option key={x}>{x}</option>
+                              ))}
+                            </select>
+                          </Field>
+                        </div>
+                        <fieldset className="radio-group maliyet-kalemleri">
+                          <legend>{"Uygulama maliyeti (" + currency() + ")"}</legend>
+                          <div className="two-col">
+                            {MALIYET_KALEMLERI.map(([k, ad]) => (
+                              <Field label={ad} key={k}>
+                                <TutarKutusu
+                                  placeholder="0"
+                                  value={draft.costItems?.[k] ?? ""}
+                                  onChange={(v) =>
+                                    setDraft({ ...draft, costItems: { ...draft.costItems, [k]: v } })
+                                  }
+                                />
+                              </Field>
+                            ))}
+                          </div>
+                          <p className="muted">
+                            {"Toplam maliyet: " + money(maliyetToplami(draft.costItems))}
+                            {Number(draft.amount) > 0 && " · İlk yıl net: " + money(taslakNet(draft))}
+                          </p>
+                        </fieldset>
+                        {Number(draft.amount) > 0 && taslakNet(draft) < 0 && (
+                          <div className="warning">
+                            <AlertCircle size={18} />
+                            <span>Maliyet ilk yılın kazancından büyük. Tutarları kontrol et; doğruysa kaydedebilirsin.</span>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="info-strip">Parasal kazanç yok: tutar ve maliyet sorulmaz, kısa bir açıklama yeter.</div>
+                    )}
+                    <Field label={parasal(draft) ? "Hesaplama açıklaması *" : "Ne iyileşti? *"}>
                       <textarea
                         required
-                        minLength={10}
-                        rows={4}
+                        minLength={MIN_METIN}
+                        rows={parasal(draft) ? 4 : 3}
                         value={draft.explanation}
-                        onChange={(e) =>
-                          setDraft({ ...draft, explanation: e.target.value })
-                        }
+                        onChange={(e) => setDraft({ ...draft, explanation: e.target.value })}
                       />
                     </Field>
-                    <div className="info-strip">
-                      Müdür onayı:{" "}
-                      {who(
-                        users.find((x) => x.id === p?.evaluator)?.manager || "",
-                      )}{" "}
-                      · Onaydan sonra puanlamaya geçer.
-                    </div>
+                    {modal.type === "gainEdit" ? (
+                      <Field label="Neden değiştiriyorsun? *" hint="Kazancı giren kişiye bu gerekçeyle haber gider. Eski tutar geçmişte kalır.">
+                        <textarea
+                          required
+                          minLength={MIN_METIN}
+                          rows={2}
+                          value={draft.reason}
+                          onChange={(e) => setDraft({ ...draft, reason: e.target.value })}
+                        />
+                      </Field>
+                    ) : (
+                      <div className="info-strip">
+                        Müdür onayı:{" "}
+                        {who(users.find((x) => x.id === p?.evaluator)?.manager || "")}{" "}
+                        · Onaydan sonra puanlamaya geçer.
+                      </div>
+                    )}
                   </>
                 )}
                 {modal.type === "score" && (
                   <>
+                    {p?.gain && (
+                      <dl className="score-context" aria-label="Puanlanan önerinin kazancı">
+                        <div>
+                          <dt>Kazanç</dt>
+                          <dd>
+                            {parasal(p.gain)
+                              ? money(p.gain.amount) + " · " + p.gain.period
+                              : p.gain.type + " iyileştirmesi"}
+                          </dd>
+                        </div>
+                        {parasal(p.gain) && (
+                          <div>
+                            <dt>İlk yıl net kazanç</dt>
+                            <dd>{money(gainFigures(p.gain).net)}</dd>
+                          </div>
+                        )}
+                        <div>
+                          <dt>Yaygınlaştırma</dt>
+                          <dd>{yaygMetni(p) || "Bölüm sorumlusu bilgi girmedi"}</dd>
+                        </div>
+                      </dl>
+                    )}
                     <div className="info-strip">
                       {scoringOf(state).criteria.length} ölçüt; her ölçütte bir
                       basamak seçin. Toplam puan basamak puanlarının toplamıdır
@@ -6812,7 +7022,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                   <Field label="Başlık">
                     <input
                       required
-                      minLength={5}
+                      minLength={MIN_METIN}
                       maxLength={200}
                       value={draft.title}
                       onChange={(e) => setDraft({ ...draft, title: e.target.value })}
@@ -6824,7 +7034,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     <Field label="Mevcut durum">
                       <textarea
                         required
-                        minLength={10}
+                        minLength={MIN_METIN}
                         value={draft.problem}
                         rows={4}
                         onChange={(e) =>
@@ -6835,7 +7045,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     <Field label="Çözüm önerisi">
                       <textarea
                         required
-                        minLength={5}
+                        minLength={MIN_METIN}
                         value={draft.solution}
                         rows={4}
                         onChange={(e) =>
@@ -6942,7 +7152,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         <button
                           type="button"
                           onClick={() =>
-                            open("transfer", { owner: p.owner, reason: "" })
+                            open("transfer", { owner: "", reason: "" })
                           }
                         >
                           <span className="process-option-icon">
@@ -7380,7 +7590,20 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
       }
       return;
     }
+    // "Mükerrer öneri" nedeniyle ret, öneriyi eskisine bağlayan işlemdir (Mükerrer işaretle ile aynı).
+    if (modal.type === "reject" && draft.reasonCode === "Mükerrer öneri") {
+      await command(
+        { action: "duplicate", id: detail, of: String(draft.of || "").trim(), reason: draft.reason },
+        true,
+        "Öneri mükerrer olarak işaretlendi ve önceki öneriye bağlandı.",
+      );
+      return;
+    }
     const messages: Record<string, string> = {
+      correct: "Bölüm ve alan düzeltildi.",
+      spread: "Yaygınlaştırma kaydedildi.",
+      gain: "Kazanç kaydedildi, onaya gitti.",
+      gainEdit: "Kazanç değiştirildi; giren kişiye haber verildi. Şimdi onaylayabilirsin.",
       accept: "Öneri kabul edildi ve bir sonraki aşamaya geçti.",
       reports: "Pano rapor ayarları kaydedildi.",
       org: "Kurum adı güncellendi.",
@@ -7454,7 +7677,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     ? "Aksiyon yeniden açıldı; öneri Uygulamada aşamasına döndü. Neden geçmişe yazıldı."
                     : "Aksiyon yeniden açıldı. Neden geçmişe yazıldı.";
                 return st === "Kazanç girişi"
-                  ? `Tüm aksiyonlar kapandı. Kazancı ${kim} girecek; sonra bölüm sorumlusu ve müdürü onaylayacak.`
+                  ? `Tüm aksiyonlar kapandı. Kazancı ${kim} girecek, sonra onaya gidecek.`
                   : messages.actionDone;
               }
           : modal.type === "mergeOperation"

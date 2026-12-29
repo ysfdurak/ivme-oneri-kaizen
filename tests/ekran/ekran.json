@@ -385,7 +385,7 @@
      "bekle": 1500
     }
    ],
-   "kontrol": "() => { const k = Object.keys(localStorage).find(x => x.startsWith('ivme-raporlarim-')); const l = k ? JSON.parse(localStorage.getItem(k)).map(r => r.name) : []; const ekran = [...document.querySelectorAll('.chip.saved')].map(c => c.innerText.trim()); return (l.includes('Sekme A') && l.includes('Sekme B') && ekran.includes('Sekme A') && ekran.includes('Sekme B')) || 'kayıtta ' + JSON.stringify(l) + ', ekranda ' + JSON.stringify(ekran) }"
+   "kontrol": "async () => { const l = (await (await fetch('/api/raporlarim')).json()).raporlar.map(r => r.name); const ekran = [...document.querySelectorAll('.chip.saved')].map(c => c.innerText.trim()); return (l.includes('Sekme A') && l.includes('Sekme B') && ekran.includes('Sekme A') && ekran.includes('Sekme B')) || 'kayıtta ' + JSON.stringify(l) + ', ekranda ' + JSON.stringify(ekran) }"
   }
  ],
  "yok": {

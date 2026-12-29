@@ -276,7 +276,8 @@ function suzgecKosulu(f: ArsivSuzgec, me: string, kisiler: { id: string; name: s
   else if (f.durum === "__imported") k.push({ sql: "aktarilan=1", args: [] });
   else esit("durum", f.durum);
   esit("bolum", f.bolum);
-  esit("departman", f.departman);
+  // Anonim önerinin departmanı gizlidir; süzgeçle de bulunmaz.
+  if (f.departman) k.push({ sql: "departman=? AND (anonim=0 OR yazar=?)", args: [f.departman, me] });
   esit("mudurluk", f.mudurluk);
   esit("alan", f.alan);
   esit("lokasyon", f.lokasyon);

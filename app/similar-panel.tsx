@@ -1,6 +1,7 @@
 "use client";
 // Benzer öneriler listesi: ön değerlendirmede önerinin altında ve çalışan gönderim öncesinde gösterilir.
 // Uyarı amaçlıdır; gönderimi ya da değerlendirmeyi durdurmaz. Mükerrer kararını insan verir.
+import { MIN_METIN } from "@/lib/model";
 import React, { useEffect, useState } from "react";
 import { Copy, ExternalLink, FileText, Layers } from "lucide-react";
 
@@ -18,6 +19,8 @@ export type SimilarItem = {
   problem?: string;
   solution?: string;
   rejectReason?: string;
+  /** Karar vermeyen kişiye gelen kısa açıklama; önerenin adı gitmez. */
+  ozet?: string;
 };
 
 type Props = {
@@ -40,15 +43,20 @@ export default function SimilarPanel({ id, draft, onOpen, onDuplicate, compact }
 
   useEffect(() => {
     let alive = true;
-    setItems((id && seen.get(id)) || null);
-    const req = id
-      ? fetch("/api/similar?id=" + encodeURIComponent(id), { cache: "no-store" })
-      : fetch("/api/similar", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(draft),
-        });
-    req
+    // Yazarken her harfte aranmaz ve eldeki liste silinmez: kısa bir duraklama beklenir.
+    if (id || !draft) setItems((id && seen.get(id)) || null);
+    const bekle = new Promise((ok) => setTimeout(ok, id ? 0 : 700));
+    bekle
+      .then(() => {
+        if (!alive) throw new Error("iptal");
+        return id
+          ? fetch("/api/similar?id=" + encodeURIComponent(id), { cache: "no-store" })
+          : fetch("/api/similar", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(draft),
+            });
+      })
       .then((r) => r.json())
       .then((b: any) => {
         if (!alive) return;
@@ -93,6 +101,7 @@ export default function SimilarPanel({ id, draft, onOpen, onDuplicate, compact }
                 {x.id} · {x.operation} · {x.status}
               </small>
               <b>{x.title}</b>
+              {compact && x.ozet && <p className="similar-ozet">{x.ozet}</p>}
               {!compact && (
                 <small className="similar-reason">
                   Ortak kelimeler: {x.shared.join(", ") || "—"}
@@ -189,7 +198,7 @@ export function DuplicateGate({ id, value, onChange }: { id: string; value: stri
         <textarea
           rows={2}
           required
-          minLength={5}
+          minLength={MIN_METIN}
           maxLength={500}
           value={value}
           onChange={(e) => onChange(e.target.value)}

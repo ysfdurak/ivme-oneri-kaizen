@@ -44,8 +44,8 @@ assert.equal(get(id).owner, "on");
 assert.equal(get(id).forwards, 2, "geri alınan yönlendirme sayılmaz");
 call({ action: "forward", id, operation: "Toplama", reason: "bölüm değişsin" }, "on");
 assert.equal(get(id).owner, "mudur");
-assert.equal(get(id).operation, "Mal Kabul", "üst sorumluya geçerken bölüm değişmez");
-call({ action: "forward", id, toUser: "on2", reason: "sen bak" }, "mudur");
+assert.equal(get(id).operation, "Toplama", "karar üste geçse de seçilen bölüm kaybolmaz (kör test, 29 Aralık 2026)");
+call({ action: "forward", id, toUser: "on2", reason: "sen bak buna" }, "mudur");
 assert.equal(get(id).owner, "on2");
 call({ action: "accept", id, notDuplicate: "Farklı konu" }, "on2");
 assert.equal(get(id).status, STAGES[1]);
@@ -54,7 +54,7 @@ assert.equal(get(id).forwards, undefined, "aşama değişince sayaç sıfırlan�
 // 3) Kendi önerisi: yazana yönlendirilemez; sorumlu yazansa üstüne gider; ortak öneren de karar veremez.
 id = yeni("on");
 assert.equal(get(id).owner, "mudur", "ön değerlendirici kendi önerisini almaz");
-assert.throws(() => call({ action: "forward", id, toUser: "on", reason: "geri" }, "mudur"), /yazan kişiye/);
+assert.throws(() => call({ action: "forward", id, toUser: "on", reason: "geri al" }, "mudur"), /yazan kişiye/);
 id = yeni("calisan", { coAuthors: ["on"] });
 assert.equal(get(id).owner, "mudur");
 id = yeni("admin");

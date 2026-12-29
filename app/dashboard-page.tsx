@@ -45,7 +45,7 @@ import {
   openOf,
   participation,
 } from "../lib/dashboard";
-import { csvText } from "../lib/csv-cell";
+import { excelIndir } from "./excel-indir";
 
 type Props = {
   proposals: Proposal[];
@@ -62,17 +62,6 @@ type Props = {
   /** Panoyu açan kişi: katılım raporunun kişi kapsamı (yönetici → kendi müdürlükleri, sistem yöneticisi → herkes). */
   viewer: { id: string; role: string; directorate: string };
 };
-
-function csv(name: string, rows: (string | number)[][]) {
-  const body = csvText(rows, getLocale() === "en", translate);
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(
-    new Blob([body], { type: "text/csv;charset=utf-8" }),
-  );
-  a.download = "ivme-" + name + ".csv";
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
 
 /** Grafik/tablo geçişli rapor kartı. */
 function Card({
@@ -133,7 +122,7 @@ function Card({
             aria-label={meta.title + " CSV indir"}
             title="CSV indir"
             disabled={empty}
-            onClick={() => csv(id, rows)}
+            onClick={() => excelIndir("ivme-" + id, [{ ad: title || id, satirlar: rows || [] }])}
           >
             <Download size={16} />
           </button>
