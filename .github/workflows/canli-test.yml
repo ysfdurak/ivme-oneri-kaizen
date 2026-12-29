@@ -36,3 +36,6 @@ jobs:
             echo "== $t"; python3 "tests/ekran/$t.py" "$ADRES" || sonuc=1
           done
           exit $sonuc
+      - name: İngilizce demoda Türkçe metin
+        if: ${{ !cancelled() }}
+        run: python3 tests/ekran/ekran_testleri.py --adres https://ivme-en.ysfdurak.com --ayar tests/ekran/ekran.json --yalniz turkce
