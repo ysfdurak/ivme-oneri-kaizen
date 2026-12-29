@@ -9,6 +9,13 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 ### Eklendi
 - **Kurumun saat dilimi ayarlanabilir (`IVME_SAAT_DILIMI`):** Türkiye dışındaki kurum kendi dilimini yazar (ör. `Europe/London`); ekrandaki saatler, raporlarda gün/ay/yıl sınırı, liste süzgeci, öneri numarasının yılı ve sabah e-postası ona göre hesaplanır, yaz saati kendiliğinden işler. Boşsa Türkiye'dir, var olan kurulumda hiçbir şey değişmez. Tanınmayan ad yazılırsa kurulum açık bir iletiyle durur. Cihazı başka saatte olan kişi üst çubukta hangi şehrin saatini gördüğünü okur. Test: `tests/saat-dilimi.test.ts`. / Time zone is now a setting (`IVME_SAAT_DILIMI`, default Turkey): displayed times, report periods, filters, proposal-number year and the morning e-mail follow it, daylight saving included.
 
+### Düzeltildi
+Kör testte çıkan dört acil hata (29 Aralık 2026). Testler: `tests/kor-test-acil.integration.cjs`, `tests/ekran/kor_test_acil.py`. / Four urgent fixes from the blind test.
+- **Bağlantı koparsa öneri iki kez açılmıyor:** sunucu öneriyi kaydedip yanıt telefona ulaşmazsa ekran "Bağlantı kurulamadı" diyor, kişi yeniden gönderince ikinci öneri oluşuyordu. Her gönderim artık bir kimlik taşır; yinelenirse ilk öneri açılır ve "zaten kaydedilmişti" yazar. Sayfa yenilense de geçerlidir. Metni değiştirilen öneri yeni öneri sayılır. / Resending after a lost response no longer creates a second proposal.
+- **Önceden girilen izin, sabah görevi olan kurumda da işliyor:** izin günü geldiğinde açık işler müdüre geçmiyordu (sabah görevi günü "yapıldı" diye işaretliyor, devir yapılmıyordu). Sabah görevi önce devri yapar, gecikme e-postası da işi devralana gider. / Planned leave now hands work over when the morning job is configured.
+- **Geçici şifre kalıcı şifre olamıyor:** ilk girişte verilen şifrenin aynısı "yeni şifre" diye kabul ediliyordu; yönetici bu şifreyi bildiği için hesap ona açık kalıyordu. / The temporary password can no longer be kept as the new password.
+- **Çıkış ve TR/EN düğmesi her ekranda görünüyor:** kısa ekranda sol menü sığmıyor ve kaymıyordu. Menü kendi içinde kayar, ad, çıkış ve dil düğmesi altta sabit kalır. / Sign-out and language buttons stay visible on short screens.
+
 ## [2.5.1] - 2026-12-27
 
 ### Düzeltildi
