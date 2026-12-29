@@ -43,6 +43,14 @@ Kör testte çıkan karar ve hatalar (29 Aralık 2026). Testler: `tests/kararlar
 - **Taslak kaybolmaz:** silinen taslak geri alınır, kampanyadan dönünce öneri yerinde kalır, aynı dosya iki kez eklenmez. / Drafts survive navigation and can be restored.
 - **Telefonda pencere açılınca klavye kendiliğinden açılmaz,** bildirim pencerenin altında kalmaz. / The keyboard no longer pops up with dialogs.
 
+## [2.6.1] - 2026-12-29
+
+### Güncelleme notu
+- Veri biçimi değişmez; `.env` → `IVME_SURUM=2.6.1` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. Önce yedek alın. / No data format change; back up first as usual.
+
+### Düzeltildi
+- **Bozuk CSV sessizce okunmuyor:** kişi ya da öneri aktarırken kapanmamış bir tırnak bütün satırları tek hücreye topluyor, fazla ayraç sütunları kaydırıyordu. Böyle satır varsa hiçbiri alınmaz, satır numarası ve nedeni yazar. / A broken CSV is no longer read silently: nothing is loaded and the row number is shown.
+
 ## [2.6.0] - 2026-12-29
 
 ### Güncelleme notu

@@ -1,7 +1,7 @@
 "use client";
 import { excelIndir } from "./excel-indir";
 import { getLocale, translate, untranslate } from "../lib/i18n";
-import { metinDosyasiOku, metniTabloyaCevir } from "../lib/metin-dosyasi";
+import { metinDosyasiOku, metniTabloyaCevir, TabloHatasi } from "../lib/metin-dosyasi";
 import { baslikKatla } from "../lib/baslik";
 // Toplu kullanıcı yükleme: Excel (.xlsx), CSV ya da Excel'den kopyala-yapıştır.
 // Akış: dosyayı oku → sütunları eşleştir → sunucuda deneme (dryRun) → onayla → yeni kişilerin geçici şifrelerini indir.
@@ -205,10 +205,25 @@ export default function UserImport({
         // read-excel-file 9: varsayılan dışa aktarım yok; readSheet ilk sayfanın satırlarını döndürür.
         const { readSheet } = await import("read-excel-file/browser");
         load((await readSheet(f)) as any[][]);
-      } else load(metniTabloyaCevir((await metinDosyasiOku(f)).text));
-    } catch {
-      setError("Dosya okunamadı. .xlsx ya da .csv kaydedip tekrar deneyin.");
+      } else load(metniTabloyaCevir((await metinDosyasiOku(f)).text, getLocale() === "en" ? "en" : "tr"));
+    } catch (e) {
+      sorunGoster(e);
     }
+  }
+  function yapistir() {
+    try {
+      load(metniTabloyaCevir(paste, getLocale() === "en" ? "en" : "tr"));
+    } catch (e) {
+      sorunGoster(e);
+    }
+  }
+  // Bozuk dosyadan önceki önizleme ekranda kalmaz: yanlış liste onaylanmasın
+  function sorunGoster(e: unknown) {
+    setHam([]);
+    setRows([]);
+    setPreview(null);
+    setErrors([]);
+    setError(e instanceof TabloHatasi ? e.message : "Dosya okunamadı. .xlsx ya da .csv kaydedip tekrar deneyin.");
   }
 
   async function send(list: Row[], dryRun: boolean) {
@@ -344,7 +359,7 @@ export default function UserImport({
             <button
               className="secondary"
               disabled={!paste.trim() || busy}
-              onClick={() => load(metniTabloyaCevir(paste))}
+              onClick={yapistir}
             >
               Yapıştırılanı kontrol et
             </button>

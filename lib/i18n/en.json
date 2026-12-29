@@ -1,4 +1,5 @@
 {
+  "Dosyada {0} sorunlu satır var; hiçbiri alınmadı.": "The file has {0} problem rows; nothing was loaded.",
  "Çalışma alanı bulunamadı.": "Workspace not found.",
  "— Okutan seçsin —": "— Let the scanner choose —",
  ", {0} direktörlük": ", {0} {0|directorate|directorates}",
