@@ -22,11 +22,12 @@ OLC = """async () => {
     const r = await iste('/api/command', {action: 'comment', id, text: 'Hız ölçümü ' + i, version: v, ...(birlikte ? {yenile: sorgu()} : {})});
     const b = await r.json();
     const islem = performance.now() - t;
+    const yer = (r.headers.get('cf-placement') || 'yok') + ' / ' + (r.headers.get('cf-ray') || '').split('-').pop();
     if (!r.ok) throw Error(r.status + ' ' + JSON.stringify(b).slice(0, 200));
     let toplam = islem;
     if (!birlikte) { await (await iste('/api/state?' + sorgu())).json(); toplam = performance.now() - t; }
     v = b.version;
-    sonuc.push({birlikte, islem, toplam, durum: !!b.durum});
+    sonuc.push({birlikte, islem, toplam, durum: !!b.durum, yer});
   }
   return sonuc;
 }"""
@@ -44,5 +45,6 @@ with sync_playwright() as pw:
 ort = lambda birlikte, alan: round(statistics.median(x[alan] for x in o if x["birlikte"] == birlikte))
 print(f"İki istekle (eski yol): işlem {ort(False, 'islem')} ms, durumla birlikte bekleme {ort(False, 'toplam')} ms")
 print(f"Tek istekle (ekranın yolu): bekleme {ort(True, 'toplam')} ms")
+print("Çalıştığı yer (cf-placement / giriş noktası):", sorted({x["yer"] for x in o}))
 if not all(x["durum"] for x in o if x["birlikte"]):
     sys.exit("İşlem yanıtı yeni durumu taşımıyor: ekran ikinci isteği beklemek zorunda kalır.")
