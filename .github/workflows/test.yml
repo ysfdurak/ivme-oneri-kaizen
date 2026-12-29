@@ -35,7 +35,7 @@ jobs:
     # iki dilde taşma, tekerlekle değişen sayı alanı, kaybolan taslak ve dokunulmamış form denetlenir.
     # Araç: ysfdurak.com/sablonlar/ekran-testleri (kopya değiştirilmez); ayar: tests/ekran/ekran.json.
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
