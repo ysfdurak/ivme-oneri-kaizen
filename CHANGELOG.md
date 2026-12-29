@@ -6,14 +6,6 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ## [Yayınlanmadı]
 
-## [2.6.0] - 2026-12-29
-
-### Güncelleme notu
-- Veri biçimi değişmez; `.env` → `IVME_SURUM=2.6.0` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. Her güncellemede olduğu gibi önce yedek alın. / No data format change; back up first as usual.
-
-### Eklendi
-- **Kurumun saat dilimi ayarlanabilir (`IVME_SAAT_DILIMI`):** Türkiye dışındaki kurum kendi dilimini yazar (ör. `Europe/London`); ekrandaki saatler, raporlarda gün/ay/yıl sınırı, liste süzgeci, öneri numarasının yılı ve sabah e-postası ona göre hesaplanır, yaz saati kendiliğinden işler. Boşsa Türkiye'dir, var olan kurulumda hiçbir şey değişmez. Tanınmayan ad yazılırsa kurulum açık bir iletiyle durur. Cihazı başka saatte olan kişi üst çubukta hangi şehrin saatini gördüğünü okur. Test: `tests/saat-dilimi.test.ts`. / Time zone is now a setting (`IVME_SAAT_DILIMI`, default Turkey): displayed times, report periods, filters, proposal-number year and the morning e-mail follow it, daylight saving included.
-
 ### Değişti
 Kör test kararları (29 Aralık 2026). Testler: `tests/kararlar-29-aralik.test.ts`, `tests/kararlar-19-aralik.test.ts`, `tests/rapor-yetkisi.test.ts`, `tests/kor-test-saha.test.ts`. / Decisions from the blind test.
 - **Ekip lideri Raporlar'ı görmez:** menü, yönlendirici ve MCP rapor araçları kapandı. / Team leads no longer see Reports.
@@ -22,6 +14,17 @@ Kör test kararları (29 Aralık 2026). Testler: `tests/kararlar-29-aralik.test.
 - **Önerene daha az e-posta:** ara aşamalarda e-posta gitmez, uygulamaya alınınca gider. Alındı, revizyon, ret, hayata geçti ve ödül e-postaları sürer. / Proposers get e-mail when implementation starts, not at every stage.
 - **İptalde haber:** iptal edilen öneri, gerekçesiyle önerene, birlikte önerenlere ve bölüm sorumlusuna bildirilir. / Cancelling notifies the proposers and the unit owner.
 - **Bordro dönemi en çok bir ay ileri olabilir.** / The payroll period can be at most one month ahead.
+
+### Düzeltildi
+- **Benzer öneri uyarısı kaldırılmış özelliği anlatmıyor:** "onu destekleyebilirsin" diyordu; fikre destek 18 Aralık 2026'da kalkmıştı. Metni `tests/kor-test-saha.test.ts` denetler. / The similar-proposal hint no longer offers the removed "support" action.
+
+## [2.6.0] - 2026-12-29
+
+### Güncelleme notu
+- Veri biçimi değişmez; `.env` → `IVME_SURUM=2.6.0` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. Her güncellemede olduğu gibi önce yedek alın. / No data format change; back up first as usual.
+
+### Eklendi
+- **Kurumun saat dilimi ayarlanabilir (`IVME_SAAT_DILIMI`):** Türkiye dışındaki kurum kendi dilimini yazar (ör. `Europe/London`); ekrandaki saatler, raporlarda gün/ay/yıl sınırı, liste süzgeci, öneri numarasının yılı ve sabah e-postası ona göre hesaplanır, yaz saati kendiliğinden işler. Boşsa Türkiye'dir, var olan kurulumda hiçbir şey değişmez. Tanınmayan ad yazılırsa kurulum açık bir iletiyle durur. Cihazı başka saatte olan kişi üst çubukta hangi şehrin saatini gördüğünü okur. Test: `tests/saat-dilimi.test.ts`. / Time zone is now a setting (`IVME_SAAT_DILIMI`, default Turkey): displayed times, report periods, filters, proposal-number year and the morning e-mail follow it, daylight saving included.
 
 ### Düzeltildi
 Kör testte çıkan dört acil hata (29 Aralık 2026). Testler: `tests/kor-test-acil.integration.cjs`, `tests/ekran/kor_test_acil.py`. / Four urgent fixes from the blind test.
@@ -66,7 +69,6 @@ Kör testte çıkan dört acil hata (29 Aralık 2026). Testler: `tests/kor-test-
 - **Kazanç kontrolü (varsayılan kapalı):** Tanımlar › Kazanç kontrolü açılırsa onaylanan aylık ve yıllık parasal kazanç 30, 60 ya da 90 gün sonra yeniden ölçülür. İş kazancı giren kişiye düşer (ayrıldıysa ya da öneri kendisininse değerlendirene, sonra onaylayana), sabah e-postasında görünür. Sonuç sürüyor, azaldı ya da kayboldu olarak yazılır; onaylı kazanç, puan ve ödül değişmez. En az tutar ayarlanabilir; ayar açılmadan önce onaylananlar girmez. Raporlarda "Kazanç kontrolü sonucu" gruplaması. Kod: `lib/gain-check.ts`; test: `tests/kazanc-kontrolu.test.ts`. / Optional gain check, off by default: approved recurring gains are measured again after 30, 60 or 90 days.
 
 ### Düzeltildi
-- **Benzer öneri uyarısı kaldırılmış özelliği anlatmıyor:** "onu destekleyebilirsin" diyordu; fikre destek 18 Aralık 2026'da kalkmıştı. Metni `tests/kor-test-saha.test.ts` denetler. / The similar-proposal hint no longer offers the removed "support" action.
 - **Öneri listesinde "kimde kaldı" ilk bakışta (IVM-06):** 1280 pikselde Sorumlu ve Bekleyen birim sütunları ekranın dışındaydı. Durum ile sorumlu tek sütunda, liste yana kaymadan sığar; iki sıralama da durur. Telefonda Durum panosu sayılarla açılır, süzgeçler "Filtreler" düğmesinde. Hediye ödülde "Teşekkür belgesi" iki kez yazmıyor. Durum etiketi, Tanınma rozetinin stili üzerine bindiği için bütün satıra yayılıyordu. / The proposal list shows who holds each proposal without sideways scrolling; the status board opens with figures on phones.
 - **Yarım çeviri (IVM-07):** Türkçe demoda İngilizceye geçince aynı tabloda "Picking" ile "Montaj Hattı" yan yanaydı. Demodaki bölüm, birim, müdürlük, lokasyon ve kampanya adlarının hepsi çevrilir (`lib/i18n/demo-en.json`). Kurumda bu adlar kullanıcının verisidir ve olduğu gibi görünür; önceden sözlükte rastlanan ad ("Toplama" → "Picking") orada da çevriliyordu. / Unit names are fully translated in the demo and never translated in company installations.
 - **Testler (IVM-08):** CI'da tür denetimi ve lint koşar; `scripts/test.sh` listesine eklenmemiş test dosyası kırmızı verir (`tests/tek-oneri.test.ts` hiç koşmuyordu).
