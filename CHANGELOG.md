@@ -6,6 +6,11 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 
 ## [Yayınlanmadı]
 
+## [2.6.0] - 2026-12-29
+
+### Güncelleme notu
+- Veri biçimi değişmez; `.env` → `IVME_SURUM=2.6.0` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. Her güncellemede olduğu gibi önce yedek alın. / No data format change; back up first as usual.
+
 ### Eklendi
 - **Kurumun saat dilimi ayarlanabilir (`IVME_SAAT_DILIMI`):** Türkiye dışındaki kurum kendi dilimini yazar (ör. `Europe/London`); ekrandaki saatler, raporlarda gün/ay/yıl sınırı, liste süzgeci, öneri numarasının yılı ve sabah e-postası ona göre hesaplanır, yaz saati kendiliğinden işler. Boşsa Türkiye'dir, var olan kurulumda hiçbir şey değişmez. Tanınmayan ad yazılırsa kurulum açık bir iletiyle durur. Cihazı başka saatte olan kişi üst çubukta hangi şehrin saatini gördüğünü okur. Test: `tests/saat-dilimi.test.ts`. / Time zone is now a setting (`IVME_SAAT_DILIMI`, default Turkey): displayed times, report periods, filters, proposal-number year and the morning e-mail follow it, daylight saving included.
 
