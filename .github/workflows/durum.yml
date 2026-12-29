@@ -16,3 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: node tools/durum-kontrol.mjs
+      # Yayınlanmış sürümün notuna sonradan satır eklenmez (hata defteri, 29 Aralık 2026)
+      - if: github.event_name == 'pull_request'
+        run: |
+          git fetch -q --depth=1 origin main
+          git show FETCH_HEAD:CHANGELOG.md > "$RUNNER_TEMP/ana.md"
+          node tools/surum-notu-kontrol.mjs "$RUNNER_TEMP/ana.md"
