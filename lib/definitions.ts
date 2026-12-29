@@ -7,6 +7,7 @@
 //  - Kullanılmış madde silinemez, pasife alınır: yeni kayıtta seçilmez, eski kayıtta ve raporda görünür.
 //  - Kilitli maddeler sistemin kendi kuralıdır ("Mükerrer öneri", "Parasal"): adı değişmez, silinmez.
 import {
+  adDuzelt,
   CATEGORY_LIST,
   DAY_COUNT,
   DEFAULT_TARGET_DAYS,
@@ -26,7 +27,7 @@ export type ListItem = {
   subs?: ListItem[];
 };
 export type ListKey =
-  "categories" | "rejectReasons" | "notImplementedReasons" | "gainTypes";
+  "categories" | "proposalTypes" | "rejectReasons" | "notImplementedReasons" | "gainTypes";
 /** Puan tablosunun bir basamağı: ekranda görünen tanım ve karşılık gelen puan. */
 export type Level = { label: string; points: number };
 /** Puan tablosu ölçütü: kendi tavan puanı (max) ve basamakları vardır; en yüksek basamak tavana eşittir. */
@@ -64,6 +65,11 @@ export const LIST_META: Record<
     hint: "Önerinin iyileştirme alanı. İstenirse alt sınıf eklenir (ör. Verimlilik › Bekleme israfı); alt sınıf varsa formda seçilir.",
     subs: true,
     max: 30,
+  },
+  proposalTypes: {
+    title: "Öneri tipleri",
+    hint: "Bölüm sorumlusu öneriyi kabul ederken seçer (ör. sistem, süreç geliştirme).",
+    max: 20,
   },
   rejectReasons: {
     title: "Ret nedenleri",
@@ -104,6 +110,7 @@ const fromNames = (names: string[], locked: string[] = []): ListItem[] =>
 
 export const DEFAULT_LISTS: Record<ListKey, ListItem[]> = {
   categories: fromNames(CATEGORY_LIST),
+  proposalTypes: fromNames(["Süreç geliştirme", "Sistem", "Ekipman ve düzen", "Kutu dışı"]),
   rejectReasons: fromNames(REJECT_REASONS, [
     "Mükerrer öneri",
     NOT_A_PROPOSAL,
@@ -358,9 +365,7 @@ export function validateList(
   ): ListItem[] => {
     const seen = new Set<string>();
     const out = items.map((x) => {
-      const name = String(x?.name || "")
-        .trim()
-        .slice(0, 60);
+      const name = adDuzelt(x?.name);
       if (name.length < 2)
         throw new Error(meta.title + ": madde adı en az 2 karakter olmalı.");
       if (seen.has(name.toLocaleLowerCase("tr")))

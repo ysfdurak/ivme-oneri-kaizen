@@ -1,7 +1,7 @@
 "use client";
 import { getLocale, intlLocale, translate } from "../lib/i18n";
 // Rapor oluştur: filtre, gruplama ve ölçüleri kullanıcı seçer; hazır raporlarla başlar, kendi raporunu kaydeder.
-// Hesaplar lib/report-builder.ts içindedir. Kayıtlı raporlar bu tarayıcıda kişiye özel saklanır.
+// Hesaplar lib/report-builder.ts içindedir. Kayıtlı raporlar kişinin hesabında durur (/api/raporlarim).
 import React, { useEffect, useMemo, useState } from "react";
 import {
   BarChart3,
@@ -27,7 +27,8 @@ import {
   runReport,
 } from "../lib/report-builder";
 import { kurulumGunu } from "../lib/saat-dilimi.mjs";
-import { csvText } from "../lib/csv-cell";
+import { hataMetni } from "../lib/hata-metni";
+import { excelIndir } from "./excel-indir";
 
 type Props = {
   proposals: Proposal[];
@@ -48,17 +49,6 @@ const fmt = (n: number | null | undefined, money?: boolean) =>
     ? currency() + n.toLocaleString(intlLocale(), { maximumFractionDigits: 0 })
     : n.toLocaleString(intlLocale(), { maximumFractionDigits: 1 });
 
-function csv(name: string, rows: (string | number)[][]) {
-  const text = csvText(rows, getLocale() === "en", translate);
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(
-    new Blob([text], { type: "text/csv;charset=utf-8" }),
-  );
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
-
 export default function ReportBuilder({
   proposals,
   users,
@@ -74,35 +64,35 @@ export default function ReportBuilder({
   const [saved, setSaved] = useState<ReportConfig[]>([]);
   const [saveName, setSaveName] = useState("");
   const [showFilters, setShowFilters] = useState(true);
-  const key = "ivme-raporlarim-" + userId;
-  // Kayıtlı raporlar her değişiklikte depodan taze okunur ve öbür sekmenin yazdığı dinlenir: iki sekme açıkken
-  // sonradan kaydeden sekme, ekranındaki eski listeyle öbürünün raporunu silmesin (20 Aralık 2026, ekran testi iki_sekme).
-  const oku = (): ReportConfig[] | null => {
+  const [kayitHatasi, setKayitHatasi] = useState("");
+  // Kayıtlı raporlar hesapta durur (/api/raporlarim). Eskiden yalnız bu tarayıcıdaydı; kalanlar ilk açılışta hesaba taşınır.
+  const kaydet = async (istek?: { ekle?: ReportConfig[]; sil?: string }) => {
     try {
-      return JSON.parse(localStorage.getItem(key) || "[]");
-    } catch {
-      return null;
+      const y = await fetch("/api/raporlarim", istek && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(istek) });
+      const b: any = await y.json();
+      if (!y.ok) throw Error(b.error);
+      setSaved(b.raporlar);
+      setKayitHatasi("");
+      return true;
+    } catch (e) {
+      setKayitHatasi(hataMetni(e));
+      return false;
     }
   };
   useEffect(() => {
-    const l = oku();
-    if (l) setSaved(l);
-    const dinle = (e: StorageEvent) => {
-      if (e.key !== key) return;
-      const y = oku();
-      if (y) setSaved(y);
-    };
-    window.addEventListener("storage", dinle);
-    return () => window.removeEventListener("storage", dinle);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- oku yalnız key'e bağlı
-  }, [key]);
-  const persist = (degis: (list: ReportConfig[]) => ReportConfig[]) => {
-    const list = degis(oku() ?? saved);
-    setSaved(list);
+    const key = "ivme-raporlarim-" + userId;
+    let eski: ReportConfig[] = [];
     try {
-      localStorage.setItem(key, JSON.stringify(list));
+      eski = JSON.parse(localStorage.getItem(key) || "[]").filter((x: any) => x?.name);
     } catch {}
-  };
+    kaydet(eski.length ? { ekle: eski } : undefined).then((ok) => {
+      if (ok && eski.length)
+        try {
+          localStorage.removeItem(key);
+        } catch {}
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- kişi değişince bir kez
+  }, [userId]);
   const set = (patch: Partial<ReportConfig>) => setC({ ...c, ...patch });
   const years = useMemo(
     () =>
@@ -160,17 +150,20 @@ export default function ReportBuilder({
     set({ measures, sortBy: has && c.sortBy === id ? measures[0] : c.sortBy });
   };
   const exportCsv = () =>
-    csv("ivme-rapor-" + kurulumGunu() + ".csv", [
-      [c.name || "İvme raporu", describe(c)],
-      [],
-      [groupLabel, ...result.columns.map((x) => x.label)],
-      ...result.rows.map((r) => [
-        r.label,
-        ...result.columns.map((x) => r.values[x.id] ?? ""),
-      ]),
-      ["Toplam", ...result.columns.map((x) => result.total[x.id] ?? "")],
-    ]);
-  const select = (
+    excelIndir("ivme-rapor-" + kurulumGunu(), [
+      {
+        ad: "Rapor",
+        satirlar: [
+          [groupLabel, ...result.columns.map((x) => x.label)],
+          ...result.rows.map((r) => [r.label, ...result.columns.map((x) => r.values[x.id] ?? "")]),
+          ["Toplam", ...result.columns.map((x) => result.total[x.id] ?? "")],
+        ],
+        notlar: [
+          (c.name ? c.name + " · " : "") + describe(c),
+          "Net kazanç yalnız parasal kazancı olan önerilerden hesaplanır. Parasal olmayan önerilerin maliyeti maliyet sütununda görünür, nete girmez.",
+        ],
+      },
+    ]);  const select = (
     label: string,
     value: string,
     onChange: (v: string) => void,
@@ -242,7 +235,7 @@ export default function ReportBuilder({
               type="button"
               className="chip-x"
               aria-label={s.name + " raporunu sil"}
-              onClick={() => persist((l) => l.filter((x) => x.name !== s.name))}
+              onClick={() => kaydet({ sil: s.name })}
             >
               <Trash2 size={13} />
             </button>
@@ -250,6 +243,7 @@ export default function ReportBuilder({
         ))}
       </div>
 
+      {kayitHatasi && <div className="error">{kayitHatasi}</div>}
       {showFilters && (
         <div className="rb-settings">
           <fieldset>
@@ -563,13 +557,10 @@ export default function ReportBuilder({
 
       <form
         className="rb-save"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           const name = saveName.trim();
-          if (!name) return;
-          persist((l) =>
-            [...l.filter((s) => s.name !== name), { ...c, name }].slice(-20),
-          );
+          if (!name || !(await kaydet({ ekle: [{ ...c, name }] }))) return;
           setC({ ...c, name });
           setSaveName("");
         }}

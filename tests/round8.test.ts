@@ -346,7 +346,7 @@ const p2 = s.proposals.find((x) => x.id === id2)!;
 const step2 = (b: any) => call({ id: id2, ...b }, by(p2.owner));
 step2({ action: "accept", note: "Uygun" });
 step2({ action: "accept", note: "Uygun" });
-step2({ action: "addAction", title: "Taşı", owner: "teknik", due: today });
+step2({ action: "addAction", title: "Rafı taşı", owner: "teknik", due: today });
 call(
   {
     action: "actionUpdate",

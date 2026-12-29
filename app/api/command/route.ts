@@ -1,3 +1,4 @@
+import { GET as durumOku } from "../state/route";
 import {
   current,
   db,
@@ -225,6 +226,8 @@ export async function POST(req: Request) {
       error:
         "Başka bir kullanıcı bu kaydı güncelledi. Liste yenilendi; işleminizi tekrar yapın.",
     };
+    const yenile = typeof b.yenile === "string" ? b.yenile : null;
+    delete b.yenile;
     delete b._no; // sıra numarasını yalnız sunucu verir
     const anahtar = b.action === "create" ? gonderimAnahtari(b.gonderim) : "";
     delete b.gonderim;
@@ -304,7 +307,18 @@ export async function POST(req: Request) {
         } catch (err) {
           console.error("Bildirim hatası", err); // E-posta sorunu işlemi asla bozmaz.
         }
-        return json({ ok: true, id, version: r.version });
+        // Ekranın hemen ardından soracağı durum aynı yanıtta gider. Okunamazsa işlem yine başarılıdır, ekran kendisi sorar.
+        let durum: any;
+        if (yenile !== null)
+          try {
+            const d = await durumOku(new Request(new URL("/api/state?" + yenile, req.url), { headers: req.headers }));
+            if (d.ok) durum = await d.json();
+          } catch (err) {
+            console.error("İşlem sonrası durum okunamadı", err);
+          }
+        // Yeni öneride işin kime gittiği söylenir: matristeki kişi öneren ya da izinliyse iş başkasına geçer.
+        const sahip = yeni ? s.proposals.find((p: any) => p.id === id)?.owner : undefined;
+        return json({ ok: true, id, version: r.version, ...(sahip ? { sahip } : {}), ...(durum ? { durum } : {}) });
       }
       // Arada başka bir yazma oldu: güncel veriyle tekrar dene.
     }

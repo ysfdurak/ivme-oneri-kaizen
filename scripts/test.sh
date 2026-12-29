@@ -44,6 +44,9 @@ node "$TSX" tests/kor-test-on-kontrol.test.ts
 node "$TSX" tests/kor-test-saha.test.ts
 node "$TSX" tests/evren.test.ts
 node "$TSX" tests/kararlar-19-aralik.test.ts
+node "$TSX" tests/kararlar-29-aralik.test.ts
+node "$TSX" tests/tutar.test.ts
+node "$TSX" tests/xlsx.test.ts
 node "$TSX" tests/pasif-uyari.test.ts
 node "$TSX" tests/kazanc-kontrolu.test.ts
 node "$TSX" tests/tek-oneri.test.ts

@@ -26,7 +26,7 @@ const acik: any = { ...p, id: "KZ-0043", anonymous: false, author: "u-diger", ow
 const state: any = {
   proposals: [p, acik],
   rewards: [{ id: "OD-0042-ab", proposalId: "KZ-0042", created: "2026-11-02", status: "Onay bekliyor", ruleLabel: "Kural", kind: "fixed", total: 500, recipients: [{ userId: "u-yazar", value: 500 }], basis: {} }],
-  transfers: [{ id: "T1", at: "2026-10-05", actor: "u-yon", kind: "user", from: "u-yazar", to: "u-deg", reason: "izin", changes: [
+  transfers: [{ id: "T1", at: "2026-10-05", actor: "u-yon", kind: "user", from: "u-yazar", to: "u-deg", reason: "izin notu", changes: [
     { type: "owner", proposalId: "KZ-0042", prev: "u-yazar", next: "u-deg" },
     { type: "owner", proposalId: "KZ-0043", prev: "u-yazar", next: "u-deg" },
   ] }],

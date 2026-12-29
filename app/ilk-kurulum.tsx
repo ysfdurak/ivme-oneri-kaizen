@@ -2,6 +2,7 @@
 // İlk kurulum kontrol listesi (yalnız sistem yöneticisi, yalnız kurum kurulumunda; vitrinde görünmez).
 // Adımların çoğu veriden kendiliğinden anlaşılır; anlaşılamayanlar (liste düzenleme, e-postasız devam, duyuru)
 // yöneticinin işaretiyle kaydedilir (lib/kurulum.ts → adimAyarla). Ayrıntılı rehber: docs/ILK_KURULUM.md.
+import { tanimaGit } from "./definitions-page";
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Circle, Rocket } from "lucide-react";
 import type { State, User } from "../lib/model";
@@ -78,8 +79,8 @@ export function adimlar(state: State, users: User[], d: Durum): Adim[] {
     {
       id: "matris",
       baslik: "Bölüm sorumlularını atayın",
-      aciklama: "Eklediğiniz her bölümün sorumlusu önce siz olursunuz. Atama matrisi'nde her bölüm için ön değerlendirici ve bölüm sorumlusu seçin.",
-      tamam: matris.length > 0 && matris.every((r) => r.pre !== "admin" && r.operationOwner !== "admin"),
+      aciklama: "Eklediğiniz bölüm sorumlusuz gelir; o bölüme gelen öneriler sorumlu girilene kadar bekler. Atama matrisi'nde her bölüm için ön değerlendirici ve bölüm sorumlusu seçin.",
+      tamam: matris.length > 0 && matris.every((r) => r.pre && r.operationOwner && r.pre !== "admin" && r.operationOwner !== "admin"),
       git: "matrix",
     },
     {
@@ -203,7 +204,7 @@ export default function IlkKurulum({
                   {a.kaydir && (
                     <button
                       className="secondary"
-                      onClick={() => document.getElementById(a.kaydir!)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                      onClick={() => tanimaGit(a.kaydir!)}
                     >
                       {a.kaydirMetin}
                     </button>
