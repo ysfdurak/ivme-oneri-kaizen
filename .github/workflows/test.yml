@@ -54,7 +54,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Playwright
-        run: pip install playwright && python -m playwright install --with-deps chromium
+        run: pip install playwright && python -m playwright install chromium
       - name: Ekran testleri
         run: python tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8799 --ayar tests/ekran/ekran.json
       # Kör test (29 Aralık 2026): kısa ekranda çıkış ve dil düğmesi görünür; yanıtı kaybolan gönderim ikinci öneri açmaz.
