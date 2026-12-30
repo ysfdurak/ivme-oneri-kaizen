@@ -3152,5 +3152,6 @@
  "Tip seçilmedi": "No type selected",
  "Excel'e aktar": "Export to Excel",
  "Excel indir": "Download Excel",
- "{0} Excel indir": "Download {0} as Excel"
+ "{0} Excel indir": "Download {0} as Excel",
+ "Kendi önerilerin. Değerlendirdiğin öneriler buradan çıkar; sürecini bölüm sorumlusu yürütür.": "Your own proposals. The ones you review leave this list; the unit owner takes them forward."
 }

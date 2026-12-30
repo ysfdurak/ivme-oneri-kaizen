@@ -53,11 +53,11 @@ export const canSee = (p, u, ctx) =>
   p.evaluator === u.id ||                                 // değerlendirici (sonraki aşamalarda da görür)
   p.actions.some((a) => a.owner === u.id) ||              // aksiyon sorumlusu
   p.support.some((a) => a.owner === u.id) ||              // destek birimi (IT, Teknik İşler…)
-  p.history.some((h) => h.actor === u.id) ||              // geçmişte bu öneride işlem yapmış herkes
+  (u.role !== "pre" && p.history.some((h) => h.actor === u.id)) || // işlem yapmış herkes, ön değerlendirici hariç
   (u.role === "reward" && p.status === "Tamamlandı");     // İK: ödül kararı için yalnız tamamlananlar
 ```
 
-Bu satırları bir **iş kuralı listesi** gibi oku. Her satır bir sorunun cevabı: "Ön değerlendirici öneriyi kabul edip devrettikten sonra onu görmeye devam etmeli mi?" Evet: `history.some(h => h.actor === u.id)` satırı sayesinde. Sen bu soruların cevabını verdin, kod onları sıraladı.
+Bu satırları bir **iş kuralı listesi** gibi oku. Her satır bir sorunun cevabı: "Ön değerlendirici öneriyi kabul edip devrettikten sonra onu görmeye devam etmeli mi?" Aralık 2026'da önce "evet" dedin, kör testten sonra "hayır"a çevirdin: `u.role !== "pre"` koşulu bu yüzden var. Sen bu soruların cevabını verdin, kod onları sıraladı.
 
 **Bu fonksiyon nerelerde kullanılıyor?** (depoda `grep -rn "canSee" app/api lib` ile kendin bak)
 
@@ -197,7 +197,7 @@ Beklenen: `Anonymity sweep passed: proposal copy, rewards (HR only), transfers (
 
 <details><summary>1. Ön değerlendirici bir öneriyi kabul edip bölüme devretti. Ertesi gün o öneriyi listesinde hâlâ görür mü? Hangi satır sayesinde?</summary>
 
-Evet. `canSee` içindeki `p.history.some((h) => h.actor === u.id)` satırı: Öneride bir kez işlem yapan herkes onu görmeye devam eder. Ayrıca kabul eden kişi bölüm aşamasındaysa `evaluator` olur.
+Hayır (30 Aralık 2026 kararı). Öneride işlem yapan herkes onu görmeye devam eder, ama `canSee` içindeki `u.role !== "pre"` koşulu ön değerlendiriciyi ayırır: tek adımı yapan rol yalnız bekleyen işini görür. Öneri kendi önerisiyse ya da yeniden ona düşerse görür. Bölüm sorumlusu ise `evaluator` olduğu için hep görür.
 </details>
 
 <details><summary>2. Ekranda "Anonim" yazması neden yetmez? Gerçek koruma nerede?</summary>

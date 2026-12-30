@@ -73,7 +73,7 @@ jobs:
       - name: Açılış hızı ve kayma (telefon, yavaş ağ; LCP ≤ 2500 ms, CLS ≤ 0,1)
         run: python tests/ekran/kayma_testi.py http://127.0.0.1:8799
       # 27 Aralık 2026: demo alanında arşiv oluşmaz; kurum alanı 412 öneriyle kurulup iki yol yan yana karşılaştırılır.
-      - name: Eski kayıtlar sayfa sayfa gelince ekranlar aynı (kurum alanı, dört rol)
+      - name: Eski kayıtlar sayfa sayfa gelince ekranlar aynı (kurum alanı, beş rol)
         run: python tests/ekran/arsiv_testi.py
       # İngilizce demo (ivme-en) ayrı derleme ve ayrı örnek veridir; Türkçe derlemede ?lang=en yalnız arayüzü çevirir.
       # 23 Aralık 2026: bütün ekranlar ve dosyalar İngilizce derlemede taranır, Türkçe kalan metin kırmızıdır.

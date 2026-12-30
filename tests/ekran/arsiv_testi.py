@@ -159,7 +159,7 @@ def gez(tarayici, adres, kullanici):
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("--kapi", type=int, default=8797)
-    a.add_argument("--kullanicilar", default="admin,mudur,ik,calisan")
+    a.add_argument("--kullanicilar", default="admin,mudur,ik,calisan,on.degerlendirme")
     o = a.parse_args()
     kok = tempfile.mkdtemp(prefix="ivme-arsiv-")
     adres = f"http://127.0.0.1:{o.kapi}"
