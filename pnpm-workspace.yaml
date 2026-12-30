@@ -4,7 +4,7 @@ minimumReleaseAgeIgnoreMissingTime: false
 # 7 günlük bekleme kuralının istisnası: yalnız güvenlik yaması olan bu sürümler (Aralık 2026 Dependabot uyarıları).
 minimumReleaseAgeExclude:
   - cross-spawn@7.1.1
-  - minimatch@11.0.10
+  - minimatch@11.0.25
   # Next.js 15 Aralık 2026 güvenlik sürümü
   - next@16.5.2
   - eslint-config-next@16.5.2
@@ -50,8 +50,8 @@ overrides:
   brace-expansion@<2: ^1.1.21
   js-yaml: ^4.3.0
   semver@<7: ^6.3.2
-  minimatch@>=7 <11: ^11.0.10
-  minimatch@>=11 <11.0.10: ^11.0.10
+  minimatch@>=7 <11: ^11.0.25
+  minimatch@>=11 <11.0.25: ^11.0.25
   cross-spawn@>=7 <7.1.1: ^7.1.1
   terser@<5.51.3: ^5.51.3
   esbuild: ^0.28.2
