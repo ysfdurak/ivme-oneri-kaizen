@@ -147,6 +147,10 @@ const NAV = [
 ] as const;
 /** Akışta tek adımı yapan roller yalnız kendi işini görür: bekleyen işler ve kendi geçmişi (saha kuralı, 18.12.2026).
  * Pano, kazanç toplamı, raporlar ve dışa aktarım yönetimin işidir. */
+/** Betik gelmeden basılan rol düğmesi: basış kaybolmasın diye saklanır (canlı test, 30 Aralık 2026). Sayfa hazır olunca durur. */
+const ERKEN_ROL =
+  "document.addEventListener('click',function(e){var b=!window.ivmeHazir&&e.target.closest&&e.target.closest('[data-rol]');" +
+  "if(b){window.ivmeErkenRol=b.dataset.rol;document.documentElement.dataset.rolBekliyor='1'}},true)";
 const TASK_ROLES = ["pre", "gain", "score", "support", "reward"];
 const TASK_NAV = ["tasks", "rewards", "list", "recognition"];
 const maliyetToplami = (k?: Record<string, string | number>) =>
@@ -807,6 +811,15 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     } catch {}
     setDraftRestored(false);
   }
+  useEffect(() => {
+    const w = window as any,
+      rol = w.ivmeErkenRol;
+    w.ivmeHazir = true;
+    delete w.ivmeErkenRol;
+    delete document.documentElement.dataset.rolBekliyor;
+    if (typeof rol === "string" && ilk) auth("showcase:" + rol);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız açılışta bir kez
+  }, []);
   const kampanyaOncesi = React.useRef<{ category: string; operation: string } | null>(null);
   const hasDraft = !!(form.title || form.problem || form.solution);
   async function auth(action: string) {
@@ -1399,10 +1412,13 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                   {error}
                 </div>
               )}
+              {/* Giriş ekranı HTML'de hazır gelir; betik yüklenmeden basılan rol burada saklanır, aşağıdaki etki girişi yapar. */}
+              <script dangerouslySetInnerHTML={{ __html: ERKEN_ROL }} />
               <ul className="showcase-roles">
                 {showcase.map((r) => (
                   <li key={r.username}>
                     <button
+                      data-rol={r.username}
                       disabled={busy}
                       onClick={() => auth("showcase:" + r.username)}
                     >

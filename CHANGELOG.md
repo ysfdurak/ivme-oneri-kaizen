@@ -9,6 +9,9 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 ### Değişti
 - **Ön değerlendiricinin listesi:** karar verdiği öneri listesinden çıkar; kendi önerilerini ve ona iş düşenleri görür. Öneri geri gelirse yine görünür. Öteki rollerde değişiklik yok. / Pre-reviewers no longer see proposals they have already decided on, only their own and those waiting for them.
 
+### Düzeltildi
+- **Demo girişi:** sayfa tam yüklenmeden basılan rol düğmesi boşa gitmiyor; yüklenince giriş yapılıyor. / A role picked before the page finishes loading is no longer lost.
+
 ## [2.7.0] - 2026-12-30
 
 ### Güncelleme notu
