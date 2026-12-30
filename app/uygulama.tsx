@@ -648,6 +648,13 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     if (!r.ok) throw Error(b.error);
     durumIsle(b);
   }
+  // İlk veri alınamadıysa nedeni ayrı tutulur: ekran değiştirmek genel hatayı siliyor, "Tekrar dene" kaybolup ekran
+  // "Veriler yükleniyor…"da kalıyordu (gece yük testi, 30 Aralık 2026).
+  const [ilkHata, setIlkHata] = useState("");
+  function ilkYukle() {
+    setIlkHata("");
+    refresh(true).catch((e) => setIlkHata(hataMetni(e)));
+  }
   /** Sunucudan gelen durumu ekrana işler: 30 sn'lik yenileme ve işlem yanıtı (command) aynı yolu kullanır. */
   function durumIsle(b: any) {
     if (b.users) setUsers(b.users);
@@ -702,7 +709,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   useEffect(() => {
     versionRef.current = 0;
     if (user && !user.mustChange)
-      refresh(true).catch((e) => setError(hataMetni(e)));
+      ilkYukle();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız kullanıcı değişince
   }, [user]);
   useEffect(() => {
     if (!user || user.mustChange) return;
@@ -1743,11 +1751,14 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         </header>
         {!state ? (
           <div className="loading">
-            {error ? (
+            {ilkHata || error ? (
               <>
-                <p>{error}</p>
+                <p>{ilkHata || error}</p>
                 <button
-                  onClick={() => refresh().catch((e) => setError(hataMetni(e)))}
+                  onClick={() => {
+                    setError("");
+                    ilkYukle();
+                  }}
                 >
                   Tekrar dene
                 </button>

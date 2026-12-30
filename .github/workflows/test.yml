@@ -60,6 +60,8 @@ jobs:
       # Kör test (29 Aralık 2026): kısa ekranda çıkış ve dil düğmesi görünür; yanıtı kaybolan gönderim ikinci öneri açmaz.
       - name: Kısa ekranda sol menü ve yanıtı kaybolan gönderim
         run: python tests/ekran/kor_test_acil.py http://127.0.0.1:8799
+      - name: İlk veri alınamazsa hata iletisi menüye basınca kaybolmaz
+        run: python tests/ekran/ilk_yukleme_test.py http://127.0.0.1:8799
       # Kör test kararları (29 Aralık 2026): öneriden puana bütün akış, Tanımlar'da otomatik kayıt, bölüm havuzu, Excel dosyaları.
       - name: Kör test kararları ekrandan (masaüstü ve telefon)
         run: python tests/ekran/kararlar_testi.py http://127.0.0.1:8799
