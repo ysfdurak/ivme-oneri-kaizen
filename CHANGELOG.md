@@ -4,7 +4,12 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
-## [Yayınlanmadı]
+## [2.7.0] - 2026-12-30
+
+### Güncelleme notu
+- **Önce yedek alın** ([KURULUM.md](kurulum/KURULUM.md) bölüm 9): `docker compose -f compose.yml exec ivme node kurulum/yedek.mjs al /veri/yedek`. Sonra `.env` → `IVME_SURUM=2.7.0` ve `docker compose -f compose.yml pull && docker compose -f compose.yml up -d`. / Back up first, then update.
+- Var olan veri dönüştürülmez; ilk açılışta yalnız kaydedilen raporlar için bir tablo eklenir. 2.6.1 verisiyle denendi: öneriler ve ödüller değişmeden açıldı, yarım kalan işler yeni sürümde sürdü. / Existing data is not converted; tested with 2.6.1 data.
+- **Çalışanlara haber verilecek değişiklikler:** ekip lideri Raporlar'ı artık görmez; başkası adına öneriyi yalnız ekip lideri girer; önerene ara aşamalarda e-posta gitmez; anonim öneride departman da gizlidir. / Tell your users: team leads lose Reports, only they can submit on behalf of others, fewer e-mails, anonymous proposals hide the department.
 
 Kör testte çıkan karar ve hatalar (29 Aralık 2026). Testler: `tests/kararlar-29-aralik.test.ts`, `tests/ekran/kararlar_testi.py`, `tests/tutar.test.ts`, `tests/xlsx.test.ts`, `tests/rapor-yetkisi.test.ts`, `tests/kor-test-saha.test.ts`. / Decisions and fixes from the blind test.
 
