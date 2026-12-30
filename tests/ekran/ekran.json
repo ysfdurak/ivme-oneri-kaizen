@@ -426,27 +426,8 @@
  "hoyrat": {
   "haric": "[aria-label='Çıkış yap'], [aria-label='Sign out']",
   "_haric_neden": "Bütün ekranlar aynı oturumu paylaşır. Rastgele bölüm Çıkış'a basınca sonraki iki ekran giriş sayfasında açılıyor, 26 Aralık'tan beri gece testi bu yüzden kırmızıydı.",
-  "_not": "Dosya alanları düğmeyle ya da form adımıyla açılır.",
+  "_not": "Dosya alanları düğmeyle ya da form adımıyla açılır. Kullanıcı yüklemesi canlı demoda kapalı (#125), bu test demoyu açar; aynı dosya okuyucuyu 'Eski önerileri aktar' dener.",
   "dosya": [
-   {
-    "ad": "Kullanıcıları Excel'den yükle",
-    "adimlar": [
-     {
-      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=users]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
-     },
-     {
-      "bekle": 900
-     },
-     {
-      "js": "() => { const b = [...document.querySelectorAll('main button')].find(x => x.innerText.trim() === \"Excel'den yükle\"); if (!b) throw new Error(\"düğme yok: Excel'den yükle\"); b.click() }"
-     },
-     {
-      "bekle": 600
-     }
-    ],
-    "sira": 0,
-    "kabul": ".xlsx,.csv,.txt"
-   },
    {
     "ad": "Eski önerileri aktar",
     "adimlar": [
