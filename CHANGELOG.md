@@ -36,6 +36,7 @@ Kör testte çıkan karar ve hatalar (29 Aralık 2026). Testler: `tests/kararlar
 - **Bordro dönemi en çok bir ay ileri olabilir.** / The payroll period can be at most one month ahead.
 
 ### Düzeltildi
+- **İşlemler daha az bekletir:** ekrandan yazılan bir yorum veritabanına 25 kez sırayla gidip geliyordu, şimdi 6; açılış 14'ten 6'ya, 30 saniyelik yenileme 3'ten 1'e indi. E-posta gönderimi ve günlük işler yanıtın arkasında sürer, aynı e-posta iki kez gitmez. Testler: `tests/sorgu-butcesi.integration.cjs` (gidiş geliş sınırı), `tests/arkada.integration.cjs`. / Fewer sequential database round trips; e-mail delivery and daily jobs no longer delay the response.
 - **Benzer öneri uyarısı kaldırılmış özelliği anlatmıyor:** "onu destekleyebilirsin" diyordu; fikre destek 18 Aralık 2026'da kalkmıştı. Metni `tests/kor-test-saha.test.ts` denetler. / The similar-proposal hint no longer offers the removed "support" action.
 - **Üçüncü yönlendirmede seçilen bölüm korunur;** aynı kişiye ya da bölüme yönlendirme ve değişmeden yeniden gönderme reddedilir. / The chosen unit is kept on the third forward.
 - **Acil risk alanı İş güvenliği olur;** iş güvenliği sorumlusunun e-postası yoksa haber yöneticiye gider. / Urgent risks are filed under Safety and always reach someone.

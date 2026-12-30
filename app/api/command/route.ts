@@ -1,13 +1,14 @@
-import { GET as durumOku } from "../state/route";
+import { durumYaniti } from "../state/route";
 import {
-  current,
   db,
   json,
+  oturum,
   users,
+  usersAt,
   password,
   tempPassword,
   sameOrigin,
-  edition, wsId, showcase } from "../../../lib/server";
+  edition, showcase } from "../../../lib/server";
 import { hesabiAc } from "../../../lib/giris-siniri";
 import { applyCommand, okunacakOneriler } from "../../../lib/workflow";
 import { runSystem } from "../../../lib/system-command";
@@ -32,7 +33,8 @@ async function odulOnerisi(ws: string, b: any) {
 export async function POST(req: Request) {
   try {
     if (!sameOrigin(req)) return json({ error: "Geçersiz istek." }, 403);
-    const u = await current(req);
+    const on = await oturum(req);
+    const { u, ws } = on;
     if (!u) return json({ error: "Oturum açın." }, 401);
     if (u.must_change) return json({ error: "Şifrenizi değiştirin." }, 403);
     const raw = await req.text();
@@ -48,8 +50,8 @@ export async function POST(req: Request) {
     // Bozuk gövde istemci hatasıdır (400), 500 değil (gece ajanı, 14 Aralık 2026).
     if (!b || typeof b !== "object" || Array.isArray(b)) return json({ error: "Geçersiz istek." }, 400);
     await ensureSchema();
-    const us = await users();
-    const ws = wsId(req);
+    // Liste sürümü oturumla birlikte okundu; değişmediyse bellekten gelir. İşlem kendi kopyasında çalışır.
+    const us = (await usersAt(on.rev)).map((x: any) => ({ ...x }));
     // Vitrin: kullanıcı tabloları bütün ziyaretçiler için ortaktır; kişi ekleme, düzenleme, aktarım, şifre ve
     // bildirim tercihi gibi kullanıcı kaydını değiştiren işlemler demoda kapalıdır (yazılan ad başkasına görünmesin).
     if (
@@ -237,16 +239,18 @@ export async function POST(req: Request) {
       // ~180 ms, tek iş parçacıklı kurum kurulumunda kuyruğun asıl nedeni (14 Aralık 2026 yük testi).
       const yeni = b.action === "create";
       // Yanıtı yolda kaybolan gönderim yinelenince aynı öneri ikinci kez açılmaz.
-      const onceki = anahtar ? await gonderilmis(ws, u.id, anahtar) : null;
-      if (onceki) return json({ ok: true, id: onceki, tekrar: true });
       // Tek öneriye dokunan işlem yalnız o öneriyi okur (IVM-04): bellek ve süre öneri sayısıyla büyümesin.
-      const loaded = await loadState(
-        ws,
-        yeni ? { oneriler: false, audit: false } : { yalniz: await odulOnerisi(ws, b) ?? okunacakOneriler(b) },
-      );
+      const [onceki, loaded, enBuyukNo] = await Promise.all([
+        anahtar ? gonderilmis(ws, u.id, anahtar) : null,
+        yeni
+          ? loadState(ws, { oneriler: false, audit: false })
+          : odulOnerisi(ws, b).then((odul) => loadState(ws, { yalniz: odul ?? okunacakOneriler(b) })),
+        yeni && !b._no ? maxOneriNo(ws) : 0,
+      ]);
+      if (onceki) return json({ ok: true, id: onceki, tekrar: true });
       if (!loaded) return json({ error: "Çalışma alanı bulunamadı." }, 404);
       const s = migrateState(loaded.state, us);
-      if (yeni && !b._no) b._no = await reserveNumber(ws, (await maxOneriNo(ws)) + 1);
+      if (yeni && !b._no) b._no = await reserveNumber(ws, enBuyukNo + 1);
       if (b.version !== loaded.version) {
         const target = b.id
           ? s.proposals.find((p: any) => p.id === b.id)
@@ -303,7 +307,7 @@ export async function POST(req: Request) {
               .bind(d.directorate, d.name)
               .run();
         try {
-          await notifyEvents(events, s, appUrl(req));
+          await notifyEvents(events, s, appUrl(req), us as any);
         } catch (err) {
           console.error("Bildirim hatası", err); // E-posta sorunu işlemi asla bozmaz.
         }
@@ -311,7 +315,13 @@ export async function POST(req: Request) {
         let durum: any;
         if (yenile !== null)
           try {
-            const d = await durumOku(new Request(new URL("/api/state?" + yenile, req.url), { headers: req.headers }));
+            // Kullanıcı kayıtlarını değiştiren işlemden sonra liste sürümü yeniden okunur.
+            const kisiDegisti = b.action === "defineOrg" || b.action === "deleteImported";
+            const d = await durumYaniti(
+              new Request(new URL("/api/state?" + yenile, req.url), { headers: req.headers }),
+              kisiDegisti ? await oturum(req) : { ...on, head: r.version },
+              true,
+            );
             if (d.ok) durum = await d.json();
           } catch (err) {
             console.error("İşlem sonrası durum okunamadı", err);

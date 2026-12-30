@@ -1,9 +1,9 @@
-import { current, json, usersAt, usersRev, wsId } from "../../../lib/server";
+import { arkada, json, oturum, usersAt } from "../../../lib/server";
 import { CLOSED, MANAGER_ROLES, canSee, redactSideRecords, sunulan, type Proposal, type User } from "../../../lib/model";
 import { migrateState } from "../../../lib/migrate";
 import { tick } from "../../../lib/outbox";
 import { runSystem } from "../../../lib/system-command";
-import { anonimOnerenler, headVersion, loadChanges, loadDocs, loadState } from "../../../lib/store";
+import { anonimOnerenler, loadChanges, loadDocs, loadState } from "../../../lib/store";
 import { acilis, arsivOzeti, arsivSiniri, gorur, isBekleyen, kisaKayit, ve } from "../../../lib/veri/arsiv";
 import { dizinGerek, dizinle } from "../../../lib/veri/benzer-dizin";
 import { env } from "cloudflare:workers";
@@ -13,18 +13,20 @@ import { env } from "cloudflare:workers";
  * - Arada yalnız öneriler ve geçmiş değiştiyse yalnız değişen öneriler gider (kısmi yenileme: delta).
  *   Bin kişi 30 sn'de bir sorarken her soruda bütün alanı okuyup göndermek belleği ve süreyi tüketiyordu (Aralık 2026). */
 export async function GET(req: Request) {
-  const u = await current(req);
+  return durumYaniti(req, await oturum(req));
+}
+/** on: isteğin sahibi, alanı ve sürümleri. İşlem (command) kaydettikten sonra aynı yanıtı bununla kurar; oturumu ve kullanıcı
+ * listesini yeniden sormaz. islemSonrasi: günlük iş ve dizin ekranın 30 sn'lik yenilemesine bırakılır. */
+export async function durumYaniti(req: Request, on: Awaited<ReturnType<typeof oturum>>, islemSonrasi = false) {
+  const { u, ws, head, rev } = on;
   if (!u) return json({ error: "Oturum açın." }, 401);
   if (u.must_change) return json({ error: "Önce şifrenizi değiştirin." }, 403);
-  const ws = wsId(req);
   const known = Number(new URL(req.url).searchParams.get("v"));
   // Kullanıcı listesi her yenilemede (30 sn'de bir) okunup gönderiliyordu: bin kişilik kurumda yanıt başına ~220 KB.
   // Artık listenin sürümü (uv) gönderilir; istemcinin elindeki sürüm aynıysa liste ne okunur ne gönderilir.
   // Görünen liste kişinin rolüne de bağlıdır; rol değişince de sürüm artar (10-14 Aralık 2026 kurum yük testi).
-  const rev = await usersRev();
   const uv = String(rev);
   const listeGuncel = new URL(req.url).searchParams.get("uv") === uv;
-  const head = await headVersion(ws);
   if (head === null) return json({ error: "Çalışma alanı bulunamadı." }, 404);
   if (known && known === head && listeGuncel) return json({ unchanged: true, version: head, uv });
   const allUsers = await usersAt(rev);
@@ -53,15 +55,28 @@ export async function GET(req: Request) {
     const secim = ws === "main" ? isBekleyen((await loadDocs(ws, ["settings"])).settings) : undefined;
     return migrateState((await loadState(ws, { secim, audit: secim ? false : undefined }))!.state, allUsers);
   };
+  // Günlük işler yanıtı bekletmez: sonuçları zaten bir sonraki yenilemede görünür.
+  // İzni bugün başlayanların işleri (kurum "müdürüne geçsin" dediyse) günde bir kez, aynı anda taşınır.
+  const yanIsler = async (settings: any) => {
+    if (islemSonrasi) return;
+    await arkada(async () => {
+      try {
+        if ((await tick(fullState, appUrl)).ran) await runSystem(ws, { action: "applyLeaves" }, null, appUrl);
+      } catch (err) {
+        console.error("Günlük bildirim hatası", err);
+      }
+      await dizinIsle(ws, settings);
+    });
+  };
   const present = (p: any) => sunulan(p, u.id, allUsers);
 
   // Bütün ödülleri yalnız ödül sorumlusu (İK) ve yönetici görür; ötekiler için yalnız kendi ödülleri okunur.
   const odulKisi = ["admin", "reward"].includes(u.role) ? undefined : u.id;
   // Kısmi yenileme: istemcinin sürümünden sonra yalnız öneri ve geçmiş satırları değiştiyse.
   if (known && known < head) {
-    const ch = await loadChanges(ws, known, odulKisi);
+    const ch = await loadChanges(ws, known, odulKisi, ["settings", "matrix"]);
     if (ch) {
-      const docs = await loadDocs(ws, ["settings", "matrix"]);
+      const docs = ch.docs;
       const part = migrateState({ ...docs, matrix: docs.matrix || [], proposals: ch.proposals, audit: [] } as any, allUsers);
       const ctx = { users: allUsers, matrix: part.matrix, org: part.settings?.org };
       const visible: Proposal[] = [],
@@ -69,22 +84,17 @@ export async function GET(req: Request) {
       for (const p of part.proposals)
         if (canSee(p, u as User, ctx)) visible.push(p);
         else hidden.push(p.id);
-      try {
-        if ((await tick(fullState, appUrl)).ran) await runSystem(ws, { action: "applyLeaves" }, null, appUrl);
-      } catch (err) {
-        console.error("Günlük bildirim hatası", err);
-      }
       // Elinde arşiv özeti olan istemci (s): eski bir kayıt değiştiyse özet de yenilenir.
       const sinir = new URL(req.url).searchParams.get("s");
       const ozet =
         sinir && ws === "main" && (ch.gone.length || part.proposals.some((p) => p.created < sinir))
           ? await arsivOzeti(sinir, gorur(u as User, { users: allUsers, matrix: part.matrix, settings: part.settings }), u.id, !odulKisi)
           : null;
-      await dizinIsle(ws, docs.settings);
+      await yanIsler(docs.settings);
       return json({
         ...(ozet ? { arsiv: ozet } : {}),
         delta: true,
-        version: head,
+        version: ch.version,
         ...kisiler,
         proposals: visible.map(present),
         // Silinen ya da artık görmediği öneriler istemcinin listesinden çıkar.
@@ -121,13 +131,8 @@ export async function GET(req: Request) {
     u,
   );
   // Günlük bildirim işleri (gecikme hatırlatması, özet) uygulama kullanıldıkça kendiliğinden çalışır.
-  // Süzülmüş durum bütün önerileri içermez: günlük iş çalışacaksa bütün alan ayrıca kurulur.
-  try {
-    // İzni bugün başlayanların işleri (kurum "müdürüne geçsin" dediyse) günde bir kez, aynı anda taşınır.
-    if ((await tick(dar ? fullState : state, appUrl)).ran) await runSystem(ws, { action: "applyLeaves" }, null, appUrl);
-  } catch (err) {
-    console.error("Günlük bildirim hatası", err);
-  }
+  // Yanıt kurulurken durum süzülür: günlük iş çalışacaksa bütün alanı kendisi kurar.
+  await yanIsler(state.settings);
   state.proposals = state.proposals
     .filter((p: any) =>
       canSee(p, u, {
@@ -138,7 +143,6 @@ export async function GET(req: Request) {
     )
     .map((p: any) => (sinir && CLOSED.includes(p.status) ? kisaKayit(present(p), u.id) : present(p)));
   if (sinir) state.arsiv = await arsivOzeti(sinir, g, u.id, !odulKisi);
-  await dizinIsle(ws, state.settings);
   if (u.role !== "admin") state.audit = [];
   state.rewards = side.rewards;
   state.transfers = side.transfers;
