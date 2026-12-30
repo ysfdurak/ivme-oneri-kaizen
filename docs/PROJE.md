@@ -282,7 +282,11 @@ Canlıda, aynı ölçüm noktasından (30 Aralık 2026, `tests/ekran/canli_hiz.p
 - **Arkada süren iş** (`arkada`): e-posta gönderimi ve günlük işler `waitUntil` ile yanıttan sonra sürer. E-posta önce kuyruğa yazılır, sonra yanıt gider. Bedeli: aynı anda iki gönderim başlayabilirdi; `processOutbox` süren varken yenisini başlatmaz.
 - Sınır: `tests/sorgu-butcesi.integration.cjs` › `GIDIS_BUTCESI`. Yeni bir sıralı sorgu eklenirse test kırmızı olur.
 
-**Açık kalanlar:** Yönlendirme listesinin müdürlüğe daraltılması, bölüm ile lokasyon uyumu, ön değerlendiricinin geçmişte ne kadar göreceği.
+| **Ön değerlendiricinin listesi** (`canSee`, 30 Aralık) | Karar verdiği önerileri de görüyordu | Karardan sonra öneri listesinden çıkar; kendi önerilerini ve ona iş düşenleri görür | Tek adımı yapan rol yalnız bekleyen işini görür. Bedeli: verdiği kararın sonucunu izleyemez |
+
+**Değişmeyenler (kullanıcı kararı, 30 Aralık):** Yönlendirme ve devir listesinde bütün müdürlüklerden kişiler çıkar, çünkü geçici olarak vekâlet eden biri başka müdürlükten olabilir. Birlikte öneren aramasında aktif herkes çıkar.
+
+**Açık kalanlar:** Bölüm ile lokasyon uyumu, ana sayfa ile Öneriler sayılarının farkı.
 
 ## 6. Yayın: GitHub → Cloudflare
 

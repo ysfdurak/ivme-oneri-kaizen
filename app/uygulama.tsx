@@ -664,6 +664,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
       // Kısmi yenileme: yalnız değişen öneriler geldi (satır bazlı depolama, Aralık 2026). Elimizdeki listeye işlenir;
       // sıra sunucudaki "ord" ile korunur (yeni öneri en üstte). Gelmeyen öneri değişmemiştir.
       setState((s: any) => (s ? { ...mergeDelta(s, b), ...(b.arsiv ? { arsiv: b.arsiv } : {}) } : s));
+      // Açık duran öneri kişinin listesinden çıktıysa (ön değerlendirici kararını verdi) ayrıntısı da kapanır; yoksa öneri
+      // geri geldiğinde pencere kendiliğinden açılır, arşivli kurumda da görülmeyen kaydın ayrıntısı istenir.
+      if (b.removed?.length) setDetail((d) => (d && b.removed.includes(d) ? null : d));
       if (b.arsiv) arsivRef.current = b.arsiv;
       setVersion(b.version);
       versionRef.current = b.version;
@@ -926,7 +929,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     setFromFilter("");
     setToFilter("");
     setSelected([]);
-    setListTab(preOnly && p === "list" ? "reviewed" : "all");
+    setListTab(p === "list" && isPre ? "mine" : p === "list" && preOnly ? "reviewed" : "all");
     setError("");
   }
   // Giriş yapılınca herkes kendi başlangıç ekranına gelir (önceki kullanıcının ekranı kalmaz).
@@ -2324,7 +2327,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           : preOnly
                             ? "Senden işlem bekleyen işler. En uzun bekleyen en üstte."
                             : "Senden işlem bekleyen öneriler, aksiyonlar ve destek işleri. En uzun bekleyen en üstte."
-                        : preOnly
+                        : isPre
+                          ? "Kendi önerilerin. Değerlendirdiğin öneriler buradan çıkar; sürecini bölüm sorumlusu yürütür."
+                          : preOnly
                           ? "Daha önce işlem yaptığın öneriler ve kendi önerilerin."
                           : "Görebildiğin tüm öneriler: aşama, sorumlu ve bekleyen birimlerle."}
                     </p>
@@ -2449,7 +2454,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         >
                           Önerilerim
                         </button>
-                        {!isEmployee && (
+                        {!isEmployee && !isPre && (
                           <button
                             role="tab"
                             aria-selected={listTab === "reviewed"}

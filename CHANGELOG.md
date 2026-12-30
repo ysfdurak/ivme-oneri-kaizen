@@ -4,6 +4,11 @@ Sürüm numarası `ANA.ARA.YAMA` biçimindedir: yama yalnız düzeltme, ara yeni
 
 Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releases with install packages; upgrade steps are in [kurulum/KURULUM.md](kurulum/KURULUM.md) → "Updating".
 
+## [Yayınlanmadı]
+
+### Değişti
+- **Ön değerlendiricinin listesi:** karar verdiği öneri listesinden çıkar; kendi önerilerini ve ona iş düşenleri görür. Öneri geri gelirse yine görünür. Öteki rollerde değişiklik yok. / Pre-reviewers no longer see proposals they have already decided on, only their own and those waiting for them.
+
 ## [2.7.0] - 2026-12-30
 
 ### Güncelleme notu

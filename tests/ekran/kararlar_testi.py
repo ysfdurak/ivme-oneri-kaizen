@@ -124,7 +124,20 @@ def dene(en, boy, dokunmatik):
     cek("kabul")
     gonder()
 
+    # Ön değerlendirici kararını verince öneri, sayfa yenilenmeden listesinden çıkar (30 Aralık 2026 kararı)
+    s.wait_for_timeout(500)
+    denetle(s.locator(".drawer").count() == 0, f"{yer}: değerlendirilen önerinin ayrıntısı ön değerlendiricide açık kaldı")
+    denetle(kimlik not in [x["id"] for x in durum()["proposals"]], f"{yer}: ön değerlendirici değerlendirdiği öneriyi hâlâ görüyor")
+    menu("list")
+    denetle(s.get_by_role("tab", name="Önerilerim").get_attribute("aria-selected") == "true", f"{yer}: ön değerlendiricide Önerilerim açılmadı")
+    denetle(s.get_by_role("tab", name="İşlem yaptıklarım").count() == 0, f"{yer}: ön değerlendiricide 'İşlem yaptıklarım' sekmesi duruyor")
+    denetle(s.locator("main").get_by_text(kimlik).count() == 0, f"{yer}: değerlendirilen öneri listede duruyor")
+    cek("on-degerlendirici-listesi")
+    s.goto(ADRES + "/?oneri=" + kimlik)
+    s.get_by_text("görme yetkin yok").first.wait_for()
+
     # 3) Bölüm sorumlusu: tip zorunlu, aksiyon, kazanç
+    gir("admin")
     p = oneri(kimlik)
     gir(adlar[p["owner"]])
     ac(kimlik)

@@ -1650,7 +1650,9 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     admin || (p.owner === u.id && p.status !== "Revizyon bekliyor");
   // Kayıt açıkken başka sekmede ya da başka birince ilerletilmiş olabilir: "bu aşamada verilemez" tek başına nedenini söylemez.
   const degerlendirmede = (m: string) => {
-    if (canSee(p, u, ctx) && ![STAGES[0], STAGES[1]].includes(p.status))
+    // Ön değerlendirici kararından sonra öneriyi görmez, ama kararını kendisi verdiyse nedenini yine öğrenir.
+    const taniyor = canSee(p, u, ctx) || p.history.some((h) => h.actor === u.id);
+    if (taniyor && ![STAGES[0], STAGES[1]].includes(p.status))
       throw new Error(m + " Öneri artık “" + p.status + "” aşamasında; başka biri ya da başka bir sekme işlem yapmış olabilir.");
     assert(responsible, "Yetkiniz yok.");
     assert([STAGES[0], STAGES[1]].includes(p.status), m);

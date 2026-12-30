@@ -583,7 +583,8 @@ export const ownerCanChange = (p: Proposal, userId: string) =>
   );
 
 /** Kullanıcının bir öneriyi görüp göremeyeceği. Sunucu (state, ek, yorum) aynı kuralı kullanır; SQL karşılığı lib/veri/arsiv.ts › gorur.
- * Değerlendiriciler, süreçte işlem yaptıkları kayıtları sonraki aşamalarda da görmeye devam eder. */
+ * Süreçte işlem yapan kişi kaydı sonraki aşamalarda da görür. Ön değerlendirici hariç (kullanıcı kararı, 30 Aralık 2026):
+ * kararını verince öneri listesinden çıkar; yalnız kendi önerilerini ve hâlâ ona iş düşenleri görür. Geri dönerse yine görünür. */
 export const canSee = (
   p: Proposal,
   u: { id: string; role: string; directorate: string },
@@ -599,7 +600,7 @@ export const canSee = (
   p.safety?.to === u.id ||
   p.actions.some((a: any) => a.owner === u.id) ||
   p.support.some((a: any) => a.owner === u.id) ||
-  p.history.some((h: any) => h.actor === u.id) ||
+  (u.role !== "pre" && p.history.some((h: any) => h.actor === u.id)) ||
   // Ödül sorumlusu (İK) ödül kararı için tamamlanan önerileri görür.
   (u.role === "reward" && p.status === "Tamamlandı");
 

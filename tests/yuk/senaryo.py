@@ -126,7 +126,8 @@ def bekleyenler(sayfa):
 
 def gecmisim(sayfa):
     menu(sayfa, "Öneriler")
-    gorunur(sayfa, "İşlem yaptıklarım")
+    # Değerlendirdiği öneriler listesinden çıkar (30 Aralık 2026 kararı): burada yalnız kendi önerileri vardır.
+    gorunur(sayfa, "Önerilerim")
 
 
 def raporlar(sayfa):

@@ -131,11 +131,22 @@ const kisiKosulu = (id: string): Kosul => ({ sql: "id IN (SELECT id FROM ws_kisi
 export type Kisi = { id: string; role: string; directorate: string };
 type Baglam = { users: any[]; matrix: any[]; settings?: State["settings"]; operations?: string[] };
 
-/** lib/model.ts › canSee kuralının SQL karşılığı. İkisi her rolde aynı öneri kümesini vermeli: tests/arsiv.integration.cjs. */
+/** lib/model.ts › canSee kuralının SQL karşılığı. İkisi her rolde aynı öneri kümesini vermeli: tests/buyuk-veri.integration.cjs. */
 export function gorur(u: Kisi, b: Baglam): Kosul | null {
   if (u.role === "admin") return null;
   const kisi = kisiKosulu(u.id);
   if (u.role === "reward") return { sql: `durum='Tamamlandı' OR ${kisi.sql}`, args: kisi.args };
+  // Ön değerlendirici geçmişte işlem yaptığı için görmez: ws_kisi geçmişi de taşıdığından öteki alanlar ayrıca aranır.
+  // Önce dar satırdaki sütunlar bakılır; öneri metni yalnız kalanlarda okunur.
+  if (u.role === "pre") {
+    const alan = (y: string) => `json_extract(o.data,'$.${y}')=?`;
+    const icinde = ([l, y]: [string, string]) => `EXISTS (SELECT 1 FROM json_each(o.data,'$.${l}') e WHERE ${listeKisi(y)}=?)`;
+    const kosullar = [...["enteredBy", "safety.to"].map(alan), ...KISI_LISTE.filter(([l]) => l !== "history").map(icinde)];
+    return {
+      sql: `${kisi.sql} AND (yazar=? OR sorumlu=? OR degerlendiren=? OR EXISTS (SELECT 1 FROM ws_proposal o WHERE o.ws='main' AND o.id=ws_liste.id AND (${kosullar.join(" OR ")})))`,
+      args: [...kisi.args, u.id, u.id, u.id, ...kosullar.map(() => u.id)],
+    };
+  }
   if (!MANAGER_ROLES.includes(u.role)) return kisi;
   const org = b.settings?.org;
   const kapsam = scopeDirectorates(u, org).filter(Boolean);

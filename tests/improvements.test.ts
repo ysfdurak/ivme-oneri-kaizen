@@ -13,12 +13,16 @@ const create = () =>
     by("calisan"),
   )!;
 
-// Ön değerlendirici kabul ettikten sonra kaydı görmeye devam eder; ilgisiz destek kullanıcısı görmez.
+// Ön değerlendirici kararını verince kayıt listesinden çıkar (30 Aralık 2026 kararı), bölüm geri gönderirse yine görür; ilgisiz destek kullanıcısı görmez.
 const id = create();
 const p = s.proposals.find((x) => x.id === id)!;
 call({ action: "accept", id, note: "Toplama'daki benzer uygulamaya bakılsın." }, by("on"));
 assert.equal(p.status, STAGES[1]);
-assert.ok(canSee(p, by("on")), "ön değerlendirici kabul sonrası görebilmeli");
+assert.ok(!canSee(p, by("on")), "ön değerlendirici kabul sonrası görmemeli");
+assert.ok(canSee({ ...p, owner: "on" }, by("on")), "yeniden ona düşen öneriyi görmeli");
+assert.ok(canSee({ ...p, author: "on" }, by("on")), "kendi önerisini her aşamada görmeli");
+assert.ok(canSee({ ...p, actions: [{ owner: "on" }] } as any, by("on")), "ona verilen aksiyonun önerisini görmeli");
+assert.ok(canSee({ ...p, owner: "", history: [{ actor: "operasyon" }] } as any, by("operasyon")), "öteki rollerde işlem yapan görmeye devam etmeli");
 assert.ok(!canSee(p, by("it")), "ilgisiz kullanıcı görmemeli");
 assert.ok(p.history.some((h) => h.text.startsWith("Kabul notu: Toplama")));
 assert.equal(p.stageLog?.[0].stage, STAGES[0]);
