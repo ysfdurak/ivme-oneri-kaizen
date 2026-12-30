@@ -275,6 +275,8 @@ Uygulama bütün rollerle elle denendi; çıkan kararların kuralı `lib/workflo
 | Açılış (bütün durum) | 14 | 6 |
 | 30 sn'lik yenileme, değişiklik yok | 3 | 1 |
 
+Canlıda, aynı ölçüm noktasından (30 Aralık 2026, `tests/ekran/canli_hiz.py`): kullanıcının bir işlemde beklediği süre 802 ms'den 172 ms'ye indi; başka bir noktadan 347 ms. Kendi sunucusuna kurulan sürümde veritabanı aynı makinededir, fark küçük kalır.
+
 - **Toplu okuma** (`lib/store.ts` › `topluOku`): başlık ve satırlar tek D1 `batch`'inde, aynı andan okunur. Aynı anda ayrı ayrı göndermek (`Promise.all`) da beklemeyi kısaltırdı, ama başlık satırlardan sonraki bir ana ait olabilir ve ekran arada yazılanı hiç görmezdi.
 - **Oturum** (`lib/server.ts` › `oturum`): kişi, alanın sürümü ve kullanıcı listesinin sürümü birlikte okunur. İşlemden sonraki durum bunları yeniden sormaz.
 - **Arkada süren iş** (`arkada`): e-posta gönderimi ve günlük işler `waitUntil` ile yanıttan sonra sürer. E-posta önce kuyruğa yazılır, sonra yanıt gider. Bedeli: aynı anda iki gönderim başlayabilirdi; `processOutbox` süren varken yenisini başlatmaz.
