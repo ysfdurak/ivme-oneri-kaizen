@@ -30,6 +30,26 @@ async function odulOnerisi(ws: string, b: any) {
   const pid = await odulunOnerisi(ws, String(b.rewardId || ""));
   return pid ? { ids: [pid] } : null;
 }
+/** Düzenle formundaki alanlar ve ekrandaki adları. Müdürlük departmandan gelir, ayrıca karşılaştırılmaz. */
+const KISI_ALANLARI = { username: "Kullanıcı adı", name: "Ad soyad", department: "Departman", role: "Rol", manager: "Yöneticisi", active: "Hesap aktif", email: "E-posta" };
+/** Form, açıldığı andaki kaydı (gorulen) da gönderir. Yöneticinin dokunmadığı alan formdan değil güncel kayıttan yazılır:
+ * açık kalmış eski form, bu arada pasife alınan kişiyi yeniden aktif edemez, rolünü ya da yöneticisini geri çeviremez.
+ * Dokunduğu alanı başkası da değiştirdiyse alanın adı döner. gorulen göndermeyen eski sekme eskisi gibi kaydeder. */
+function bayatFormuBirlestir(b: any, simdi: any): string[] {
+  const oku = (k: string, x: any) => (k === "active" ? !!x.active : String(x[k] ?? "").trim());
+  const cakisan: string[] = [];
+  for (const [k, ad] of Object.entries(KISI_ALANLARI)) {
+    const ilk = oku(k, b.gorulen),
+      istenen = oku(k, b),
+      guncel = oku(k, simdi);
+    if (istenen === ilk) {
+      b[k] = guncel;
+      if (k === "department") b.directorate = simdi.directorate;
+    } else if (guncel !== ilk && guncel !== istenen) cakisan.push(ad);
+  }
+  return cakisan;
+}
+
 export async function POST(req: Request) {
   try {
     if (!sameOrigin(req)) return json({ error: "Geçersiz istek." }, 403);
@@ -103,6 +123,15 @@ export async function POST(req: Request) {
     }
     if (b.action === "user") {
       if (u.role !== "admin") return json({ error: "Yetkiniz yok." }, 403);
+      const eskiKayit = b.userId ? us.find((x) => x.id === b.userId) : null;
+      if (eskiKayit && b.gorulen && typeof b.gorulen === "object") {
+        const cakisan = bayatFormuBirlestir(b, eskiKayit);
+        if (cakisan.length)
+          return json(
+            { error: `Bu kişiyi sen formu açtıktan sonra başkası değiştirdi (${cakisan.join(" · ")}). Hiçbir şey kaydedilmedi; pencereyi kapatıp Düzenle'yi yeniden aç.` },
+            409,
+          );
+      }
       if (
         !/^[a-z0-9._-]{3,40}$/.test(b.username) ||
         !b.name?.trim() ||
@@ -167,9 +196,10 @@ export async function POST(req: Request) {
             { error: "Kendi yönetici yetkinizi kaldıramazsınız." },
             400,
           );
-        await db()
+        // Son koşul: okunduğu andan beri kayıt değişmediyse yaz (aynı anda gelen iki kayıt birbirini ezmesin).
+        const yazma = await db()
           .prepare(
-            "UPDATE users SET username=?,name=?,department=?,directorate=?,role=?,manager=?,active=?,email=? WHERE id=?",
+            "UPDATE users SET username=?,name=?,department=?,directorate=?,role=?,manager=?,active=?,email=? WHERE id=? AND username=? AND name=? AND department=? AND directorate=? AND role=? AND COALESCE(manager,'')=? AND active=? AND COALESCE(email,'')=?",
           )
           .bind(
             b.username,
@@ -181,8 +211,18 @@ export async function POST(req: Request) {
             b.active === false ? 0 : 1,
             b.email || null,
             b.userId,
+            old.username,
+            old.name,
+            old.department,
+            old.directorate,
+            old.role,
+            old.manager || "",
+            old.active,
+            old.email,
           )
           .run();
+        if (!yazma.meta.changes)
+          return json({ error: "Bu kişiyi az önce başkası değiştirdi. Hiçbir şey kaydedilmedi; pencereyi kapatıp Düzenle'yi yeniden aç." }, 409);
         if (b.active === false) {
           // Pasife alma oturumları ve kişisel MCP anahtarlarını siler (Tur 2, 19 Aralık 2026): yalnız askıya alınıyorlardı,
           // kişi yeniden aktif edilince eski (belki çalınmış cihazdaki) oturum kendiliğinden geri geliyordu.
