@@ -8,6 +8,9 @@ export const HESAP_DEGISTI =
 let hesap = "";
 let degisti = false;
 let bildir: (degisti: boolean) => void = () => {};
+/** Uyarıyı en son gönderilen isteğin yanıtı belirler: daha önce gönderilip geciken yanıt eski durumu anlatır. */
+let sayac = 0;
+let sonuncu = 0;
 const durum = (yeni: boolean) => {
   if (degisti === yeni) return;
   degisti = yeni;
@@ -19,12 +22,18 @@ export function hesabiTasi(kimlik: string, haber: (degisti: boolean) => void) {
   bildir = haber;
   durum(false);
 }
+/** Bu sekmede hesap değişmişken gelen yanıt önceki kişinindir: ekrana yazılmaz, uyarı da hata da göstermez (lib/hata-metni.ts). */
+const gecikenYanit = () => Object.assign(Error("Geciken yanıt"), { name: "GecikenYanit" });
 export async function apiIstek(adres: string, ayar: RequestInit = {}): Promise<Response> {
-  const r = await fetch(adres, hesap ? { ...ayar, headers: { ...(ayar.headers as Record<string, string>), [HESAP_BASLIGI]: encodeURIComponent(hesap) } } : ayar);
-  if (r.status === 409 && ((await r.clone().json().catch(() => null)) as any)?.hesapDegisti) {
-    durum(true);
-    throw Error(HESAP_DEGISTI);
+  const gonderen = hesap;
+  const no = ++sayac;
+  const r = await fetch(adres, gonderen ? { ...ayar, headers: { ...(ayar.headers as Record<string, string>), [HESAP_BASLIGI]: encodeURIComponent(gonderen) } } : ayar);
+  const baska = r.status === 409 && !!((await r.clone().json().catch(() => null)) as any)?.hesapDegisti;
+  if (gonderen && gonderen !== hesap) throw gecikenYanit();
+  if (gonderen && no > sonuncu && (baska || r.ok)) {
+    sonuncu = no;
+    durum(baska);
   }
-  if (r.ok && hesap) durum(false);
+  if (baska) throw Error(HESAP_DEGISTI);
   return r;
 }

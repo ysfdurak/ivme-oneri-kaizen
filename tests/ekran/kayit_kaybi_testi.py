@@ -3,6 +3,7 @@
 
 1) Başka bir kayıt sürerken basılan "Uygula" hiç gönderilmiyordu: ekran "kaydedildi" de demiyor, hata da vermiyordu. Yeni
    kampanya da durmadan yeniden kaydediliyor, "Uygula"ya sıra bırakmıyordu. Yavaş bağlantı taklit edilir: süren kaydın isteği tutulur, o sırada "Uygula"ya basılır, istek bırakılınca ikisi de kayıtlı olmalı.
+   Beklerken öteki sekme aynı yeri değiştirdiyse bekleyen onun üzerine yazmaz; yazılan ekranda kalır ve ne olduğu söylenir.
 2) Oturum çerezi sekmeler arasında ortaktır: öteki sekmede başka hesapla girilince bu sekmede yazılan öneri yeni kişinin adına
    açılıyordu. Öneri açılmamalı, yazılan ekranda kalmalı; aynı hesaba dönülünce gönderilebilmeli.
 Önce `pnpm build`. Kullanım: python tests/ekran/kayit_kaybi_testi.py [--kapi 8795]"""
@@ -93,6 +94,134 @@ def sirada_kayit(adres, t):
     s.close()
 
 
+def tanimlar(adres, t):
+    """Tanımlar açık sekme, aynı yöneticinin öteki sekmesi ve ilk isteği tutan kayıt listesi."""
+    b = t.new_page()
+    b.goto(adres + "/")
+    gir(b, "admin")
+    s = t.new_page()
+    s.goto(adres + "/")
+    tutulan, giden = [], []
+    s.on("response", lambda r: giden.append((r.request.post_data_json["action"], r.status)) if r.url.endswith("/api/command") else None)
+    s.route("**/api/command", lambda r: r.continue_() if tutulan else tutulan.append(r))
+    tanim_ac(s)
+    return s, b, tutulan, giden
+
+
+def tanim_ac(s):
+    ekran(s, "definitions")
+    s.locator("#tanim-org").wait_for(state="attached")
+    s.evaluate("() => { for (const id of ['tanim-kampanya', 'tanim-org', 'tanim-lokasyonlar']) for (let e = document.getElementById(id); e; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true; }")
+
+
+def lokasyon_ekle(s, ad):
+    k = s.locator("#tanim-lokasyonlar")
+    k.locator("input").last.fill(ad)
+    k.get_by_role("button", name=re.compile("Ekle")).last.click()
+    s.evaluate("() => document.activeElement.blur()")
+
+
+def departman_yaz(s, ad):
+    o = s.locator("#tanim-org")
+    o.locator("button.text-button:has(svg.lucide-plus)").first.click()
+    satir = o.locator("table").first.locator("tbody tr").last
+    satir.locator("input").first.fill(ad)
+    satir.locator("select").select_option(index=1)
+    return o
+
+
+def komut(b, islem):
+    """Öteki sekmenin kaydı: şu anki ayardan yenisini üretir."""
+    d = api(b, "/api/state")["b"]
+    r = api(b, "/api/command", {"version": d["version"], **islem(d["state"]["settings"])})
+    assert r["s"] == 200, r
+
+
+def departman_ekle(b, ad):
+    komut(b, lambda a: {"action": "defineOrg", "org": {**a["org"], "departments": [*a["org"]["departments"], {**a["org"]["departments"][0], "name": ad}]}})
+
+
+UYGULA = {"name": "Uygula", "exact": True}
+
+
+def bekleyen_ustune_yazmaz(adres, t):
+    """Sırada bekleyen "Uygula", o arada öteki sekmede eklenen departmanı siliyordu (denetim, 1 Ocak 2027)."""
+    s, b, tutulan, giden = tanimlar(adres, t)
+    ayar = lambda: api(b, "/api/state")["b"]["state"]["settings"]
+    depts = lambda: {x["name"] for x in ayar()["org"]["departments"]} & {"Onun departmanı", "Benim departmanım"}
+    lokasyon_ekle(s, "Rampa 7")
+    denetle(bekle(s, lambda: tutulan), "lokasyon kaydı yolda", giden)
+    o = departman_yaz(s, "Benim departmanım")
+    o.get_by_role("button", **UYGULA).click()
+    departman_ekle(b, "Onun departmanı")
+    tutulan[0].continue_()
+    uyari = o.get_by_role("alert").filter(has_text="Kaydedilmedi")
+    denetle(bekle(s, lambda: uyari.count()), "kaydedilmediği ve nedeni söylenir", (giden, o.inner_text()[-300:]))
+    denetle(depts() == {"Onun departmanı"}, "öteki sekmenin eklediği departman silinmez", (depts(), giden))
+    adlar = lambda: o.locator("table").first.locator("tbody tr").evaluate_all("l => l.map(x => x.querySelector('input').value)")
+    denetle({"Onun departmanı", "Benim departmanım"} <= set(adlar()), "yazılan ekranda kalır, ötekinin eklediği de görünür", adlar())
+    denetle(bekle(s, lambda: "Rampa 7" in ayar()["locations"]), "reddedilen lokasyon kendiliğinden yeniden kaydedilir", giden)
+    o.get_by_role("button", **UYGULA).click()
+    denetle(bekle(s, lambda: len(depts()) == 2), "yeniden uygulanınca ikisi de kayıtlı", (depts(), giden))
+    denetle(bekle(s, lambda: uyari.count() == 0), "uyarı kalkar")
+    s.close()
+    b.close()
+
+
+def ekrandan_cikinca(adres, t):
+    """Beklerken başka ekrana geçen kişinin kaydı da ötekinin eklediğini silmez; taslağı dönünce durur."""
+    s, b, tutulan, giden = tanimlar(adres, t)
+    depts = lambda: {x["name"] for x in api(b, "/api/state")["b"]["state"]["settings"]["org"]["departments"]} & {"Onun ikinci", "Benim ikinci"}
+    lokasyon_ekle(s, "Rampa 8")
+    bekle(s, lambda: tutulan)
+    o = departman_yaz(s, "Benim ikinci")
+    o.get_by_role("button", **UYGULA).click()
+    s.evaluate("() => document.querySelector('[data-ekran=overview]').click()")
+    o.wait_for(state="detached")
+    departman_ekle(b, "Onun ikinci")
+    tutulan[0].continue_()
+    s.wait_for_timeout(4000)
+    denetle(depts() == {"Onun ikinci"}, "ekrandan çıkılınca da öteki sekmenin eklediği silinmez", (depts(), giden))
+    s.evaluate("() => document.querySelector('[data-ekran=definitions]').click()")
+    o.wait_for(state="attached")
+    adlar = o.locator("table").first.locator("tbody tr").evaluate_all("l => l.map(x => x.querySelector('input').value)")
+    denetle({"Onun ikinci", "Benim ikinci"} <= set(adlar), "taslak dönünce durur", adlar)
+    s.close()
+    b.close()
+
+
+def yalanci_cakisma(adres, t):
+    """Araya ilgisiz bir kayıt (yeni öneri) girince kendi süren kaydımız bekleyeni reddettirmez."""
+    s, b, tutulan, giden = tanimlar(adres, t)
+    ayar = lambda: api(b, "/api/state")["b"]["state"]["settings"]
+    lokasyon_ekle(s, "Rampa 9")
+    bekle(s, lambda: tutulan)
+    o = departman_yaz(s, "Üçüncü departman")
+    o.get_by_role("button", **UYGULA).click()
+    komut(b, lambda a: {"action": "create", "title": "İlgisiz öneri", "problem": "Sorun metni", "solution": "Çözüm metni", "operation": "Sevkiyat", "category": "Kalite"})
+    tutulan[0].continue_()
+    denetle(bekle(s, lambda: any(x["name"] == "Üçüncü departman" for x in ayar()["org"]["departments"])), "ilgisiz kayıt araya girince bekleyen yine kaydedilir", giden)
+    denetle("Rampa 9" in ayar()["locations"] and giden == [("defineLocations", 200), ("defineOrg", 200)], "yalancı 409 olmaz", giden)
+    s.close()
+    b.close()
+
+
+def bekleyen_liste(adres, t):
+    """Kendiliğinden kaydedilen liste beklerken öteki sekmede eklenen madde silinmez, ikisi birleşir."""
+    s, b, tutulan, giden = tanimlar(adres, t)
+    ayar = lambda: api(b, "/api/state")["b"]["state"]["settings"]
+    o = departman_yaz(s, "Dördüncü departman")
+    o.get_by_role("button", **UYGULA).click()
+    bekle(s, lambda: tutulan)
+    lokasyon_ekle(s, "Benim rampam")
+    s.wait_for_timeout(1000)  # liste sıraya girer
+    komut(b, lambda a: {"action": "defineLocations", "locations": [*a["locations"], "Onun rampası"]})
+    tutulan[0].continue_()
+    denetle(bekle(s, lambda: {"Benim rampam", "Onun rampası"} <= set(ayar()["locations"])), "bekleyen liste ötekinin eklediğini silmez", (ayar()["locations"], giden))
+    s.close()
+    b.close()
+
+
 def hesap_degisimi(adres, t):
     a, b = t.new_page(), t.new_page()
     a.goto(adres + "/")
@@ -135,7 +264,7 @@ if __name__ == "__main__":
     try:
         with Sunucu(veri, p.kapi, 1500), sync_playwright() as pw:
             t = pw.chromium.launch(args=["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost"])
-            for dene in (sirada_kayit, hesap_degisimi):
+            for dene in (sirada_kayit, bekleyen_ustune_yazmaz, ekrandan_cikinca, yalanci_cakisma, bekleyen_liste, hesap_degisimi):
                 c = t.new_context(viewport={"width": 1366, "height": 900}, locale="tr-TR")
                 c.set_default_timeout(20_000)
                 try:

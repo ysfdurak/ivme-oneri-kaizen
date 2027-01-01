@@ -5,20 +5,10 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, LoaderCircle, RotateCcw } from "lucide-react";
 import { kayittanSonra, ucluBirlestir } from "@/lib/pencere";
+import { siradaKaydet } from "@/lib/sirada";
 
 /** Kaydedilirse yanıt, reddedilirse null, başka işlem sürdüğü için hiç gönderilmediyse undefined döner. */
 type Kaydet<T> = (deger: T) => Promise<any>;
-/** Başka işlem sürerken basılan "Uygula" ya da biten düzenleme sessizce düşmez, sırasını bekler (en çok 30 sn; 1 Ocak 2027: yavaş
- * bağlantıda otomatik kayıt sürerken basılan "Uygula" hiç gitmiyordu). tazele: yeniden göndermeden önce eldeki güncellenir. */
-async function siradaKaydet(gonder: () => Promise<any>, tazele: () => void) {
-  let ok = await gonder();
-  for (let i = 0; ok === undefined && i < 200; i++) {
-    await new Promise((r) => setTimeout(r, 150));
-    tazele();
-    ok = await gonder();
-  }
-  return ok;
-}
 const js = (x: unknown) => JSON.stringify(x);
 /** İşlem yanıtı işlendi ama ekran henüz çizilmemiş olabilir: kayıt değişene kadar (en çok yarım saniye) beklenir. */
 const kayitGelsin = async (degisti: () => boolean) => {
@@ -75,28 +65,31 @@ export function useOtomatikKayit<T>(kayitli: T, gecerli: (x: T) => boolean, kayd
   }, [kayitliJs, birlestir]);
 
   const dene = useCallback(async (): Promise<void> => {
+    if (!calisiyor.current && js(son.current.kayitli) !== temel.current) birlestir();
     let d = son.current.deger;
     const { kayitli: k, gecerli: g } = son.current;
-    let once = k;
+    let once = k; // d'nin dayandığı kayıt
     if (calisiyor.current || js(d) === js(k) || js(d) === giden.current || !g(d)) return;
     calisiyor.current = true;
     giden.current = js(d);
     setDurum("suruyor");
     // Beklerken sunucudaki kayıt geldiyse eldeki onunla birleşir: eski liste değil birleşmiş hâli gider.
-    const tazele = () => {
+    // Birleşmiş hâl henüz geçerli değilse (ör. yarım satır) hiç gönderilmez; kişi tamamlayınca kendi sırasında gider.
+    const hazir = () => {
       giden.current = null;
       if (js(son.current.kayitli) !== temel.current) birlestir();
       if (son.current.gecerli(son.current.deger)) d = son.current.deger;
+      else if (js(son.current.kayitli) !== js(once)) return false;
       giden.current = js(d);
       once = son.current.kayitli;
+      return true;
     };
-    const yolla = () => siradaKaydet(() => son.current.kaydet(d), tazele);
+    const yolla = () => siradaKaydet(() => son.current.kaydet(d), hazir);
     let ok = await yolla();
     // Sunucu reddettiyse (ör. 409, liste yenilendi) kısa süre sonra bir kez daha denenir.
     if (!ok) {
       await new Promise((r) => setTimeout(r, 1500));
-      tazele();
-      ok = await yolla();
+      ok = hazir() ? await yolla() : null;
     }
     if (!ok) {
       giden.current = null;
@@ -212,6 +205,8 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
   });
   const [onceki, setOnceki] = useState<{ once: T; sonra: T } | null>(null);
   const [suruyor, setSuruyor] = useState(false);
+  /** "Uygula" gönderilmedi ya da reddedildi: degisti = kaydı bu sırada başkası değiştirdi, mesgul = sıra gelmedi. */
+  const [sorun, setSorun] = useState<"" | "degisti" | "mesgul">("");
   const temel = useRef(kayitliJs);
   const son = useRef({ deger, kayitli, kaydet });
   useLayoutEffect(() => {
@@ -247,24 +242,25 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
     return () => window.removeEventListener("beforeunload", uyar);
   }, [degisti]);
   const gonder = async (x: T, geri: T | null) => {
+    if (js(son.current.kayitli) !== temel.current) {
+      // Yeni kayıt geldi ama ekranda henüz taslakla birleşmedi: basılan düğme eski hâle aittir.
+      isle();
+      return setSorun("degisti");
+    }
     setSuruyor(true);
+    setSorun("");
     const uygula = js(x) === js(son.current.deger); // geri almada gönderilen, elde olandan farklıdır
-    let taban = js(son.current.kayitli),
-      eldeki = x;
+    const basildiginda = js(son.current.kayitli);
+    const ayni = () => js(son.current.kayitli) === basildiginda;
+    let eldeki = x;
     gidiyor.current = true;
-    const ok = await siradaKaydet(
-      () => {
-        eldeki = uygula ? x : son.current.deger;
-        return son.current.kaydet(x);
-      },
-      () => {
-        // Beklerken başkasının kaydı geldiyse gönderilecek olan da taslak da onunla birleşir; eski hâli gidip onu silmesin.
-        if (js(son.current.kayitli) !== temel.current) isle();
-        const k = js(son.current.kayitli);
-        if (k !== taban) x = ucluBirlestir<T>(JSON.parse(taban), x, son.current.kayitli).deger;
-        taban = k;
-      },
-    );
+    // Yalnız basıldığında görülen kayıt hâlâ geçerliyse gider. Değiştiyse gönderilmez: kişi birleşmiş hâli görüp kendisi uygular.
+    const ok = await siradaKaydet(() => {
+      eldeki = uygula ? x : son.current.deger;
+      return son.current.kaydet(x);
+    }, ayni);
+    if (!ok && !ayni()) setSorun("degisti");
+    else if (ok === undefined) setSorun("mesgul");
     if (ok) {
       TASLAKLAR.delete(anahtar); // bu arada başka ekrana geçildiyse dönünce eski taslak gelmesin
       await kayitGelsin(() => js(son.current.kayitli) !== temel.current);
@@ -280,8 +276,12 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
     setDeger,
     degisti,
     suruyor,
+    sorun,
     uygula: () => gonder(deger, kayitli),
-    vazgec: () => setDeger(kayitli),
+    vazgec: () => {
+      setSorun("");
+      setDeger(kayitli);
+    },
     geriAl: onceki !== null && !degisti ? () => gonder(ucluBirlestir<T>(onceki.sonra, onceki.once, kayitli).deger, null) : undefined,
   };
 }
@@ -295,7 +295,7 @@ export function UygulaCubugu({
   zorla,
   children,
 }: {
-  t: { degisti: boolean; suruyor: boolean; uygula: () => void; vazgec: () => void; geriAl?: () => void };
+  t: { degisti: boolean; suruyor: boolean; sorun: "" | "degisti" | "mesgul"; uygula: () => void; vazgec: () => void; geriAl?: () => void };
   farklar: string[];
   /** Kaydetmeyi durduran hata. */
   engel?: string;
@@ -307,6 +307,16 @@ export function UygulaCubugu({
 }) {
   return (
     <div className="uygula-cubugu">
+      {t.sorun === "degisti" && (
+        <p className="warn-text" role="alert">
+          Kaydedilmedi: bu sırada başka bir sekme ya da kişi de burayı değiştirdi. Yazdıkların duruyor ve onun değişikliğiyle birleşti; kontrol edip yeniden uygula.
+        </p>
+      )}
+      {t.sorun === "mesgul" && (
+        <p className="warn-text" role="alert">
+          Kaydedilmedi: önceki kayıt hâlâ sürüyor. Biraz sonra yeniden uygula.
+        </p>
+      )}
       {t.degisti && (
         <div className="uygula-farklar" role="status">
           <b>Uygulayınca değişecekler</b>
