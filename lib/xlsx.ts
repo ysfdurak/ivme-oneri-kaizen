@@ -141,11 +141,14 @@ const sayfaAdlari = (adlar: string[]) => {
   });
 };
 
-export function xlsxYap(sayfalar: Sayfa[], cevir: (s: string) => string = (s) => s): Uint8Array<ArrayBuffer> {
+/** `simge`: başlık ve açıklamalardaki "₺" yer tutucusunu kurumun para birimine çevirir (lib/model.ts › withCurrency). Veri hücresine
+ * uygulanmaz: kullanıcının yazdığı "₺" onun metnidir. Ekranda bunu JSX çevirisi yapar; dosyada yapılmıyordu, dolar kullanan
+ * kurumun raporu ₺ başlığıyla iniyordu (1 Ocak 2027). */
+export function xlsxYap(sayfalar: Sayfa[], cevir: (s: string) => string = (s) => s, simge: (s: string) => string = (s) => s): Uint8Array<ArrayBuffer> {
   const c = sayfalar.map((s) => ({
     ad: cevir(s.ad),
-    satirlar: s.satirlar.map((r) => r.map((v) => (typeof v === "string" ? cevir(v) : v))),
-    notlar: s.notlar?.map((x) => cevir(x)),
+    satirlar: s.satirlar.map((r, i) => r.map((v) => (typeof v !== "string" ? v : i ? cevir(v) : simge(cevir(v))))),
+    notlar: s.notlar?.map((x) => simge(cevir(x))),
   }));
   const adlar = sayfaAdlari(c.map((s) => s.ad));
   const tur = "application/vnd.openxmlformats-officedocument.spreadsheetml.";

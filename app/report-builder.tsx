@@ -47,7 +47,7 @@ const fmt = (n: number | null | undefined, money?: boolean) =>
   n === null || n === undefined
     ? "—"
     : money
-    ? currency() + n.toLocaleString(intlLocale(), { maximumFractionDigits: 0 })
+    ? (n < 0 ? "-" : "") + currency() + Math.abs(n).toLocaleString(intlLocale(), { maximumFractionDigits: 0 })
     : n.toLocaleString(intlLocale(), { maximumFractionDigits: 1 });
 
 export default function ReportBuilder({
@@ -580,7 +580,7 @@ export default function ReportBuilder({
           <Save size={15} /> Kaydet
         </button>
         <small className="muted">
-          Kayıtlı raporlar bu cihazda, yalnız sana görünür.
+          Kayıtlı raporlar hesabında durur, yalnız sana görünür.
         </small>
       </form>
     </section>

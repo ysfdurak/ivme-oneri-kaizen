@@ -215,7 +215,7 @@ export default function RecognitionPage({
                   <div className="rec-dept-head">
                     <b>{d.name}</b>
                     <span>
-                      %{d.rate} · {d.contributors}/{d.people} kişi
+                      {pct(d.rate) + " · " + d.contributors + "/" + d.people + " kişi"}
                       {d.completed > 0 && " · " + d.completed + " tamamlanan"}
                     </span>
                   </div>

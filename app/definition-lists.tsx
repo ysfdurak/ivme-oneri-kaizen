@@ -28,7 +28,7 @@ import {
 import { fixedHolidays } from "../lib/tatiller";
 import {
   type Criterion,
-  DEFAULT_SCORING,
+  varsayilanPuanlama,
   LIST_META,
   type Level,
   ListItem,
@@ -679,8 +679,8 @@ export function ScoringSettings({
         engel={taslak.degisti ? error : ""}
         zorla={!!saved.converted}
         farklar={[
-          ...listeFarki("Ölçüt", saved.criteria, sc.criteria, (c) => c.name, (c) => "tavan " + c.max + ", basamaklar " + c.levels.map((l) => l.label + " " + l.points).join(" / ")),
-          ...listeFarki("Sınıf", saved.grades, sc.grades, (x) => x.name, (x) => "en az " + x.min),
+          ...listeFarki("Ölçüt", saved.criteria, sc.criteria, (c) => c.name, (c) => translate("tavan " + c.max + ", basamaklar " + c.levels.map((l) => l.label + " " + l.points).join(" / "))),
+          ...listeFarki("Sınıf", saved.grades, sc.grades, (x) => x.name, (x) => translate("en az " + x.min)),
           ...(sc.badgeGrade !== saved.badgeGrade ? ["Rozet sınıfı: " + saved.badgeGrade + " → " + sc.badgeGrade] : []),
         ]}
       >
@@ -727,7 +727,7 @@ export function ScoringSettings({
         >
           <Plus size={16} /> Sınıf ekle
         </button>
-        <button type="button" className="text-button" onClick={() => setSc(DEFAULT_SCORING)}>
+        <button type="button" className="text-button" onClick={() => setSc(varsayilanPuanlama(translate))}>
           Varsayılana dön
         </button>
       </UygulaCubugu>
@@ -925,7 +925,7 @@ export function TargetDaysSettings({
                   })
                 }
               >
-                <Plus size={14} /> {y} sabit resmî tatilleri ekle
+                <Plus size={14} /> {y + " sabit resmî tatilleri ekle"}
               </button>
             ))}
           </div>
