@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import type { State } from "./model";
+import { STAGES, type State } from "./model";
 import { ACIK_ODUL, arsivSemasi, type Kosul } from "./veri/arsiv";
 
 /* Satır bazlı depolama (Aralık 2026).
@@ -75,7 +75,32 @@ export async function ensureStore() {
     d().prepare("CREATE TABLE IF NOT EXISTS ws_guard (ok INTEGER NOT NULL CHECK (ok = 1))"),
   ]);
   await arsivSemasi();
+  await kazancOnar();
   ready = true;
+}
+
+/* 1 Ocak 2027 öncesi: iptal edilip Puanlama'ya geri alınan önerinin onaylı kazancı geçersiz kalıyordu (lib/workflow.ts ›
+ * rollback). Onaylı ama geçersiz kazanç Puanlama'da ve Tamamlandı'da başka yoldan oluşmaz: bu kayıtlar bir kez onarılır,
+ * nedeni önerinin geçmişine yazılır. Onay, tutar, puan ve ödül değişmez. Yalnız kurumun kendi alanı. */
+const KAZANC_ONARIM = "Kazanç yeniden geçerli sayıldı: iptal geri alınırken onaylı kazanç raporlardan yanlışlıkla düşmüştü.";
+async function kazancOnar() {
+  if (await d().prepare("SELECT 1 AS n FROM ws_ayar WHERE k='kazanc-onarim'").first()) return;
+  await splitLegacy("main");
+  const satir = JSON.stringify({ at: new Date().toISOString(), actor: "", text: KAZANC_ONARIM });
+  const yeniRev = "(SELECT version+1 FROM workspace WHERE id='main')";
+  await d().batch([
+    d()
+      .prepare(
+        `UPDATE ws_proposal SET rev=${yeniRev}, data=json_set(data,'$.gain.valid',json('true'),'$.history',
+           json('['||?||CASE WHEN json_array_length(data,'$.history')>0 THEN ','||substr(json_extract(data,'$.history'),2) ELSE ']' END))
+         WHERE ws='main' AND json_extract(data,'$.status') IN (?,?)
+           AND json_extract(data,'$.gain.approved')=1 AND json_extract(data,'$.gain.valid')=0`,
+      )
+      .bind(satir, STAGES[6], STAGES[7]),
+    // Sürüm yalnız onarılan kayıt varsa artar: açık sekmeler onları kısmi yenilemeyle alır.
+    d().prepare(`UPDATE workspace SET version=version+1 WHERE id='main' AND EXISTS (SELECT 1 FROM ws_proposal WHERE ws='main' AND rev=${yeniRev})`),
+    d().prepare("INSERT OR REPLACE INTO ws_ayar (k,v) VALUES ('kazanc-onarim','1')"),
+  ]);
 }
 
 /* Ödüller 2.4.0'a kadar ws_doc'ta tek JSON dizisiydi: her ödül kararı bütün diziyi yeniden yazıyor, dizi D1'in satır
