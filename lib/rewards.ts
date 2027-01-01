@@ -24,7 +24,7 @@
 //    eski davranıştır. Gerekçe: CalHR (Mart 2019) tek seferlik tasarrufa %5, yinelenen net tasarrufa %20 uygular;
 //    İvme tek seferlik tutarı ilk yıl kazancı saydığı için (gainFigures) 120.000 ₺ tek seferlik ile her yıl 120.000 ₺
 //    aynı ödülü alıyordu. Ayrımı kurum kuralda kendisi seçer; gizli bir katsayı yoktur.
-import { intlLocale } from "./i18n";
+import { getLocale, intlLocale } from "./i18n";
 import { Proposal, gainFigures, currency } from "./model";
 import { DEFAULT_GRADES, type Grade, isLegacyScore, scoreGrade } from "./definitions";
 
@@ -146,7 +146,7 @@ const tr = (n: number, digits = 2) =>
 /** Değeri okunur metne çevirir: "0,5 brüt maaş", "5.000 ₺", "Teşekkür belgesi". */
 export function rewardText(kind: RewardKind, value: number, label = "") {
   if (kind === "salary") return tr(value) + " brüt maaş";
-  if (kind === "amount") return tr(value) + " " + currency();
+  if (kind === "amount") return getLocale() === "en" ? currency() + tr(value) : tr(value) + " " + currency();
   return label || "Hediye / belge";
 }
 

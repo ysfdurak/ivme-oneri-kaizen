@@ -1,4 +1,5 @@
 "use client";
+import { translate } from "../lib/i18n";
 import ProposalImport from "./proposal-import";
 import { GainCheckPanel } from "./gain-check-settings";
 // Tanımlar (yalnız sistem yöneticisi): bölümler, lokasyonlar, organizasyon hiyerarşisi, destek birimleri, kurum adı.
@@ -216,9 +217,9 @@ export default function DefinitionsPage({
     ...(["division", "group"] as const)
       .filter((k) => org.levels[k] !== kayitliOrg.levels[k])
       .map((k) => (k === "division" ? "Direktörlük seviyesi" : "Genel müdürlük seviyesi") + (org.levels[k] ? " açılacak" : " kapanacak")),
-    ...listeFarki("Departman", kayitliOrg.departments, org.departments, (x) => x.name, (x) => x.directorate || "bağlı değil"),
-    ...listeFarki("Müdürlük", kayitliOrg.directorates, org.directorates, (x) => x.name, (x) => x.division || "bağlı değil"),
-    ...listeFarki("Direktörlük", kayitliOrg.divisions, org.divisions, (x) => x.name, (x) => x.group || "bağlı değil"),
+    ...listeFarki("Departman", kayitliOrg.departments, org.departments, (x) => x.name, (x) => x.directorate || translate("bağlı değil")),
+    ...listeFarki("Müdürlük", kayitliOrg.directorates, org.directorates, (x) => x.name, (x) => x.division || translate("bağlı değil")),
+    ...listeFarki("Direktörlük", kayitliOrg.divisions, org.divisions, (x) => x.name, (x) => x.group || translate("bağlı değil")),
     ...listeFarki("Genel müdürlük", kayitliOrg.groups, org.groups, (x) => x, () => ""),
   ];
   const lok = useOtomatikKayit<string[]>(state.settings?.locations || [], () => true, (x) =>

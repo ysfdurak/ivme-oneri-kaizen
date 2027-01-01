@@ -28,6 +28,7 @@ node "$TSX" tests/round11.test.ts
 node "$TSX" tests/round12.test.ts
 node "$TSX" tests/vitrin.test.ts
 node "$TSX" tests/i18n.test.ts
+node "$TSX" tests/ingilizce-turu.test.ts
 node "$TSX" tests/round14.test.ts
 node "$TSX" tests/round15.test.ts
 node "$TSX" tests/audit.test.ts

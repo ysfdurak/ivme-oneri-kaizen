@@ -36,7 +36,7 @@ Sayı ve tarih biçimi `intlLocale()` ile dile göre seçilir (`tr-TR` / `en-GB`
 ## Yeni metin eklerken
 
 1. Metni koda her zamanki gibi Türkçe yaz.
-2. `node scripts/i18n/anahtarlar.mjs` çalıştır. Sözlükte karşılığı olmayan metinleri dosya ve satırıyla listeler.
+2. `node scripts/i18n/anahtarlar.mjs` çalıştır. Sözlükte karşılığı olmayan metinleri dosya ve satırıyla listeler. Türkçe harf taşımayan metin ("Devret") de sözcüğünden tanınır; İngilizcesi aynı kalacaksa `scripts/i18n/kasitli.json`'a yazılır.
 3. İngilizcesini `lib/i18n/en.json`'a ekle. Değişkenli metinlerde `{0}`, `{1}` kullan; çoğul gerekiyorsa `{0|item|items}`.
 4. Bilerek çevrilmeyen metinler (veri anahtarı, örnek veri, kişi adı) `scripts/i18n/kasitli.json` listesine girer.
 

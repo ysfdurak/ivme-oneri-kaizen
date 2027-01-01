@@ -155,6 +155,7 @@ export const LAST_EN = [
 
 /** İngilizce demoda düzenlenebilir listeler İngilizce tutulur; kilitli sistem maddeleri Türkçe kod olarak kalır. */
 export const LISTS_EN = {
+  proposalTypes: ["Process improvement", "System", "Equipment and layout", "Out of the box"],
   categories: ["Productivity", "Quality", "Cost", "Occupational safety", "Ergonomics", "Environment"],
   rejectReasons: [
     "Mükerrer öneri",

@@ -1,6 +1,7 @@
 // Çeviri kapsamı denetimi: kaynak koddaki Türkçe metinleri bulur ve lib/i18n/en.json'da karşılığı olmayanları listeler.
 //   node scripts/i18n/anahtarlar.mjs            → eksikleri yazar (çıkış kodu 0)
 //   node scripts/i18n/anahtarlar.mjs --strict   → eksik varsa çıkış kodu 1
+//   --sozluk <dosya>: başka bir sözlükle dene (denetimin kendisi tests/ingilizce-turu.test.ts'te böyle sınanır)
 // Anahtarlar: düz metin, şablon (${} → {0}), JSX karışık çocuk ve + zincirleri. Yeni metin eklediğinde
 // İngilizcesini lib/i18n/en.json'a ekle; değişmemesi gereken metinler (kod, veri anahtarı) KASITLI listesine.
 import ts from "typescript";
@@ -15,6 +16,16 @@ const HUMAN_PROP = /^(label|title|hint|error|text|description|desc|cta|message|s
 const HUMAN_CALL = /^(err|setError|assert|alert|confirm|add|note|Error|setToast|notify|setMsg|setInfo|setNote|fail|bad|warn|t|setCustomValidity|.*\.setCustomValidity|toast|showToast|setMessage|setStatus|setWarn)$/;
 const keys = new Map();
 const norm = (s) => s.replace(/\s+/g, " ").trim();
+const sozlukYeri = process.argv.indexOf("--sozluk") + 1;
+const dict = JSON.parse(fs.readFileSync(sozlukYeri ? process.argv[sozlukYeri] : root + "lib/i18n/en.json", "utf8"));
+// Türkçe harf taşımayan Türkçe metin ("Devret", "Aksiyon ekle", "Toplam tutar") yazıldığı yere göre tanınamaz: 1 Ocak 2027'ye kadar
+// {addAction: "Aksiyon ekle"} gibi harita değerleri atlanıyor, denetim "0 eksik" diyordu. Artık sözcüğünden tanınır: sözlüğün Türkçe
+// yanında geçip İngilizce yanında hiç geçmeyen sözcük Türkçedir. Küçük harfli tek sözcük (kod, alan adı, sınıf adı) sayılmaz.
+const sozcuk = (s) => s.replace(/\{\d+[^}]*\}/g, " ").toLocaleLowerCase("tr").match(/[a-zçğıöşü]{3,}/g) || [];
+const INGILIZCE = new Set(Object.values(dict).flatMap((v) => v.replace(/\{\d+(\|[^}]*)?\}/g, (x) => " " + x + " ").toLowerCase().match(/[a-z]{3,}/g) || []));
+const TURKCE = new Set(Object.keys(dict).flatMap(sozcuk).filter((w) => !INGILIZCE.has(w)));
+const KOD = /^(SELECT|INSERT|UPDATE|DELETE|CREATE)\b.*\b(ws_|kv\b|kurulum_ayar)|^OR id IN \(|; HttpOnly|addEventListener|^X-/
+const turkceSozcuk = (s) => !KOD.test(s.trim()) && (/\s/.test(s.trim()) || /^[A-ZÇĞİŞÖÜ]/.test(s.trim())) && sozcuk(s).some((w) => TURKCE.has(w));
 const humanish = (s) => /[A-Za-zÇĞİŞÖÜçğışöü]{2}/.test(s) && !/^[a-z0-9_.\-/:#@?=&]+$/.test(s) && !/^[a-z]+[A-Z]/.test(s) && !/^(SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|PRAGMA)\b/.test(s) && !/^https?:/.test(s);
 const add = (k, where) => { k = norm(k); if (!k || !/[A-Za-zÇĞİŞÖÜçğışöü]{2}/.test(k.replace(/\{\d+\}/g, ""))) return; if (!keys.has(k)) keys.set(k, where); };
 for (const rel of files) {
@@ -30,6 +41,14 @@ for (const rel of files) {
     parts.push(n); return parts;
   };
   const accept = (n, text) => {
+    const r = kabul(n, text);
+    if (r !== null) return r;
+    // + zincirinin parçası tek başına aranmaz; zincirin bütünü aranır.
+    if (!ts.isTemplateExpression(n) && ts.isBinaryExpression(n.parent) && n.parent.operatorToken.kind === ts.SyntaxKind.PlusToken && !(ts.isBinaryExpression(n))) return false;
+    return turkceSozcuk(text) && "sözcük";
+  };
+  // true/"cmp": metin · false: metin değil · null: yerinden anlaşılmıyor, sözcüğüne bakılır
+  const kabul = (n, text) => {
     const p = n.parent;
     if (ts.isImportDeclaration(p) || ts.isExportDeclaration(p) || ts.isExternalModuleReference(p)) return false;
     if (ts.isBinaryExpression(p) && [ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken, ts.SyntaxKind.EqualsEqualsToken, ts.SyntaxKind.InKeyword].includes(p.operatorToken.kind)) return TR.test(text) ? "cmp" : false;
@@ -40,8 +59,8 @@ for (const rel of files) {
     if (ts.isPropertyAssignment(p) && HUMAN_PROP.test(p.name.getText().replace(/"/g, ""))) return humanish(text) && /[A-ZÇĞİŞÖÜ]|\s/.test(text);
     if (ts.isCallExpression(p) && HUMAN_CALL.test(p.expression.getText().split(".").pop())) return humanish(text);
     if (ts.isNewExpression(p) && /Error/.test(p.expression.getText())) return humanish(text);
-    if (ts.isConditionalExpression(p) || ts.isArrayLiteralExpression(p) || ts.isBinaryExpression(p) || ts.isReturnStatement(p)) return humanish(text) && /^[A-ZÇĞİŞÖÜ]/.test(text) && /[a-zçğışöü]{3}/.test(text) && !/[A-Z]{2}|[a-z][A-Z]|[{}()<>=;]/.test(text);
-    return false;
+    if (ts.isConditionalExpression(p) || ts.isArrayLiteralExpression(p) || ts.isBinaryExpression(p) || ts.isReturnStatement(p)) return humanish(text) && /^[A-ZÇĞİŞÖÜ]/.test(text) && /[a-zçğışöü]{3}/.test(text) && !/[A-Z]{2}|[a-z][A-Z]|[{}()<>=;]/.test(text) ? true : null;
+    return null;
   };
   const visit = (n) => {
     if (ts.isJsxElement(n) || ts.isJsxFragment(n)) {
@@ -55,26 +74,35 @@ for (const rel of files) {
       }
     }
     if (ts.isJsxText(n)) { if (/[A-Za-zÇĞİŞÖÜçğışöü]{2}/.test(n.text)) add(n.text, at(n) + " jsx"); }
-    else if (isStr(n)) { const r = accept(n, n.text); if (r) add(n.text, at(n) + (r === "cmp" ? " cmp" : " str")); }
-    else if (ts.isTemplateExpression(n)) { const k = tmplKey(n); if (TR.test(k) || accept(n, k)) add(k, at(n) + " tmpl"); }
+    else if (isStr(n)) { const r = accept(n, n.text); if (r) add(n.text, at(n) + (r === "cmp" ? " cmp" : r === "sözcük" ? " sözcük" : " str")); }
+    else if (ts.isTemplateExpression(n)) { const k = tmplKey(n); const r = TR.test(k) || accept(n, k); if (r) add(k, at(n) + (r === "sözcük" ? " sözcük" : " tmpl")); }
     else if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken && !(ts.isBinaryExpression(n.parent) && n.parent.operatorToken.kind === ts.SyntaxKind.PlusToken) && !ts.isParenthesizedExpression(n.parent)) {
       const parts = flatPlus(n, []);
       if (parts.some(x => isStr(x) && /[A-Za-zÇĞİŞÖÜçğışöü]{2}/.test(x.text)) && parts.some(x => !isStr(x))) {
         let s = "", i = 0; for (const x of parts) s += isStr(x) ? x.text : ts.isTemplateExpression(x) ? tmplKey(x).replace(/\{(\d+)\}/g, () => "{" + i++ + "}") : "{" + i++ + "}";
-        if (TR.test(s) || accept(n, s)) add(s, at(n) + " plus");
+        const r = TR.test(s) || accept(n, s); if (r) add(s, at(n) + (r === "sözcük" ? " sözcük" : " plus"));
       }
     }
     ts.forEachChild(n, visit);
   };
   visit(sf);
 }
-const dict = JSON.parse(fs.readFileSync(root + "lib/i18n/en.json", "utf8"));
 // Örnek veri (lib/seed.ts) ayrı sözlükte: kurumda bölüm adı kullanıcı verisidir, çevrilmez (24 Aralık 2026).
 const demo = JSON.parse(fs.readFileSync(root + "lib/i18n/demo-en.json", "utf8"));
 const known = JSON.parse(fs.readFileSync(root + "scripts/i18n/kasitli.json", "utf8"));
 const collapse = (k) => { let i = 0; return k.replace(/(\{\d+\})+/g, () => "{" + i++ + "}"); };
 const demoda = (k, w) => (w.startsWith("lib/seed.ts") || k === "Teknik İşler" || k === "Lojistik Müdürlüğü") && (demo.tanim[k] ?? demo.ornek[k]) !== undefined;
-const missing = [...keys].filter(([k, w]) => !demoda(k, w) && dict[k] === undefined && dict[collapse(k)] === undefined && !known.includes(k));
+// Sözcüğünden tanınan metin çoğunlukla birleştirilmiş bir parçadır; lib/i18n.ts › composite onu ekranda nasıl bölüyorsa öyle aranır.
+const parcaVar = (k) => {
+  k = k.replace(/^·\s*|\s*·$/g, "").replace(/^\{\d+\}(?=\S)|(?<=\S)(\{\d+\})+(?=:?$)/g, "").trim();
+  if (!sozcuk(k).some((w) => TURKCE.has(w))) return true;
+  const ad = k.replace(/[.:…!?]$/, "");
+  if ([k, ad, ad + ":", collapse(k), ad.charAt(0).toLocaleUpperCase("tr") + ad.slice(1)].some((x) => dict[x] !== undefined)) return true;
+  if (k.includes(" · ")) return k.split(" · ").every(parcaVar);
+  const m = /^([^:]{2,60}): (.+)$/.exec(k);
+  return !!m && (dict[m[1]] !== undefined || dict[m[1] + ":"] !== undefined) && parcaVar(m[2]);
+};
+const missing = [...keys].filter(([k, w]) => !demoda(k, w) && dict[k] === undefined && dict[collapse(k)] === undefined && !known.includes(k) && !(w.endsWith("sözcük") && parcaVar(k)));
 for (const [k, w] of missing) console.log(w + "\t" + k);
 console.log(keys.size + " metin, " + missing.length + " eksik çeviri.");
 if (strict && missing.length) process.exit(1);

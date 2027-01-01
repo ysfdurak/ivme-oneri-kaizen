@@ -546,6 +546,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   }, [formStep, page]);
   // Pasif kullanıcılar adın yanında işaretlenir; aynı adı taşıyan kişiler departmanla ayırt edilir.
   const kisiler = React.useMemo(() => new Map(users.map((u) => [u.id, u])), [users]);
+  /** Gönderim iletisinin son cümlesi. Sorumlusuz bölümde "Ön değerlendirmeyi — yapacak" yazıyordu (1 Ocak 2027). */
+  const onDegerlendiren = (id?: string) =>
+    id ? `Ön değerlendirmeyi ${who(id)} yapacak.` : "Bölümün sorumlusu belli olunca ön değerlendirme başlar.";
   const who = (id: string) => {
     if (id === ANON) return "Anonim çalışan";
     const u = kisiler.get(id);
@@ -2873,8 +2876,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                             : form.urgent
                             ? b.id + " numaralı acil risk İSG'ye iletildi."
                             : form.onBehalfOf
-                            ? `${b.id} numaralı öneri ${who(form.onBehalfOf)} adına gönderildi. Ön değerlendirmeyi ${who(b.sahip)} yapacak.`
-                            : `${b.id} numaralı önerin gönderildi. Ön değerlendirmeyi ${who(b.sahip)} yapacak.`,
+                            ? `${b.id} numaralı öneri ${who(form.onBehalfOf)} adına gönderildi. ${onDegerlendiren(b.sahip)}`
+                            : `${b.id} numaralı önerin gönderildi. ${onDegerlendiren(b.sahip)}`,
                       );
                       if (result) {
                         clearDraft();

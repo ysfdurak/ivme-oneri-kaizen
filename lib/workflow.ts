@@ -43,6 +43,7 @@ import { REPORT_IDS, REPORTS } from "./dashboard";
 import {
   LIST_META,
   activeNames,
+  guvenlikSinifi,
   activeSubs,
   applyRenames,
   applyTargetDays,
@@ -509,8 +510,9 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     };
     if (urgent) {
       // Acil bildirimde alan sorulmaz; iş güvenliği konusudur.
-      if (activeNames(s, "categories").includes("İş güvenliği")) {
-        p.category = "İş güvenliği";
+      const guvenlik = guvenlikSinifi(s);
+      if (guvenlik) {
+        p.category = guvenlik;
         delete p.subcategory;
       }
       p.lastActiveStage = STAGES[0];

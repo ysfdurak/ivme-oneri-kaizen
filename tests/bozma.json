@@ -12,6 +12,8 @@
  },
  "kurallar": [
   {"id": "is-tarihi", "dosya": "lib/workflow.ts", "eski": "&& +m[1] >= 2000 && +m[1] <= 2100", "yeni": "&& true", "kural": "Aksiyon hedef tarihi 2000-2100 arasında olur"},
+  {"id": "acil-alan", "dosya": "lib/definitions.ts", "eski": "aktif.find((x) => x.id === \"is-guvenligi\") || ", "yeni": "", "kural": "Acil risk, sınıfın adı değişse de iş güvenliği alanıyla kaydedilir", "test": "node $(ls node_modules/.pnpm/tsx@*/node_modules/tsx/dist/cli.mjs | head -1) tests/ingilizce-turu.test.ts"},
+  {"id": "dosya-para", "dosya": "app/excel-indir.ts", "eski": "translate, withCurrency)", "yeni": "translate)", "kural": "İnen dosyanın başlığı kurumun para birimini yazar", "test": "node $(ls node_modules/.pnpm/tsx@*/node_modules/tsx/dist/cli.mjs | head -1) tests/ingilizce-turu.test.ts"},
   {"id": "ortak-kendi", "dosya": "lib/workflow.ts", "eski": "(p.author === id || p.enteredBy === id || (p.coAuthors || []).includes(id))", "yeni": "(p.author === id || p.enteredBy === id)", "kural": "Ortak öneren de kendi önerisine karar veremez"},
   {"id": "giren-kendi", "dosya": "lib/workflow.ts", "eski": "(p.author === id || p.enteredBy === id || (p.coAuthors || []).includes(id))", "yeni": "(p.author === id || (p.coAuthors || []).includes(id))", "kural": "Başkası adına öneriyi giren kişi ona karar veremez"},
   {"id": "kabul-kendi", "dosya": "lib/workflow.ts", "eski": "degerlendirmede(\"Bu aşamada kabul verilemez.\");\n    notOwnProposal();", "yeni": "degerlendirmede(\"Bu aşamada kabul verilemez.\");", "kural": "Kişi kendi önerisini kabul edemez"},

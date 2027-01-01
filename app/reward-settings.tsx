@@ -4,10 +4,11 @@
 // hiç uygulanamayacak kural girilirse kaydetmeden önce uyarı görünür (rewardRuleWarnings).
 // Kayıt puanlamada otomatik oluşur ve ödül sorumlusuna (İK) düşer.
 import React from "react";
+import { translate } from "../lib/i18n";
 import { UygulaCubugu, listeFarki, useTaslak } from "./otomatik-kayit";
 import TutarKutusu from "./tutar-kutusu";
 import { AlertTriangle, Gift, Plus, Trash2 } from "lucide-react";
-import type { State } from "../lib/model";
+import { money, type State } from "../lib/model";
 import { scoringOf, sortedGrades } from "../lib/definitions";
 import {
   DEFAULT_REWARD_SETTINGS,
@@ -33,8 +34,9 @@ export default function RewardSettings({
   const saved = state.settings?.rewards || DEFAULT_REWARD_SETTINGS;
   const taslak = useTaslak<RS>("odul", saved, (x) => command({ action: "rewardSettings", settings: sayisal(x) }, false, "Ödül kuralları kaydedildi."));
   const { deger: rs, setDeger: setRs } = taslak;
+  // Özet satırı kuralın kendi adıyla başlar; bütünü sözlükteki kalıba uymaz, parçaları ayrı çevrilir.
   const kural = (r: RewardRule) =>
-    [r.minGrade ? r.minGrade + " ve üstü" : "en az " + (Number(r.minScore) || 0) + " puan", r.minNet ? "net en az " + Number(r.minNet) : "", rewardText(r.kind, Number(r.value) || 0, r.label)]
+    [translate(r.minGrade ? r.minGrade + " ve üstü" : "en az " + (Number(r.minScore) || 0) + " puan"), r.minNet ? translate("net en az " + money(Number(r.minNet))) : "", translate(rewardText(r.kind, Number(r.value) || 0, r.label))]
       .filter(Boolean)
       .join(", ");
   const set = (i: number, patch: Partial<RewardRule>) =>
@@ -271,7 +273,7 @@ export default function RewardSettings({
                   gainPeriod: "all",
                   kind: "gift",
                   value: 0,
-                  label: "Teşekkür belgesi",
+                  label: translate("Teşekkür belgesi"),
                 },
               ],
             })
