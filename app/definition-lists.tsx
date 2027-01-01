@@ -169,7 +169,7 @@ export function ListSettings({
   const adlarTamam = (l: ListItem[]): boolean =>
     l.every((x) => adDuzelt(x.name).length >= 2 && adlarTamam(x.subs || [])) &&
     new Set(l.map((x) => adAnahtari(x.name))).size === l.length;
-  const { deger: items, setDeger: setItems, kap, cubuk } = useOtomatikKayit<ListItem[]>(saved, (x) => x.length > 0 && adlarTamam(x), (x) =>
+  const { deger: items, setDeger: setItems, kap, cubuk } = useOtomatikKayit<ListItem[]>("liste:" + k, saved, (x) => x.length > 0 && adlarTamam(x), (x) =>
     command({ action: "defineList", key: k, items: x }, false, ""),
   );
   const ps = state.proposals as Proposal[];
@@ -765,6 +765,7 @@ export function TargetDaysSettings({
   const dcOku = (x: { mode: DayCountMode; holidays: string }) =>
     validateDayCount({ mode: x.mode, holidays: x.holidays.split(/[\s,;]+/).filter(Boolean) });
   const { deger, setDeger, kap, cubuk } = useOtomatikKayit<{ days: Record<string, number>; dc: { mode: DayCountMode; holidays: string } }>(
+    "sure",
     { days: saved, dc: savedDc },
     (x) => {
       try {

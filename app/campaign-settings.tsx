@@ -27,6 +27,7 @@ export default function CampaignSettings({
 }) {
   const saved = state.settings?.campaigns || [];
   const { deger: list, setDeger: setList, kap, cubuk } = useOtomatikKayit<Campaign[]>(
+    "kampanya",
     saved,
     (l) => l.every((c) => c.title.trim().length >= 3 && c.start && c.end && c.start <= c.end),
     (l) => command({ action: "defineCampaigns", campaigns: l }, false, ""),

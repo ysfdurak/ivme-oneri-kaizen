@@ -31,6 +31,7 @@ const STATUS: Record<string, string> = {
 export default function NotifySettings({ state, busy, who, command, alert }: Props) {
   const [info, setInfo] = useState<any>(null);
   const { deger, setDeger, kap, cubuk } = useOtomatikKayit(
+    "eposta",
     { disabled: state.settings?.notify?.disabled || [], days: state.settings?.notify?.escalateAfterDays ?? 5 },
     (x) => Number.isInteger(x.days) && x.days >= 1 && x.days <= 60,
     (x) => command({ action: "notifySettings", disabled: x.disabled, escalateAfterDays: x.days }, false, ""),

@@ -1,6 +1,7 @@
 // Sırada bekleyen kayıt (lib/sirada.ts): beklerken sunucudaki kayıt değiştiyse gönderilmez (denetim, 1 Ocak 2027: eski
 // organizasyon yeni sürümle yazılıp öteki sekmede eklenen departmanı siliyordu). Ekrandaki hâli: tests/ekran/kayit_kaybi_testi.py.
 import assert from "node:assert/strict";
+import { kayittanSonra } from "../lib/pencere";
 import { kayitGeldi, siradaKaydet } from "../lib/sirada";
 
 async function main() {
@@ -18,6 +19,10 @@ async function main() {
   const D = (...a: string[]) => a.map((name) => ({ name }));
   assert.deepEqual(kayitGeldi(D("Depo"), D("Depo", "Benim"), D("Depo", "Onun")), { deger: D("Depo", "Onun", "Benim"), cakisma: 0 }, "yazılan kaybolmaz");
   assert.deepEqual(kayitGeldi(D("Depo"), D("Depo"), D("Depo", "Onun")).deger, D("Depo", "Onun"), "yazılmadıysa yeni kayıt alınır");
+  // Yoldayken silinen satır, kimliği sunucuda verildi diye geri gelmez; yoldayken eklenen kalır.
+  const A = (id: string, name: string) => ({ id, name });
+  assert.deepEqual(kayittanSonra([A("a", "Depo"), A("", "Yeni")], [A("a", "Depo")], [A("a", "Depo"), A("yeni-1", "Yeni")]), [A("a", "Depo")]);
+  assert.deepEqual(kayittanSonra([A("", "Yeni")], [A("", "Yeni"), A("", "İkinci")], [A("yeni-1", "Yeni")]), [A("yeni-1", "Yeni"), A("", "İkinci")]);
   console.log("sirada: bekleyen kayıt başkasının değişikliğinin üzerine yazmıyor");
 }
 void main().catch((e) => {

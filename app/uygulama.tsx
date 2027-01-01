@@ -1,5 +1,6 @@
 "use client";
 import { apiIstek, hesabiTasi } from "../lib/istek";
+import { taslaklarinHesabi } from "./otomatik-kayit";
 import type { IlkGiris } from "../lib/giris-bilgisi";
 import { mergeDelta } from "../lib/delta";
 import { Field } from "./field";
@@ -724,7 +725,10 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     olc("ekran", !user ? "giris" : detail ? "detay" : page);
   }, [boot, user, page, detail]);
   // Alt bileşenlerin ilk isteğinden önce: her istek sayfanın hesabını taşır (lib/istek.ts).
-  React.useLayoutEffect(() => hesabiTasi(user?.id || "", setHesapDegisti), [user?.id]);
+  React.useLayoutEffect(() => {
+    hesabiTasi(user?.id || "", setHesapDegisti);
+    taslaklarinHesabi(user?.id || "");
+  }, [user?.id]);
   useEffect(() => {
     versionRef.current = 0;
     kendiSurumum.current.clear();
