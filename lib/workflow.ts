@@ -1,4 +1,5 @@
 import { kurulumGunu } from "./saat-dilimi.mjs";
+import { gunGecerli } from "./ortak-zaman.mjs";
 import { applyImport } from "./proposal-import";
 import { possibleDuplicates } from "./similar";
 import {
@@ -842,12 +843,11 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       assert(u.role === "admin" || who === u.id, "Yetkiniz yok.");
       assert(validUser(who), "Aktif kullanıcı seçin.");
       const { [who]: _eski, ...rest } = s.settings?.leaves || {};
-      const day = /^\d{4}-\d{2}-\d{2}$/;
       const clear = !b.from && !b.to;
       assert(
         clear ||
-          (day.test(b.from || "") &&
-            day.test(b.to || "") &&
+          (gunGecerli(b.from) &&
+            gunGecerli(b.to) &&
             b.from <= b.to &&
             b.to >= todayTR()),
         "İzin başlangıcını ve bitişini geçerli tarihlerle girin.",
@@ -930,7 +930,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       for (const a of p.actions)
         if (
           a.owner === b.from &&
-          !["Tamamlandı", "İptal edildi"].includes(a.status)
+          !["Tamamlandı", "İptal edildi", "Yapılamadı"].includes(a.status)
         ) {
           a.owner = b.to;
           changes.push({
@@ -1078,9 +1078,10 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       u.role === "admin" || list.every((t) => t.actor === u.id),
       "Devri yalnızca yapan kişi veya sistem yöneticisi geri alabilir.",
     );
-    // Pasife almayla geçen işler, kişi hâlâ pasifken ona dönerse yeniden sahipsiz kalır.
+    // Kişi pasifken işler ona dönerse yeniden sahipsiz kalır: pasife almayla geçen devirde de, önce elle devredilip
+    // sonra pasife alınan kişide de (1 Ocak 2027). Bölüm devrinde (matrix) eski sahip tek kişi değildir, denetlenmez.
     assert(
-      list.every((t) => t.reason !== LEFT || validUser(t.from || "")),
+      list.every((t) => !t.from || validUser(t.from)),
       "Kullanıcı hâlâ pasif; işleri geri vermek için önce hesabı aktif yap.",
     );
     let reverted = 0,
@@ -1313,6 +1314,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       u.role === "admin",
       "Ödül kurallarını yalnızca sistem yöneticisi değiştirebilir.",
     );
+    assert(Array.isArray(b.settings?.rules), "Geçersiz istek.");
     let next;
     try {
       next = validateRewardSettings(b.settings, scoringOf(s).grades);
@@ -1509,16 +1511,17 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       u.role === "admin",
       "Kampanyaları yalnızca sistem yöneticisi tanımlayabilir.",
     );
-    const list: any[] = Array.isArray(b.campaigns) ? b.campaigns : [];
+    // Alanı eksik istek listeyi boşaltmasın; boş liste bilerek gönderilir.
+    assert(Array.isArray(b.campaigns), "Geçersiz istek.");
+    const list: any[] = b.campaigns;
     assert(list.length <= 50, "En fazla 50 kampanya tanımlanabilir.");
-    const day = /^\d{4}-\d{2}-\d{2}$/;
     const campaigns: Campaign[] = list.map((c) => {
       const title = String(c.title || "")
         .trim()
         .slice(0, 80);
       assert(title.length >= 3, "Kampanya adı en az 3 karakter olmalı.");
       assert(
-        day.test(c.start) && day.test(c.end) && c.start <= c.end,
+        gunGecerli(c.start) && gunGecerli(c.end) && c.start <= c.end,
         title + ": başlangıç ve bitiş tarihini kontrol edin.",
       );
       assert(
@@ -1594,9 +1597,10 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       u.role === "admin",
       "Tanımları yalnızca sistem yöneticisi değiştirebilir.",
     );
+    assert(Array.isArray(b.locations), "Geçersiz istek.");
     // Harf ve boşluk farkıyla yazılan ikinci ad eklenmez; ilk yazım kalır.
     const gorulen = new Set<string>();
-    const list: string[] = (Array.isArray(b.locations) ? b.locations : [])
+    const list: string[] = b.locations
       .map((x: any) => adDuzelt(x, 80))
       .filter((x: string) => x && !gorulen.has(adAnahtari(x)) && gorulen.add(adAnahtari(x)));
     assert(list.length <= 300, "En fazla 300 lokasyon tanımlanabilir.");

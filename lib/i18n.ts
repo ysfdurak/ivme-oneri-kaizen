@@ -248,7 +248,9 @@ export function untranslate(value: string, candidates?: string[]): string {
 }
 
 /** Yüzde: Türkçede "%14", İngilizcede "14%". */
-export const pct = (v: number | string) => (getLocale() === "en" ? v + "%" : "%" + v);
+export const pct = (v: number | string) => (getLocale() === "en" ? v + "%" : "%" + ondalik(v));
+/** Ondalıklı sayı ekranda dilin yazımıyla: Türkçede 99,7. */
+export const ondalik = (v: number | string) => (getLocale() === "en" || typeof v !== "number" ? String(v) : String(v).replace(".", ","));
 
 /** Dosya çıktıları (CSV) için hücre hücre çeviri. */
 export const translateCells = (rows: unknown[][]) =>

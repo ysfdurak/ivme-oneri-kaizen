@@ -1,0 +1,126 @@
+// Hoyrat tarama, 1 Ocak 2027: pasif kişiye dönen devir, aktarımda gün ve sayı, rapor kırılımı, yuvarlanan yüzde, bozuk istek.
+// Her bölüm düzeltmeden önceki kodda kırmızıydı.
+import assert from "node:assert/strict";
+import { applyCommand } from "../lib/workflow";
+import { migrateState } from "../lib/migrate";
+import { initialState, DEMO_USERS } from "../lib/seed";
+import { workloadOf, yuzde } from "../lib/model";
+import { applyImport, parseNum, planImport } from "../lib/proposal-import";
+import { DEFAULT_CONFIG, runReport } from "../lib/report-builder";
+import { participation } from "../lib/dashboard";
+import { buildRecognition } from "../lib/recognition";
+import { pct, setLocale } from "../lib/i18n";
+
+const users: any[] = DEMO_USERS.map((u) => ({ ...u, directorate: "Lojistik Müdürlüğü", active: 1 }));
+const by = (id: string) => users.find((u) => u.id === id)!;
+const s: any = migrateState(initialState(), users);
+s.proposals = [];
+const call = (b: any, id = "admin") => applyCommand(s, b, by(id), users) as any;
+const ac = (title: string) => {
+  const id = call({ action: "create", title, problem: "Sorun " + title, solution: "Çözüm " + title, operation: "Mal Kabul" }, "calisan");
+  const p = s.proposals.find((x: any) => x.id === id);
+  call({ action: "accept", id, notDuplicate: "Farklı konu" }, p.owner);
+  call({ action: "accept", id }, p.owner);
+  return p;
+};
+
+// 1) Önce elle devredilip sonra pasife alınan kişinin devri geri alınamaz; hesap açılınca alınır.
+{
+  const p = ac("Kapı perdesi takılsın");
+  const eski = p.owner;
+  call({ action: "reassignUser", from: eski, to: "mudur", reason: "Ayrılıyor" });
+  const t = s.transfers[0].id;
+  by(eski).active = 0;
+  assert.throws(() => call({ action: "undoTransfer", transferId: t }), /hâlâ pasif/);
+  assert.equal(p.owner, "mudur", "iş giriş yapabilen kişide kalır");
+  by(eski).active = 1;
+  assert.ok(call({ action: "undoTransfer", transferId: t }).reverted > 0);
+  assert.equal(p.owner, eski);
+}
+
+// 2) Toplu devir "Yapılamadı" aksiyonu devretmez: ekrandaki sayı ile aynı.
+{
+  const p = ac("Işık sensörü takılsın");
+  call({ action: "addAction", id: p.id, title: "Birinci iş", owner: "it", due: "2099-12-01" }, p.owner);
+  call({ action: "addAction", id: p.id, title: "İkinci iş", owner: "teknik", due: "2099-12-01" }, p.owner);
+  call({ action: "actionUpdate", id: p.id, itemId: p.actions[0].id, status: "Yapılamadı", reason: "Parça yok" });
+  assert.equal(workloadOf(s.proposals, s.matrix, "it").actions, 0);
+  assert.equal(call({ action: "reassignUser", from: "it", to: "teknik", reason: "Görev değişikliği" }).actions, 0);
+  assert.equal(p.actions[0].owner, "it", "kapanmış işin sorumlusu değişmez");
+}
+
+// 3) Geri alınıp sürdürülen öneri raporda eski nedeninin altında sayılmaz.
+{
+  const p = ac("Forklift şarj alanı ayrılsın");
+  const neden = "Bütçe / yatırım onayı alınamadı";
+  call({ action: "finish", id: p.id, outcome: "notImplemented", reasonCode: neden, reason: "Bütçe yoktu" });
+  const satir = () => runReport([p], { ...DEFAULT_CONFIG, groupBy: "notImplementedReason", measures: ["count", "notImplemented"] } as any, users).rows.map((r: any) => r.label);
+  assert.deepEqual(satir(), [neden]);
+  call({ action: "rollback", id: p.id, target: "Aksiyon planlama", reason: "Bütçe geldi" });
+  assert.deepEqual(satir(), ["Uygulanamadı değil"]);
+}
+
+// 4) Yüzde: %0 yalnız hiç yoksa, %100 yalnız hepsiyse.
+{
+  assert.deepEqual([yuzde(0, 300), yuzde(1, 300), yuzde(299, 300), yuzde(300, 300), yuzde(1, 3), yuzde(5, 0)], [0, 0.3, 99.7, 100, 33, 0]);
+  assert.deepEqual([yuzde(1, 5000), yuzde(4999, 5000)], [0.1, 99.9], "çok büyük kurumda da uçlara yuvarlanmaz");
+  const kisi: any[] = Array.from({ length: 300 }, (_, i) => ({ id: "u" + i, name: "K" + i, department: "Depo", role: "employee", active: 1 }));
+  const oneri = (n: number): any[] => Array.from({ length: n }, (_, i) => ({ id: "k" + i, author: "u" + i, status: "Tamamlandı", created: "2026-12-20T00:00:00Z", stageAt: "2026-12-20T00:00:00Z", operation: "a", department: "Depo" }));
+  const pay = (n: number) => participation(oneri(n), kisi).buckets.filter((b) => b.count).map((b) => b.share);
+  assert.deepEqual(pay(1), [99.7, 0.3]);
+  const tan = buildRecognition({ proposals: oneri(299), settings: {} } as any, kisi, "u0", new Date("2026-12-25"), 90);
+  assert.deepEqual([tan.departments[0].rate, tan.totals.participation], [99.7, 99.7]);
+  assert.equal(pct(99.7), "%99,7");
+  setLocale("en");
+  assert.equal(pct(99.7), "99.7%");
+  setLocale("tr");
+}
+
+// 5) Aktarım: gelecekteki durum tarihi reddedilir, bugünün tarihi günün her saatinde kabul edilir; 0.500 beş yüz değildir.
+{
+  const satir = (o: any = {}) => ({ legacyNo: "E-" + Math.random().toString(36).slice(2, 8), created: "12.03.2025", title: "Forklift şarj alanı", problem: "Alan karışıyor", solution: "Zemin çizgisi", author: "calisan", operation: "Mal Kabul", status: "Reddedildi", ...o });
+  const hata = (o: any) => planImport([satir(o)], s, users).errors.join("\n");
+  assert.match(hata({ stageAt: "01.01.2099" }), /durum tarihi gelecekte/);
+  assert.match(hata({ created: "01.01.2099" }), /öneri tarihi gelecekte/);
+  const G = Date, sabah = G.parse("2027-01-04T05:30:00Z"); // Türkiye'de 08.30
+  (globalThis as any).Date = class extends G { constructor(...a: any[]) { super(...((a.length ? a : [sabah]) as [any])); } static now() { return sabah; } };
+  try {
+    const r = planImport([satir({ created: "04.01.2027", stageAt: "04.01.2027" })], s, users);
+    assert.deepEqual(r.errors, [], "bugünün tarihi sabah da kabul edilir");
+    assert.match(hata({ created: "05.01.2027" }), /öneri tarihi gelecekte/, "yarın reddedilir");
+    const st = structuredClone(s), now = new G(sabah).toISOString();
+    applyImport(st, r.plan, new Map(users.map((u) => [u.username, u.id])), new Map(users.map((u) => [u.id, u])) as any, "admin", now, () => "");
+    assert.deepEqual([st.proposals[0].created, st.proposals[0].stageAt], [now, now], "kayıt geleceğe düşmez");
+  } finally {
+    globalThis.Date = G;
+  }
+  for (const [v, n] of [["0.500", 0.5], ["0,500", 0.5], ["1.500", 1500], ["48.000", 48000], ["1.234.567", 1234567], ["-6.500", -6500], ["12.5", 12.5]] as const) assert.equal(parseNum(v), n, v);
+
+  // Sorumlusu girilmemiş bölümde Kazanç onayı satırı numarasıyla söylenir; havuzda bekleyebilen aşama aktarılır.
+  call({ action: "operation", operation: "Yeni Bölüm" });
+  const kazanc = { operation: "Yeni Bölüm", status: "Kazanç onayı", gainType: "Parasal", gainAmount: "1.000", gainPeriod: "Yıllık" };
+  assert.match(hata(kazanc), /^Satır 2: Kazanç onayı için bölümün sorumlusu ve onun yöneticisi/);
+  assert.equal(hata({ ...kazanc, operation: "Mal Kabul" }), "");
+  assert.equal(hata({ operation: "Yeni Bölüm", status: "Ön değerlendirme" }), "");
+}
+
+// 6) Takvimde olmayan gün ve alanı eksik istek reddedilir; liste boşalmaz. Boş liste bilerek gönderilebilir.
+{
+  for (const [from, to] of [["2099-02-30", "2099-03-02"], ["2099-02-01", "2099-02-31"], ["0000-00-00", "9999-99-99"]])
+    assert.throws(() => call({ action: "leave", userId: "teknik", from, to }), /geçerli tarih/, from);
+  call({ action: "leave", userId: "teknik", from: "2099-02-27", to: "2099-02-28" });
+  assert.deepEqual(s.settings.leaves.teknik, { from: "2099-02-27", to: "2099-02-28" });
+  call({ action: "leave", userId: "teknik" });
+  assert.equal(s.settings.leaves.teknik, undefined, "izin silinir");
+  const kampanya = { title: "Kış kampanyası", start: "2099-01-01", end: "2099-02-28" };
+  assert.throws(() => call({ action: "defineCampaigns", campaigns: [{ ...kampanya, end: "2099-02-31" }] }), /tarihini kontrol/);
+  call({ action: "defineCampaigns", campaigns: [kampanya] });
+  call({ action: "defineLocations", locations: ["Hat 2"] });
+  const odul = JSON.stringify(s.settings.rewards);
+  for (const action of ["defineCampaigns", "defineLocations", "rewardSettings"]) assert.throws(() => call({ action }), /Geçersiz istek/, action);
+  assert.deepEqual([s.settings.campaigns.length, s.settings.locations, JSON.stringify(s.settings.rewards)], [1, ["Hat 2"], odul]);
+  call({ action: "defineCampaigns", campaigns: [] });
+  call({ action: "defineLocations", locations: [] });
+  assert.deepEqual([s.settings.campaigns, s.settings.locations], [[], []]);
+}
+console.log("siradaki-ocak: devir, aktarım, rapor kırılımı, yüzde ve bozuk istek geçti");

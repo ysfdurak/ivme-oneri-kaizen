@@ -783,6 +783,16 @@ export function gainFigures(
 }
 
 /** Kişinin üzerindeki işler: sorumlu olduğu açık öneriler, açık önerilerdeki açık aksiyonları ve matris görevleri. */
+/** Tam sayıya yuvarlanan yüzde; %0 yalnız hiç yoksa, %100 yalnız hepsiyse yazılır. 300 kişide 1 kişi "%0", 299 kişi "%100"
+ * görünüyordu: uçlarda bir ondalık verilir (0,3 · 99,7). */
+export function yuzde(n: number, toplam: number) {
+  if (!toplam) return 0;
+  const o = (n / toplam) * 100, t = Math.round(o);
+  if (n > 0 && t === 0) return Math.max(0.1, Math.round(o * 10) / 10);
+  if (n < toplam && t === 100) return Math.min(99.9, Math.round(o * 10) / 10);
+  return t;
+}
+
 export function workloadOf(
   proposals: { status: string; owner?: string; actions: { owner?: string; status: string }[] }[],
   matrix: Record<string, any>[],

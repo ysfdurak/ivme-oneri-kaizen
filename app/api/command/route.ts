@@ -91,8 +91,8 @@ export async function POST(req: Request) {
         .run();
       return json({ ok: true });
     }
-    if (b.action === "importUsers") return importUsers(b, u, us);
-    if (b.action === "importProposals") return importProposals(b, u, us);
+    if (b.action === "importUsers") return await importUsers(b, u, us);
+    if (b.action === "importProposals") return await importProposals(b, u, us);
     if (b.action === "aiSettings" && edition() !== "ai")
       return json(
         {

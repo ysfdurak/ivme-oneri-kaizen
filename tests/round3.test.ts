@@ -198,6 +198,9 @@ assert.ok(r.proposals >= 1 && r.actions === 1 && r.matrixSlots >= 1);
 const userTransfer = s.transfers!.find((t) => t.kind === "user")!;
 // Devirden sonra bir kayıt elle değiştirilirse geri almada atlanır.
 p.actions[0].owner = "operasyon";
+// Kişi pasifken işler ona geri dönmez (1 Ocak 2027); hesap açılınca devir geri alınır.
+assert.throws(() => call({ action: "undoTransfer", transferId: userTransfer.id }, admin), /hâlâ pasif/);
+by("op2").active = 1;
 const undo: any = call({ action: "undoTransfer", transferId: userTransfer.id }, admin);
 assert.equal(p.owner, "op2");
 assert.equal(row.operationOwner, "op2");

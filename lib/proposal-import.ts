@@ -165,7 +165,7 @@ export const ambiguousDate = (v: any, locale: ImportLocale) => {
   return locale === "en" && !!mm && Number(mm[1]) <= 12 && Number(mm[2]) <= 12 && mm[1] !== mm[2];
 };
 /** Sayı yazımı dosyanın diline göre okunur (hata defteri "İngilizce arayüzde \"1,000\" 1,0 okundu").
- * Türkçe: nokta binlik, virgül ondalık ("48.000", "12.500,50"); tek ondalık nokta ("12.5") korunur.
+ * Türkçe: nokta binlik, virgül ondalık ("48.000", "12.500,50"); tek ondalık nokta ("12.5", "0.500") korunur.
  * İngilizce: virgül binlik, nokta ondalık ("48,000", "12,500.50"). İngilizce ekranda açılan Türkçe dosya ("12.500,50",
  * "48.000") 12,5005 ya da 48 okunmaz: virgül noktadan sonraysa ya da noktadan sonra üç hane varsa null döner, satır söylenir. */
 export function parseNum(v: any, locale: ImportLocale = "tr"): number | null {
@@ -178,12 +178,14 @@ export function parseNum(v: any, locale: ImportLocale = "tr"): number | null {
     if (/,\d{1,2}$/.test(s) && !/\./.test(s) && !/^-?\d{1,3}(,\d{3})+$/.test(s)) return null;
     if (/\..*,/.test(s) || /^-?[1-9]\d{0,2}\.\d{3}$/.test(s)) return null;
     s = s.replace(/,/g, "");
-  } else if (/,\d+$/.test(s) || /^-?\d{1,3}(\.\d{3})+$/.test(s))
+  } else if (/,\d+$/.test(s) || /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s))
     s = s.replace(/\./g, "").replace(",", ".");
   else s = s.replace(/,/g, "");
   const n = Number(s);
   return Number.isFinite(n) ? n : null;
 }
+/** Gün olarak karşılaştırılır: tarih öğlen saatiyle saklanır, bugünün tarihi sabah "gelecekte" sayılmasın. */
+const gelecek = (iso: string) => kurulumGunu(Date.parse(iso)) > kurulumGunu(Date.now());
 const yes = (v: any) =>
   ["evet", "e", "1", "true", "x"].includes(
     String(v ?? "")
@@ -221,6 +223,11 @@ export function planImport(
   const seen = new Set<string>();
   const names = (k: any) => listOf(state, k).map((x) => x.name);
   const categories = listOf(state, "categories");
+  /** Kazanç onayı bölüm sorumlusunun yöneticisine düşer; bölüm açılıp matrisi doldurulmadıysa işi alacak kimse yoktur. */
+  const kazancOnaycisi = (bolum: string) => {
+    const sorumlu = state.matrix.find((m) => m.operation === bolum)?.operationOwner;
+    return users.find((x) => x.id === sorumlu)?.manager;
+  };
   const depts = state.settings?.org?.departments || [];
   if (rows.length > IMPORT_MAX_ROWS)
     errors.push(
@@ -249,7 +256,7 @@ export function planImport(
           norm(r.created) +
           ")",
       );
-    else if (created > new Date().toISOString()) err("öneri tarihi gelecekte");
+    else if (gelecek(created)) err("öneri tarihi gelecekte");
     if (norm(r.title).length < 5) err("başlık en az 5 karakter olmalı");
     // Uzun metin sessizce kısaltılmaz (hata defteri "Söylenmeden kısaltma"): sınır aşılırsa satır söylenir.
     if (norm(r.title).length > 200) err("başlık 200 karakterden uzun (" + norm(r.title).length + ")");
@@ -271,8 +278,11 @@ export function planImport(
           norm(r.operation) +
           ")",
       );
+    else if (status === STAGES[5] && !kazancOnaycisi(norm(r.operation)))
+      err("Kazanç onayı için bölümün sorumlusu ve onun yöneticisi tanımlı olmalı (" + norm(r.operation) + ")");
     const stageAt = r.stageAt ? parseDate(r.stageAt, locale) : created;
     if (r.stageAt && !stageAt) err("durum tarihi okunamadı");
+    else if (r.stageAt && gelecek(stageAt!)) err("durum tarihi gelecekte");
     if (created && stageAt && stageAt < created)
       err("durum tarihi öneri tarihinden önce");
     // Öneren: kullanıcı adıyla; yoksa ad + departmanla pasif kullanıcı açılacak.
@@ -430,8 +440,10 @@ export function applyImport(
     const author = idByUsername.get(authorKey)!;
     const au = usersById.get(author);
     const status = norm(r.status);
-    const createdAt = parseDate(r.created)!;
-    const stageAt = (r.stageAt && parseDate(r.stageAt)) || createdAt;
+    // Bugünün tarihi öğlene yazılır; sabah yapılan aktarımda kayıt geleceğe düşmesin.
+    const enGec = (iso: string) => (iso > now ? now : iso);
+    const createdAt = enGec(parseDate(r.created)!);
+    const stageAt = enGec((r.stageAt && parseDate(r.stageAt)) || createdAt);
     const closed = [
       "Tamamlandı",
       "Reddedildi",
