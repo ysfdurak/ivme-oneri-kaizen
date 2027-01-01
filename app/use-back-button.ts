@@ -12,6 +12,8 @@ const write = (how: "pushState" | "replaceState", place: Place) =>
 export function useBackButton(o: {
   user?: string;
   ready: boolean;
+  /** Veri gelmeden menüye basıldıysa true: yenilemeden önceki ekran geri açılmaz, kişinin seçtiği kalır. */
+  secildi: { readonly current: boolean };
   page: string;
   detail: string | null;
   /** Üstte pencere ya da menü açık mı; geri tuşu önce onu kapatır. */
@@ -45,7 +47,7 @@ export function useBackButton(o: {
     if (!o.ready) return;
     if (!restored.current && o.user) {
       restored.current = true;
-      const to = restorePlace(read(), { user: o.user, page: o.page, detail: o.detail });
+      const to = o.secildi.current ? null : restorePlace(read(), { user: o.user, page: o.page, detail: o.detail });
       if (to) {
         o.go(to.page, to.detail);
         return;

@@ -909,6 +909,12 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   // Vitrinde ortak ölçümün penceresi, kurum kurulumunda ağ isteği göndermeyen şablonun penceresi açılır.
   const geriBildirimAc = (yer: string) =>
     olcumHazir ? olc("geriBildirimAc", yer) : window.geriBildirim?.ac();
+  /** Kişi menüden ekran seçti mi: yenilenen sayfada veri gelince önceki ekran geri açılırken bu seçim ezilmez. */
+  const menudenSecti = React.useRef(false);
+  function menudenGit(p: string) {
+    menudenSecti.current = true;
+    navigate(p);
+  }
   function navigate(p: string) {
     // Yönlendirici: yetkisi olmayan ekrana (geri tuşu, geçmiş kaydı, eski bağlantı) gidilmez, başlangıç ekranına dönülür.
     if (p === "reports" && !preOnly && !raporGorur(user)) p = "overview";
@@ -958,6 +964,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   useBackButton({
     user: user?.id,
     ready: !!state && !!user && !user.mustChange,
+    secildi: menudenSecti,
     page,
     detail,
     top: !!modal || mobile,
@@ -1641,7 +1648,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
               key={id}
               data-ekran={id}
               className={page === id ? "active" : ""}
-              onClick={() => navigate(id)}
+              onClick={() => menudenGit(id)}
             >
               <Icon size={19} />
               {label}
@@ -1651,7 +1658,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
             </button>
           ))}
         </nav>
-        <button className="sidebar-new" data-ekran="new" onClick={() => navigate("new")}>
+        <button className="sidebar-new" data-ekran="new" onClick={() => menudenGit("new")}>
           <Plus size={19} /> Yeni öneri oluştur
         </button>
         <div className="sidebar-bottom">
@@ -4164,7 +4171,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         {!preOnly && (
         <button
           className={page === "overview" ? "active" : ""}
-          onClick={() => navigate("overview")}
+          onClick={() => menudenGit("overview")}
         >
           <LayoutDashboard size={21} />
           <span>Ana sayfa</span>
@@ -4172,13 +4179,13 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         )}
         <button
           className={page === "tasks" ? "active" : ""}
-          onClick={() => navigate("tasks")}
+          onClick={() => menudenGit("tasks")}
         >
           <ListChecks size={21} />
           <span>İşlerim</span>
           {myTasks.length > 0 && <i>{myTasks.length}</i>}
         </button>
-        <button className="mobile-create" onClick={() => navigate("new")}>
+        <button className="mobile-create" onClick={() => menudenGit("new")}>
           <span>
             <Plus size={23} />
           </span>
@@ -4186,7 +4193,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         </button>
         <button
           className={page === "list" ? "active" : ""}
-          onClick={() => navigate("list")}
+          onClick={() => menudenGit("list")}
         >
           <Lightbulb size={21} />
           <span>Öneriler</span>

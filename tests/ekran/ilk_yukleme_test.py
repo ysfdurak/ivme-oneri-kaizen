@@ -27,5 +27,27 @@ with sync_playwright() as p:
     s.unroute("**/api/state*", kopuk)
     tekrar.click()
     expect(s.get_by_text("Tüm öneriler").locator("visible=true").first).to_be_visible(timeout=20_000)
+    # Yenilenen sayfada veri gelmeden menüye basan kişi bastığı ekranda kalır (1 Ocak 2027): önceki ekran geri açılırken seçim siliniyordu.
+    ekran = lambda: s.locator(".sidebar nav button.active, .sidebar nav button[aria-current=page]").first.get_attribute("data-ekran")
+    s.evaluate("() => fetch('/api/auth', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action:'showcase', username:'admin'})})")
+    s.goto(ADRES + "/")
+    s.get_by_text("Veriler yükleniyor").wait_for(state="detached", timeout=20_000)
+    s.locator("[data-ekran=matrix]").click()
+    expect(s.locator("main h1")).to_contain_text("matris", ignore_case=True)
+    birak = []
+    beklet = lambda r: birak.append(r)
+    s.route("**/api/state*", beklet)
+    for basilan, istenen in ((None, "matrix"), ("users", "users")):
+        s.reload()
+        s.locator("[data-ekran=users]").wait_for()
+        while not birak:
+            s.wait_for_timeout(50)
+        if basilan:
+            s.locator(f"[data-ekran={basilan}]").click()
+        while birak:
+            birak.pop().continue_()
+        s.locator("main .page-heading, main h1").first.wait_for()
+        s.wait_for_timeout(500)
+        assert ekran() == istenen, f"yenilemeden sonra {istenen} açık kalmalıydı, {ekran()} açıldı (veri gelmeden basılan: {basilan})"
     t.close()
-print("İlk yükleme hatası menüye basınca da görünüyor; bağlantı gelince seçilen ekran açılıyor.")
+print("İlk yükleme hatası menüye basınca da görünüyor; veri gelmeden seçilen ekran açık kalıyor.")
