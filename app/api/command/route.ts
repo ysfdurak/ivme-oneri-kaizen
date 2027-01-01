@@ -232,11 +232,16 @@ export async function POST(req: Request) {
           await ensureTokenSchema();
           await db().prepare("DELETE FROM api_tokens WHERE user_id=?").bind(b.userId).run();
         }
+        const ayniAdli = us
+          .filter((x) => x.active && x.id !== old.id && [old.name, b.name].some((ad) => adAnahtari(ad) === adAnahtari(x.name)))
+          .map((x) => x.username);
         if (old.active && b.active === false)
           return json({
             ok: true,
             // Yazılamazsa null: hesap yine pasiftir, Kullanıcılar sayfasındaki "açık iş var" uyarısı kalır.
             released: await runSystem(ws, { action: "releaseUser", from: b.userId }, u, appUrl(req)),
+            // Kişinin ikinci hesabı olabilir: kapatılmaz, yöneticiye söylenir (adı aynı başka biri de olabilir).
+            ...(ayniAdli.length ? { ayniAdli } : {}),
           });
       } else {
         // Yeni hesap: tek kullanımlık geçici şifre. Yalnız bu yanıtta yöneticiye döner, hiçbir yerde saklanmaz (yalnız özeti).

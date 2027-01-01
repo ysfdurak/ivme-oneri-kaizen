@@ -1,6 +1,6 @@
 "use client";
 import { apiIstek, hesabiTasi, type Oturum, simdikiOturum } from "../lib/istek";
-import { taslaklariBirak } from "./otomatik-kayit";
+import { kaydedilmemisKaldi, taslaklariBirak } from "./otomatik-kayit";
 import type { IlkGiris } from "../lib/giris-bilgisi";
 import { mergeDelta } from "../lib/delta";
 import { Field } from "./field";
@@ -871,6 +871,17 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   }, []);
   const kampanyaOncesi = React.useRef<{ category: string; operation: string } | null>(null);
   const hasDraft = !!(form.title || form.problem || form.solution);
+  const [cikiliyor, setCikiliyor] = useState(false);
+  /** Kaydedilmemiş madde ya da uygulanmamış taslak varken çıkış sorulur: çıkış bekleyenleri bırakır (lib/istek.ts). */
+  async function cikisIste() {
+    setCikiliyor(true);
+    try {
+      if (await kaydedilmemisKaldi()) open("cikis");
+      else await auth("logout");
+    } finally {
+      setCikiliyor(false);
+    }
+  }
   async function auth(action: string) {
     setBusy(true);
     setError("");
@@ -1819,7 +1830,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
               aria-label="Çıkış yap"
               title="Çıkış yap"
               className="icon-button"
-              onClick={() => auth("logout")}
+              disabled={cikiliyor}
+              onClick={cikisIste}
             >
               <LogOut size={17} />
             </button>
@@ -5704,6 +5716,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       ? "Aktarımı geri al"
                       : "Aktarılan kayıtları sil",
                     duplicate: "Mükerrer olarak işaretle",
+                    cikis: "Çıkış yapılsın mı?",
                     prefs: "Bildirim tercihim",
                     resetPass: "Şifreyi sıfırla",
                     tempPass: "Geçici şifre",
@@ -5756,6 +5769,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     <span>Canlı demoda kullanıcı ekleme, düzenleme ve şifre işlemleri kapalı; form yalnız incelemek için açılır. Kendi kurulumunda çalışır.</span>
                   </div>
                 )}
+                {modal.type === "cikis" && <p>Kaydedilmemiş değişiklik var; çıkarsan silinir.</p>}
                 {modal.type === "deleteImported" && (
                   <div className="delete-imported">
                     <p>
@@ -7553,9 +7567,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 </button>
                 {modal.type !== "process" && modal.type !== "tempPass" && (
                   <button
-                    disabled={busy || demodaKapali}
+                    disabled={(busy && modal.type !== "cikis") || demodaKapali}
                     className={
-                      ["cancel", "withdraw", "reject", "deleteImported"].includes(
+                      ["cikis", "cancel", "withdraw", "reject", "deleteImported"].includes(
                         modal.type,
                       )
                         ? "danger"
@@ -7578,6 +7592,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         actionReopen: "Yeniden aç",
                         finish: "Sonucu kaydet",
                         undoTransfer: "Geri al",
+                        cikis: "Yine de çık",
                         deleteImported: "Kalıcı olarak sil",
                         duplicate: "Mükerrer olarak işaretle",
                         prefs: "Kaydet",
@@ -7854,6 +7869,10 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     e.preventDefault();
     if (modal.type === "process") return;
     if (modal.type === "tempPass") return setModal(null);
+    if (modal.type === "cikis") {
+      setModal(null);
+      return void auth("logout");
+    }
     if (modal.type === "prefs") {
       const r = await command(
         { action: "myPrefs", notify: draft.notify },
@@ -8033,13 +8052,14 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 " açık öneri taşındı. Devir geçmişinden geri alınabilir."
           : modal.type === "user"
             ? (b: any) =>
-                b.released && b.released.proposals + b.released.actions > 0
+                (b.released && b.released.proposals + b.released.actions > 0
                   ? "Kullanıcı pasife alındı; " +
                     b.released.proposals +
                     " öneri ve " +
                     b.released.actions +
                     " aksiyon üst sorumluya geçti."
-                  : messages.user
+                  : messages.user) +
+                (b.ayniAdli?.length ? " " + cevir("Aynı adla açık başka hesap var: {0}. O kapatılmadı; aynı kişiyse onu da pasife al.", b.ayniAdli.join(", ")) : "")
             : messages[modal.type],
       surum,
     );

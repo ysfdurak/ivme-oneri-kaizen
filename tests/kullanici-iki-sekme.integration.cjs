@@ -58,6 +58,16 @@ const iki=await Promise.all([{name:'Eşzamanlı Ad'},{email:'es@ornek.test'}].ma
 k=await kisi();assert.ok(iki.some(x=>x.s===200));
 assert.deepEqual([k.name,k.email],[iki[0].s===200?'Eşzamanlı Ad':once.name,iki[1].s===200?'es@ornek.test':''],JSON.stringify(iki.map(x=>x.s)));
 
+// 4b) Pasife alınan kişinin aynı adlı öteki etkin hesabı söylenir (büyük harf, boşluk ve Unicode yazımı farkı önemsiz), kapatılmaz.
+{const t=await kisi(),yeni=(username,name)=>yap(adm,{action:'user',username,name,department:t.department,directorate:t.directorate,role:'employee',manager:''});
+ const ad='Serkan Aydın Ünal';r=await yap(adm,form(t,{name:ad}));assert.equal(r.s,200);
+ for(const [u,n] of [['serkan.iki',ad.normalize('NFD').toUpperCase()],['serkan.pasif',ad],['baska.kisi','Serkan Aydin']])assert.equal((await yeni(u,n)).s,200);
+ const bul=async u=>(await durum(adm)).users.find(x=>x.username===u);
+ r=await yap(adm,form(await bul('serkan.pasif'),{active:false}));assert.deepEqual(r.b.ayniAdli.sort(),['serkan.iki',t.username].sort());
+ r=await yap(adm,form(await bul(t.username),{active:false}));assert.deepEqual(r.b.ayniAdli,['serkan.iki']);assert.ok((await bul('serkan.iki')).active,'kapatılmaz');
+ r=await yap(adm,form(await bul('baska.kisi'),{active:false}));assert.equal(r.b.ayniAdli,undefined);
+ r=await yap(adm,form(await kisi(),{active:true,name:'Serkan Son'}));assert.equal(r.s,200);}
+
 // 5) Güncellemeden önce açılmış sekme (gorulen göndermez) kırılmaz.
 const {gorulen,...eskiSekme}=form(await kisi(),{name:'Eski Sekme'});r=await yap(adm,eskiSekme);assert.equal(r.s,200,JSON.stringify(r.b));assert.equal((await kisi()).name,'Eski Sekme');
 console.log('Kullanıcı iki sekme entegrasyonu geçti: eski form yalnız değişen alanı yazar, çakışan alanda durur, pasif kişi geri açılmaz.');

@@ -17,6 +17,7 @@
   {"id": "kaydi-basarisiz-madde", "dosya": "lib/sirada.ts", "eski": "ucluBirlestir<T>(temel, yerel, yeni)", "yeni": "({ deger: yeni, cakisma: 0 })", "kural": "Kaydedilemeyen madde, başkasının kaydı gelince ekrandan silinmez"},
   {"id": "yaniti-kaybolan-satir", "dosya": "lib/pencere.ts", "eski": "Y.get(k).id === k)", "yeni": "Y.get(k).id === null)", "kural": "Yazılıp yanıtı kaybolan satır ikinci satır sayılmaz"},
   {"id": "kimlik-tekrari", "dosya": "lib/definitions.ts", "eski": "new Set(k).size !== k.length", "yeni": "false", "kural": "Aynı kimlik iki satırda gönderilirse hiçbiri yazılmaz"},
+  {"id": "ayni-adli-hesap", "dosya": "app/api/command/route.ts", "eski": "...(ayniAdli.length ? { ayniAdli } : {}),", "yeni": "", "kural": "Pasife alınan kişinin aynı adlı öteki etkin hesabı söylenir"},
   {"id": "geciken-yanit", "dosya": "lib/istek.ts", "eski": "no > sonuncu && ", "yeni": "", "kural": "Geciken eski yanıt hesap uyarısını değiştirmez"},
   {"id": "onceki-hesap-yaniti", "dosya": "lib/istek.ts", "eski": "const govde = await gelen.arrayBuffer();\n  if (!sahip.acik) throw gecikenYanit();", "yeni": "const govde = await gelen.arrayBuffer();", "kural": "Önceki hesabın geciken yanıtı yeni kişinin ekranına yazılmaz"},
   {"id": "kapanan-oturumun-istegi", "dosya": "lib/istek.ts", "eski": "Promise<Response> {\n  if (!sahip.acik) throw gecikenYanit();", "yeni": "Promise<Response> {", "kural": "Çıkış yapanın bekleyen ya da yeniden denenen isteği sonra girenin hesabıyla gitmez"},

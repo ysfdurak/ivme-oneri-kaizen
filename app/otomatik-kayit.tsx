@@ -37,6 +37,20 @@ if (typeof window !== "undefined")
   window.addEventListener("beforeunload", (e) => {
     if ([...BEKLEYENLER.values(), ...TASLAKLAR.values()].some((x) => yaziVar(JSON.parse(x.temel), x.deger))) e.preventDefault();
   });
+/** Açık ekrandaki kayıtların durumu: temiz, yolda (sonucu beklenir), kirli (kaydedilmedi). */
+type KayitHali = "temiz" | "yolda" | "kirli";
+const ACIK_KAYITLAR = new Set<() => KayitHali>();
+function kayitHali(): KayitHali {
+  const haller = [...[...ACIK_KAYITLAR].map((f) => f()), ...[...BEKLEYENLER.values()].map((x): KayitHali => (x.yolda ? "yolda" : yaziVar(JSON.parse(x.temel), x.deger) ? "kirli" : "temiz"))];
+  if (haller.includes("yolda")) return "yolda";
+  return haller.includes("kirli") || [...TASLAKLAR.values()].some((x) => yaziVar(JSON.parse(x.temel), x.deger)) ? "kirli" : "temiz";
+}
+/** Çıkıştan önce sorulur: kaydedilmemiş yazı kaldı mı? Yoldaki kaydın sonucu en çok `sure` kadar beklenir; bitmezse kalmış sayılır. */
+export async function kaydedilmemisKaldi(sure = 3000): Promise<boolean> {
+  const son = Date.now() + sure;
+  while (kayitHali() === "yolda" && Date.now() < son) await new Promise((r) => setTimeout(r, 50));
+  return kayitHali() !== "temiz";
+}
 /** Çıkış ve giriş: önceki oturumun kaydedilmemiş yazdıkları sonrakine gösterilmez, gönderilmez, uyarısı da çıkmaz. */
 export function taslaklariBirak() {
   BEKLEYENLER.clear();
@@ -188,6 +202,12 @@ export function useOtomatikKayit<T>(anahtar: string, kayitli: T, gecerli: (x: T)
   }, [degerJs, dene, kapEl]);
   // Ekrandan çıkınca bekleyen değişiklik kaybolmaz: gönderilir, gönderilemeyen dönünceye kadar saklanır.
   useEffect(() => {
+    // Çıkışta sorulunca sırası gelmemiş düzenleme hemen gönderilir; eksik ya da başarısız olan "kirli" kalır.
+    const hal = (): KayitHali => {
+      dene();
+      return calisiyor.current ? "yolda" : yaziVar(son.current.kayitli, son.current.deger) ? "kirli" : "temiz";
+    };
+    ACIK_KAYITLAR.add(hal);
     const b = BEKLEYENLER.get(anahtar);
     if (b) {
       b.devralindi = true;
@@ -196,6 +216,7 @@ export function useOtomatikKayit<T>(anahtar: string, kayitli: T, gecerli: (x: T)
       void b.yolda?.then(bitir);
     }
     return () => {
+      ACIK_KAYITLAR.delete(hal);
       if (!sahip.acik) return; // çıkış yapıldı
       dene();
       const { deger: d, kayitli: k } = son.current;
@@ -288,6 +309,11 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
     son.current = { deger, kayitli, kaydet };
   });
   const gidiyor = useRef(false);
+  useEffect(() => {
+    const hal = (): KayitHali => (gidiyor.current ? "yolda" : "temiz"); // uygulanmamış taslak TASLAKLAR'dadır
+    ACIK_KAYITLAR.add(hal);
+    return () => void ACIK_KAYITLAR.delete(hal);
+  }, []);
   /** Sunucudaki yeni kaydı taslağa işler. eldeki: kaydımız kabul edildi, gönderirken elde olan; yoksa kaydı başkası değiştirmiştir ve
    * uygulanmamış taslak silinmez, yeni kayıtla birleşir ("Uygulayınca değişecekler" farkı güncel kayda göre gösterir). */
   const isle = (eldeki?: T) => {

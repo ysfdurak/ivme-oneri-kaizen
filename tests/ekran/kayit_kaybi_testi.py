@@ -68,8 +68,14 @@ def iki_yonetici(t, adres):
 
 
 def cikis(s):
+    """Kaydedilmemiş bir şey varsa sorulur; burada yine de çıkılır. Sorulduysa True."""
     s.evaluate("() => document.querySelector('[aria-label=\"Çıkış yap\"]').click()")
+    s.locator(".login-wrap input[autocomplete=username], .modal .danger").first.wait_for()
+    soruldu = s.locator(".modal .danger").count() > 0
+    if soruldu:
+        s.locator(".modal .danger").click()
     s.locator(".login-wrap input[autocomplete=username]").wait_for()
+    return soruldu
 
 
 def giris(s, kisi):
@@ -147,7 +153,7 @@ def tanim_ac(s):
 def lokasyon_ekle(s, ad):
     k = s.locator("#tanim-lokasyonlar")
     k.locator("input").last.fill(ad)
-    k.get_by_role("button", name=re.compile("Ekle")).last.click()
+    k.locator("form button").last.click()
     s.evaluate("() => document.activeElement.blur()")
 
 
@@ -564,6 +570,120 @@ def oturum_degisimi(adres, t):
     b.context.close()
 
 
+def cikis_sorusu(adres, t):
+    """Kaydedilmemiş madde ya da uygulanmamış taslak varken çıkış sorulur; yoldaki kaydın sonucu kısa süre beklenir."""
+    b = iki_yonetici(t, adres)
+    lok = lambda: api(b, "/api/state")["b"]["state"]["settings"]["locations"]
+    s = t.new_page()
+    s.goto(adres + "/")
+    gir(s, "admin")
+    kip, tutulan = ["gec"], []
+
+    def yol(r):
+        if kip[0] == "500":
+            r.fulfill(status=500, json={"error": "deneme 500"})
+        elif kip[0] == "tut":
+            tutulan.append(r)
+        else:
+            r.continue_()
+
+    s.route("**/api/command", yol)
+    cik = lambda: s.evaluate("() => document.querySelector('[aria-label=\"Çıkış yap\"], [aria-label=\"Sign out\"], [aria-label=\"Log out\"]').click()")
+    soru, giris_ekrani = s.locator(".modal"), s.locator(".login-wrap input[autocomplete=username]")
+
+    def ac(dil="tr"):
+        s.goto(adres + "/?lang=" + dil)
+        s.wait_for_selector(".sidebar nav button, .login-wrap", state="attached")
+        if giris_ekrani.count():
+            giris(s, "admin")
+        tanim_ac(s)
+
+    # 1) Yazılan hemen ardından çıkış: kayıt sonucu beklenir, sorulmadan çıkılır ve kaydedilmiştir
+    ac()
+    lokasyon_ekle(s, "Çıkarken yazılan")
+    cik()
+    giris_ekrani.wait_for()
+    denetle("Çıkarken yazılan" in lok(), "sırası gelmemiş kayıt çıkmadan önce gider, sorulmaz", lok())
+
+    # 2) Kaydı başarısız madde: sorulur; vazgeçilince madde durur; yine de çıkılınca çıkılır (iki dilde)
+    for dil, metin, vazgec, yine in (("tr", "Kaydedilmemiş değişiklik var; çıkarsan silinir.", "Vazgeç", "Yine de çık"), ("en", "You have unsaved changes; they will be lost if you sign out.", "Cancel", "Sign out anyway")):
+        ac(dil)
+        kip[0] = "500"
+        ad = "Kaydedilemeyen " + dil
+        lokasyon_ekle(s, ad)
+        k = s.locator("#tanim-lokasyonlar")
+        bekle(s, lambda: k.locator(".kayit-durumu button").count())
+        cik()
+        denetle(bekle(s, lambda: soru.count()) and metin in soru.inner_text(), f"{dil}: çıkış sorulur", soru.inner_text()[:200] if soru.count() else "soru yok")
+        if soru.count():
+            soru.get_by_role("button", name=vazgec, exact=True).click()
+        denetle(soru.count() == 0 and giris_ekrani.count() == 0 and ad in k.inner_text(), f"{dil}: vazgeçince madde durur", k.inner_text()[:200] if k.count() else "")
+        if giris_ekrani.count() == 0:
+            # Başka ekrandayken de sorulur
+            s.evaluate("() => document.querySelector('[data-ekran=overview]').click()")
+            k.wait_for(state="detached")
+            cik()
+            bekle(s, lambda: soru.count())
+            soru.get_by_role("button", name=yine).click()
+            giris_ekrani.wait_for()
+        denetle(ad not in lok(), f"{dil}: yine de çıkılınca kaydedilmeden çıkılır")
+        kip[0] = "gec"
+
+    # 3) Uygulanmamış taslak
+    ac()
+    departman_yaz(s, "Taslak departman")
+    cik()
+    denetle(bekle(s, lambda: soru.count()), "uygulanmamış taslak varken sorulur")
+    if soru.count():
+        soru.get_by_role("button", name="Vazgeç", exact=True).click()
+        s.locator("#tanim-org").get_by_role("button", name="Vazgeç", exact=True).click()
+        # 4) Yanıt hiç gelmiyorsa sonsuza dek beklenmez
+        kip[0] = "tut"
+        lokasyon_ekle(s, "Yanıtsız")
+        bekle(s, lambda: tutulan)
+        cik()
+        denetle(bekle(s, lambda: soru.count(), 6), "yanıt gelmeyen kayıtta kısa süre sonra sorulur")
+        soru.get_by_role("button", name="Yine de çık").click()
+        denetle(bekle(s, lambda: giris_ekrani.count()), "kayıt yoldayken de çıkılabilir")
+        kip[0] = "gec"
+        tutulan.pop().abort()
+
+    # 5) Kaydedilmemiş bir şey yokken sorulmaz
+    ac()
+    cik()
+    giris_ekrani.wait_for()
+    denetle(True, "kaydedilmemiş bir şey yokken sorulmaz")
+    s.close()
+    b.context.close()
+
+
+def ayni_adli_hesap(adres, t):
+    """Kullanıcı pasife alınınca aynı adlı ikinci etkin hesap ekranda söylenir, kapatılmaz (iki dilde)."""
+    b = iki_yonetici(t, adres)
+    s = t.new_page()
+    s.goto(adres + "/")
+    gir(s, "admin")
+    durum = lambda: api(b, "/api/state")["b"]
+    d = durum()
+    u = next(x for x in d["users"] if x["username"] == "teknik")
+    for ad in ("teknik.iki", "teknik.uc"):
+        r = api(b, "/api/command", {"version": d["version"], "action": "user", "username": ad, "name": u["name"].upper(), "department": u["department"], "directorate": u["directorate"], "role": "employee", "manager": ""})
+        denetle(r["s"] == 200, ad + " açıldı", r)
+    for dil, kisi, metin in (("tr", "teknik", "Aynı adla açık başka hesap var: teknik.iki, teknik.uc."), ("en", "teknik.uc", "Another active account has the same name: teknik.iki.")):
+        s.goto(adres + "/?lang=" + dil)
+        s.wait_for_selector(".sidebar nav button", state="attached")
+        s.evaluate("() => document.querySelector('[data-ekran=users]').click()")
+        satir = s.locator("tr", has=s.get_by_text(re.compile(r"(^|\s|@)" + re.escape(kisi) + r"(\s|$)"))).first
+        satir.get_by_role("button", name=re.compile("Düzenle|Edit")).first.click()
+        s.locator(".modal input[type=checkbox]").last.uncheck()
+        s.locator(".modal-footer button").last.click()
+        denetle(bekle(s, lambda: s.get_by_text(metin).count()), f"{dil}: aynı adlı hesap söylenir", s.locator("[role=status], .toast").all_inner_texts()[:4])
+    acik = {x["username"] for x in durum()["users"] if x["active"]}
+    denetle("teknik.iki" in acik and not {"teknik", "teknik.uc"} & acik, "öteki hesap kapatılmaz", acik)
+    s.close()
+    b.context.close()
+
+
 def kayit_409(adres, t):
     basarisiz_kayit(adres, t, "409")
 
@@ -618,7 +738,7 @@ if __name__ == "__main__":
     try:
         with Sunucu(veri, p.kapi, 1500), sync_playwright() as pw:
             t = pw.chromium.launch(args=["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost"])
-            for dene in (sirada_kayit, bekleyen_ustune_yazmaz, ekrandan_cikinca, yalanci_cakisma, bekleyen_liste, kayit_409, kayit_500, kayit_ag, uc_sekme, ekrandan_cikan_kayit, yaniti_kaybolan, oturum_degisimi, hesap_degisimi):
+            for dene in (sirada_kayit, bekleyen_ustune_yazmaz, ekrandan_cikinca, yalanci_cakisma, bekleyen_liste, kayit_409, kayit_500, kayit_ag, uc_sekme, ekrandan_cikan_kayit, yaniti_kaybolan, oturum_degisimi, cikis_sorusu, ayni_adli_hesap, hesap_degisimi):
                 c = t.new_context(viewport={"width": 1366, "height": 900}, locale="tr-TR")
                 c.set_default_timeout(20_000)
                 try:

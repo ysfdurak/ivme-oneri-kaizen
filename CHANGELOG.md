@@ -39,6 +39,8 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - **API:** gövdesi boş (`null`) istek bütün uçlarda 400 ile reddedilir; e-posta ayarı ve kayıtlı rapor uçları sunucu hatası veriyordu. / Requests with a `null` body return 400 instead of a server error.
 - **Kaydedilemeyen madde Tanımlar'dan çıkınca kaybolmaz:** dönünce ekranda durur, kaydedilmediği yazar; "Yeniden dene"ye basılmadan gönderilmez. Sekme kapatılırken, başka ekrandayken de uyarılır. Kayıt sürerken bir madde daha yazıp çıkmak ilk maddeyi silmez. / An item that could not be saved stays in Settings after you leave and return, marked as not saved.
 - **Yanıtı yolda kaybolan kayıt ikinci kez yazılmaz:** Tanımlar'da eklenen kampanya, liste maddesi, alt sınıf, puan ölçütü ya da ödül kuralı kaydedilip yanıtı gelmezse ekranda iki satır olabiliyordu; artık tek satırdır. / A new settings row whose save response is lost is no longer duplicated.
+- **Çıkışta uyarı:** Tanımlar'da kaydedilmemiş madde ya da uygulanmamış taslak varken çıkış sorulur; vazgeçilince yazılan durur. Yoldaki kaydın sonucu kısa süre beklenir. / Signing out with unsaved settings now asks first.
+- **İkinci hesap söylenir:** kullanıcı pasife alınınca aynı adla açık başka hesap varsa adı yazılır; kendiliğinden kapatılmaz. / Deactivating a user now names other active accounts with the same name.
 
 ## [2.7.0] - 2026-12-30
 
