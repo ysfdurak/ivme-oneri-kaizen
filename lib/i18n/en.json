@@ -3156,5 +3156,6 @@
  "Kendi önerilerin. Değerlendirdiğin öneriler buradan çıkar; sürecini bölüm sorumlusu yürütür.": "Your own proposals. The ones you review leave this list; the unit owner takes them forward.",
  "Bu kişiyi sen formu açtıktan sonra başkası değiştirdi ({0}). Hiçbir şey kaydedilmedi; pencereyi kapatıp Düzenle'yi yeniden aç.": "Someone else changed this person after you opened the form ({0}). Nothing was saved; close the window and open Edit again.",
  "Bu kişiyi az önce başkası değiştirdi. Hiçbir şey kaydedilmedi; pencereyi kapatıp Düzenle'yi yeniden aç.": "Someone else changed this person just now. Nothing was saved; close the window and open Edit again.",
- "Kazanç yeniden geçerli sayıldı: iptal geri alınırken onaylı kazanç raporlardan yanlışlıkla düşmüştü.": "The gain counts again: it had been dropped from the reports by mistake when the cancellation was undone."
+ "Kazanç yeniden geçerli sayıldı: iptal geri alınırken onaylı kazanç raporlardan yanlışlıkla düşmüştü.": "The gain counts again: it had been dropped from the reports by mistake when the cancellation was undone.",
+ "Müdürlük / direktörlük": "Department head / directorate"
 }

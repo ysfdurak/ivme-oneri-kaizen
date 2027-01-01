@@ -30,8 +30,8 @@ async function odulOnerisi(ws: string, b: any) {
   const pid = await odulunOnerisi(ws, String(b.rewardId || ""));
   return pid ? { ids: [pid] } : null;
 }
-/** Düzenle formundaki alanlar ve ekrandaki adları. Müdürlük departmandan gelir, ayrıca karşılaştırılmaz. */
-const KISI_ALANLARI = { username: "Kullanıcı adı", name: "Ad soyad", department: "Departman", role: "Rol", manager: "Yöneticisi", active: "Hesap aktif", email: "E-posta" };
+/** Düzenle formundaki alanlar ve ekrandaki adları. Müdürlük de karşılaştırılır: direktör ve genel müdürde departmandan gelmez, ayrı seçilir. */
+const KISI_ALANLARI = { username: "Kullanıcı adı", name: "Ad soyad", department: "Departman", directorate: "Müdürlük / direktörlük", role: "Rol", manager: "Yöneticisi", active: "Hesap aktif", email: "E-posta" };
 /** Form, açıldığı andaki kaydı (gorulen) da gönderir. Yöneticinin dokunmadığı alan formdan değil güncel kayıttan yazılır:
  * açık kalmış eski form, bu arada pasife alınan kişiyi yeniden aktif edemez, rolünü ya da yöneticisini geri çeviremez.
  * Dokunduğu alanı başkası da değiştirdiyse alanın adı döner. gorulen göndermeyen eski sekme eskisi gibi kaydeder. */
@@ -44,7 +44,6 @@ function bayatFormuBirlestir(b: any, simdi: any): string[] {
       guncel = oku(k, simdi);
     if (istenen === ilk) {
       b[k] = guncel;
-      if (k === "department") b.directorate = simdi.directorate;
     } else if (guncel !== ilk && guncel !== istenen) cakisan.push(ad);
   }
   return cakisan;

@@ -12,7 +12,7 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 ### Düzeltildi
 - **İptali geri alınan önerinin kazancı kaybolmaz:** iptal edilip Puanlama aşamasına geri alınan öneri yeniden tamamlanınca onaylı kazancı raporlardan ve ödül hesabından düşüyordu. Kazanç onayı artık geçerli kalır, yalnız puan yeniden verilir. Kazanç onayına ya da daha öncesine dönen öneride onay yine baştan alınır. / Undoing a cancellation back to Scoring keeps the approved gain in reports and rewards.
 - **Bu yüzden düşmüş eski kazançlar** güncellemeden sonraki ilk açılışta geri gelir; geçmiş dönem toplamları artabilir, nedeni önerinin geçmişinde yazar. Ödül kayıtları değişmez: kazanç 0 sayılarak oluşmuş ve henüz ödenmemiş ödül için öneriyi Puanlama'ya geri alıp yeniden puanlayın. / Gains lost this way are restored once on the first start; past totals may rise. Rewards are not changed: return the proposal to Scoring and score it again if the reward is unpaid.
-- **Eski sekmeden kaydedilen kullanıcı formu başkasının değişikliğini silmez:** pasife alınan kişi yeniden aktif olmaz; rolü, yöneticisi ve e-postası eskiye dönmez. İki kişi aynı alanı değiştirdiyse ikincisi uyarı alır, yazdığı ekranda kalır. / A user form left open in another tab no longer undoes someone else's changes; conflicting edits are reported.
+- **Eski sekmeden kaydedilen kullanıcı formu başkasının değişikliğini silmez:** pasife alınan kişi yeniden aktif olmaz; rolü, yöneticisi ve e-postası eskiye dönmez. İki kişi aynı alanı değiştirdiyse ikincisi uyarı alır, yazdığı ekranda kalır. Direktörlük ayrı alan olarak karşılaştırılır. / A user form left open in another tab no longer undoes someone else's changes; conflicting edits are reported.
 
 ## [2.7.0] - 2026-12-30
 

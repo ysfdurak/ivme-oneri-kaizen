@@ -43,6 +43,15 @@ k=await kisi();assert.deepEqual([!!k.active,k.email,k.department,k.directorate],
 r=await yap(adm,form({...k,department:ilk.department,directorate:ilk.directorate},{role:'operation'}));assert.equal(r.s,200,JSON.stringify(r.b));
 k=await kisi();assert.deepEqual([k.role,k.department,k.directorate],['operation',bolum.name,bolum.directorate]);
 
+// 3b) Direktörlük departmandan gelmez, ayrı seçilir: adı kişinin departmanıyla aynı olsa da seçilen yazılır.
+{const s=await durum(adm),org=s.state.settings.org;k=await kisi();
+ r=await yap(adm,{action:'defineOrg',org:{...org,levels:{...org.levels,division:true},directorates:org.directorates.map(d=>({...d,division:k.department})),divisions:[{name:k.department,group:''},{name:'Başka Direktörlük',group:''}]}});assert.equal(r.s,200,JSON.stringify(r.b));
+ r=await yap(adm,form(k,{role:'director',directorate:k.department}));assert.equal(r.s,200,'departmanla aynı adlı direktörlük: '+JSON.stringify(r.b));
+ const y=await kisi();assert.deepEqual([y.role,y.directorate],['director',k.department]);
+ r=await yap(adm,form(y,{directorate:'Başka Direktörlük'}));assert.equal(r.s,200,JSON.stringify(r.b));assert.equal((await kisi()).directorate,'Başka Direktörlük','direktörlük değişikliği yazılır');
+ r=await yap(adm,form(y,{name:'Eski Form'}));k=await kisi();assert.deepEqual([k.name,k.directorate],['Eski Form','Başka Direktörlük'],'eski form direktörlüğü geri çevirmez');
+ r=await yap(adm,form(k,{role:'operation',department:bolum.name}));assert.equal(r.s,200,JSON.stringify(r.b));k=await kisi();assert.equal(k.directorate,bolum.directorate);}
+
 // 4) Aynı anda gelen iki kayıt: biri yazılır, öteki 409 alır ya da sıradan sonra uygulanır; değişiklik sessizce kaybolmaz.
 const v=(await durum(adm)).version,once=await kisi();
 const iki=await Promise.all([{name:'Eşzamanlı Ad'},{email:'es@ornek.test'}].map(d=>req('command',{version:v,...form(once,d)},adm)));
