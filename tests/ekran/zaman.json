@@ -1,0 +1,139 @@
+{
+ "_aciklama": "Zaman matrisinin ayarı ekran.json'dan ayrı, çünkü giriş (hazirla) farklı: her an yeni bir tarayıcıda yeni bir vitrin deneme alanı açar. Vitrinde ağ adresi başına saatte 20 alan sınırı var (lib/vitrin.ts MAX_VISITOR_SPACES_IP_HOUR); 38 an rol düğmesiyle tek adresten girince 20. andan sonra 'Canlı demo şu an çok yoğun' görülüyordu. Burada giriş, rol düğmesinin çağırdığı aynı uca (POST /api/auth, showcase, admin) her anda ayrı bir cf-connecting-ip ile gider (yük senaryosu da böyle yapar: tests/yuk/senaryo.py basla). Rol düğmesinin kendisi ekran testlerinde ve kayma testinde denenir.",
+ "diller": {
+  "tr": "?lang=tr",
+  "en": "?lang=en"
+ },
+ "gorunum": [
+  1280,
+  900
+ ],
+ "bekle_ms": 1500,
+ "hazirla": [
+  {
+   "js": "async () => { const ip = '10.' + [0, 0, 0].map(() => 1 + Math.floor(Math.random() * 250)).join('.'); const r = await fetch('/api/auth', {method: 'POST', headers: {'content-type': 'application/json', 'cf-connecting-ip': ip}, body: JSON.stringify({action: 'showcase', username: 'admin'})}); if (!r.ok) throw new Error('vitrin girişi ' + r.status + ': ' + (await r.text()).slice(0, 120)); location.reload(); }"
+  },
+  {
+   "js": "async () => { for (let i = 0; i < 150 && !document.querySelector('[data-ekran=definitions]'); i++) await new Promise(r => setTimeout(r, 100)); if (!document.querySelector('[data-ekran=definitions]')) throw new Error('Yönetici menüsü açılmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); }"
+  }
+ ],
+ "zaman": {
+  "_aciklama": "Zaman matrisi (tests/ekran/zaman_matrisi.py, şablon ysfdurak.com/sablonlar/ekran-testleri): tarihe bağlı yedi ekran 38 anda, tarayıcı saati o ana alınarak (Sistem yöneticisi, vitrin). Sunucu saati enjekte edilemez (workerd Date.now; vitrin verisi sunucu saatiyle bugüne kaydırılır, lib/vitrin.ts rebase): sunucuda hesaplanan dönemler (Tanınma /api/recognition, kampanya durumu) boş dönemde de dolu görünür; tarayıcıda hesaplananlar (bekleme ve gecikme günleri, panodaki katılım dönemi) o anın saatiyle denenir.",
+  "ekranlar": [
+   {
+    "ad": "Çalışma merkezim",
+    "sayfa": "",
+    "adimlar": [
+     {
+      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=overview]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
+     },
+     {
+      "bekle": 900
+     },
+     {
+      "ac_hepsi": 1
+     }
+    ]
+   },
+   {
+    "ad": "Öneriler",
+    "sayfa": "",
+    "adimlar": [
+     {
+      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=list]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
+     },
+     {
+      "bekle": 900
+     },
+     {
+      "ac_hepsi": 1
+     }
+    ]
+   },
+   {
+    "ad": "İşlerim",
+    "sayfa": "",
+    "adimlar": [
+     {
+      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=tasks]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
+     },
+     {
+      "bekle": 900
+     },
+     {
+      "ac_hepsi": 1
+     }
+    ]
+   },
+   {
+    "ad": "Durum panosu",
+    "sayfa": "",
+    "adimlar": [
+     {
+      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=dashboard]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
+     },
+     {
+      "bekle": 900
+     },
+     {
+      "ac_hepsi": 1
+     }
+    ]
+   },
+   {
+    "ad": "Tanınma",
+    "sayfa": "",
+    "adimlar": [
+     {
+      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=recognition]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
+     },
+     {
+      "bekle": 900
+     },
+     {
+      "ac_hepsi": 1
+     }
+    ]
+   },
+   {
+    "ad": "Ödüller",
+    "sayfa": "",
+    "adimlar": [
+     {
+      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=rewards]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
+     },
+     {
+      "bekle": 900
+     },
+     {
+      "ac_hepsi": 1
+     }
+    ]
+   },
+   {
+    "ad": "Raporlar",
+    "sayfa": "",
+    "adimlar": [
+     {
+      "js": "async () => { let e; for (let i = 0; i < 100 && !(e = document.querySelector('[data-ekran=reports]')); i++) await new Promise(r => setTimeout(r, 100)); if (!e) throw new Error('menü düğmesi 10 sn çıkmadı, ekranda: ' + document.body.innerText.replace(/\\s+/g, ' ').slice(0, 70)); e.click() }"
+     },
+     {
+      "bekle": 900
+     },
+     {
+      "ac_hepsi": 1
+     }
+    ]
+   }
+  ],
+  "donemli": [
+   {
+    "ad": "Panoda öneri katılımı (Son 12 ay, tarayıcı saatiyle)",
+    "ekran": "Durum panosu",
+    "kap": "section:has(#r-participation)",
+    "dolu": ".hbars li",
+    "bos_metin": "· 0 kişi en az bir öneri verdi|gösterilecek kayıt yok"
+   }
+  ]
+ }
+}

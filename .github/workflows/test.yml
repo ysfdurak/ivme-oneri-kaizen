@@ -67,7 +67,7 @@ jobs:
         run: python tests/ekran/kararlar_testi.py http://127.0.0.1:8799
       # Rol × ekran (25 Aralık 2026): her rol menüsündeki her ekranı açar; okuma istekleri 401/403/404/5xx almamalı, rolün
       # menüsündeki her öğe tests/yuk/ekranlar.json'da olmalı (Nabız'da PIN'siz şefin Özet'i 403 alıyordu; senaryo yalnız
-      # kendi ekranlarına bakar). Kurum kipi (Docker imajı) bu adımda yok: ysfdurak.com araclar/portfoy/kapsam.py eksik listesi.
+      # kendi ekranlarına bakar). Kurum kipinde aynı test aşağıdaki "kurum-zaman" işinde.
       - name: Rol × ekran okuma yetkisi (vitrin)
         run: python tests/yuk/rol_ekran.py --adres http://127.0.0.1:8799/ --senaryo tests/yuk/senaryo.py --ekranlar tests/yuk/ekranlar.json
       - name: Açılış hızı ve kayma (telefon, yavaş ağ; LCP ≤ 2500 ms, CLS ≤ 0,1)
@@ -84,6 +84,56 @@ jobs:
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8798/ >/dev/null && break; sleep 2; done
           curl -sf http://127.0.0.1:8798/ >/dev/null || { tail -50 /tmp/ivme-en.log; exit 1; }
           python tests/ekran/ekran_testleri.py --adres http://127.0.0.1:8798 --ayar tests/ekran/ekran.json --yalniz turkce
+  kurum-zaman:
+    # Ayrı iş: ekran işi ~14 dk sürüyor (sınır 20), bu ikisi ona eklenseydi sınıra dayanırdı. Paralel koşar.
+    # 1 Ocak 2027 portföy turu (ysfdurak.com#887 karar 8; ysfdurak.com araclar/portfoy/kapsam.py iki eksik listesi).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Derle
+        run: pnpm build
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Playwright
+        run: pip install playwright && python -m playwright install chromium
+      - name: Uygulamayı başlat (vitrin, 8799)
+        run: |
+          nohup pnpm start --port 8799 > /tmp/ivme.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8799/ >/dev/null && break; sleep 2; done
+          curl -sf http://127.0.0.1:8799/ >/dev/null || { tail -50 /tmp/ivme.log; exit 1; }
+      # Zaman matrisi: tarihe bağlı yedi ekran 38 anda (ay/yıl sonu, gece yarısı geçerken, UTC gün farkı, vardiya, hafta,
+      # boş dönem). Tarayıcının saati o ana alınır; sunucu saati enjekte edilemez (workerd). Ayar ayrı dosyada (tests/ekran/zaman.json):
+      # her an yeni vitrin alanı açar, girişi ayrı ağ adresiyle yapar (vitrinde adres başına saatte 20 alan sınırı).
+      - name: Zaman matrisi (38 an; ay/yıl sonu, gece yarısı, vardiya, boş dönem)
+        run: python tests/ekran/zaman_matrisi.py --adres http://127.0.0.1:8799 --ayar tests/ekran/zaman.json
+      # Kurum kipi PR'da (25 Aralık 2026 kararı): gece ortak yük testi İvme'yi kurum kipinde de (ivme-kurum: vitrin kapalı, tek
+      # çalışma alanı, kullanıcı adı + şifre) koşuyor ama PR yalnız vitrinin rol düğmesini deniyordu; kurumda bozulan giriş ya da
+      # rol ekranı ilk kez gece ya da kurumda görülürdü. Aynı derleme kurum ayarıyla (IVME_VITRIN=0, IVME_DEMO=0) açılır,
+      # tools/yuk-kurum-tohum.mjs uygulamanın kendi uçlarıyla 100 hesap açar; senaryo YUK_KURUM_PAROLA görünce formdan girer.
+      - name: Yük senaryosu duman testi (vitrin)
+        run: python tests/yuk/senaryo_duman.py --adres http://127.0.0.1:8799/ --senaryo tests/yuk/senaryo.py
+      - name: Kurum kipi senaryo duman testi ve rol × ekran okuma yetkisi
+        run: |
+          # Kurum değişkenleri vitrin koşusundan SONRA verilir: senaryo YUK_KURUM_PAROLA görünce kurum girişine geçer.
+          export YUK_KURUM_PAROLA=duman-testi-parola-2027 IVME_ILK_SIFRE=duman-testi-ilk-sifre-2027 YUK_KURUM_KISI=100
+          printf 'IVME_VITRIN=0\nIVME_DEMO=0\nIVME_ILK_SIFRE=%s\n' "$IVME_ILK_SIFRE" > /tmp/kurum.env
+          nohup node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state-kurum --ip 127.0.0.1 --inspector-port 0 --port 8797 --env-file /tmp/kurum.env > /tmp/ivme-kurum.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8797/api/auth >/dev/null && break; sleep 2; done
+          # Kurum derlemesi mi: vitrin rol girişi reddedilmeli (403), yoksa test yine demoyu dener.
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'content-type: application/json' -H 'origin: http://127.0.0.1:8797' -d '{"action":"showcase","username":"calisan"}' http://127.0.0.1:8797/api/auth)" = 403
+          YUK_KURUM_TOHUM=1 HEDEF=http://127.0.0.1:8797 KISI=$YUK_KURUM_KISI node tools/yuk-kurum-tohum.mjs
+          python tests/yuk/senaryo_duman.py --adres http://127.0.0.1:8797/ --senaryo tests/yuk/senaryo.py --tekrar 3
+          python tests/yuk/rol_ekran.py --adres http://127.0.0.1:8797/ --senaryo tests/yuk/senaryo.py --ekranlar tests/yuk/ekranlar.json
+      - name: Hata olursa sunucu kayıtları
+        if: failure()
+        run: tail -n 40 /tmp/ivme.log /tmp/ivme-kurum.log || true
   docker:
     # Kurulum kiti: imaj kaynak koddan derlenir ve AĞSIZ, salt okunur başlatılarak denenir (kurulum/duman-testi.sh).
     runs-on: ubuntu-24.04

@@ -5,13 +5,32 @@ Canlı demoda (vitrin) ziyaretçi rol düğmesiyle kendi alanına girer. Sahadak
 masaüstünde gelen önerileri okur; müdür raporlara bakar. Öneri yazmak 2-4 dk düşünmektir; senaryo formu
 gerçek metinle doldurur ve gönderir.
 k6 katmanı ayrıdır (tools/yuk-testi/senaryo.js); bu dosya ortak ajanın (yuk/ajan.py) ve tarayıcı katmanının girişidir.
+
+Kurum kipi (vitrin kapalı, tek çalışma alanı, kullanıcı adı + şifre): YUK_KURUM_PAROLA verilirse rol düğmesi yerine
+tools/yuk-kurum-tohum.mjs'in açtığı hesaplarla (yk0001…; rolü sırasından: 20'nin katı müdür, 7'nin katı ön değerlendirici,
+öteki çoğu çalışan) giriş formundan girilir. Aynı hesaba 5 sn içinde ikinci giriş beklenir (lib/giris-siniri.ts): her girişte
+rolün hesaplarından rastgele biri seçilir, "Çok sık deneme" görülürse söylenen süre beklenip başka hesapla denenir.
+YUK_KURUM_KISI: tohumun açtığı hesap sayısı (varsayılan 100; gece testinin tohumu 1000 açar, ilk 100'ü yeter).
+PR'da: .github/workflows/test.yml › kurum işi (25 Aralık 2026 kararı: kurum girişi PR'da denenir, ilk kez gecede değil).
 """
+import os
 import random
+import re
 
 ROLLER = {"calisan": 8, "ondeg": 2, "mudur": 1}
 ROL_EKRAN = {"calisan": 390, "ondeg": 1280, "mudur": 1280}
 ROL_DUGME = {"calisan": "Çalışan", "ondeg": "Ön değerlendirme", "mudur": "Müdür"}
 ADRES = {}
+KURUM_PAROLA = os.environ.get("YUK_KURUM_PAROLA")
+KURUM_KISI = int(os.environ.get("YUK_KURUM_KISI") or 100)
+
+
+def kurum_hesaplari(rol, kisi=None):
+    """tools/yuk-kurum-tohum.mjs'in rol kuralıyla (i % 20 müdür, i % 10 bölüm sorumlusu, i % 7 ön değerlendirici)."""
+    kisi = kisi or KURUM_KISI
+    kural = {"mudur": lambda i: i % 20 == 0, "ondeg": lambda i: i % 10 != 0 and i % 7 == 0,
+             "calisan": lambda i: i % 10 != 0 and i % 7 != 0}[rol]
+    return ["yk%04d" % i for i in range(1, kisi + 1) if kural(i)]
 BASLIK = ["Rampa 3 forklift bekleme süresi", "Toplama listesinde raf sırası", "Şarj alanında kablo karmaşası",
           "Kalite giriş masasında çift kontrol", "Sevkiyat etiketinin yeri"]
 SORUN = ["Forkliftler rampa önünde sıra bekliyor, her yüklemede birkaç dakika kayıp oluyor.",
@@ -27,6 +46,8 @@ def basla(sayfa, adres, rol):
     # (lib/vitrin.ts). Yerel workerd bu başlığa güvenir; Cloudflare'de başlığı istemci değil Cloudflare yazar.
     sayfa.set_extra_http_headers({"cf-connecting-ip": f"10.{random.randrange(256)}.{random.randrange(256)}.{random.randrange(1, 255)}"})
     sayfa.goto(adres)
+    if KURUM_PAROLA:
+        return kurum_gir(sayfa, rol)
     sayfa.get_by_role("button", name=ROL_DUGME[rol]).click()
     # Kullanıcı ya uygulamanın ekranını görür ya da giriş ekranında kalıp uyarıyı okur. İkisinden hangisi önce gelirse.
     # Eskiden "main h1, main h2" bekleniyordu: giriş ekranında da eşleşir ve Playwright ilk eşleşeni (telefonda gizli
@@ -36,6 +57,26 @@ def basla(sayfa, adres, rol):
     uyari = sayfa.locator(".login-wrap .error:visible")
     if uyari.count():
         raise AssertionError(f"{ROL_DUGME[rol]} rolüyle girilemedi: {uyari.first.inner_text()}")
+
+
+def kurum_gir(sayfa, rol):
+    """Kurumda giriş formu: kullanıcı adı ve şifre. Rolün menüsü gelene kadar beklenir."""
+    son = ""
+    for deneme in range(4):
+        form = sayfa.locator(".login-form form")
+        form.get_by_label("Kullanıcı adı").fill(random.choice(kurum_hesaplari(rol)))
+        form.get_by_label("Şifre", exact=True).fill(KURUM_PAROLA)
+        form.get_by_role("button", name="Giriş yap").click()
+        sayfa.wait_for_selector("main.main h1:visible, main.main h2:visible, .login-wrap .error:visible")
+        uyari = sayfa.locator(".login-wrap .error:visible")
+        if not uyari.count():
+            return
+        son = uyari.first.inner_text()
+        m = re.search(r"(\d+) saniye sonra", son)
+        if not m:
+            break
+        sayfa.wait_for_timeout(1000 * int(m[1]) + 200)
+    raise AssertionError(f"{ROL_DUGME[rol]} rolüyle kurumda girilemedi: {son}")
 
 
 def gorunur(sayfa, metin):
