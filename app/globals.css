@@ -8044,6 +8044,9 @@ b.overdue {
   margin: 0 0 6px;
 }
 .campaign-box > div {
+  /* Boşluksuz uzun kampanya adı telefonda formu yana taşırıyordu */
+  min-width: 0;
+  overflow-wrap: anywhere;
   flex: 1;
 }
 /* Kampanyalar */
