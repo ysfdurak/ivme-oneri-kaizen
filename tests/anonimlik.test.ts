@@ -62,4 +62,18 @@ assert.ok(!JSON.stringify(rap).includes(AD), "rapor oluşturucu (kişiye göre)"
 const tan = buildRecognition({ ...state, proposals: gorunen } as any, users as any, "u-diger", new Date("2026-11-20"), 90);
 assert.ok(!JSON.stringify(tan).includes(AD), "tanınma ekranı");
 
+// 6) Tanınma: anonim öneri departmanını da ele vermez (1 Ocak 2027): departman sayısı değişmez, toplam değişir.
+{
+  const kadro: any[] = ["a", "b", "c", "d"].map((id) => ({ id, name: id, department: id === "d" ? "Kalite" : "Depo", role: "employee", active: 1 }));
+  const oneri = (o: any) => ({ ...acik, created: "2026-11-01", stageAt: "2026-11-10", status: "Tamamlandı", department: "Depo", coAuthors: [], ...o });
+  const bak = (...ps: any[]) => buildRecognition({ ...state, proposals: ps } as any, kadro as any, "d", new Date("2026-11-20"), 90);
+  const once = bak(oneri({ id: "1", author: "a" }));
+  const sonra = bak(oneri({ id: "1", author: "a" }), oneri({ id: "2", author: "b", anonymous: true }));
+  assert.deepEqual(sonra.departments, once.departments, "anonim öneri departman kırılımını değiştirmez");
+  assert.deepEqual([once.departments[0].contributors, once.departments[0].completed], [1, 1]);
+  assert.deepEqual([sonra.totals.submitted, sonra.totals.participants, sonra.totals.completed], [2, 2, 2], "toplamda sayılır");
+  // Aynı kişinin adıyla verdiği öneri de varsa departmanda bir kez sayılır.
+  assert.equal(bak(oneri({ id: "1", author: "a" }), oneri({ id: "2", author: "a", anonymous: true })).departments[0].contributors, 1);
+}
+
 console.log("Anonymity sweep passed: proposal copy, rewards (HR only), transfers (admin, anon changes removed), dashboard, report builder, recognition.");

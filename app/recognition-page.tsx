@@ -229,7 +229,8 @@ export default function RecognitionPage({
           )}
           <p className="muted">
             3 kişiden küçük departmanlar gizlenir. Oran: dönemde öneri veren ya
-            da ortak olan kişi / aktif kişi.
+            da ortak olan kişi / aktif kişi. Anonim öneriler burada sayılmaz,
+            yalnız yukarıdaki toplamlarda yer alır.
           </p>
         </section>
       </div>
