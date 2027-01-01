@@ -75,6 +75,9 @@ jobs:
       # 27 Aralık 2026: demo alanında arşiv oluşmaz; kurum alanı 412 öneriyle kurulup iki yol yan yana karşılaştırılır.
       - name: Eski kayıtlar sayfa sayfa gelince ekranlar aynı (kurum alanı, beş rol)
         run: python tests/ekran/arsiv_testi.py
+      # 1 Ocak 2027: İngilizce arayüzde her seçimli form gerçekten gönderilir, veritabanında Türkçe kod durduğu okunur.
+      - name: İngilizce arayüzde formlar kaydediyor (kurum alanı)
+        run: python tests/ekran/ingilizce_form_testi.py
       # İngilizce demo (ivme-en) ayrı derleme ve ayrı örnek veridir; Türkçe derlemede ?lang=en yalnız arayüzü çevirir.
       # 23 Aralık 2026: bütün ekranlar ve dosyalar İngilizce derlemede taranır, Türkçe kalan metin kırmızıdır.
       - name: İngilizce demoda Türkçe kalmadı (ayrı derleme, bütün ekranlar)

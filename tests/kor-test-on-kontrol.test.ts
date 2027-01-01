@@ -6,7 +6,7 @@ import { initialState, DEMO_USERS } from "../lib/seed";
 import { planImport, parseDate, parseNum, applyImport } from "../lib/proposal-import";
 import { metniCoz } from "../lib/metin-dosyasi";
 import { baslikKatla } from "../lib/baslik";
-import { gunYaz, setLocale } from "../lib/i18n";
+import { gunYaz, setLocale, translate } from "../lib/i18n";
 import { readFileSync } from "node:fs";
 
 const users: any[] = DEMO_USERS.map((u) => ({ ...u, directorate: "Lojistik Müdürlüğü", active: 1 }));
@@ -43,6 +43,10 @@ const base = (o: Record<string, any> = {}) => ({
   assert.equal(parseNum("1,500", "en"), 1500);
   assert.equal(parseNum("12,500.50", "en"), 12500.5);
   assert.equal(parseNum("12,5", "en"), null, "İngilizcede virgüllü ondalık iki anlamlı: okunmaz, söylenir");
+  // İngilizce ekranda Türkçe yazılmış dosya: 12.500,50 sessizce 12,5005, 48.000 sessizce 48 oluyordu (1 Ocak 2027).
+  for (const v of ["12.500,50", "1.234,56", "1.234.567,89", "1.234.567", "48.000", "-6.500"]) assert.equal(parseNum(v, "en"), null, v);
+  for (const [v, n] of [["48000.5", 48000.5], ["0.500", 0.5], ["12.5", 12.5], ["1,234,567.89", 1234567.89], ["48,000", 48000], ["72", 72]] as const) assert.equal(parseNum(v, "en"), n, v);
+  assert.equal(parseNum(12.125, "en"), 12.125, "Excel sayı hücresi yazıma bakılmadan okunur");
   assert.equal(parseNum("1,500"), 1.5, "Türkçede virgül ondalıktır");
   assert.equal(parseNum("48.000"), 48000);
   assert.equal(parseDate("03/04/2025", "en"), null, "ay/gün mü gün/ay mı belli değil");
@@ -51,6 +55,12 @@ const base = (o: Record<string, any> = {}) => ({
   assert.equal(parseDate("03/04/2025")!.slice(0, 10), "2025-04-03", "Türkçede gün/ay");
   const r = planImport([base({ created: "03/04/2025" })], s, users, "en");
   assert.ok(r.errors.some((e) => e.includes("gün ve ay ayırt edilemiyor")), r.errors.join("\n"));
+  const trTutar = planImport([base({ created: "2025-03-14", status: "Tamamlandı", reason: "", gainType: "Parasal", gainAmount: "12.500,50", gainPeriod: "Yıllık", gainCost: "6.500", score: "70" })], s, users, "en");
+  assert.equal(trTutar.plan.length, 0);
+  assert.deepEqual(trTutar.errors.map((e) => translate(e, "en").replace(/^.*?: /, "")), [
+    "savings amount could not be read (12.500,50); in English use a comma for thousands and a point for decimals (12,500.50)",
+    "cost could not be read (6.500); in English use a comma for thousands and a point for decimals (12,500.50)",
+  ]);
   // Plan dile bağlı yazımı çözer: applyImport dili bilmeden doğru tutarı yazar.
   const ok = planImport(
     [base({ legacyNo: "EN-1", created: "2025-03-14", status: "Tamamlandı", reason: "", gainType: "Parasal", gainAmount: "1,500", gainPeriod: "Yıllık", gainCost: "200", score: "70" })],

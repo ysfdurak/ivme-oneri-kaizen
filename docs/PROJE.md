@@ -260,7 +260,7 @@ Uygulama bütün rollerle elle denendi; çıkan kararların kuralı `lib/workflo
 | **Kazanç** (`kazancOku`) | Zaman kazancında da tutar ve maliyet soruluyordu | Parasal değilse yalnız açıklama; parasalsa dört maliyet kalemi, toplam hesaplanır | Uydurma tutar yazılmasın. Bedeli: parasal olmayan iyileştirmenin maliyeti artık izlenmez |
 | **Müdür kazancı değiştirir** (`gainEdit`) | Yalnız geri gönderebiliyordu | Gerekçeyle değiştirir; giren kişiye haber gider, eski tutar `gain.previous`'ta kalır | `gain.by` değişmez, çünkü "giren onaylayamaz" kuralı ona bakar |
 | **Yaygınlaştırma** (`spread`) | Puanlayan kişi tahmin ediyordu | Bölüm sorumlusu uygulanan bölümleri yazar | Puanlama ölçütlerinden biri yaygınlık; verisi yoktu |
-| **Anonim öneri** (`redactProposal`) | Ad gizli, departman açıktı | Departman da gizli | Küçük departmanda departman kişiyi ele verir |
+| **Anonim öneri** (`redactProposal`) | Ad gizli, departman açıktı | Departman da gizli; 1 Ocak 2027: müdürlük, Tanınma'daki bölüm sayısı ve yöneticinin gördüğü e-posta listesindeki alıcı da | Küçük departmanda departman kişiyi ele verir |
 | **Yeni bölüm** | Sorumlular girilmeden açılamıyordu | Sorumlusuz açılır; öneri havuzda (`owner: ""`) bekler, matris kaydedilince geçer (`havuzdan`) | Öneri kaybolmasın, yanlış kişiye de gitmesin |
 | **Tanımlar** (`app/otomatik-kayit.tsx`) | Her bölümde ayrı Kaydet, geri alma yok | Listeler alandan çıkınca kaydedilir ve geri alınır; puan, ödül ve organizasyon "Uygula" ister | Puan tablosu yarım kaydedilirse o sırada puanlanan öneri yanlış puan alır |
 | **Dosyalar** (`lib/xlsx.ts`) | CSV | Gerçek .xlsx, tutar ve tarih kendi türünde | Yazıcı pakete bağımlı değildir (zip ve XML elle yazılır); biçimlendirme temel düzeydedir |

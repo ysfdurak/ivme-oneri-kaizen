@@ -385,7 +385,7 @@ function groupKey(
       return { key: p.proposalType || "", label: p.proposalType || "Tip seçilmedi" };
     default: {
       const v = String((p as any)[c.groupBy] || "");
-      if (!v && c.groupBy === "department" && p.anonymous) return { key: ANON, label: "Anonim öneriler" };
+      if (!v && (c.groupBy === "department" || c.groupBy === "directorate") && p.anonymous) return { key: ANON, label: "Anonim öneriler" };
       return { key: v, label: v || "—" };
     }
   }

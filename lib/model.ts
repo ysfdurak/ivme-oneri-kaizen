@@ -662,8 +662,9 @@ export function redactProposal<T extends Proposal>(p: T, viewerId: string, autho
   return {
     ...p,
     author: ANON,
-    // Küçük departmanda departman adı kişiyi ele verir (29 Aralık 2026 kararı).
+    // Küçük departmanda departman adı, tek departmanlı müdürlükte müdürlük adı kişiyi ele verir (29 Aralık 2026 ve 1 Ocak 2027).
     department: "",
+    directorate: "",
     owner: r(p.owner),
     history: (p.history || []).map((h: any) => ({ ...h, actor: r(h.actor), text: scrub(h.text) })),
     comments: p.comments?.map((c) => ({ ...c, actor: r(c.actor) })),

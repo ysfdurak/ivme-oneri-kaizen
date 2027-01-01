@@ -78,6 +78,9 @@ export function buildRecognition(
     (x) => x.active !== 0 && !["admin", "director", "gm"].includes(x.role),
   );
   const contributors = new Set(inWindow.flatMap(people));
+  // Anonim öneri departman kırılımına girmez, yalnız toplamda sayılır: departmanın sayısı 1'den 2'ye çıkınca anonim
+  // önerinin bölümü anlaşılıyordu (29 Aralık 2026 kararı: anonim öneride departman da gizli).
+  const named = new Set(inWindow.filter((p) => !p.anonymous).flatMap(people));
   const depts = new Map<
     string,
     { people: number; contributors: number; completed: number }
@@ -89,10 +92,11 @@ export function buildRecognition(
       completed: 0,
     };
     d.people++;
-    if (contributors.has(x.id)) d.contributors++;
+    if (named.has(x.id)) d.contributors++;
     depts.set(x.department, d);
   }
   for (const p of completed) {
+    if (p.anonymous) continue;
     const d = depts.get(p.department);
     if (d) d.completed++;
   }

@@ -61,6 +61,20 @@ adlar(vitrin).forEach((ad, i) => assert.equal(translate(ad, "en"), adlar(vitrinE
 assert.equal(translate("Montaj Hattı", "tr"), "Montaj Hattı");
 assert.equal(translate("Streç tüketiminin standartlaştırılması", "en"), "Streç tüketiminin standartlaştırılması", "vitrinde öneri başlığı kullanıcı metnidir");
 
+// 3c) Değeri yazılmamış <option>: metin çevrilir, değer çevrilmez (1 Ocak 2027; İngilizce arayüzde öneri gönderme ve ret 400 alıyordu).
+{
+  const { jsx, jsxs } = await import("../app/i18n-jsx");
+  const sec = (props: any): any => (jsx("option", props) as any).props;
+  setLocale("en");
+  assert.deepEqual(sec({ children: "Verimlilik" }), { children: "Productivity", value: "Verimlilik" });
+  assert.deepEqual(sec({ value: "x", children: "Verimlilik" }), { value: "x", children: "Productivity" }, "yazılmış değer korunur");
+  assert.equal(sec({ value: "", children: "Bölüm seç" }).value, "");
+  assert.equal(sec({ children: "Ali Veli" }).value, undefined, "çevrilmeyen metne dokunulmaz");
+  assert.equal((jsxs("option", { children: [3, " öneri"] }) as any).props.value, "3 öneri");
+  setLocale("tr");
+  assert.deepEqual(sec({ children: "Verimlilik" }), { children: "Verimlilik" });
+}
+
 // 4) Sunucu tarafı: e-posta kurulumun dilinde üretilir.
 setLocale("en");
 const mail = renderEmail("Önerin alındı", ["Numaran: KZ-2026-0001"], { url: "https://x", label: "Öneriyi aç" });

@@ -33,8 +33,22 @@ const rows=[row({}),row({name:calisan.name,username:'calisan',email:'calisan@orn
 const temp=b.created[0].password;assert.ok(temp.length>=8);
 [r,b]=await req('state');assert.equal(b.users.find(u=>u.id==='calisan').manager,calisan.manager,'boş yönetici hücresi eskiyi korur');
 assert.equal(b.users.find(u=>u.id==='calisan').email,'calisan@ornek.test');
+// Anonim önerinin önerene giden e-postası yöneticinin listesinde alıcısız görünür (1 Ocak 2027); ötekiler ve gerçek kayıt değişmez.
+await login('calisan');
+[r,b]=await req('state');[r,b]=await req('command',{action:'create',version:b.version,title:'Adımı yazmadan bildirdiğim konu',problem:'Sorun burada yazılı.',solution:'Çözüm burada yazılı.',operation:b.state.operations[0],anonymous:true});assert.equal(r.status,200,JSON.stringify(b));const gizliNo=b.id;
+[r,b]=await req('state');[r,b]=await req('command',{action:'create',version:b.version,title:'Adımla bildirdiğim öteki konu',problem:'Başka bir sorun var.',solution:'Başka bir çözüm var.',operation:b.state.operations[0]});assert.equal(r.status,200,JSON.stringify(b));const acikNo=b.id;
+sqlite.prepare("INSERT INTO outbox (id,created_at,user_id,email,subject,html,text,event_key,proposal_id,status,attempts,last_error) VALUES ('eski-ozet',?,'calisan','calisan@ornek.test',?,'','','digest',NULL,'failed',5,'550 calisan@ornek.test reddedildi')").run(Date.now(),'[İvme] '+gizliNo+' · Önerin alındı');
+await login('admin');[r,b]=await req('notify');assert.equal(r.status,200);
+const gizli=b.rows.filter(x=>x.subject.includes(gizliNo)),acik=b.rows.filter(x=>x.subject.includes(acikNo)&&x.user_id==='calisan');
+assert.ok(gizli.length>=2,'önerene giden satır var');assert.ok(!JSON.stringify(gizli).includes('calisan'),JSON.stringify(gizli));assert.ok(gizli.some(x=>x.user_id==='on'),'değerlendiriciye giden satır adıyla durur');
+assert.ok(acik.length&&acik.every(x=>x.email==='calisan@ornek.test'),'adıyla verilen öneride alıcı görünür');
+assert.ok(sqlite.prepare("SELECT COUNT(*) n FROM outbox WHERE proposal_id=? AND user_id='calisan'").get(gizliNo).n>0,'gönderim kaydı değişmez');
 // Aynı e-posta başka kişide kullanılamaz.
 [r,b]=await req('command',{action:'importUsers',dryRun:true,rows:[row({username:'baska.kisi',email:'calisan@ornek.test'})]});assert.equal(r.status,400);
+// Kişi dosyayla da kendi yöneticisi yapılamaz (1 Ocak 2027): kazancın iki onayını tek başına veriyordu.
+[r,b]=await req('command',{action:'importUsers',dryRun:true,rows:[row({username:'deneme.kisi',manager:' Deneme.Kisi '})]});assert.equal(r.status,400);assert.match(b.errors.join(' '),/^deneme\.kisi: kişi kendi yöneticisi olamaz/);
+[r,b]=await req('command',{action:'importUsers',dryRun:true,rows:[row({username:'yeni.kisi',email:'',manager:'yeni.kisi'})]});assert.equal(r.status,400,'yeni kişi için de');
+[r,b]=await req('command',{action:'importUsers',dryRun:true,rows:[row({username:'yeni.kisi',email:'',manager:'deneme.kisi'})]});assert.equal(r.status,200,JSON.stringify(b));
 // Yeni kişi geçici şifreyle girer ve şifre değiştirmesi istenir.
 let a=await login('deneme.kisi',temp);assert.equal(a.user.mustChange,1);
 // Yetki: yönetici dışında yükleme ve bildirim yönetimi yok.

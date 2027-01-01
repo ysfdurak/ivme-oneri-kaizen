@@ -233,14 +233,14 @@ const eski = (sinir: string): Kosul => ({ sql: "kapali=1 AND tarih<?", args: [si
 /** Arşivde kalanların sayıları: ana sayfa ve liste sayaçları eski kayıtlar indirilmeden doğru gösterir. */
 export async function arsivOzeti(sinir: string, g: Kosul | null, me: string, butunOduller = false): Promise<ArsivOzet> {
   const k = ve(eski(sinir), g);
-  // Tek tarama; anonim önerinin önereni ve departmanı süzgeç listesine de yazılmaz.
+  // Tek tarama; anonim önerinin önereni, departmanı ve müdürlüğü süzgeç listesine de yazılmaz.
   const r = rows(
     await d()
       .prepare(
-        `SELECT durum, CASE WHEN anonim=1 AND yazar<>? THEN '' ELSE departman END AS departman, mudurluk, CASE WHEN anonim=1 AND yazar<>? THEN '' ELSE yazar END AS y, COUNT(*) AS n, SUM(kazanc) AS k,
+        `SELECT durum, CASE WHEN anonim=1 AND yazar<>? THEN '' ELSE departman END AS departman, CASE WHEN anonim=1 AND yazar<>? THEN '' ELSE mudurluk END AS mudurluk, CASE WHEN anonim=1 AND yazar<>? THEN '' ELSE yazar END AS y, COUNT(*) AS n, SUM(kazanc) AS k,
          SUM(bekleyen) AS b, MAX(aktarilan) AS a FROM ws_liste WHERE ${k.sql} GROUP BY 1,2,3,4`,
       )
-      .bind(me, me, ...k.args)
+      .bind(me, me, me, ...k.args)
       .all(),
   );
   const durumlar: Record<string, number> = {};
@@ -287,9 +287,9 @@ function suzgecKosulu(f: ArsivSuzgec, me: string, kisiler: { id: string; name: s
   else if (f.durum === "__imported") k.push({ sql: "aktarilan=1", args: [] });
   else esit("durum", f.durum);
   esit("bolum", f.bolum);
-  // Anonim önerinin departmanı gizlidir; süzgeçle de bulunmaz.
+  // Anonim önerinin departmanı ve müdürlüğü gizlidir; süzgeçle de bulunmaz.
   if (f.departman) k.push({ sql: "departman=? AND (anonim=0 OR yazar=?)", args: [f.departman, me] });
-  esit("mudurluk", f.mudurluk);
+  if (f.mudurluk) k.push({ sql: "mudurluk=? AND (anonim=0 OR yazar=?)", args: [f.mudurluk, me] });
   esit("alan", f.alan);
   esit("lokasyon", f.lokasyon);
   if (f.oneren) k.push({ sql: "yazar=? AND (anonim=0 OR yazar=?)", args: [f.oneren, me] });

@@ -166,7 +166,8 @@ export const ambiguousDate = (v: any, locale: ImportLocale) => {
 };
 /** Sayı yazımı dosyanın diline göre okunur (hata defteri "İngilizce arayüzde \"1,000\" 1,0 okundu").
  * Türkçe: nokta binlik, virgül ondalık ("48.000", "12.500,50"); tek ondalık nokta ("12.5") korunur.
- * İngilizce: virgül binlik, nokta ondalık ("48,000", "12,500.50"). */
+ * İngilizce: virgül binlik, nokta ondalık ("48,000", "12,500.50"). İngilizce ekranda açılan Türkçe dosya ("12.500,50",
+ * "48.000") 12,5005 ya da 48 okunmaz: virgül noktadan sonraysa ya da noktadan sonra üç hane varsa null döner, satır söylenir. */
 export function parseNum(v: any, locale: ImportLocale = "tr"): number | null {
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
   let s = String(v ?? "")
@@ -175,6 +176,7 @@ export function parseNum(v: any, locale: ImportLocale = "tr"): number | null {
   if (!s) return null;
   if (locale === "en") {
     if (/,\d{1,2}$/.test(s) && !/\./.test(s) && !/^-?\d{1,3}(,\d{3})+$/.test(s)) return null;
+    if (/\..*,/.test(s) || /^-?[1-9]\d{0,2}\.\d{3}$/.test(s)) return null;
     s = s.replace(/,/g, "");
   } else if (/,\d+$/.test(s) || /^-?\d{1,3}(\.\d{3})+$/.test(s))
     s = s.replace(/\./g, "").replace(",", ".");
@@ -361,9 +363,10 @@ export function planImport(
         err("kazanç dönemi Tek seferlik, Aylık ya da Yıllık olmalı");
       const amount = parseNum(r.gainAmount, locale),
         cost = parseNum(r.gainCost, locale);
+      const yazimNotu = locale === "en" ? "; İngilizcede binlik virgül, ondalık noktadır (12,500.50)" : "";
       // Yazılmış ama okunamayan tutar 0 sayılmaz; boş hücre 0'dır.
-      if (norm(r.gainAmount) && amount === null) err("kazanç tutarı okunamadı (" + norm(r.gainAmount) + ")");
-      if (norm(r.gainCost) && cost === null) err("maliyet okunamadı (" + norm(r.gainCost) + ")");
+      if (norm(r.gainAmount) && amount === null) err("kazanç tutarı okunamadı (" + norm(r.gainAmount) + ")" + yazimNotu);
+      if (norm(r.gainCost) && cost === null) err("maliyet okunamadı (" + norm(r.gainCost) + ")" + yazimNotu);
       if ((amount ?? 0) < 0 || (cost ?? 0) < 0) err("kazanç ve maliyet negatif olamaz");
       if (norm(r.gainType) !== "Parasal" && (amount ?? 0) > 0)
         err("parasal olmayan kazançta tutar 0 olmalı");

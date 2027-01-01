@@ -26,7 +26,7 @@ Tanımlar → Eski önerileri aktar → **Şablonu indir** (`ivme-oneri-aktarim-
 | Puan | | 0–100, yalnız Tamamlandı |
 | Anonim | | Evet / Hayır |
 
-Tutarlar Türkçe yazımla okunur: `48.000` = kırk sekiz bin, `12.500,50` = on iki bin beş yüz virgül elli.
+Tutarlar Türkçe yazımla okunur: `48.000` = kırk sekiz bin, `12.500,50` = on iki bin beş yüz virgül elli. İngilizce ekranda yazım İngilizcedir (`48,000`, `12,500.50`); Türkçe yazılmış tutar okunmaz, satır numarasıyla söylenir.
 
 ## Aktarım
 1. **Aktarımı başlat** → dosyayı seç ya da Excel'den kopyalayıp yapıştır.

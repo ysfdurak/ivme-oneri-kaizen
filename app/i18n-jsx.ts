@@ -54,7 +54,13 @@ function wrap(type: any, props: any) {
         if (y !== v) next = next === props ? { ...props, [a]: y } : ((next[a] = y), next);
       }
     }
-    // <option> ve <input type=button|submit> görünen değeri
+    // value'su yazılmamış <option>'ın değeri görünen metnidir: metin çevrilince form "Productivity" gönderiyor, sunucu listede
+    // bulamayıp reddediyordu (1 Ocak 2027). Değer çevrilmeden yazılır; 33 yerin hepsi ve sonra eklenecekler böyle korunur.
+    if (type === "option" && props.value === undefined && next.children !== props.children) {
+      const c = Array.isArray(props.children) ? props.children : [props.children];
+      next = { ...next, value: c.filter(prim).join("") };
+    }
+    // <input type=button|submit> görünen değeri
     if (type === "input" && (props.type === "submit" || props.type === "button") && typeof props.value === "string") {
       next = { ...next, value: translate(props.value) };
     }

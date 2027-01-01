@@ -237,6 +237,17 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         : "İlk kazanç onayını veren kişi ikinci onayı veremez; yetkili başka birine yönlendir.",
     );
   };
+  /** Kazancın ikinci onayı değerlendirenin müdüründedir. Eski dosya aktarımı kişiyi kendi yöneticisi yapabiliyordu; o kayıtta iki
+   * onay tek tıkla bitiyordu (1 Ocak 2027). Böyle kişide onay kazancı girmemiş bir yöneticiye, yoksa yetkili başka birine geçer. */
+  const ikinciOnay = (p: Proposal) => {
+    const mudur = us.find((x) => x.id === p.evaluator)?.manager;
+    if (!mudur || mudur !== p.evaluator) return mudur;
+    const uygun = us.filter((x) => x.id !== mudur && !isMine(p, x.id) && validUser(x.id) && canEvaluate(x as any, STAGES[5], s.matrix));
+    const giren = (x: User) => Number(x.id === p.gain?.by);
+    const sira = [...uygun].sort((a, b) => giren(a) - giren(b) || Number(b.role === "admin") - Number(a.role === "admin"))[0];
+    // Başka yetkili yoksa (tek yöneticili ilk kurulum) akış durmaz, onay kendisinde kalır; gainApprove bunu geçmişe yazar.
+    return sira && sira.id !== p.gain?.by ? sira.id : mudur;
+  };
   const ownerFor = (p: Proposal, status: string) => {
     const r = rule(p.operation);
     const active = (key: string) => r[key];
@@ -250,7 +261,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
             : status === STAGES[5]
               ? p.gain?.evaluatorPending
                 ? p.evaluator
-                : us.find((x) => x.id === p.evaluator)?.manager
+                : ikinciOnay(p)
               : status === STAGES[6]
                 ? active("score")
                 : "";
@@ -2199,7 +2210,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     }
     if (p.status === STAGES[1]) {
       p.evaluator = u.id;
-      assert(validUser(u.manager), "Değerlendiricinin müdürü tanımlı değil.");
+      assert(validUser(u.manager), "Değerlendiricinin müdürü tanımlı değil. Kullanıcılar › Düzenle'den bu kişiye başka bir aktif kullanıcıyı yönetici seçin; kazancın ikinci onayını o verir.");
       const tip = String(b.proposalType || "");
       assert(!tip || activeNames(s, "proposalTypes").includes(tip), "Öneri tipini listeden seçin.");
       if (tip) {
@@ -2667,6 +2678,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         emit({ type: "gainSecond", proposalId: p.id });
         return;
       }
+      if (p.evaluator === u.id) log(p, "İkinci onayı verecek başka yetkili yok; kazanç tek kişinin onayıyla geçti.");
     }
     p.gain.approved = true;
     p.gain.valid = true;

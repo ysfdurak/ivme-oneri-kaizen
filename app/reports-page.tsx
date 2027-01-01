@@ -122,7 +122,7 @@ export default function ReportsPage({
               onChange={(e) => setDirFilter(e.target.value)}
             >
               <option value="">Tüm müdürlükler</option>
-              {[...new Set(proposals.map((p) => p.directorate))].sort((a, b) => a.localeCompare(b, "tr")).map(
+              {[...new Set(proposals.map((p) => p.directorate).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr")).map(
                 (x) => (
                   <option key={x}>{x}</option>
                 ),
