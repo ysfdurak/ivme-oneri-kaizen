@@ -482,6 +482,9 @@ async function importUsers(b: any, u: any, us: any[]) {
           p.managerName +
           ")",
       );
+    // Formdaki kural dosyada da geçerli: kendi yöneticisi olan değerlendirici, kazancın iki onayını tek başına verirdi.
+    if (p.managerName === p.username)
+      errors.push(p.username + ": kişi kendi yöneticisi olamaz; üst yöneticisi yoksa hücreyi boş bırakın");
     const other = us.find(
       (x: any) => x.email === p.email && x.username !== p.username,
     );

@@ -35,6 +35,10 @@ const temp=b.created[0].password;assert.ok(temp.length>=8);
 assert.equal(b.users.find(u=>u.id==='calisan').email,'calisan@ornek.test');
 // Aynı e-posta başka kişide kullanılamaz.
 [r,b]=await req('command',{action:'importUsers',dryRun:true,rows:[row({username:'baska.kisi',email:'calisan@ornek.test'})]});assert.equal(r.status,400);
+// Kişi dosyayla da kendi yöneticisi yapılamaz (1 Ocak 2027): kazancın iki onayını tek başına veriyordu.
+[r,b]=await req('command',{action:'importUsers',dryRun:true,rows:[row({username:'deneme.kisi',manager:' Deneme.Kisi '})]});assert.equal(r.status,400);assert.match(b.errors.join(' '),/^deneme\.kisi: kişi kendi yöneticisi olamaz/);
+[r,b]=await req('command',{action:'importUsers',dryRun:true,rows:[row({username:'yeni.kisi',email:'',manager:'yeni.kisi'})]});assert.equal(r.status,400,'yeni kişi için de');
+[r,b]=await req('command',{action:'importUsers',dryRun:true,rows:[row({username:'yeni.kisi',email:'',manager:'deneme.kisi'})]});assert.equal(r.status,200,JSON.stringify(b));
 // Yeni kişi geçici şifreyle girer ve şifre değiştirmesi istenir.
 let a=await login('deneme.kisi',temp);assert.equal(a.user.mustChange,1);
 // Yetki: yönetici dışında yükleme ve bildirim yönetimi yok.
