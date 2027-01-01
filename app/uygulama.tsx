@@ -665,6 +665,11 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   /** Gördüğümüz sürüm → arada başkası yazmadan kendi işlemimizin ürettiği sürüm. Sırada bekleyen ikinci kaydımız, birincisi yüzünden
    * "başka bir kullanıcı güncelledi" (409) almasın; araya başkası girdiyse eşleme yoktur, sunucu yine durdurur. */
   const kendiSurumum = React.useRef(new Map<number, number>());
+  /** Ekranda çizilmiş sürüm; versionRef'ten geride olduğu an, gelen yanıt henüz çizilmemiştir. */
+  const cizilenSurum = React.useRef(0);
+  React.useLayoutEffect(() => {
+    cizilenSurum.current = version;
+  }, [version]);
   const [hesapDegisti, setHesapDegisti] = useState(false);
   const gonderiliyor = React.useRef(false); // düğme ekranda pasifleşmeden gelen ikinci basış da aynı kaydı bir daha açmasın
   // Kullanıcı listesinin parmak izi: sunucu liste değişmediyse listeyi yeniden göndermez.
@@ -941,6 +946,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
       setError(hataMetni(e));
       return null;
     } finally {
+      // Yeni hâl çizilmeden sıra verilirse bekleyen kayıt eski sürümle gidip boşuna 409 alıyordu (en çok yarım saniye beklenir).
+      for (let i = 0; i < 20 && cizilenSurum.current !== versionRef.current; i++) await new Promise((r) => setTimeout(r, 25));
       gonderiliyor.current = false;
       setBusy(false);
     }

@@ -3,6 +3,7 @@
 
 1) Başka bir kayıt sürerken basılan "Uygula" hiç gönderilmiyordu: ekran "kaydedildi" de demiyor, hata da vermiyordu. Yeni
    kampanya da durmadan yeniden kaydediliyor, "Uygula"ya sıra bırakmıyordu. Yavaş bağlantı taklit edilir: süren kaydın isteği tutulur, o sırada "Uygula"ya basılır, istek bırakılınca ikisi de kayıtlı olmalı.
+   Kaydı başarısız olan madde (409, 500, ağ) başkasının kaydı gelince ekrandan silinmez.
    Beklerken öteki sekme aynı yeri değiştirdiyse bekleyen onun üzerine yazmaz; yazılan ekranda kalır ve ne olduğu söylenir.
 2) Oturum çerezi sekmeler arasında ortaktır: öteki sekmede başka hesapla girilince bu sekmede yazılan öneri yeni kişinin adına
    açılıyordu. Öneri açılmamalı, yazılan ekranda kalmalı; aynı hesaba dönülünce gönderilebilmeli.
@@ -99,6 +100,7 @@ def tanimlar(adres, t):
     b = t.new_page()
     b.goto(adres + "/")
     gir(b, "admin")
+    komut(b, lambda a: {"action": "defineLocations", "locations": a["locations"]})  # boş veritabanında ilk kayıt bütün ayarı yazar
     s = t.new_page()
     s.goto(adres + "/")
     tutulan, giden = [], []
@@ -199,7 +201,10 @@ def yalanci_cakisma(adres, t):
     o = departman_yaz(s, "Üçüncü departman")
     o.get_by_role("button", **UYGULA).click()
     komut(b, lambda a: {"action": "create", "title": "İlgisiz öneri", "problem": "Sorun metni", "solution": "Çözüm metni", "operation": "Sevkiyat", "category": "Kalite"})
+    # Yavaş bilgisayar: yanıt işlendi, ekran 300 ms sonra çizilir. Bekleyen kayıt bu aralıkta eski sürümle gidip 409 alıyordu.
+    s.evaluate("""() => { const p = MessagePort.prototype, o = p.postMessage; p.postMessage = function (...a) { setTimeout(() => o.apply(this, a), 300); }; }""")
     tutulan[0].continue_()
+    bekle(s, lambda: len(giden) >= 2)
     denetle(bekle(s, lambda: any(x["name"] == "Üçüncü departman" for x in ayar()["org"]["departments"])), "ilgisiz kayıt araya girince bekleyen yine kaydedilir", giden)
     denetle("Rampa 9" in ayar()["locations"] and giden == [("defineLocations", 200), ("defineOrg", 200)], "yalancı 409 olmaz", giden)
     s.close()
@@ -220,6 +225,97 @@ def bekleyen_liste(adres, t):
     denetle(bekle(s, lambda: {"Benim rampam", "Onun rampası"} <= set(ayar()["locations"])), "bekleyen liste ötekinin eklediğini silmez", (ayar()["locations"], giden))
     s.close()
     b.close()
+
+
+def basarisiz_kayit(adres, t, tur):
+    """Kaydı iki kez başarısız olan madde, başkasının kaydı gelince ekrandan silinmez; "Yeniden dene" gerçekten gönderir."""
+    b = t.new_page()
+    b.goto(adres + "/")
+    gir(b, "admin")
+    s = t.new_page()
+    s.goto(adres + "/")
+    lok = lambda: api(b, "/api/state")["b"]["state"]["settings"]["locations"]
+    benim, onun = f"Benim {tur}", f"Onun {tur}"
+    giden, bozuk = [], [True]
+
+    def yol(r):
+        giden.append(r.request.post_data_json)
+        if not bozuk[0]:
+            r.continue_()
+        elif tur == "ag":
+            r.abort()
+        else:
+            r.fulfill(status=int(tur), json={"error": "deneme " + tur})
+
+    s.route("**/api/command", yol)
+    tanim_ac(s)
+    k = s.locator("#tanim-lokasyonlar")
+    lokasyon_ekle(s, benim)
+    yeniden = k.get_by_role("button", name="Yeniden dene")
+    denetle(bekle(s, lambda: yeniden.count()) and len(giden) == 2, f"{tur}: iki deneme de başarısız, ekran söyler", len(giden))
+    # Başkasının kaydı gelir; birleşen liste kendiliğinden yeniden denenir, o da başarısız olur.
+    komut(b, lambda a: {"action": "defineLocations", "locations": [*a["locations"], onun]})
+    s.evaluate("() => window.dispatchEvent(new Event('focus'))")
+    denetle(bekle(s, lambda: onun in k.inner_text(), 40), f"{tur}: ötekinin eklediği görünür", k.inner_text()[:300])
+    denetle(benim in k.inner_text(), f"{tur}: yazılan madde ekranda kalır", k.inner_text()[:300])
+    denetle(bekle(s, lambda: yeniden.count() and len(giden) >= 4), f"{tur}: hata yine söylenir", len(giden))
+    bozuk[0] = False
+    once = len(giden)
+    if yeniden.count():
+        yeniden.click()
+    denetle(bekle(s, lambda: {benim, onun} <= set(lok())) and len(giden) == once + 1, f'{tur}: "Yeniden dene" gönderir, ikisi de kayıtlı', (lok(), len(giden) - once))
+    s.close()
+    b.close()
+
+
+def uc_sekme(adres, t):
+    """Üç sekme aynı anda birer lokasyon ekler. Üçüncüsü iki kez 409 alır, ardından bir kayıt daha gelir: hiçbiri kaybolmaz."""
+    ilk = t.new_page()
+    ilk.goto(adres + "/")
+    gir(ilk, "admin")
+    sekmeler, tutulan, birak = [], [[], [], []], []
+    tut = lambda liste: lambda r: r.continue_() if birak else liste.append(r)
+    for i in range(3):
+        s = t.new_page()
+        s.goto(adres + "/")
+        tanim_ac(s)
+        s.route("**/api/command", tut(tutulan[i]))
+        sekmeler.append(s)
+    adlar = [f"Sekme {i + 1} rampası" for i in range(3)]
+    for s, ad in zip(sekmeler, adlar):
+        lokasyon_ekle(s, ad)
+    lok = lambda: api(ilk, "/api/state")["b"]["state"]["settings"]["locations"]
+    panel = lambda s: s.locator("#tanim-lokasyonlar")
+    gonder = lambda i, n: (bekle(ilk, lambda: len(tutulan[i]) > n), tutulan[i][n].continue_())
+    gonder(0, 0)
+    bekle(ilk, lambda: adlar[0] in lok())
+    gonder(1, 0)  # 409
+    gonder(2, 0)  # 409
+    gonder(1, 1)
+    bekle(ilk, lambda: adlar[1] in lok())
+    gonder(2, 1)  # ikinci 409
+    yeniden = panel(sekmeler[2]).get_by_role("button", name="Yeniden dene")
+    denetle(bekle(ilk, lambda: yeniden.count()), "üçüncü sekme kaydedilemediğini söyler")
+    birak.append(True)
+    komut(ilk, lambda a: {"action": "defineLocations", "locations": [*a["locations"], "Dördüncü rampa"]})
+    sekmeler[2].evaluate("() => window.dispatchEvent(new Event('focus'))")
+    bekle(ilk, lambda: "Dördüncü rampa" in panel(sekmeler[2]).inner_text())
+    denetle(bekle(ilk, lambda: {*adlar, "Dördüncü rampa"} <= set(lok())), "üç sekmenin eklediği de kayıtlı", lok())
+    denetle(all(a in panel(sekmeler[2]).inner_text() for a in adlar), "üçü de üçüncü sekmede görünür")
+    for s in [ilk, *sekmeler]:
+        s.close()
+
+
+def kayit_409(adres, t):
+    basarisiz_kayit(adres, t, "409")
+
+
+def kayit_500(adres, t):
+    basarisiz_kayit(adres, t, "500")
+
+
+def kayit_ag(adres, t):
+    basarisiz_kayit(adres, t, "ag")
 
 
 def hesap_degisimi(adres, t):
@@ -264,7 +360,7 @@ if __name__ == "__main__":
     try:
         with Sunucu(veri, p.kapi, 1500), sync_playwright() as pw:
             t = pw.chromium.launch(args=["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost"])
-            for dene in (sirada_kayit, bekleyen_ustune_yazmaz, ekrandan_cikinca, yalanci_cakisma, bekleyen_liste, hesap_degisimi):
+            for dene in (sirada_kayit, bekleyen_ustune_yazmaz, ekrandan_cikinca, yalanci_cakisma, bekleyen_liste, kayit_409, kayit_500, kayit_ag, uc_sekme, hesap_degisimi):
                 c = t.new_context(viewport={"width": 1366, "height": 900}, locale="tr-TR")
                 c.set_default_timeout(20_000)
                 try:

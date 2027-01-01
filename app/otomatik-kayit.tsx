@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, LoaderCircle, RotateCcw } from "lucide-react";
 import { kayittanSonra, ucluBirlestir } from "@/lib/pencere";
-import { siradaKaydet } from "@/lib/sirada";
+import { kayitGeldi, siradaKaydet } from "@/lib/sirada";
 
 /** Kaydedilirse yanıt, reddedilirse null, başka işlem sürdüğü için hiç gönderilmediyse undefined döner. */
 type Kaydet<T> = (deger: T) => Promise<any>;
@@ -43,15 +43,10 @@ export function useOtomatikKayit<T>(kayitli: T, gecerli: (x: T) => boolean, kayd
 
   const birlestir = useCallback(() => {
     const { deger: d, kayitli: k } = son.current;
-    const yerel = js(d);
-    let y = k;
-    if (yerel !== temel.current && yerel !== giden.current) {
-      const b = ucluBirlestir<T>(JSON.parse(temel.current), d, k);
-      y = b.deger;
-      if (b.cakisma) setCakisti(true);
-    }
-    son.current.deger = y;
-    setDeger(y);
+    const b = kayitGeldi<T>(JSON.parse(temel.current), d, k);
+    if (b.cakisma) setCakisti(true);
+    son.current.deger = b.deger;
+    setDeger(b.deger);
     temel.current = js(k);
   }, []);
 

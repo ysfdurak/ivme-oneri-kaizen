@@ -14,6 +14,7 @@
   {"id": "hesap-degisti", "dosya": "lib/server.ts", "eski": "if (!u || !sekme || sekme === u.id) return null;", "yeni": "if (sekme !== undefined) return null;", "kural": "Başka hesapla girilmiş tarayıcıda eski sekmenin isteği yeni kişinin adına yazılmaz"},
   {"id": "gorunmez-gerekce", "dosya": "lib/workflow.ts", "eski": "gorunen(b.reason).length >= MIN_METIN", "yeni": "b.reason.trim().length >= MIN_METIN", "kural": "Görünmeyen karakter gerekçe sayılmaz"},
   {"id": "bekleyen-kayit", "dosya": "lib/sirada.ts", "eski": "if (!hazir()) return null;", "yeni": "hazir();", "kural": "Sırada bekleyen kayıt, bu sırada değişen kaydın üzerine yazmaz"},
+  {"id": "kaydi-basarisiz-madde", "dosya": "lib/sirada.ts", "eski": "ucluBirlestir<T>(temel, yerel, yeni)", "yeni": "({ deger: yeni, cakisma: 0 })", "kural": "Kaydedilemeyen madde, başkasının kaydı gelince ekrandan silinmez"},
   {"id": "geciken-yanit", "dosya": "lib/istek.ts", "eski": "no > sonuncu && ", "yeni": "", "kural": "Geciken eski yanıt hesap uyarısını değiştirmez"},
   {"id": "onceki-hesap-yaniti", "dosya": "lib/istek.ts", "eski": "gonderen !== hesap) throw gecikenYanit();", "yeni": "!hesap) throw gecikenYanit();", "kural": "Önceki hesabın geciken yanıtı yeni kişinin ekranına yazılmaz"},
   {"id": "is-tarihi", "dosya": "lib/workflow.ts", "eski": "&& +m[1] >= 2000 && +m[1] <= 2100", "yeni": "&& true", "kural": "Aksiyon hedef tarihi 2000-2100 arasında olur"},
