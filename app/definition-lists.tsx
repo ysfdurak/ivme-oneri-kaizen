@@ -383,8 +383,7 @@ export function ScoringSettings({
         {sc.criteria.map((c, i) => (
           <fieldset key={c.id || "yeni-" + i} className="score-criterion">
             <legend>
-              Ölçüt {i + 1}
-              {c.name ? ": " + c.name : ""}
+              {"Ölçüt " + (i + 1) + (c.name ? ": " + c.name : "")}
             </legend>
             <div className="score-criterion-head">
               <label className="field compact-field">
@@ -757,14 +756,14 @@ export function TargetDaysSettings({
   const savedDc = useMemo(
     () => ({
       mode: (state.settings?.dayCount?.mode === "is" ? "is" : "takvim") as DayCountMode,
-      holidays: (state.settings?.dayCount?.holidays || []).join("\n"),
+      holidays: state.settings?.dayCount?.holidays || [],
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız gün sayımı içerik olarak değişince
     [JSON.stringify(state.settings?.dayCount)],
   );
-  const dcOku = (x: { mode: DayCountMode; holidays: string }) =>
-    validateDayCount({ mode: x.mode, holidays: x.holidays.split(/[\s,;]+/).filter(Boolean) });
-  const { deger, setDeger, kap, cubuk } = useOtomatikKayit<{ days: Record<string, number>; dc: { mode: DayCountMode; holidays: string } }>(
+  const dcOku = (x: { mode: DayCountMode; holidays: string[] }) =>
+    validateDayCount({ mode: x.mode, holidays: x.holidays });
+  const { deger, setDeger, kap, cubuk } = useOtomatikKayit<{ days: Record<string, number>; dc: { mode: DayCountMode; holidays: string[] } }>(
     { days: saved, dc: savedDc },
     (x) => {
       try {
@@ -778,12 +777,9 @@ export function TargetDaysSettings({
   );
   const { days, dc } = deger;
   const setDays = (d: Record<string, number>) => setDeger({ days: d, dc });
-  const setDc = (d: { mode: DayCountMode; holidays: string }) => setDeger({ days, dc: d });
+  const setDc = (d: { mode: DayCountMode; holidays: string[] }) => setDeger({ days, dc: d });
   const [tatil, setTatil] = useState({ gun: "", kac: 1 });
-  const holidayList = dc.holidays
-    .split(/[\s,;]+/)
-    .map((x) => x.trim())
-    .filter(Boolean);
+  const holidayList = dc.holidays;
   let dcError = "";
   let cleanDc: { mode: DayCountMode; holidays: string[] } = {
     mode: dc.mode,
@@ -797,7 +793,7 @@ export function TargetDaysSettings({
   const dirty =
     !same(days, saved) ||
     dc.mode !== savedDc.mode ||
-    cleanDc.holidays.join("\n") !== savedDc.holidays;
+    !same(cleanDc.holidays, savedDc.holidays);
   // Değişikliğin etkisi: kaç açık öneri gecikmiş sayılacak (şimdi ve kaydedince).
   const open = (state.proposals as Proposal[]).filter(
     (p) => !CLOSED.includes(p.status),
@@ -815,7 +811,7 @@ export function TargetDaysSettings({
   const now = lateWith(
       saved,
       savedDc.mode,
-      savedDc.holidays ? savedDc.holidays.split("\n") : [],
+      savedDc.holidays,
     ),
     after = lateWith(days, cleanDc.mode, cleanDc.holidays);
   const unit = dc.mode === "is" ? "iş günü" : "takvim günü";
@@ -868,7 +864,7 @@ export function TargetDaysSettings({
                   <button
                     type="button"
                     aria-label={gunYaz(g) + " tatilini kaldır"}
-                    onClick={() => setDc({ ...dc, holidays: holidayList.filter((x) => x !== g).join("\n") })}
+                    onClick={() => setDc({ ...dc, holidays: holidayList.filter((x) => x !== g) })}
                   >
                     ×
                   </button>
@@ -892,7 +888,7 @@ export function TargetDaysSettings({
                 onClick={() => {
                   const [y, a, g] = tatil.gun.split("-").map(Number);
                   const yeni = Array.from({ length: tatil.kac }, (_, i) => new Date(Date.UTC(y, a - 1, g + i)).toISOString().slice(0, 10));
-                  setDc({ ...dc, holidays: [...new Set([...holidayList, ...yeni])].sort().join("\n") });
+                  setDc({ ...dc, holidays: [...new Set([...holidayList, ...yeni])].sort() });
                   setTatil({ gun: "", kac: 1 });
                 }}
               >
@@ -918,9 +914,7 @@ export function TargetDaysSettings({
                     ...dc,
                     holidays: [
                       ...new Set([...holidayList, ...fixedHolidays(y)]),
-                    ]
-                      .sort()
-                      .join("\n"),
+                    ].sort(),
                   })
                 }
               >

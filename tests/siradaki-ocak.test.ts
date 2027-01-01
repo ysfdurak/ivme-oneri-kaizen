@@ -10,6 +10,7 @@ import { DEFAULT_CONFIG, runReport } from "../lib/report-builder";
 import { participation } from "../lib/dashboard";
 import { buildRecognition } from "../lib/recognition";
 import { pct, setLocale } from "../lib/i18n";
+import { ucluBirlestir } from "../lib/pencere";
 
 const users: any[] = DEMO_USERS.map((u) => ({ ...u, directorate: "Lojistik Müdürlüğü", active: 1 }));
 const by = (id: string) => users.find((u) => u.id === id)!;
@@ -117,10 +118,22 @@ const ac = (title: string) => {
   call({ action: "defineCampaigns", campaigns: [kampanya] });
   call({ action: "defineLocations", locations: ["Hat 2"] });
   const odul = JSON.stringify(s.settings.rewards);
-  for (const action of ["defineCampaigns", "defineLocations", "rewardSettings"]) assert.throws(() => call({ action }), /Geçersiz istek/, action);
+  for (const action of ["defineCampaigns", "defineLocations", "rewardSettings", "defineSynonyms"]) assert.throws(() => call({ action }), /Geçersiz istek/, action);
   assert.deepEqual([s.settings.campaigns.length, s.settings.locations, JSON.stringify(s.settings.rewards)], [1, ["Hat 2"], odul]);
   call({ action: "defineCampaigns", campaigns: [] });
   call({ action: "defineLocations", locations: [] });
   assert.deepEqual([s.settings.campaigns, s.settings.locations], [[], []]);
+}
+
+// 7) Tanımlar iki sekmede: adı yazılmamış satır eşlemeyi bozmaz, geri alma yalnız kendi değişikliğini ters çevirir.
+{
+  const D = (...a: string[]) => a.map((name) => ({ name, directorate: name ? "Lojistik" : "" }));
+  const b = ucluBirlestir(D("Depo", "Kalite"), D("Depo", "Kalite", ""), D("Depo", "Kalite", "İade"));
+  assert.deepEqual(b, { deger: D("Depo", "Kalite", "", "İade"), cakisma: 0 }, "yazılmakta olan satır kaymaz, ötekinin eklediği sona gelir");
+  assert.deepEqual(ucluBirlestir(D("Depo", "Kalite"), D("Depo", ""), D("Depo", "Kalite", "İade")).deger, D("Depo", "", "İade"), "burada silinen silinir");
+  assert.deepEqual(ucluBirlestir(D("Depo"), D("Depo", "", ""), D("Depo", "İade")).deger, D("Depo", "", "", "İade"));
+  // Geri al: ucluBirlestir(kaydımızdan sonra, kaydımızdan önce, şimdi)
+  assert.deepEqual(ucluBirlestir(["Hat 1", "Benim"], ["Hat 1"], ["Hat 1", "Benim", "Onun"]), { deger: ["Hat 1", "Onun"], cakisma: 0 });
+  assert.deepEqual(ucluBirlestir(["palet, yük"], ["palet, yük", "hata, kusur"], ["palet, yük", "koli, kutu"]).deger.sort(), ["hata, kusur", "koli, kutu", "palet, yük"]);
 }
 console.log("siradaki-ocak: devir, aktarım, rapor kırılımı, yüzde ve bozuk istek geçti");

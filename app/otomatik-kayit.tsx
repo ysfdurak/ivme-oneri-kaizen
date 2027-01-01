@@ -23,7 +23,8 @@ const yaziyor = (kap: HTMLElement | null) => {
 export function useOtomatikKayit<T>(kayitli: T, gecerli: (x: T) => boolean, kaydet: Kaydet<T>) {
   const [deger, setDeger] = useState<T>(kayitli);
   const [durum, setDurum] = useState<"" | "suruyor" | "tamam" | "hata">("");
-  const [onceki, setOnceki] = useState<T | null>(null);
+  /** Geri alınacak kayıt: kaydımızdan önceki ve sonraki hâl. Geri al yalnız bu farkı ters çevirir; arada başkasının eklediği kalır. */
+  const [onceki, setOnceki] = useState<{ once: T; sonra: T } | null>(null);
   const [cakisti, setCakisti] = useState(false);
   const [kapEl, kap] = useState<HTMLElement | null>(null);
   // Son hâller ref'te durur: zamanlayıcı ve ekrandan çıkış eski çizimin değerini kaydetmesin.
@@ -64,6 +65,7 @@ export function useOtomatikKayit<T>(kayitli: T, gecerli: (x: T) => boolean, kayd
   const dene = useCallback(async (): Promise<void> => {
     let d = son.current.deger;
     const { kayitli: k, gecerli: g, kaydet: yaz } = son.current;
+    let once = k;
     if (calisiyor.current || js(d) === js(k) || js(d) === giden.current || !g(d)) return;
     calisiyor.current = true;
     giden.current = js(d);
@@ -77,6 +79,7 @@ export function useOtomatikKayit<T>(kayitli: T, gecerli: (x: T) => boolean, kayd
       if (js(son.current.kayitli) !== temel.current) birlestir();
       if (son.current.gecerli(son.current.deger)) d = son.current.deger;
       giden.current = js(d);
+      once = son.current.kayitli;
       ok = await son.current.kaydet(d);
     }
     if (!ok) {
@@ -93,7 +96,7 @@ export function useOtomatikKayit<T>(kayitli: T, gecerli: (x: T) => boolean, kayd
     temel.current = js(son.current.kayitli);
     giden.current = null;
     calisiyor.current = false;
-    setOnceki(k);
+    setOnceki({ once, sonra: son.current.kayitli });
     setDurum("tamam");
     if (js(sonuc) !== temel.current) setTimeout(() => yeniden.current(), 0);
   }, [birlestir]);
@@ -130,7 +133,9 @@ export function useOtomatikKayit<T>(kayitli: T, gecerli: (x: T) => boolean, kayd
       geriAl={
         onceki !== null && !bekliyor && durum === "tamam"
           ? () => {
-              setDeger(onceki);
+              const g = ucluBirlestir<T>(onceki.sonra, onceki.once, kayitli);
+              setDeger(g.deger);
+              if (g.cakisma) setCakisti(true);
               setOnceki(null);
             }
           : undefined
@@ -187,7 +192,7 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
     const t = TASLAKLAR.get(anahtar);
     return !t ? kayitli : t.temel === kayitliJs ? (t.deger as T) : ucluBirlestir<T>(JSON.parse(t.temel), t.deger as T, kayitli).deger;
   });
-  const [onceki, setOnceki] = useState<T | null>(null);
+  const [onceki, setOnceki] = useState<{ once: T; sonra: T } | null>(null);
   const [suruyor, setSuruyor] = useState(false);
   const temel = useRef(kayitliJs);
   const son = useRef({ deger, kayitli });
@@ -235,7 +240,7 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
     } else if (js(son.current.kayitli) !== temel.current) isle();
     gidiyor.current = false;
     setSuruyor(false);
-    if (ok) setOnceki(geri);
+    if (ok) setOnceki(geri === null ? null : { once: geri, sonra: son.current.kayitli });
     return ok;
   };
   return {
@@ -245,7 +250,7 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
     suruyor,
     uygula: () => gonder(deger, kayitli),
     vazgec: () => setDeger(kayitli),
-    geriAl: onceki !== null && !degisti ? () => gonder(onceki, null) : undefined,
+    geriAl: onceki !== null && !degisti ? () => gonder(ucluBirlestir<T>(onceki.sonra, onceki.once, kayitli).deger, null) : undefined,
   };
 }
 

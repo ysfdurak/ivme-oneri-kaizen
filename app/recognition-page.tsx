@@ -1,5 +1,5 @@
 "use client";
-import { gunYaz, ondalik, pct } from "../lib/i18n";
+import { gunYaz, pct } from "../lib/i18n";
 // Tanınma: tamamlanan iyileştirmeleri görünür kılar, departman katılımını gösterir, kişiye kendi rozetlerini verir.
 // Kişiler arası sıralama bilerek yoktur; amaç yarış değil, katkıyı görünür kılmak.
 import React, { useEffect, useState } from "react";
@@ -214,7 +214,7 @@ export default function RecognitionPage({
                   <div className="rec-dept-head">
                     <b>{d.name}</b>
                     <span>
-                      %{ondalik(d.rate)} · {d.contributors}/{d.people} kişi
+                      {pct(d.rate) + " · " + d.contributors + "/" + d.people + " kişi"}
                       {d.completed > 0 && " · " + d.completed + " tamamlanan"}
                     </span>
                   </div>

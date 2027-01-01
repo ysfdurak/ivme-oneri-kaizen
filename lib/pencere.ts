@@ -105,6 +105,15 @@ export function ucluBirlestir<T>(temel: T, yerel: T, yeni: T): { deger: T; cakis
     }
     if (Array.isArray(t) && Array.isArray(y) && Array.isArray(n)) {
       const harita = (l: any[]) => new Map(l.map((x) => [kimlik(x), x]));
+      // Elde adı henüz yazılmamış satır ("Departman ekle"ye yeni basıldı) eşlenemez ama eşlemeyi de bozmaz: yerinde kalır. Ötekinin
+      // eklediği sona gelir ki yazılmakta olan satır kaymasın.
+      const adsiz = y.filter((x) => kimlik(x) === null);
+      if (adsiz.length) {
+        const c = gez(t, y.filter((x) => kimlik(x) !== null), n) as any[];
+        const C = harita(c);
+        const eldeki = y.flatMap((x) => (kimlik(x) === null ? [x] : C.has(kimlik(x)) ? [C.get(kimlik(x))] : []));
+        return [...eldeki, ...c.filter((x) => !eldeki.includes(x))];
+      }
       const [T, Y, N] = [harita(t), harita(y), harita(n)];
       if (![T, Y, N].some((m, i) => m.has(null) || m.size !== [t, y, n][i].length)) {
         // Sıra elde değiştiyse eldeki, değişmediyse sunucudaki esas alınır; öteki tarafın eklediği sona gelir.

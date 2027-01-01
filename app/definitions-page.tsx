@@ -227,14 +227,12 @@ export default function DefinitionsPage({
   const locations = lok.deger;
   const [newLocation, setNewLocation] = useState("");
   const [lokUyari, setLokUyari] = useState("");
-  const toText = (g?: string[][]) =>
-    (g || []).map((x) => x.join(", ")).join("\n");
-  const { deger: esanlam, setDeger: setEsanlam, kap: esKap, cubuk: esCubuk } = useOtomatikKayit<string>(toText(state.settings?.synonyms), () => true, (x) =>
+  // Satır satır tutulur: iki sekmede eklenen gruplar birleşsin (tek metinken ötekinin satırı siliniyordu).
+  const { deger: esanlam, setDeger: setEsanlam, kap: esKap, cubuk: esCubuk } = useOtomatikKayit<string[]>((state.settings?.synonyms || []).map((x: string[]) => x.join(", ")), () => true, (x) =>
     command(
       {
         action: "defineSynonyms",
         synonyms: x
-          .split("\n")
           .map((line) => line.split(",").map((w) => w.trim()).filter(Boolean))
           .filter((g) => g.length >= 2),
       },
@@ -595,12 +593,12 @@ export default function DefinitionsPage({
           className="synonym-box"
           aria-label="Eş anlamlı grupları"
           rows={5}
-          value={esanlam}
+          value={esanlam.join("\n")}
           placeholder={
             "palet, yük\nforklift, istif makinesi, transpalet\nhata, kusur, uygunsuzluk"
           }
           onChange={(e) => {
-            setEsanlam(e.target.value);
+            setEsanlam(e.target.value ? e.target.value.split("\n") : []);
           }}
         />
       </section>

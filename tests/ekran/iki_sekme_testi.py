@@ -257,13 +257,31 @@ with sync_playwright() as pw:
         B.get_by_label("Yeni lokasyon").fill("B rafı"); B.locator("#tanim-lokasyonlar").get_by_role("button", name="Ekle").click(); B.wait_for_timeout(4500)
         son = durum()["settings"]["locations"]
         denetle({"A rafı", "B rafı", *once} == set(son), "Tanımlar, otomatik kaydedilen liste", set(son) ^ {"A rafı", "B rafı", *once})
+        # Geri al yalnız kendi eklediğini kaldırır; o arada başkasının eklediği kalır
+        a(action="defineLocations", locations=[*son, "A ikinci rafı"]); yenile()
+        B.locator("#tanim-lokasyonlar").get_by_role("button", name="Geri al").click(); B.wait_for_timeout(3000)
+        son = durum()["settings"]["locations"]
+        denetle({"A rafı", "A ikinci rafı", *once} == set(son), "Tanımlar, Geri al başkasının eklediğini silmez", set(son) ^ {"A rafı", "A ikinci rafı", *once})
+        B.locator("#g-oneri > summary").click(); B.locator("#tanim-esanlam > summary").click()
+        es = durum()["settings"].get("synonyms") or []; kutu = B.locator("#tanim-esanlam textarea")
+        a(action="defineSynonyms", synonyms=[*es, ["koli", "kutu"]])
+        kutu.fill("\n".join([", ".join(x) for x in es] + ["rampa, yanaşma"])); kutu.blur(); B.wait_for_timeout(4500)
+        son = durum()["settings"]["synonyms"]
+        denetle(len(son) == len(es) + 2 and ["koli", "kutu"] in son and ["rampa", "yanaşma"] in son, "Tanımlar, eş anlam satırları birleşir", son)
         B.locator("#g-org > summary").click(); B.locator("#tanim-org > summary").click()
-        org = durum()["settings"]["org"]; kutu = B.locator("#tanim-org input[type=text], #tanim-org input:not([type])")
+        org = durum()["settings"]["org"]; kutu = B.locator("#tanim-org input[type=text], #tanim-org input:not([type])"); kutu2 = kutu.all
         ekle = B.locator("#tanim-org").get_by_role("button", name=re.compile("ekle", re.I)).first; ekle.click(); B.wait_for_timeout(200)
         bos = next(k for k in kutu.all() if not k.input_value()); bos.fill("B departmanı"); B.wait_for_timeout(200)
         a(action="defineOrg", org={**org, "departments": [*org["departments"], {"name": "A departmanı", "directorate": org["departments"][0]["directorate"]}]}); yenile()
         adlar = [k.input_value() for k in kutu.all()]
         denetle("B departmanı" in adlar and "A departmanı" in adlar, "Tanımlar, uygulanmamış taslak silinmez", [x for x in adlar if "departmanı" in x])
+        # Adı henüz yazılmamış satır varken öteki sekme kaydeder: eklediği silinmez, yazılan satır yerinde kalır
+        ekle.click(); B.wait_for_timeout(200)
+        bos = next(i for i, k in enumerate(kutu2()) if not k.input_value()); org = durum()["settings"]["org"]
+        a(action="defineOrg", org={**org, "departments": [*org["departments"], {"name": "A ikinci departmanı", "directorate": org["departments"][0]["directorate"]}]}); yenile()
+        denetle(kutu2()[bos].input_value() == "", "Tanımlar, yazılmakta olan boş satır yerinde kalır", [k.input_value() for k in kutu2()])
+        adlar = [k.input_value() for k in kutu2()]
+        denetle("A ikinci departmanı" in adlar and "B departmanı" in adlar, "Tanımlar, boş satır varken ötekinin departmanı silinmez", [x for x in adlar if "departmanı" in x])
     dene("Tanımlar", liste)
 
     # --- Yeni öneri taslağı

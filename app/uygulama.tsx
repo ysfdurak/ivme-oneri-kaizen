@@ -613,6 +613,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     (p.owner === user?.id && p.status !== "Revizyon bekliyor");
   // Yalnız matriste görevi kalan pasif kişi buraya girmez: yeni işler zaten müdürüne yönlenir, bekleyen iş yoktur.
   // (Girince uyarı "0 açık iş pasif kullanıcıların üzerinde bekliyor" diyordu.)
+  /** Eski dosya aktarımı kişiyi kendi yöneticisi yapabiliyordu (1 Ocak 2027); kayıt kendiliğinden değişmez, yönetici düzeltir. */
+  const kendiYoneticisi = users.filter((u) => u.active !== 0 && !!u.manager && u.manager === u.id);
   const strandedUsers = users
     .filter((u) => u.active === 0)
     .map((u) => ({ u, w: workload(u.id) }))
@@ -3808,6 +3810,28 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       </b>{" "}
                       Bu işler kimse tarafından ilerletilemez; “İşleri devret”
                       ile aktif bir kişiye aktarın.
+                    </span>
+                  </div>
+                )}
+                {kendiYoneticisi.length > 0 && (
+                  <div className="warning stranded kendi-yoneticisi">
+                    <AlertCircle size={18} />
+                    <span>
+                      <b>{kendiYoneticisi.length} kişi kendi kendisinin yöneticisi görünüyor.</b>{" "}
+                      Düzenle'den başka bir yönetici seçin. O zamana kadar değerlendirdiği önerilerde kazancın ikinci onayı başka bir yetkiliye gider.{" "}
+                      {kendiYoneticisi.slice(0, 20).map((u) => (
+                        <button
+                          key={u.id}
+                          type="button"
+                          className="text-button"
+                          onClick={() => {
+                            setKisiSekmesi("kisiler");
+                            setUserSearch(u.name);
+                          }}
+                        >
+                          {u.name}
+                        </button>
+                      ))}
                     </span>
                   </div>
                 )}

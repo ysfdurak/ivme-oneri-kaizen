@@ -1570,7 +1570,8 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       u.role === "admin",
       "Tanımları yalnızca sistem yöneticisi değiştirebilir.",
     );
-    const groups: string[][] = (Array.isArray(b.synonyms) ? b.synonyms : [])
+    assert(Array.isArray(b.synonyms), "Geçersiz istek.");
+    const groups: string[][] = b.synonyms
       .map((g: any) => [
         ...new Set<string>(
           (Array.isArray(g) ? g : [])
