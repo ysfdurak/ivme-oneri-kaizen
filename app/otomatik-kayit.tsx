@@ -4,8 +4,9 @@
 //  - useTaslak: puan tablosu, ödül ve organizasyon "Uygula" ile kaydedilir; yarım değer puanı ya da atamayı bozmasın.
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, LoaderCircle, RotateCcw } from "lucide-react";
-import { kayittanSonra, ucluBirlestir } from "@/lib/pencere";
+import { bosSatirsiz, kayittanSonra, ucluBirlestir } from "@/lib/pencere";
 import { kayitGeldi, siradaKaydet } from "@/lib/sirada";
+import { simdikiOturum } from "@/lib/istek";
 
 /** Kaydedilirse yanıt, reddedilirse null, başka işlem sürdüğü için hiç gönderilmediyse undefined döner. */
 type Kaydet<T> = (deger: T) => Promise<any>;
@@ -29,22 +30,22 @@ type Sonuc = { ok: boolean; giden: unknown; once: unknown };
 const BEKLEYENLER = new Map<string, Bekleyen>();
 /** Uygulanmamış taslaklar: başka ekrana gidip dönünce kaybolmaz (sayfa yenilenene kadar). */
 const TASLAKLAR = new Map<string, { temel: string; deger: unknown }>();
+/** Kaydedilmemiş yazı var mı: yalnız "ekle"ye basılıp boş bırakılan satır yazı sayılmaz. */
+const yaziVar = (temel: unknown, deger: unknown) => js(bosSatirsiz(temel)) !== js(bosSatirsiz(deger));
 // Tanımlar açık değilken de sekme kapanırsa uyarılır.
 if (typeof window !== "undefined")
   window.addEventListener("beforeunload", (e) => {
-    if (BEKLEYENLER.size || TASLAKLAR.size) e.preventDefault();
+    if ([...BEKLEYENLER.values(), ...TASLAKLAR.values()].some((x) => yaziVar(JSON.parse(x.temel), x.deger))) e.preventDefault();
   });
-let sonHesap = "";
-/** Aynı sekmede başka kişi girince öncekinin kaydedilmemiş yazdıkları ona gösterilmez. */
-export function taslaklarinHesabi(kimlik: string) {
-  if (kimlik && sonHesap && kimlik !== sonHesap) {
-    BEKLEYENLER.clear();
-    TASLAKLAR.clear();
-  }
-  if (kimlik) sonHesap = kimlik;
+/** Çıkış ve giriş: önceki oturumun kaydedilmemiş yazdıkları sonrakine gösterilmez, gönderilmez, uyarısı da çıkmaz. */
+export function taslaklariBirak() {
+  BEKLEYENLER.clear();
+  TASLAKLAR.clear();
 }
 
 export function useOtomatikKayit<T>(anahtar: string, kayitli: T, gecerli: (x: T) => boolean, kaydet: Kaydet<T>) {
+  /** Ekranın oturumu: kapandıysa bekleyen ve yeniden denenecek kayıt bırakılır. */
+  const [sahip] = useState(simdikiOturum);
   const [sakli] = useState(() => {
     const b = BEKLEYENLER.get(anahtar);
     if (!b) return null;
@@ -93,6 +94,7 @@ export function useOtomatikKayit<T>(anahtar: string, kayitli: T, gecerli: (x: T)
   /** Kaydın sonucunu ekrana işler. */
   const bitir = useCallback(
     async ({ ok, giden: gonderilen, once }: Sonuc) => {
+      if (!sahip.acik) return;
       const c = cikti.current;
       if (c) {
         calisiyor.current = false;
@@ -127,10 +129,11 @@ export function useOtomatikKayit<T>(anahtar: string, kayitli: T, gecerli: (x: T)
       setDurum("tamam");
       if (js(sonuc) !== temel.current) setTimeout(() => yeniden.current(), 0);
     },
-    [anahtar, birlestir],
+    [anahtar, birlestir, sahip],
   );
 
   const dene = useCallback((): void => {
+    if (!sahip.acik) return;
     if (!calisiyor.current && js(son.current.kayitli) !== temel.current) birlestir();
     let d = son.current.deger;
     const { kayitli: k, gecerli: g } = son.current;
@@ -142,6 +145,7 @@ export function useOtomatikKayit<T>(anahtar: string, kayitli: T, gecerli: (x: T)
     // Beklerken sunucudaki kayıt geldiyse eldeki onunla birleşir: eski liste değil birleşmiş hâli gider.
     // Birleşmiş hâl henüz geçerli değilse (ör. yarım satır) hiç gönderilmez; kişi tamamlayınca kendi sırasında gider.
     const hazir = () => {
+      if (!sahip.acik) return false;
       // Ekrandan çıkıldıysa arkada birleştirilmez: dönen ekran çıkarken saklananı bilir, arkada eklenenleri silinmiş sayardı.
       if (cikti.current && js(son.current.kayitli) !== temel.current) return false;
       giden.current = null;
@@ -165,7 +169,7 @@ export function useOtomatikKayit<T>(anahtar: string, kayitli: T, gecerli: (x: T)
     const is = calis();
     yolda.current = is;
     void is.then(bitir);
-  }, [birlestir, bitir]);
+  }, [birlestir, bitir, sahip]);
 
   useEffect(() => {
     yeniden.current = dene;
@@ -192,6 +196,7 @@ export function useOtomatikKayit<T>(anahtar: string, kayitli: T, gecerli: (x: T)
       void b.yolda?.then(bitir);
     }
     return () => {
+      if (!sahip.acik) return; // çıkış yapıldı
       dene();
       const { deger: d, kayitli: k } = son.current;
       if (!calisiyor.current && js(d) === js(k)) return;
@@ -267,6 +272,7 @@ function KayitDurumu({ durum, geriAl, yeniden, cakisti }: { durum: string; geriA
 }
 
 export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
+  const [sahip] = useState(simdikiOturum);
   const kayitliJs = js(kayitli);
   const [deger, yaz] = useState<T>(() => {
     const t = TASLAKLAR.get(anahtar);
@@ -304,12 +310,13 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
     yaz(x);
   };
   const degisti = js(deger) !== kayitliJs;
+  const uyarilir = degisti && yaziVar(kayitli, deger);
   useEffect(() => {
-    if (!degisti) return;
+    if (!uyarilir) return;
     const uyar = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", uyar);
     return () => window.removeEventListener("beforeunload", uyar);
-  }, [degisti]);
+  }, [uyarilir]);
   const gonder = async (x: T, geri: T | null) => {
     if (js(son.current.kayitli) !== temel.current) {
       // Yeni kayıt geldi ama ekranda henüz taslakla birleşmedi: basılan düğme eski hâle aittir.
@@ -320,7 +327,7 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
     setSorun("");
     const uygula = js(x) === js(son.current.deger); // geri almada gönderilen, elde olandan farklıdır
     const basildiginda = js(son.current.kayitli);
-    const ayni = () => js(son.current.kayitli) === basildiginda;
+    const ayni = () => sahip.acik && js(son.current.kayitli) === basildiginda;
     let eldeki = x;
     gidiyor.current = true;
     // Yalnız basıldığında görülen kayıt hâlâ geçerliyse gider. Değiştiyse gönderilmez: kişi birleşmiş hâli görüp kendisi uygular.
@@ -328,6 +335,7 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
       eldeki = uygula ? x : son.current.deger;
       return son.current.kaydet(x);
     }, ayni);
+    if (!sahip.acik) return ok;
     if (ok) {
       TASLAKLAR.delete(anahtar); // bu arada başka ekrana geçildiyse dönünce eski taslak gelmesin
       await kayitGelsin(() => js(son.current.kayitli) !== temel.current);

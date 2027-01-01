@@ -1,7 +1,7 @@
 // Hesap uyarısı (lib/istek.ts) yanıtların geliş sırasına bağlı değildir (1 Ocak 2027): geciken eski yanıt uyarıyı kaldırıyor,
 // eski kişinin geciken 409'u yeni girende yanlış uyarı gösteriyordu.
 import assert from "node:assert/strict";
-import { apiIstek, hesabiTasi } from "../lib/istek";
+import { apiIstek, hesabiTasi, simdikiOturum } from "../lib/istek";
 import { hataMetni } from "../lib/hata-metni";
 
 type Bekleyen = { hesap: string | null; coz: (r: Response) => void };
@@ -47,6 +47,23 @@ async function main() {
   assert.equal(await b.yanit(iyi()), "", "öncekinin verisi ekrana yazılmaz");
   assert.deepEqual(uyari, []);
 
+  // 3b) Bekleyen ya da yeniden denenen iş, başladığı oturum kapandıysa hiç gönderilmez; aynı kişi yeniden girse de eskisi açılmaz.
+  const eskiOturum = simdikiOturum();
+  for (const kim of ["", "ayse", "mehmet"]) {
+    ekran(kim);
+    const n = bekleyen.length;
+    await assert.rejects(apiIstek("/api/command", { method: "POST" }, eskiOturum), { name: "stale-account" });
+    assert.equal(bekleyen.length, n, "istek gitmez: " + kim);
+  }
+  // 3c) Yanıt başladı, gövdesi inerken hesap değişti: veri yeni kişiye ulaşmaz.
+  let gonderGovde = () => {};
+  const d = gonder();
+  const sonuc = d.yanit(new Response(new ReadableStream({ start: (c) => void (gonderGovde = () => (c.enqueue(new TextEncoder().encode("{}")), c.close())) })));
+  await new Promise((r) => setTimeout(r, 5));
+  ekran("ayse");
+  gonderGovde();
+  assert.equal(await sonuc, "");
+
   // 4) Oturum yokken başlık gitmez, yanıt olduğu gibi döner.
   ekran("");
   const c = gonder();
@@ -54,7 +71,5 @@ async function main() {
   assert.equal(await c.yanit(iyi()), 200);
   console.log("istek: hesap uyarısı geciken yanıttan etkilenmiyor");
 }
-void main().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+process.exitCode = 1; // takılan beklemede Node sessizce 0 ile çıkar; yalnız sona gelince başarı sayılır
+void main().then(() => void (process.exitCode = 0), (e) => console.error(e));

@@ -1,5 +1,5 @@
 "use client";
-import { apiIstek } from "../lib/istek";
+import { apiIstek, simdikiOturum } from "../lib/istek";
 import { excelIndir } from "./excel-indir";
 import { getLocale, translate, untranslate } from "../lib/i18n";
 import { metinDosyasiOku, metniTabloyaCevir, TabloHatasi } from "../lib/metin-dosyasi";
@@ -120,6 +120,7 @@ export default function UserImport({
     { name: string; username: string; password: string }[] | null
   >(null);
   const [busy, setBusy] = useState(false);
+  const [sahip] = useState(simdikiOturum); // denemeyi zamanlayıcı da gönderir
 
   function load(table: any[][]) {
     setError("");
@@ -236,7 +237,7 @@ export default function UserImport({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "importUsers", rows: list, dryRun, addDepts, confirmRoles: rolOnay }),
-      });
+      }, sahip);
       const b: any = await r.json();
       if (!r.ok) {
         setPreview(null);

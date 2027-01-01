@@ -93,6 +93,11 @@ const sade = (x: any): any =>
   Array.isArray(x) ? x.map(sade) : nesne(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sade(x[k])]).filter(([, v]) => v !== undefined)) : x == null || x === "" ? undefined : String(x).trim();
 /** Ekranda açılıp adı henüz yazılmamış satır (kimliği olabilir, kayıtta yoktur). */
 const adsizSatir = (x: any) => kimlik(x) === null || (nesne(x) && typeof x.id === "string" && ["name", "title", "label"].some((k) => k in x) && !["name", "title", "label"].some((k) => x[k]));
+/** "Ekle"ye basılıp adı yazılmamış satırlar çıkarılmış hâli. */
+export const bosSatirsiz = (x: any): any =>
+  Array.isArray(x)
+    ? x.filter((s) => !(nesne(s) && ["name", "title", "label"].some((k) => k in s) && !["name", "title", "label"].some((k) => String(s[k] ?? "").trim()))).map(bosSatirsiz)
+    : nesne(x) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, bosSatirsiz(v)])) : x;
 /** Üç yönlü birleştirme (Tanımlar): eldeki düzenleme, dayandığı kayıt ve sunucudaki yeni kayıt. Aynı yer iki tarafta
  * değiştiyse eldeki kalır, `cakisma` sayılır. */
 export function ucluBirlestir<T>(temel: T, yerel: T, yeni: T): { deger: T; cakisma: number } {

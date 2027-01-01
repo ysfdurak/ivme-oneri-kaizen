@@ -1,7 +1,7 @@
 "use client";
 // Benzer öneriler listesi: ön değerlendirmede önerinin altında ve çalışan gönderim öncesinde gösterilir.
 // Uyarı amaçlıdır; gönderimi ya da değerlendirmeyi durdurmaz. Mükerrer kararını insan verir.
-import { apiIstek } from "../lib/istek";
+import { apiIstek, simdikiOturum } from "../lib/istek";
 import { MIN_METIN } from "@/lib/model";
 import React, { useEffect, useState } from "react";
 import { Copy, ExternalLink, FileText, Layers } from "lucide-react";
@@ -41,6 +41,7 @@ export default function SimilarPanel({ id, draft, onOpen, onDuplicate, compact }
   const key = id || JSON.stringify(draft);
   const [openId, setOpenId] = useState("");
   const [eksik, setEksik] = useState(false);
+  const [sahip] = useState(simdikiOturum); // duraklamadan sonra giden arama başka oturumla gitmesin
 
   useEffect(() => {
     let alive = true;
@@ -51,12 +52,12 @@ export default function SimilarPanel({ id, draft, onOpen, onDuplicate, compact }
       .then(() => {
         if (!alive) throw new Error("iptal");
         return id
-          ? apiIstek("/api/similar?id=" + encodeURIComponent(id), { cache: "no-store" })
+          ? apiIstek("/api/similar?id=" + encodeURIComponent(id), { cache: "no-store" }, sahip)
           : apiIstek("/api/similar", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(draft),
-            });
+            }, sahip);
       })
       .then((r) => r.json())
       .then((b: any) => {
