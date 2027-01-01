@@ -22,6 +22,7 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - **Excel'den yüklenen kişi kendi yöneticisi olamaz:** formdaki kural dosyada yoktu; böyle bir kişi kazancın iki onayını tek başına veriyordu. Daha önce böyle kaydedilmiş kişide ikinci onay başka bir yetkiliye geçer; başka yetkili yoksa akış durmaz, tek onay öneri geçmişine yazılır. / A person can no longer be set as their own manager through the user import; for existing cases the second approval goes to someone else.
 - **Yenilenen sayfada basılan menü yok sayılmaz:** veriler gelmeden başka bir ekrana geçen kişi, veriler gelince önceki ekrana geri atılıyordu. / A menu choice made while the page is still loading is no longer undone.
 - **Uzun kampanya adı telefonda Yeni öneri ekranını taşırmaz.** / A long campaign name no longer overflows the new-proposal screen on phones.
+- **İngilizce kurulumda uzun metin bekletmez:** çok uzun öneri metni ve yorumlar çeviri sırasında sunucuyu ve ekranı yavaşlatmıyor. / Very long texts no longer slow down translation on English installations.
 - **Demo girişi:** sayfa tam yüklenmeden basılan rol düğmesi boşa gitmiyor; yüklenince giriş yapılıyor. / A role picked before the page finishes loading is no longer lost.
 - **Ayrılan kişinin devri geri alınınca işler ona dönmüyor:** işler önce elle devredilip kişi sonra pasife alındıysa, devri geri almak bütün işleri giriş yapamayan kişide bırakıyordu. Artık önce hesabın aktif yapılması istenir. / Undoing a hand-over no longer returns work to a deactivated person.
 - **Öneri aktarımı:** sorumlusu girilmemiş bölümdeki "Kazanç onayı" satırı satır numarasıyla söylenir (ekran "Sunucuya ulaşılamadı" diyordu). Gelecekteki durum tarihi reddedilir, bugünün tarihi sabah da kabul edilir. "0.500" artık 500 değil 0,5 okunur. / Import reports the row with the missing unit owner, rejects future status dates, accepts today's date in the morning and reads "0.500" as 0.5.
@@ -42,7 +43,6 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - **Çıkışta uyarı:** Tanımlar'da kaydedilmemiş madde ya da uygulanmamış taslak varken çıkış sorulur; vazgeçilince yazılan durur. Yoldaki kaydın sonucu kısa süre beklenir. / Signing out with unsaved settings now asks first.
 - **İkinci hesap söylenir:** kullanıcı pasife alınınca aynı adla açık başka hesap varsa adı yazılır; kendiliğinden kapatılmaz. / Deactivating a user now names other active accounts with the same name.
 - **Puan tablosu kilitlenmez:** adı değiştirilmiş bir ölçütün eski adıyla yeni ölçüt eklenince ikisi aynı kimliği alabiliyordu. Kimlikler artık ayrı üretilir, kayıtta kalmış ikizler okunurken ayrılır. / New criteria always get their own id; stored duplicates are separated on load.
-- **İngilizce kurulumda uzun metin bekletmez:** çok uzun öneri metni ve yorumlar çeviri sırasında sunucuyu ve ekranı yavaşlatmıyor. / Very long texts no longer slow down translation on English installations.
 
 ## [2.7.0] - 2026-12-30
 
