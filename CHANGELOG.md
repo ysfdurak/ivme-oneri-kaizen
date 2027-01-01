@@ -41,6 +41,7 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - **Yanıtı yolda kaybolan kayıt ikinci kez yazılmaz:** Tanımlar'da eklenen kampanya, liste maddesi, alt sınıf, puan ölçütü ya da ödül kuralı kaydedilip yanıtı gelmezse ekranda iki satır olabiliyordu; artık tek satırdır. / A new settings row whose save response is lost is no longer duplicated.
 - **Çıkışta uyarı:** Tanımlar'da kaydedilmemiş madde ya da uygulanmamış taslak varken çıkış sorulur; vazgeçilince yazılan durur. Yoldaki kaydın sonucu kısa süre beklenir. / Signing out with unsaved settings now asks first.
 - **İkinci hesap söylenir:** kullanıcı pasife alınınca aynı adla açık başka hesap varsa adı yazılır; kendiliğinden kapatılmaz. / Deactivating a user now names other active accounts with the same name.
+- **Puan tablosu kilitlenmez:** adı değiştirilmiş bir ölçütün eski adıyla yeni ölçüt eklenince ikisi aynı kimliği alabiliyordu. Kimlikler artık ayrı üretilir, kayıtta kalmış ikizler okunurken ayrılır. / New criteria always get their own id; stored duplicates are separated on load.
 
 ## [2.7.0] - 2026-12-30
 

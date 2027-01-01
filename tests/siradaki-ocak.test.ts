@@ -186,6 +186,36 @@ const ac = (title: string) => {
   assert.equal(JSON.stringify(s.settings), once);
   call({ action: "defineCampaigns", campaigns: [{ ...kamp, id: "" }, { ...kamp, id: "", title: "İkinci ad" }] });
   assert.equal(s.settings.campaigns.length, 2);
+  // Addan üretilen kimlik ikizlenmez: adı değişmiş ölçütün eski adıyla ya da ilk 30 harfi aynı adlarla kimliksiz ölçüt eklenir.
+  const olcut = (name: string, max: number, id?: string) => ({ ...(id ? { id } : {}), name, max, levels: [{ label: "a", points: 0 }, { label: "b", points: max }] });
+  const puanla = (...criteria: any[]) => {
+    call({ action: "defineScoring", scoring: { ...puan, criteria } });
+    const k = s.settings.scoring.criteria.map((c: any) => c.id);
+    assert.equal(new Set(k).size, k.length, String(k));
+    call({ action: "defineScoring", scoring: s.settings.scoring }); // yazılan tablo yeniden kaydedilebilir
+    return k;
+  };
+  assert.deepEqual(puanla(olcut("Fayda", 90, "etki"), olcut("Etki", 10)), ["etki", "etki-2"]);
+  assert.deepEqual(puanla(olcut("Etki", 10), olcut("Fayda", 90, "etki")), ["etki-2", "etki"], "kayıtlı satırın kimliği değişmez");
+  puanla(olcut("Uygulamanın kalıcılığı ve sürekliliği birinci yıl", 90), olcut("Uygulamanın kalıcılığı ve sürekliliği ikinci yıl", 10));
+  // Kayıtta kalmış ikizler okunurken ayrılır, her okumada aynı biçimde; tablo yeniden kaydedilebilir.
+  const ikizli = () => {
+    const y = structuredClone(s);
+    y.settings.scoring.criteria = [olcut("Bir", 50, "x"), olcut("İki", 30, "x"), olcut("Üç", 20, "x-2")];
+    y.settings.campaigns = [{ ...kamp, id: "k-1111" }, { ...kamp, id: "k-1111", title: "Öteki" }];
+    y.settings.lists.rejectReasons = [...bas, { id: "m-1", name: "Bir", active: true }, { id: "m-1", name: "İki", active: true }];
+    y.settings.lists.categories = [{ ...sinif[0], subs: [{ id: "m-1", name: "Alt bir", active: true }, { id: "m-1", name: "Alt iki", active: true }] }, ...sinif.slice(1)];
+    y.settings.rewards = { enabled: true, split: "equal", rules: [kural, { ...kural, label: "Plaket" }] };
+    return migrateState(y, users) as any;
+  };
+  const a1 = ikizli().settings;
+  assert.deepEqual(a1.scoring.criteria.map((c: any) => c.id), ["x", "x-3", "x-2"]);
+  assert.deepEqual([a1.campaigns[1].id, a1.lists.rejectReasons.at(-1).id, a1.lists.categories[0].subs[1].id, a1.rewards.rules[1].id], ["k-1111-2", "m-1-2", "m-1-2", "r-1-2"]);
+  assert.equal(JSON.stringify(ikizli().settings), JSON.stringify(a1));
+  const y = ikizli();
+  for (const b of [{ action: "defineScoring", scoring: a1.scoring }, { action: "defineCampaigns", campaigns: a1.campaigns }, { action: "defineList", key: "rejectReasons", items: a1.lists.rejectReasons }, { action: "rewardSettings", settings: a1.rewards }])
+    applyCommand(y, b, by("admin"), users);
+  assert.equal(y.settings.campaigns[1].id, "k-1111-2", "kaydedince kalıcı olur");
   // Ad yazılırken başkasının maddesi gelirse yazılan satır yerinde kalır; kayıtlı satırın adı silindiyse satır çoğalmaz.
   const A = (id: string, name: string) => ({ id, name });
   assert.deepEqual(ucluBirlestir([A("a", "Depo")], [A("a", "Depo"), A("m-1", "")], [A("a", "Depo"), A("b", "Onun")]).deger, [A("a", "Depo"), A("m-1", ""), A("b", "Onun")]);

@@ -126,7 +126,7 @@ import { DemoGuide } from "./demo-guide";
 import { useBackButton } from "./use-back-button";
 import { aramaKatla } from "../lib/baslik";
 import { kararIzi, kazancTaslagi, pencereBirlestir, pencereKaydi } from "../lib/pencere";
-import { taslakDevral, taslakKendi, taslakYaz } from "../lib/taslak";
+import { taslakDevral, taslakEksik, taslakKendi, taslakYaz } from "../lib/taslak";
 import { arsivEkle, arsivSorgusu, arsivde, listeSuz, odulEkle } from "../lib/liste";
 import { ArsivNotu, useArsiv, type ArsivIstek } from "./use-arsiv";
 import TutarKutusu from "./tutar-kutusu";
@@ -846,6 +846,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     });
     return () => {
       iptal = true;
+      // Aynı kişi yeniden girince boş form, taslağı okunmadan onun yerine yazılmasın.
+      taslakHazir.current = "";
       setForm(initialForm);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- taslak yalnız kullanıcı değişince geri yüklenir
@@ -872,11 +874,11 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   const kampanyaOncesi = React.useRef<{ category: string; operation: string } | null>(null);
   const hasDraft = !!(form.title || form.problem || form.solution);
   const [cikiliyor, setCikiliyor] = useState(false);
-  /** Kaydedilmemiş madde ya da uygulanmamış taslak varken çıkış sorulur: çıkış bekleyenleri bırakır (lib/istek.ts). */
+  /** Yeni öneri taslağı cihazda saklandığı için sorulmaz (saklanamadıysa sorulur). Kaydedilmemiş madde ya da uygulanmamış taslak varken çıkış sorulur: çıkış bekleyenleri bırakır (lib/istek.ts). */
   async function cikisIste() {
     setCikiliyor(true);
     try {
-      if (await kaydedilmemisKaldi()) open("cikis");
+      if ((await kaydedilmemisKaldi()) || taslakEksik()) open("cikis");
       else await auth("logout");
     } finally {
       setCikiliyor(false);

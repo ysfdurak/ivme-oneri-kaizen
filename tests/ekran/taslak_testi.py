@@ -99,6 +99,34 @@ with sync_playwright() as pw:
     denetle(bool(cokus) and son in (("Yenileme taslağı!Çöküşten sonra hemen yazılan", ""), ("Çöküşten sonra hemen yazılan", "Yenileme taslağı!")), "Çökme: eski taslak da yeni yazılan da durur", (cokus, son))
     c.close()
 
+    # Çıkıp yenilemeden yeniden giren kişinin taslağı durur (denetim, 1 Ocak 2027); araya giren başka rol onu görmez.
+    c, s = baglam()
+    yaz(s, "Çıkıştan önceki taslak")
+    def cik_gir(rol):
+        s.evaluate("() => document.querySelector('[aria-label=\"Çıkış yap\"]').click()")
+        s.locator(f"[data-rol={rol}]").click()
+        s.locator("[data-ekran=new]").first.wait_for(state="attached")
+        s.wait_for_timeout(1500)
+        hemen(s)
+    cik_gir("calisan")
+    denetle(bekle(s, "Çıkıştan önceki taslak") == "Çıkıştan önceki taslak", "Çıkış ve aynı kişi: taslak durur", repr(baslik(s)))
+    cik_gir("admin")
+    denetle(baslik(s) == "", "Çıkış ve başka kişi: taslak ona görünmez", repr(baslik(s)))
+    cik_gir("calisan")
+    denetle(bekle(s, "Çıkıştan önceki taslak") == "Çıkıştan önceki taslak", "Araya başkası girince de taslak durur", repr(baslik(s)))
+    # Cihaza yazılamayan taslak çıkışta sorulur
+    s.evaluate("() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k.startsWith('ivme-taslak-')) throw new DOMException('dolu', 'QuotaExceededError'); return o.call(this, k, v); }; }")
+    s.locator(KUTU).first.evaluate(YAZ, "Yazılamayan taslak")
+    s.wait_for_timeout(200)
+    s.evaluate("() => document.querySelector('[aria-label=\"Çıkış yap\"]').click()")
+    try:
+        s.locator(".modal .danger").wait_for(timeout=5000)
+        soru = True
+    except Exception:
+        soru = False
+    denetle(soru, "Cihazda saklanamayan taslak varken çıkış sorulur")
+    c.close()
+
     c, a = baglam()
     b = sekme(c)
     yaz(a, "A taslağı")

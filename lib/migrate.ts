@@ -1,4 +1,4 @@
-import { applyTargetDays } from "./definitions";
+import { applyTargetDays, ikizleriAyir } from "./definitions";
 // Kayıtlı çalışma alanı verisini güncel yapıya çevirir. Her okumada çağrılır; değişiklik ilk yazmada kalıcı olur.
 // - "Operasyon değerlendirmesi" aşaması "Bölüm değerlendirmesi" oldu (Kasım 2026, adlandırma kararı).
 // - Organizasyon tanımları (departman → müdürlük) yoksa kullanıcılardan çıkarılır.
@@ -45,6 +45,15 @@ export function migrateState(
     };
   }
   if (!s.settings.locations) s.settings.locations = [];
+  // İkiz kimlikli satırlar (1 Ocak 2027'den önce yazılabiliyordu) ayrılır; yoksa o tablo bir daha kaydedilemez.
+  const a = s.settings as any;
+  ikizleriAyir(a.scoring?.criteria);
+  ikizleriAyir(a.campaigns);
+  ikizleriAyir(a.rewards?.rules);
+  for (const l of Object.values(a.lists || {}) as any[]) {
+    ikizleriAyir(l);
+    for (const x of Array.isArray(l) ? l : []) ikizleriAyir(x?.subs);
+  }
   if (!s.transfers) s.transfers = [];
   if (!s.rewards) s.rewards = [];
   // Kurumun hedef süreleri gecikme hesaplarına uygulanır.

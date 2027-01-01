@@ -104,14 +104,19 @@ export async function taslakDevral(kisi: string): Promise<any> {
     return null;
   }
 }
+let eksik = false;
+/** Yazılan öneri cihazda bütünüyle saklanamadı (yer yok ya da depolama kapalı; ekler sığmadı): çıkışta sorulur. */
+export const taslakEksik = () => eksik;
 export function taslakYaz(kisi: string, form: any) {
   if (!kimlik) return;
+  eksik = false;
   const k = onEk(kisi) + ":" + kimlik;
   sonYazilan = dolu(form) ? { k, metin: JSON.stringify({ ...form, _at: Date.now() }) } : null;
   try {
     if (!sonYazilan) localStorage.removeItem(k);
     else localStorage.setItem(k, sonYazilan.metin);
   } catch {
+    eksik = !!sonYazilan;
     try {
       localStorage.setItem(k, JSON.stringify({ ...form, attachments: [], _at: Date.now() }));
     } catch {}
