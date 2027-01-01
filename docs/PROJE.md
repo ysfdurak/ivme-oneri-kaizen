@@ -562,3 +562,11 @@ Bu proje hakkında sorulan her soru cevabıyla birlikte: [SORU_BANKASI.md](SORU_
 **Bir test daha:** Benzerlik kelimeye bakar; aynı fikrin bambaşka sözlerle yazıldığı gerçek örnekler toplanınca 0,40 eşiği yeniden ölçülmeli.
 
 **Mülakat sorusu:** "Testlerin yeşilken neden hâlâ ciddi hata çıktı?" Çünkü iki eski test, yöneticinin kendi önerisini kabul etmesini doğru davranış sayıyordu. Test, kuralı bilmeyenin yazdığı beklentiyi de korur; kural sahadan gelmelidir.
+
+## Bozma testi (31 Aralık 2026)
+
+Testlerin yeşil olması, kuralın korunduğunu göstermez. Bozma testi `tests/bozma.json`'daki 50 iş kuralını kodda tek tek bilerek bozar; testler
+kırmızı olmazsa o kural korumasızdır. İlk koşuda 10 kural korumasız çıktı, testleri `tests/kural-sinirlari.test.ts` dosyasında. Uygulama kodunda hata çıkmadı.
+
+- Her hafta koşar (`.github/workflows/bozma.yml`); kural listesi değişince PR'da da koşar. Kod değişip listedeki satır uymaz olursa PR'da uyarır.
+- Yeni bir iş kuralı eklenince listeye satırı da eklenir. Araç ve yazım: [araclar/bozma](https://github.com/ysfdurak/ysfdurak.com/blob/main/araclar/bozma/README.md).

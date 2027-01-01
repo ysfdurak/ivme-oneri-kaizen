@@ -119,8 +119,8 @@ function Card({
           <button
             type="button"
             className="icon-button"
-            aria-label={meta.title + " Excel indir"}
-            title="Excel indir"
+            aria-label={meta.title + " Excel'e aktar"}
+            title="Excel'e aktar"
             disabled={empty}
             onClick={() => excelIndir("ivme-" + id, [{ ad: title || id, satirlar: rows || [] }])}
           >

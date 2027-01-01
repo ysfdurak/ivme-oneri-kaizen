@@ -9735,3 +9735,5 @@ b.overdue {
     justify-content: flex-start;
   }
 }
+/* Betik gelmeden rol seçildi: basışın alındığı görünür. */
+[data-rol-bekliyor] .showcase-roles { opacity: 0.6; cursor: progress; }
