@@ -79,7 +79,7 @@ export async function handleRpc(msg: Rpc, run: Runner, araclar: ToolDef[] = MCP_
     case "tools/call": {
       const name = msg.params?.name;
       if (!MCP_TOOLS.some((t) => t.name === name))
-        return error(id, -32602, tr("Bilinmeyen araç: " + name));
+        return error(id, -32602, tr("Bilinmeyen araç: " + String(name).slice(0, 100)));
       // Yanlış yazılan alan sessizce yok sayılmaz: araç başka bir listeyi döndürüp başarılı görünürdü (MCP turu, 24 Aralık 2026)
       const gecerli = Object.keys(MCP_TOOLS.find((t) => t.name === name)!.inputSchema.properties || {});
       const yabanci = Object.keys(msg.params?.arguments || {}).filter((k) => !gecerli.includes(k));

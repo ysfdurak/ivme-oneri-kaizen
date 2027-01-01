@@ -19,6 +19,7 @@
   {"id": "kimlik-tekrari", "dosya": "lib/definitions.ts", "eski": "new Set(k).size !== k.length", "yeni": "false", "kural": "Aynı kimlik iki satırda gönderilirse hiçbiri yazılmaz"},
   {"id": "ayni-adli-hesap", "dosya": "app/api/command/route.ts", "eski": "...(ayniAdli.length ? { ayniAdli } : {}),", "yeni": "", "kural": "Pasife alınan kişinin aynı adlı öteki etkin hesabı söylenir"},
   {"id": "uretilen-kimlik", "dosya": "lib/definitions.ts", "eski": "for (let i = 2; kullanilan.has(k); i++)", "yeni": "for (let i = 2; false; i++)", "kural": "Addan üretilen kimlik başka satırın kimliğiyle aynı olmaz"},
+  {"id": "uzun-metin-ceviri", "dosya": "lib/i18n.ts", "eski": "if (j < 0) return false;", "yeni": "if (j < 0) return true;", "kural": "Tutmayan çeviri kalıbı uzun metinde denenmez"},
   {"id": "geciken-yanit", "dosya": "lib/istek.ts", "eski": "no > sonuncu && ", "yeni": "", "kural": "Geciken eski yanıt hesap uyarısını değiştirmez"},
   {"id": "onceki-hesap-yaniti", "dosya": "lib/istek.ts", "eski": "const govde = await gelen.arrayBuffer();\n  if (!sahip.acik) throw gecikenYanit();", "yeni": "const govde = await gelen.arrayBuffer();", "kural": "Önceki hesabın geciken yanıtı yeni kişinin ekranına yazılmaz"},
   {"id": "kapanan-oturumun-istegi", "dosya": "lib/istek.ts", "eski": "Promise<Response> {\n  if (!sahip.acik) throw gecikenYanit();", "yeni": "Promise<Response> {", "kural": "Çıkış yapanın bekleyen ya da yeniden denenen isteği sonra girenin hesabıyla gitmez"},
