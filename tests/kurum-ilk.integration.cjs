@@ -54,6 +54,18 @@ async function req(h,body){const r=await h[body?'POST':'GET'](new Request(origin
   [r,b]=await req(command,{action:'importUsers',rows:degisen,dryRun:true});assert.deepEqual(b.preview.roleChanges,[{name:'Emre Demir',username:'emre.demir',from:'Müdür',to:'Çalışan'}]);
   [r,b]=await req(command,{action:'importUsers',rows:degisen});assert.equal(r.status,400);assert.match(b.error,/1 kişinin rolü değişecek/);assert.equal(rol('emre.demir'),'manager');
   [r,b]=await req(command,{action:'importUsers',rows:degisen,confirmRoles:true});assert.equal(r.status,200,JSON.stringify(b));assert.equal(rol('emre.demir'),'employee');
+  // Adresi 254 harften uzun eski kayıt düzenlenir ve dosyayla güncellenir; yeni kayıtta reddedilir (1 Ocak 2027)
+  const uzunAdres='x'.repeat(260)+'@ornek.test',yeniAdres='y'.repeat(260)+'@ornek.test';
+  sqlite.prepare("UPDATE users SET email=? WHERE username='yeni.kisi'").run(uzunAdres);
+  const yk=sqlite.prepare("SELECT * FROM users WHERE username='yeni.kisi'").get();
+  const kisi=email=>({action:'user',userId:yk.id,username:yk.username,name:'Yeni Ad',department:yk.department,directorate:yk.directorate,role:yk.role,manager:yk.manager||'',email,active:true});
+  [r,b]=await req(state);const vk=b.version;
+  [r,b]=await req(command,{...kisi(yeniAdres),version:vk});assert.equal(r.status,400);assert.match(b.error,/Geçerli bir e-posta/);
+  [r,b]=await req(command,{...kisi(uzunAdres),version:vk});assert.equal(r.status,200,JSON.stringify(b));
+  assert.equal(sqlite.prepare("SELECT name FROM users WHERE username='yeni.kisi'").get().name,'Yeni Ad');
+  const satir=email=>[{name:'Yeni Ad',username:'yeni.kisi',department:'Depo',email}];
+  [r,b]=await req(command,{action:'importUsers',rows:satir(uzunAdres),dryRun:true});assert.equal(r.status,200,JSON.stringify(b));
+  [r,b]=await req(command,{action:'importUsers',rows:satir(yeniAdres),dryRun:true});assert.equal(r.status,400);assert.match(b.errors[0],/e-posta geçersiz/);
   // Yönetici kendi yetkisini dosyayla kaldıramaz; son yönetici böylece hep kalır.
   [r,b]=await req(command,{action:'importUsers',rows:[{name:'Sistem Yöneticisi',username:'admin',department:'Yönetim',role:'Çalışan'}],confirmRoles:true});assert.equal(r.status,400);assert.match(b.errors[0],/kendi yönetici yetkinizi/);assert.equal(rol('admin'),'admin');
   const yil=require('/tmp/kaizen-server-tests/lib/ortak-zaman.mjs').trGunu().slice(0,4); // öneri numarası Türkiye yılını alır; UTC makinede yılbaşından önceki 3 saat kırmızıydı

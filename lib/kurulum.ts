@@ -9,6 +9,7 @@ import { env } from "cloudflare:workers";
 import { db, showcase } from "./server";
 import { localeFrom } from "./i18n";
 import { PROJE, SURUM } from "./surum";
+import { epostaMi } from "./eposta";
 
 const GUN = 24 * 3600e3;
 const httpsUrl = (v: unknown) => {
@@ -94,7 +95,6 @@ export type EpostaAyari = {
   hookSecret?: string;
 };
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function epostaOku(): Promise<EpostaAyari | null> {
   if (showcase()) return null;
@@ -131,7 +131,7 @@ export async function epostaKaydet(b: any) {
     };
     if (!GUID.test(a.tenant!) && !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(a.tenant!)) throw Error("Kiracı (Tenant) kimliği geçersiz.");
     if (!GUID.test(a.client!)) throw Error("Uygulama (Client) kimliği geçersiz.");
-    if (!EPOSTA.test(a.sender!)) throw Error("Gönderen e-posta adresi geçersiz.");
+    if (!epostaMi(a.sender)) throw Error("Gönderen e-posta adresi geçersiz.");
     if (!a.secret) throw Error("İstemci sırrını (Client secret) yazın.");
   } else if (provider === "webhook") {
     a = {
@@ -161,7 +161,7 @@ export async function bildir(girdi: { kurum?: unknown; iletisim?: unknown; not?:
   const iletisim = temiz(girdi.iletisim, 200);
   const not = temiz(girdi.not, 1000);
   if (kurum.length < 2) throw Error("Kurum adını yazın.");
-  if (iletisim && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(iletisim)) throw Error("E-posta adresi geçerli görünmüyor.");
+  if (iletisim && !epostaMi(iletisim)) throw Error("E-posta adresi geçerli görünmüyor.");
   const r = await fetchFn(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
