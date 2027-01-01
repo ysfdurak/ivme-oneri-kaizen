@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   const baska = baskaHesap(req, u);
   if (baska) return baska;
   if (!u || u.role !== "admin" || u.must_change) return json({ error: "Yalnız sistem yöneticisi." }, 403);
-  const b: any = await req.json().catch(() => ({}));
+  const b: any = (await req.json().catch(() => null)) ?? {}; // gövde "null" da boş sayılır
   try {
     return json(await rehberdenGetir({ departman: b.departman }));
   } catch (e: any) {

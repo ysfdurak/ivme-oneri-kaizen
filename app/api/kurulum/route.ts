@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req)) return json({ error: "Geçersiz istek." }, 403);
   const red = await engel(req);
   if (red) return red;
-  const b: any = await req.json().catch(() => ({}));
+  const b: any = (await req.json().catch(() => null)) ?? {}; // gövde "null" da boş sayılır
   try {
     if (b.action === "bildir") await bildir(b);
     else if (b.action === "reddet") await reddet();

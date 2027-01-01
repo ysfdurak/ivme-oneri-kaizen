@@ -136,4 +136,17 @@ const ac = (title: string) => {
   assert.deepEqual(ucluBirlestir(["Hat 1", "Benim"], ["Hat 1"], ["Hat 1", "Benim", "Onun"]), { deger: ["Hat 1", "Onun"], cakisma: 0 });
   assert.deepEqual(ucluBirlestir(["palet, yük"], ["palet, yük", "hata, kusur"], ["palet, yük", "koli, kutu"]).deger.sort(), ["hata, kusur", "koli, kutu", "palet, yük"]);
 }
+// Görünmeyen karakter zorunlu alanı doldurmuş sayılmaz; görünen metin olduğu gibi saklanır.
+{
+  const bos = "\u200b\u2060\ufeff\u00ad\u200b \u3164";
+  const no = call({ action: "create", title: "Görünmez karakter denemesi", problem: "Sorun metni", solution: "Çözüm metni", operation: "Mal Kabul" }, "calisan");
+  const p = s.proposals.find((x: any) => x.id === no);
+  assert.throws(() => call({ action: "reject", id: p.id, reason: bos, reasonCode: "Kapsam dışı" }, p.owner), /gerekçe/);
+  assert.throws(() => call({ action: "comment", id: p.id, text: bos }, p.owner), /Mesajınızı/);
+  const yeni = { action: "create", title: "Görünmez başlık", problem: "Sorun metni", solution: "Çözüm metni", operation: "Mal Kabul" };
+  for (const alan of ["title", "problem", "solution"]) assert.throws(() => call({ ...yeni, [alan]: bos }, "calisan"), new RegExp("."), alan);
+  assert.throws(() => call({ action: "operation", operation: bos }), /bölüm adı/);
+  call({ action: "comment", id: p.id, text: "Tamam 👩\u200d🔧" }, p.owner);
+  assert.ok(JSON.stringify(p).includes("👩\u200d🔧"), "emoji bozulmaz");
+}
 console.log("siradaki-ocak: devir, aktarım, rapor kırılımı, yüzde ve bozuk istek geçti");

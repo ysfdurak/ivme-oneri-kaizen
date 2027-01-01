@@ -456,6 +456,10 @@ export const adAnahtari = (x: unknown) => adDuzelt(x, 200).toLocaleLowerCase("tr
 /** Zorunlu ya da yazılmışsa denetlenen her metnin en az uzunluğu (kör test, 29 Aralık 2026): gerekçe 3, başlık 5, sorun 10, aksiyon
  * adı 1 karakter istiyordu. Sunucu ve formlar bu tek sayıyı kullanır. */
 export const MIN_METIN = 5;
+/** Ekranda gerçekten görünen metin: sıfır genişlikli boşluk gibi görünmeyen karakterler (U+200B, U+FEFF …) sayılmaz. Yalnız uzunluk
+ * denetiminde kullanılır, saklanan metin değişmez (emoji birleştirenler bozulmasın). trim() bunları atmadığı için beş görünmez
+ * karakterle boş gerekçe geçiyordu (1 Ocak 2027). */
+export const gorunen = (x: unknown) => (typeof x === "string" ? x.replace(/[\p{Default_Ignorable_Code_Point}\u2800]/gu, "").trim() : "");
 /** Uygulama maliyetinin kalemleri (29 Aralık 2026 kararı); toplamı program hesaplar. */
 export const MALIYET_KALEMLERI = [
   ["material", "Malzeme"],

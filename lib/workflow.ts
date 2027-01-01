@@ -24,6 +24,7 @@ import {
   MANAGER_ROLES,
   MAX_FORWARDS,
   MIN_METIN,
+  gorunen,
   waiting,
   adDuzelt,
   adAnahtari,
@@ -93,7 +94,7 @@ function isKontrol(b: any) {
     !!m && !!d && d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] && +m[1] >= 2000 && +m[1] <= 2100,
     "Hedef tarih geçerli bir gün olmalı (2000–2100).",
   );
-  assert(String(b.title).trim().length >= MIN_METIN, "İşin adı en az 5 karakter olmalı.");
+  assert(gorunen(b.title).length >= MIN_METIN, "İşin adı en az 5 karakter olmalı.");
   assert(String(b.title).trim().length <= 200, "İşin adı en çok 200 karakter olabilir.");
 }
 
@@ -127,7 +128,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     us.some((x) => x.id === id && x.active !== 0);
   const reason = () =>
     assert(
-      typeof b.reason === "string" && b.reason.trim().length >= MIN_METIN,
+      typeof b.reason === "string" && gorunen(b.reason).length >= MIN_METIN,
       "En az 5 karakterlik gerekçe yazın.",
     );
   const audit = (text: string) =>
@@ -382,14 +383,14 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       }
   };
   if (b.action === "create") {
-    assert(b.title?.trim().length >= 5, "Başlık en az 5 karakter olmalı.");
+    assert(gorunen(b.title).length >= 5, "Başlık en az 5 karakter olmalı.");
     assert(
-      b.problem?.trim().length >= MIN_METIN,
+      gorunen(b.problem).length >= MIN_METIN,
       "Mevcut durumu en az 5 karakterle açıklayın.",
     );
     const urgent = !!b.urgent;
     assert(
-      urgent || b.solution?.trim().length >= 5,
+      urgent || gorunen(b.solution).length >= 5,
       "Çözüm önerisini açıklayın.",
     );
     // Çalışan adına giriş: öneri (ve ödül) çalışanın olur, giren kişi kayıtta görünür.
@@ -726,7 +727,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     assert(u.role === "admin", "Yetkiniz yok.");
     const unit = adDuzelt(b.unit);
     assert(
-      unit.length >= 2 && !s.units.some((x) => adAnahtari(x) === adAnahtari(unit)),
+      gorunen(unit).length >= 2 && !s.units.some((x) => adAnahtari(x) === adAnahtari(unit)),
       "Benzersiz bir birim adı yazın.",
     );
     s.units.push(unit);
@@ -762,7 +763,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     assert(u.role === "admin", "Yetkiniz yok.");
     const op = adDuzelt(b.operation);
     assert(
-      op.length >= 2 && !s.operations.some((x) => adAnahtari(x) === adAnahtari(op)),
+      gorunen(op).length >= 2 && !s.operations.some((x) => adAnahtari(x) === adAnahtari(op)),
       "Benzersiz bölüm adı yazın.",
     );
     if (s.settings?.mergedOperations?.[op]) {
@@ -1519,7 +1520,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       const title = String(c.title || "")
         .trim()
         .slice(0, 80);
-      assert(title.length >= 3, "Kampanya adı en az 3 karakter olmalı.");
+      assert(gorunen(title).length >= 3, "Kampanya adı en az 3 karakter olmalı.");
       assert(
         gunGecerli(c.start) && gunGecerli(c.end) && c.start <= c.end,
         title + ": başlangıç ve bitiş tarihini kontrol edin.",
@@ -1616,7 +1617,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     );
     const name = String(b.orgName || "").trim();
     assert(
-      name.length >= 2 && name.length <= 60,
+      gorunen(name).length >= 2 && name.length <= 60,
       "Kurum/birim adı 2–60 karakter olmalı.",
     );
     s.settings = { ...(s.settings || {}), orgName: name };
@@ -1711,9 +1712,9 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     const title = String(b.title || "").trim().slice(0, 200),
       problem = String(b.problem || "").trim().slice(0, 6000),
       solution = String(b.solution || "").trim().slice(0, 6000);
-    assert(title.length >= 5, "Başlık en az 5 karakter olmalı.");
-    assert(problem.length >= MIN_METIN, "Mevcut durumu en az 5 karakterle açıklayın.");
-    assert(solution.length >= 5, "Çözüm önerisini açıklayın.");
+    assert(gorunen(title).length >= 5, "Başlık en az 5 karakter olmalı.");
+    assert(gorunen(problem).length >= MIN_METIN, "Mevcut durumu en az 5 karakterle açıklayın.");
+    assert(gorunen(solution).length >= 5, "Çözüm önerisini açıklayın.");
     const old = [
       title !== p.title && "Önceki başlık: " + p.title,
       problem !== p.problem && "Önceki mevcut durum: " + p.problem,
@@ -1803,7 +1804,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
   if (b.action === "comment") {
     assert(canSee(p, u, ctx), "Bu öneriye yorum yazma yetkiniz yok.");
     const text = String(b.text || "").trim();
-    assert(text.length >= 2, "Mesajınızı yazın.");
+    assert(gorunen(text).length >= 2, "Mesajınızı yazın.");
     p.comments = [
       ...(p.comments || []),
       { at: now, actor: u.id, text: text.slice(0, 2000) },
@@ -1847,7 +1848,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       "Tutar onaylanandan küçükse sonuç “Azaldı” olmalı.",
     );
     const note = String(b.note || "").trim();
-    assert(note.length >= 10, "Nasıl ölçtüğünü en az 10 karakterle yazın.");
+    assert(gorunen(note).length >= 10, "Nasıl ölçtüğünü en az 10 karakterle yazın.");
     p.gain.check = { result: b.result, amount, note: note.slice(0, 1000), by: u.id, at: now };
     log(p, "Kazanç kontrolü: " + b.result + ".");
     return;
@@ -2051,7 +2052,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     assert([p.author, p.owner, p.enteredBy].includes(u.id) || admin, "Yetkiniz yok.");
     assert(p.status === "Revizyon bekliyor", "Kayıt revizyonda değil.");
     assert(
-      b.problem?.trim().length >= MIN_METIN && b.solution?.trim().length >= MIN_METIN,
+      gorunen(b.problem).length >= MIN_METIN && gorunen(b.solution).length >= MIN_METIN,
       "Açıklamaları tamamlayın.",
     );
     // Değerlendirici çoğu zaman fotoğraf ister; revizyonda da eklenebilmeli.
@@ -2190,7 +2191,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       if (twins.length) {
         const why = typeof b.notDuplicate === "string" ? b.notDuplicate.trim() : "";
         assert(
-          why.length >= 5,
+          gorunen(why).length >= 5,
           "Aynı bölümde çok benzer öneri var: " +
             twins.map((h) => h.proposal.id).join(", ") +
             ". Mükerrer işaretle ya da neden farklı olduğunu yaz.",
@@ -2364,7 +2365,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
       return { status: p.status, owner: p.owner };
     }
     const kanit = typeof b.evidence === "string" ? b.evidence.trim() : "";
-    assert(!kanit || kanit.length >= MIN_METIN, "Sonuç notu en az 5 karakter olmalı ya da boş bırakılmalı.");
+    assert(!kanit || gorunen(kanit).length >= MIN_METIN, "Sonuç notu en az 5 karakter olmalı ya da boş bırakılmalı.");
     a.status = b.status;
     if (
       b.status === "Tamamlandı" &&
@@ -2564,7 +2565,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
   const kazancOku = (g: any) => {
     assert(activeNames(s, "gainTypes").includes(g.type) || g.type === p.gain?.type, "Kazanç türü seçin.");
     const explanation = String(g.explanation || "").trim().slice(0, 4000);
-    assert(explanation.length >= MIN_METIN, "Kazanç açıklamasını en az 5 karakterle yazın.");
+    assert(gorunen(explanation).length >= MIN_METIN, "Kazanç açıklamasını en az 5 karakterle yazın.");
     if (!parasal(g)) return { amount: 0, cost: 0, period: "Tek seferlik", type: String(g.type), explanation };
     const amount = Number(g.amount);
     // Kalemler verilmişse maliyet onların toplamıdır; eski istemci ve MCP tek tutar gönderebilir.

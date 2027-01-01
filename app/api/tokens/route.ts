@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   if (!u || u.must_change) return json({ error: "Oturum açın." }, 401);
   if (!(await enabled()))
     return json({ error: "Yapay zekâ erişimi kapalı." }, 403);
-  const b: any = await req.json().catch(() => ({}));
+  const b: any = (await req.json().catch(() => null)) ?? {}; // gövde "null" da boş sayılır
   try {
     if (b.action === "create")
       return json({

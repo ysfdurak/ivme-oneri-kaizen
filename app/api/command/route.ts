@@ -17,7 +17,7 @@ import { isSampleKey, planImport } from "../../../lib/proposal-import";
 import { getLocale, localeFrom } from "../../../lib/i18n";
 import { gonderilmis, gonderimAnahtari, loadDocs, loadState, maxOneriNo, odulunOnerisi, reserveNumber, saveChanges } from "../../../lib/store";
 import { migrateState } from "../../../lib/migrate";
-import { ROLES } from "../../../lib/model";
+import { ROLES, gorunen } from "../../../lib/model";
 import { ensureTokenSchema } from "../../../lib/tokens";
 import { ensureSchema, notifyEvents } from "../../../lib/outbox";
 import { env } from "cloudflare:workers";
@@ -136,9 +136,9 @@ export async function POST(req: Request) {
       }
       if (
         !/^[a-z0-9._-]{3,40}$/.test(b.username) ||
-        !b.name?.trim() ||
-        !b.department?.trim() ||
-        !b.directorate?.trim() ||
+        !gorunen(b.name) ||
+        !gorunen(b.department) ||
+        !gorunen(b.directorate) ||
         !ROLES[b.role]
       )
         return json({ error: "Kullanıcı bilgilerini tamamlayın." }, 400);
@@ -442,7 +442,7 @@ async function importUsers(b: any, u: any, us: any[]) {
     }
     if (isSampleKey(username))
       return errors.push(line + "şablonun örnek satırı; yüklemeden önce silin");
-    if (!String(r.name || "").trim()) return errors.push(line + "ad boş");
+    if (!gorunen(String(r.name || ""))) return errors.push(line + "ad boş");
     if (!/^[a-z0-9._-]{3,40}$/.test(username))
       return errors.push(line + "kullanıcı adı geçersiz (" + username + ")");
     if (seenUser.has(username))

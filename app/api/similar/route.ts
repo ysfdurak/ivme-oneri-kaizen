@@ -95,7 +95,7 @@ export async function GET(req: Request) {
 }
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return json({ error: "Geçersiz istek." }, 403);
-  const b: any = await req.json().catch(() => ({}));
+  const b: any = (await req.json().catch(() => null)) ?? {}; // gövde "null" da boş sayılır
   return run(req, {
     title: String(b.title || "").slice(0, 200),
     problem: String(b.problem || "").slice(0, 3000),

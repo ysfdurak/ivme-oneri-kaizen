@@ -33,6 +33,8 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - **İngilizce ekranda Türkçe kalan birkaç yazı** (Tanınma'da "tamamlanan", kişi seçme kutusu, puan ölçütü başlığı) çevrildi. / A few leftover Turkish texts are translated.
 - **Yeni öneri taslağı sekme başına saklanır:** ikinci sekmede yazılan öneri birincinin taslağını silmez; kapanan sekmenin taslağı sonraki açılışta geri gelir. / New proposal drafts are kept per tab.
 - **Eski sekmeden kaydedilen kullanıcı formu başkasının değişikliğini silmez:** pasife alınan kişi yeniden aktif olmaz; rolü, yöneticisi ve e-postası eskiye dönmez. İki kişi aynı alanı değiştirdiyse ikincisi uyarı alır, yazdığı ekranda kalır. Direktörlük ayrı alan olarak karşılaştırılır. / A user form left open in another tab no longer undoes someone else's changes; conflicting edits are reported.
+- **Görünmeyen karakterle boş bırakma:** gerekçe, başlık, yorum gibi zorunlu alanlar yalnız ekranda görünmeyen karakterlerle (sıfır genişlikli boşluk) doldurulamaz. / Required fields can no longer be filled with invisible characters only.
+- **API:** gövdesi boş (`null`) istek bütün uçlarda 400 ile reddedilir; e-posta ayarı ve kayıtlı rapor uçları sunucu hatası veriyordu. / Requests with a `null` body return 400 instead of a server error.
 
 ## [2.7.0] - 2026-12-30
 

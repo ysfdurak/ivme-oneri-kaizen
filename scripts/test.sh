@@ -81,4 +81,5 @@ node tests/sorgu-butcesi.integration.cjs
 node tests/arkada.integration.cjs
 node tests/kullanici-iki-sekme.integration.cjs
 node tests/hesap-degisti.integration.cjs
+node tests/bos-istek.integration.cjs
 node tests/iptal-geri-al.integration.cjs
