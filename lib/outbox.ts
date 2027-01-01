@@ -5,6 +5,7 @@
 // tetiklenir; istenirse /api/notify/run adresi bir zamanlayıcıyla (cron, Power Automate) çağrılabilir.
 import { arkada, db } from "./server";
 import { sendMail, providerInfo } from "./mailer";
+import { ANON } from "./model";
 import { buildMessages, buildReminders, combine, Message, NotifyEvent, Recipient } from "./notify";
 import type { Proposal, State } from "./model";
 import { kurulumGunu, kurulumSaati } from "./saat-dilimi.mjs";
@@ -143,14 +144,14 @@ export async function tick(source: State | (() => Promise<State>), appUrl: strin
   // Özet tercihli kişilerin bekleyen e-postaları tek e-postada birleşir.
   const waiting = (await db().prepare("SELECT * FROM outbox WHERE status='digest' ORDER BY created_at").all<any>()).results;
   if (waiting.length) {
-    const asMsgs: Message[] = waiting.map((r: any) => ({ userId: r.user_id, email: r.email, subject: r.subject, html: r.html, text: r.text, eventKey: r.event_key }));
+    const asMsgs: Message[] = waiting.map((r: any) => ({ userId: r.user_id, email: r.email, subject: r.subject, html: r.html, text: r.text, eventKey: r.event_key, proposalId: r.proposal_id || undefined }));
     const digests = combine(asMsgs, "Günlük özet", appUrl).map((m) => (m.eventKey === "digest" ? m : { ...m, eventKey: "digest" }));
     await db().batch(waiting.map((r: any) => db().prepare("UPDATE outbox SET status='merged' WHERE id=?").bind(r.id)));
     await db().batch(
       digests.map((m) =>
         db()
           .prepare("INSERT INTO outbox (id,created_at,user_id,email,subject,html,text,event_key,proposal_id,status,attempts) VALUES (?,?,?,?,?,?,?,?,?,'pending',0)")
-          .bind(crypto.randomUUID(), Date.now(), m.userId, m.email, m.subject, m.html, m.text, "digest", null),
+          .bind(crypto.randomUUID(), Date.now(), m.userId, m.email, m.subject, m.html, m.text, "digest", m.proposalId || null),
       ),
     );
   }
@@ -158,14 +159,32 @@ export async function tick(source: State | (() => Promise<State>), appUrl: strin
   return { ran: true, reminders: reminders.length, digests: waiting.length };
 }
 
+/** Son e-postalar (yalnız sistem yöneticisi). Anonim önerinin önerene giden satırında alıcı gizlenir: öneri numarası ile adres
+ * yan yana durunca yazan kişi belli oluyordu (1 Ocak 2027). Gönderim gerçek kayıtla yapılır, burada yalnız gösterilen kopya değişir. */
 export async function recentOutbox(limit = 40) {
   await ensureSchema();
   const rows = (
     await db()
-      .prepare("SELECT id,created_at,user_id,email,subject,event_key,status,attempts,last_error,sent_at FROM outbox ORDER BY created_at DESC LIMIT ?")
+      .prepare("SELECT id,created_at,user_id,email,subject,event_key,proposal_id,status,attempts,last_error,sent_at FROM outbox ORDER BY created_at DESC LIMIT ?")
       .bind(limit)
       .all<any>()
   ).results;
+  // Günlük özette tek kalan e-posta öneri numarasını yalnız konusunda taşıyabilir (eski kayıtlar).
+  const oneriNo = (r: any): string => r.proposal_id || /KZ-\d{4}-\d+/.exec(r.subject)?.[0] || "";
+  const nolar = [...new Set(rows.map(oneriNo).filter(Boolean))];
+  const yazanlar = new Map<string, string>();
+  if (nolar.length)
+    for (const r of (
+      await db()
+        .prepare(`SELECT id, json_extract(data,'$.author') AS yazar FROM ws_proposal WHERE ws='main' AND json_extract(data,'$.anonymous')=1 AND id IN (${nolar.map(() => "?").join(",")})`)
+        .bind(...nolar)
+        .all<any>()
+    ).results)
+      yazanlar.set(r.id, r.yazar);
+  for (const r of rows) {
+    if (yazanlar.get(oneriNo(r)) === r.user_id) Object.assign(r, { user_id: ANON, email: "", last_error: r.last_error && "Gönderilemedi" });
+    delete r.proposal_id;
+  }
   const counts = (await db().prepare("SELECT status, COUNT(*) AS n FROM outbox GROUP BY status").all<any>()).results;
   return { rows, counts };
 }

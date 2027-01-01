@@ -191,7 +191,7 @@ if (b.action === "accept") {
          "Bu aşamada kabul verilemez.");
   if (p.status === STAGES[1]) {                                      // ③ bölüm değerlendirmesindeysek
     p.evaluator = u.id;                                              //    kabul eden "değerlendirici" olur
-    assert(validUser(u.manager), "Değerlendiricinin müdürü tanımlı değil.");
+    assert(validUser(u.manager), "Değerlendiricinin müdürü tanımlı değil. …");
   }
   setStage(p, p.status === STAGES[0] ? STAGES[1] : STAGES[2]);       // ④ bir sonraki aşamaya geç
   if (typeof b.note === "string" && b.note.trim())

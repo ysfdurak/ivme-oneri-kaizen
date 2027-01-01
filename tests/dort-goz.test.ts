@@ -59,4 +59,36 @@ const kazanc = (id: string) => ({ action: 'gain', id, amount: 120000, cost: 0, p
   call({ action: 'gainApprove', id: p.id }, mudurDeg, tek);
   assert.equal(p.gain.approved, true);
 }
+{
+  // Eski dosya aktarımı kişiyi kendi yöneticisi yapabiliyordu (1 Ocak 2027): ikinci onay yine başkasına gider.
+  const kendi = us.map(u => (u.id === 'operasyon' ? { ...mudurDeg, manager: 'operasyon' } : u));
+  const deg = kendi.find(u => u.id === 'operasyon')!;
+  const onaya = (baslik: string, ekip: any[]) => {
+    const p = kazancaGetir(baslik, 'Sorun: ' + baslik, 'Çözüm: ' + baslik);
+    p.evaluator = 'operasyon'; p.owner = 'operasyon'; p.status = STAGES[5];
+    p.gain = { ...kazanc(p.id), approved: false, valid: true, by: 'kazanc', evaluatorPending: true, previous: [] };
+    call({ action: 'gainApprove', id: p.id }, deg, ekip);
+    return p;
+  };
+  let p = onaya('Koridor aydınlatması sensörlü olsun', kendi);
+  assert.equal(p.gain.approved, false, 'tek tıkla iki onay bitmez');
+  assert.equal(p.status, STAGES[5]); assert.equal(p.owner, 'admin');
+  call({ action: 'gainApprove', id: p.id }, kendi.find(u => u.id === 'admin')!, kendi);
+  assert.equal(p.gain.approved, true); assert.equal(p.gain.approver, 'admin');
+  // Değerlendiren kazancı kendisi girdiyse de onay başkasında
+  p = kazancaGetir('El terminali şarj dolabı', 'Terminaller vardiya ortasında kapanıyor.', 'Yedek pilli dolap konsun.');
+  p.owner = 'operasyon'; p.evaluator = 'operasyon';
+  call(kazanc(p.id), deg, kendi);
+  assert.equal(p.status, STAGES[5]); assert.equal(p.owner, 'admin');
+  // Başka yetkili yoksa akış durmaz, tek onayla geçtiği geçmişe yazılır
+  const tek = kendi.map(u => (u.id !== 'operasyon' && ['admin', 'manager', 'director', 'gm'].includes(u.role) ? { ...u, active: 0 } : u));
+  p = onaya('Rampa kapısı fitili yenilensin', tek);
+  assert.equal(p.gain.approved, true);
+  assert.ok(p.history.some((h: any) => /tek kişinin onayıyla geçti/.test(h.text)));
+  // Müdürü tanımsız değerlendiren: ileti çıkış yolunu söyler
+  const mudursuz = { ...mudurDeg, manager: '' };
+  const id = call({ action: 'create', title: 'Paletlere renk kodu', problem: 'Paletler karışıyor, yanlış hatta gidiyor.', solution: 'Renkli bant çekilsin.', operation: 'Mal Kabul' }, by('kazanc'), us);
+  call({ action: 'accept', id }, by('on'), us);
+  assert.throws(() => call({ action: 'accept', id }, mudursuz, us), /müdürü tanımlı değil\. Kullanıcılar › Düzenle/);
+}
 console.log('Dört göz: kazancı giren onaylamaz, iki onay iki kişi, ödülü ödenmiş öneri iptal edilmez.');

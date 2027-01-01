@@ -2611,7 +2611,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                           onChange={(e) => setDirFilter(e.target.value)}
                         >
                           <option value="">Tüm müdürlükler</option>
-                          {[...new Set([...proposals.map((p) => p.directorate), ...(arsiv?.mudurlukler || [])])]
+                          {[...new Set([...proposals.map((p) => p.directorate), ...(arsiv?.mudurlukler || [])])].filter(Boolean)
                             .sort((a, b) => a.localeCompare(b, "tr"))
                             .map((x) => (
                               <option key={x}>{x}</option>
@@ -4376,10 +4376,12 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       <small>Gönderim tarihi</small>
                       <b>{date(p.created)}</b>
                     </div>
-                    <div>
-                      <small>Önerenin müdürlüğü</small>
-                      <b>{p.directorate}</b>
-                    </div>
+                    {p.directorate && (
+                      <div>
+                        <small>Önerenin müdürlüğü</small>
+                        <b>{p.directorate}</b>
+                      </div>
+                    )}
                     {p.location && (
                       <div>
                         <small>Lokasyon</small>

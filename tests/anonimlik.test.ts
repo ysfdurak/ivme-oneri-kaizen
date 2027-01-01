@@ -37,6 +37,17 @@ const sizdi = (v: unknown) => { const t = JSON.stringify(v); return t.includes("
 for (const v of ["u-deg", "u-yon", "u-ik", "u-diger"]) assert.ok(!sizdi(redactProposal(p, v, AD)), `öneri kopyası sızdı: ${v}`);
 assert.ok(sizdi(redactProposal(p, "u-yazar", AD)), "önerenin kendisi kendi kaydını görür");
 
+// 1b) Departman ve müdürlük de gider (1 Ocak 2027): müdürlükte tek departman varsa müdürlük adı da kişiyi bulduruyordu.
+{
+  const birimli: any = { ...p, department: "Kalite", directorate: "Kalite Müdürlüğü" };
+  const g = redactProposal(birimli, "u-yon", AD);
+  assert.deepEqual([g.department, g.directorate], ["", ""]);
+  assert.equal(redactProposal(birimli, "u-yazar", AD).directorate, "Kalite Müdürlüğü", "önerenin kendisi görür");
+  assert.equal(birimli.directorate, "Kalite Müdürlüğü", "gerçek kayıt değişmez: müdürün görme kapsamı sunucuda ondan hesaplanır");
+  const r = runReport([g] as any, { ...DEFAULT_CONFIG, groupBy: "directorate" as any }, users);
+  assert.deepEqual(r.rows.map((x: any) => x.label), ["Anonim öneriler"]);
+}
+
 // 2) Ödül: yalnız İK ve önerenin kendisi alıcıyı görür; yönetici artık görmez (önceden görüyordu).
 assert.ok(sizdi(redactSideRecords(state, { id: "u-ik", role: "reward" }).rewards), "İK ödeme için görür");
 assert.ok(sizdi(redactSideRecords(state, { id: "u-yazar", role: "employee" }).rewards));

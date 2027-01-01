@@ -382,7 +382,7 @@ export async function runTool(
       const min = Math.max(0, Math.min(365, Number(a.en_az_gun) || 0));
       const dirs = adSuzgeci(
         a.mudurluk,
-        [...users.map((u) => u.directorate), ...visible.map((p) => p.directorate)],
+        [...users.map((u) => u.directorate), ...visible.map((p) => p.directorate).filter(Boolean)],
         "müdürlük",
       );
       const late = visible
