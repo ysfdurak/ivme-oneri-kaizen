@@ -13,6 +13,7 @@
  "kurallar": [
   {"id": "is-tarihi", "dosya": "lib/workflow.ts", "eski": "&& +m[1] >= 2000 && +m[1] <= 2100", "yeni": "&& true", "kural": "Aksiyon hedef tarihi 2000-2100 arasında olur"},
   {"id": "ortak-kendi", "dosya": "lib/workflow.ts", "eski": "(p.author === id || p.enteredBy === id || (p.coAuthors || []).includes(id))", "yeni": "(p.author === id || p.enteredBy === id)", "kural": "Ortak öneren de kendi önerisine karar veremez"},
+  {"id": "uzun-metin-ceviri", "dosya": "lib/i18n.ts", "eski": "if (j < 0) return false;", "yeni": "if (j < 0) return true;", "kural": "Tutmayan çeviri kalıbı uzun metinde denenmez"},
   {"id": "giren-kendi", "dosya": "lib/workflow.ts", "eski": "(p.author === id || p.enteredBy === id || (p.coAuthors || []).includes(id))", "yeni": "(p.author === id || (p.coAuthors || []).includes(id))", "kural": "Başkası adına öneriyi giren kişi ona karar veremez"},
   {"id": "kabul-kendi", "dosya": "lib/workflow.ts", "eski": "degerlendirmede(\"Bu aşamada kabul verilemez.\");\n    notOwnProposal();", "yeni": "degerlendirmede(\"Bu aşamada kabul verilemez.\");", "kural": "Kişi kendi önerisini kabul edemez"},
   {"id": "kazanc-dort-goz", "dosya": "lib/workflow.ts", "eski": "if (!g || (g.by !== who && (g.evaluatorPending || g.evaluatorApproval?.by !== who))) return;", "yeni": "if (!g || g.by !== who) return;", "kural": "İlk kazanç onayını veren ikincisini veremez"},

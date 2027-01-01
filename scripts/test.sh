@@ -49,6 +49,7 @@ node "$TSX" tests/tutar.test.ts
 node "$TSX" tests/xlsx.test.ts
 node "$TSX" tests/pasif-uyari.test.ts
 node "$TSX" tests/kazanc-kontrolu.test.ts
+node "$TSX" tests/uzun-metin.test.ts
 node "$TSX" tests/tek-oneri.test.ts
 node "$TSX" tests/geri-cek.test.ts
 node "$TSX" tests/rapor-yetkisi.test.ts
