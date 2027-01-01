@@ -3166,5 +3166,14 @@
  "Bu kişiyi sen formu açtıktan sonra başkası değiştirdi ({0}). Hiçbir şey kaydedilmedi; pencereyi kapatıp Düzenle'yi yeniden aç.": "Someone else changed this person after you opened the form ({0}). Nothing was saved; close the window and open Edit again.",
  "Bu kişiyi az önce başkası değiştirdi. Hiçbir şey kaydedilmedi; pencereyi kapatıp Düzenle'yi yeniden aç.": "Someone else changed this person just now. Nothing was saved; close the window and open Edit again.",
  "Kazanç yeniden geçerli sayıldı: iptal geri alınırken onaylı kazanç raporlardan yanlışlıkla düşmüştü.": "The gain counts again: it had been dropped from the reports by mistake when the cancellation was undone.",
+ "Bu kaydı sen pencereyi açtıktan sonra başkası değiştirdi. Şu anki hâli: {0}.": "Someone else changed this record after you opened the window. It now reads: {0}.",
+ "Yazdıkların duruyor; yeniden kaydedersen seninki geçerli olur.": "What you typed is still here; save again to keep your version.",
+ "Bu öneri sen pencereyi açtıktan sonra değişti. Güncel hâline bakıp yeniden kaydet; yazdıkların duruyor.": "This proposal changed after you opened the window. Check the current version and save again; what you typed is still here.",
+ "Aynı yeri başka bir sekme ya da kişi de değiştirdi; senin yazdığın kaydedilir. Listeyi kontrol et.": "Another tab or person changed the same item; your version is saved. Check the list.",
+ "Öteki alanlar": "Other fields",
+ "Not": "Note",
+ "Başlangıç": "Start",
+ "Bitiş": "End",
+ "Pano rapor ayarları": "Dashboard report settings",
  "Müdürlük / direktörlük": "Department head / directorate"
 }
