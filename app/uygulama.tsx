@@ -1,6 +1,6 @@
 "use client";
-import { apiIstek, hesabiTasi } from "../lib/istek";
-import { taslaklarinHesabi } from "./otomatik-kayit";
+import { apiIstek, hesabiTasi, type Oturum, simdikiOturum } from "../lib/istek";
+import { taslaklariBirak } from "./otomatik-kayit";
 import type { IlkGiris } from "../lib/giris-bilgisi";
 import { mergeDelta } from "../lib/delta";
 import { Field } from "./field";
@@ -641,7 +641,16 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     cizilenSurum.current = version;
   }, [version]);
   const [hesapDegisti, setHesapDegisti] = useState(false);
-  const gonderiliyor = React.useRef(false); // düğme ekranda pasifleşmeden gelen ikinci basış da aynı kaydı bir daha açmasın
+  /** Bu çizimin oturumu: eski çizimden kalan komut ve yenileme, oturumu kapandıysa bir şey göndermez (lib/istek.ts). */
+  const [sahip, setSahip] = useState(simdikiOturum);
+  /** Giriş ve çıkışın tek yolu: önce eski oturumun bekleyen işleri bırakılır, sonra ekran değişir. */
+  function kisiyiAc(u: User | null) {
+    setSahip(hesabiTasi(u?.id || "", setHesapDegisti));
+    taslaklariBirak();
+    setUser(u);
+  }
+  // Komutu süren oturum. Öncekinin yanıtı beklenen komutu sonra girenin düğmelerini kilitlemez.
+  const gonderiliyor = React.useRef<Oturum | null>(null); // düğme ekranda pasifleşmeden gelen ikinci basış da aynı kaydı bir daha açmasın
   // Kullanıcı listesinin parmak izi: sunucu liste değişmediyse listeyi yeniden göndermez.
   const usersVersionRef = React.useRef("");
   // Büyük kurumda indirilmemiş eski kayıtların özeti (lib/veri/arsiv.ts); küçük kurumda yoktur.
@@ -658,7 +667,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     const q = durumSorgusu(force);
     const r = await apiIstek("/api/state" + (q ? "?" + q : ""), {
         cache: "no-store",
-      }),
+      }, sahip),
       b: any = await r.json();
     if (!r.ok) throw Error(b.error);
     durumIsle(b);
@@ -668,7 +677,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   const [ilkHata, setIlkHata] = useState("");
   function ilkYukle() {
     setIlkHata("");
-    refresh(true).catch((e) => setIlkHata(hataMetni(e)));
+    refresh(true).catch((e) => sahip.acik && setIlkHata(hataMetni(e)));
   }
   /** Sunucudan gelen durumu ekrana işler: 30 sn'lik yenileme ve işlem yanıtı (command) aynı yolu kullanır. */
   function durumIsle(b: any) {
@@ -704,7 +713,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
       .finally(() => setBoot(false));
     function girisBilgisi(b: any) {
         if (b.showcase || (!b.error && b.demo)) demoSozlugunuAc(!b.showcase);
-        setUser(b.user);
+        kisiyiAc(b.user);
         setDemo(!b.error && b.demo !== false);
         setShowcase(Array.isArray(b.showcase) ? b.showcase : null);
         setEdition(b.edition === "ai" ? "ai" : "surec");
@@ -724,11 +733,6 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     if (boot) return;
     olc("ekran", !user ? "giris" : detail ? "detay" : page);
   }, [boot, user, page, detail]);
-  // Alt bileşenlerin ilk isteğinden önce: her istek sayfanın hesabını taşır (lib/istek.ts).
-  React.useLayoutEffect(() => {
-    hesabiTasi(user?.id || "", setHesapDegisti);
-    taslaklarinHesabi(user?.id || "");
-  }, [user?.id]);
   useEffect(() => {
     versionRef.current = 0;
     kendiSurumum.current.clear();
@@ -864,7 +868,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         olc("olay", "oturum:giris");
         olc("olay", "rol:" + action.slice(9));
       }
-      setUser(b.user || null);
+      kisiyiAc(b.user || null);
       setState(null);
       if (action === "logout") {
         setLogin({ username: demo ? "admin" : "", password: "" });
@@ -882,8 +886,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     success?: string | ((b: any) => string),
   ) {
     // undefined: başka işlem sürüyor, istek hiç gitmedi. Tanımlar'daki kayıtlar bunu görüp sırasını bekler (app/otomatik-kayit.tsx).
-    if (gonderiliyor.current) return undefined;
-    gonderiliyor.current = true;
+    if (!sahip.acik) return null;
+    if (gonderiliyor.current === sahip) return undefined;
+    gonderiliyor.current = sahip;
     setBusy(true);
     setError("");
     let surum = version;
@@ -894,7 +899,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
           headers: { "Content-Type": "application/json" },
           // yenile: değişen kayıtlar aynı yanıtta gelir; kaydetmenin ardından ikinci istek beklenmez (kör test, 29 Aralık 2026).
           body: JSON.stringify({ ...data, version: surum, yenile: durumSorgusu() }),
-        }),
+        }, sahip),
         b: any = await r.json();
       if (!r.ok) {
         if (r.status === 409) await refresh(true);
@@ -915,13 +920,13 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         );
       return b;
     } catch (e: any) {
-      setError(hataMetni(e));
+      if (sahip.acik) setError(hataMetni(e));
       return null;
     } finally {
       // Yeni hâl çizilmeden sıra verilirse bekleyen kayıt eski sürümle gidip boşuna 409 alıyordu (en çok yarım saniye beklenir).
-      for (let i = 0; i < 20 && cizilenSurum.current !== versionRef.current; i++) await new Promise((r) => setTimeout(r, 25));
-      gonderiliyor.current = false;
-      setBusy(false);
+      for (let i = 0; i < 20 && sahip.acik && cizilenSurum.current !== versionRef.current; i++) await new Promise((r) => setTimeout(r, 25));
+      if (gonderiliyor.current === sahip) gonderiliyor.current = null;
+      if (sahip.acik) setBusy(false);
     }
   }
   function open(type: string, data: any = {}) {
@@ -7780,8 +7785,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
       return;
     }
     if (modal.type === "bulkTransfer") {
-      if (gonderiliyor.current) return;
-      gonderiliyor.current = true;
+      if (gonderiliyor.current === sahip) return;
+      gonderiliyor.current = sahip;
       setBusy(true);
       let currentVersion = version;
       // Aynı toplu devirdeki kayıtlar tek seferde geri alınabilsin diye ortak bir kimlik taşır.
@@ -7799,7 +7804,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 batch,
                 version: currentVersion,
               }),
-            }),
+            }, sahip),
             b: any = await r.json();
           if (!r.ok) throw Error(b.error);
           currentVersion = b.version ?? currentVersion + 1;
@@ -7813,11 +7818,12 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
             " iş devredildi. Kullanıcılar sayfasındaki Devir geçmişi'nden geri alabilirsin.",
         );
       } catch (err: any) {
+        if (!sahip.acik) return;
         await refresh();
         setError(done + " iş devredildi. " + hataMetni(err));
       } finally {
-        gonderiliyor.current = false;
-        setBusy(false);
+        if (gonderiliyor.current === sahip) gonderiliyor.current = null;
+        if (sahip.acik) setBusy(false);
       }
       return;
     }

@@ -52,6 +52,34 @@ def ekran(s, ad):
     s.evaluate("id => document.querySelector(`[data-ekran=${id}]`).click()", ad)
 
 
+def iki_yonetici(t, adres):
+    """Ayrı tarayıcıda: ikinci yönetici (mudur) ve çalışan girişe hazırlanır; yöneticinin sayfası döner."""
+    c = t.browser.new_context()
+    b = c.new_page()
+    b.goto(adres + "/")
+    for kisi in ("calisan", "mudur", "admin"):
+        gir(b, kisi)
+    d = api(b, "/api/state")["b"]
+    u = next(x for x in d["users"] if x["username"] == "mudur")
+    if u["role"] != "admin":
+        r = api(b, "/api/command", {"version": d["version"], "action": "user", **u, "userId": u["id"], "active": True, "role": "admin"})
+        assert r["s"] == 200, r
+    return b
+
+
+def cikis(s):
+    s.evaluate("() => document.querySelector('[aria-label=\"Çıkış yap\"]').click()")
+    s.locator(".login-wrap input[autocomplete=username]").wait_for()
+
+
+def giris(s, kisi):
+    f = s.locator(".login-wrap form")
+    f.locator("input[autocomplete=username]").fill(kisi)
+    f.locator("input[type=password]").first.fill(YENI)
+    f.locator("button[type=submit], button.primary").first.click()
+    s.wait_for_selector(".sidebar nav button", state="attached")
+
+
 def bekle(s, oku, sn=12):
     for _ in range(sn * 5):
         if oku():
@@ -402,6 +430,82 @@ def ekrandan_cikan_kayit(adres, t):
     b.close()
 
 
+def oturum_degisimi(adres, t):
+    """Kayıt yoldayken çıkılıp aynı sekmede başkası girerse yeniden deneme onun hesabıyla gitmez (denetim, 1 Ocak 2027)."""
+    b = iki_yonetici(t, adres)
+    s = t.new_page()
+    s.goto(adres + "/")
+    lok = lambda: api(b, "/api/state")["b"]["state"]["settings"]["locations"]
+    giden, tutulan, tut = [], [], [False]
+
+    def yol(r):
+        giden.append((r.request.headers.get("x-ivme-hesap"), r.request.post_data_json.get("locations")))
+        tutulan.append(r) if tut[0] else r.continue_()
+
+    s.route("**/api/command", yol)
+    gir(s, "admin")
+    k = s.locator("#tanim-lokasyonlar")
+    kapanma = lambda: s.evaluate("() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; }")
+    hata = lambda: s.locator(".error").all_inner_texts()
+
+    for kisi, rol in (("mudur", "başka yönetici"), ("calisan", "yönetici olmayan"), ("admin", "kendisi yeniden")):
+        s.reload()
+        s.wait_for_selector(".sidebar nav button, .login-wrap", state="attached")
+        if s.locator(".login-wrap").count():
+            giris(s, "admin")
+        tanim_ac(s)
+        tut[0] = True
+        ad = "Çıkanın rampası " + kisi
+        lokasyon_ekle(s, ad)
+        bekle(s, lambda: tutulan)
+        cikis(s)
+        denetle(not kapanma(), f"{rol}: çıkıştan sonra giriş ekranında kapanma uyarısı yok")
+        n = len(giden)
+        giris(s, kisi)
+        tut[0] = False
+        tutulan.pop().fulfill(status=500, json={"error": "deneme 500"})
+        s.wait_for_timeout(3500)
+        denetle(len(giden) == n, f"{rol}: çıkanın kaydı yeniden gönderilmez", giden[n:])
+        denetle(ad not in lok(), f"{rol}: çıkanın kaydı yazılmaz", lok())
+        denetle(not hata() and not s.get_by_role("button", name="Yeniden dene").count(), f"{rol}: çıkanın hatası ekranda yok", hata())
+        if kisi != "calisan":
+            s.evaluate("() => document.querySelector('[data-ekran=definitions]').click()")
+            k.wait_for(state="attached")
+            s.evaluate("() => { for (let e = document.getElementById('tanim-lokasyonlar'); e; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true; }")
+            denetle(ad not in k.inner_text(), f"{rol}: çıkanın yazdığı ekranda yok")
+            lokasyon_ekle(s, "Girenin rampası " + kisi)
+            denetle(bekle(s, lambda: "Girenin rampası " + kisi in lok()) and len(giden) == n + 1, f"{rol}: kendi kaydı bir kez gider", giden[n:])
+        cikis(s)
+
+    # Çıkanın isteği hâlâ yoldayken girenin kaydı beklemez, kilitlenmez
+    giris(s, "admin")
+    tanim_ac(s)
+    tut[0] = True
+    lokasyon_ekle(s, "Yolda kalan rampa")
+    bekle(s, lambda: tutulan)
+    cikis(s)
+    giris(s, "mudur")
+    tut[0] = False
+    tanim_git = "() => document.querySelector('[data-ekran=definitions]').click()"
+    s.evaluate(tanim_git)
+    k.wait_for(state="attached")
+    s.evaluate("() => { for (let e = document.getElementById('tanim-lokasyonlar'); e; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true; }")
+    lokasyon_ekle(s, "Beklemeyen rampa")
+    denetle(bekle(s, lambda: "Beklemeyen rampa" in lok(), 5), "çıkanın süren kaydı girenin kaydını bekletmez", lok())
+    tutulan.pop().abort()
+
+    # Yalnız boş satır: sekme kapanırken uyarı yok; ad yazılınca var
+    s.evaluate("() => { for (let e = document.getElementById('tanim-ret'); e; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true; }")
+    ret = s.locator("#tanim-ret")
+    bekle(s, lambda: ret.get_by_role("button", name="Madde ekle").is_enabled())
+    ret.get_by_role("button", name="Madde ekle").click()
+    s.evaluate("() => document.querySelector('[data-ekran=overview]').click()")
+    ret.wait_for(state="detached")
+    denetle(not kapanma(), "yalnız boş satır varken kapanma uyarısı yok")
+    s.close()
+    b.context.close()
+
+
 def kayit_409(adres, t):
     basarisiz_kayit(adres, t, "409")
 
@@ -456,7 +560,7 @@ if __name__ == "__main__":
     try:
         with Sunucu(veri, p.kapi, 1500), sync_playwright() as pw:
             t = pw.chromium.launch(args=["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost"])
-            for dene in (sirada_kayit, bekleyen_ustune_yazmaz, ekrandan_cikinca, yalanci_cakisma, bekleyen_liste, kayit_409, kayit_500, kayit_ag, uc_sekme, ekrandan_cikan_kayit, hesap_degisimi):
+            for dene in (sirada_kayit, bekleyen_ustune_yazmaz, ekrandan_cikinca, yalanci_cakisma, bekleyen_liste, kayit_409, kayit_500, kayit_ag, uc_sekme, ekrandan_cikan_kayit, oturum_degisimi, hesap_degisimi):
                 c = t.new_context(viewport={"width": 1366, "height": 900}, locale="tr-TR")
                 c.set_default_timeout(20_000)
                 try:

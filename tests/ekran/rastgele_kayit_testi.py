@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Tanımlar'da kendiliğinden kaydedilen listeler, işlemler rastgele sırayla gelince de doğru kalır (1 Ocak 2027).
 
-Ekleme, silme, ad değiştirme, ekrandan çıkma ve dönme; isteklerin gecikmesi ya da başarısız olması ve öteki sekmenin eklemesi
+Ekleme, silme, ad değiştirme, ekrandan çıkma ve dönme, çıkış yapıp aynı sekmede başkasının girmesi; isteklerin gecikmesi ya da başarısız olması ve öteki sekmenin eklemesi
 tohumla karıştırılır. Tek tek yazılan senaryolar (kayit_kaybi_testi.py) her seferinde bir birleşimi kaçırıyordu. Sonunda sunucudaki
-liste yapılanın aynısı olmalı: eklenen kaybolmaz, silinen geri gelmez, hiçbir şey çoğalmaz.
+liste yapılanın aynısı olmalı: eklenen kaybolmaz, silinen geri gelmez, hiçbir şey çoğalmaz, hiçbir istek başkasının hesabıyla gitmez.
 Önce `pnpm build`. Kullanım: python tests/ekran/rastgele_kayit_testi.py [--kapi 8794] [--tohum 1] [--adet 6] [--adim 14]"""
 import argparse
 import os
@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from arsiv_testi import Sunucu  # noqa: E402
-from kayit_kaybi_testi import api, bekle, gir, tanim_ac  # noqa: E402
+from kayit_kaybi_testi import api, bekle, cikis, gir, giris, iki_yonetici, tanim_ac  # noqa: E402
 
 KIPLER = ["gec", "gec", "gec", "tut", "tut", "500"]
 HEPSINI_AC = "() => { for (const id of ['tanim-ret', 'tanim-lokasyonlar']) for (let e = document.getElementById(id); e; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true; }"
@@ -24,9 +24,7 @@ HEPSINI_AC = "() => { for (const id of ['tanim-ret', 'tanim-lokasyonlar']) for (
 
 def kos(adres, t, tohum, adim):
     z = random.Random(tohum)
-    b = t.new_page()
-    b.goto(adres + "/")
-    gir(b, "admin")
+    b = iki_yonetici(t, adres)  # öteki sekme ayrı tarayıcıda: çıkış onu etkilemez
     # Önceki tohumun ekledikleri temizlenir (listelerde madde sınırı var).
     a = api(b, "/api/state")["b"]["state"]["settings"]
     for islem in ({"action": "defineLocations", "locations": [x for x in a["locations"] if not x.startswith("Madde ")]},
@@ -35,10 +33,21 @@ def kos(adres, t, tohum, adim):
         assert r["s"] == 200, r
     s = t.new_page()
     s.goto(adres + "/")
+    gir(s, "admin")
     hatalar, izler, tutulan, son = [], [], [], [False]
     s.on("pageerror", lambda e: hatalar.append("sayfa hatası: " + str(e)))
 
+    kim = ["admin"]  # ekrandaki kişi; giriş ekranında None
+    izinli = set()  # bu kişinin göndermesi beklenen adlar: kendi yazdığı ve sunucuda olan
+
+    def govde(r):
+        g = r.request.post_data_json
+        return {x for x in (g.get("locations") or [x["name"] for x in g.get("items", [])]) if x.startswith("Madde ")}
+
     def yol(r):
+        sahip = r.request.headers.get("x-ivme-hesap")
+        if sahip != kim[0] or govde(r) - izinli:
+            hatalar.append(f"başkasının isteği: ekranda {kim[0]}, gönderen {sahip}, yabancı {sorted(govde(r) - izinli)}")
         kip = "gec" if son[0] else z.choice(KIPLER)
         izler.append(f"[{r.request.post_data_json['action']}:{kip}]")
         if kip == "tut":
@@ -63,7 +72,9 @@ def kos(adres, t, tohum, adim):
 
     def ad():
         sira[0] += 1
-        return f"Madde {tohum}-{sira[0]}"
+        x = f"Madde {tohum}-{sira[0]}"
+        izinli.add(x)
+        return x
 
     def satir(x):
         k = kutular()
@@ -136,6 +147,43 @@ def kos(adres, t, tohum, adim):
     def yenile():
         s.evaluate("() => window.dispatchEvent(new Event('focus'))")
 
+    def kisi():
+        """Çıkılır, aynı sekmede başkası (ya da yönetici olmayan, ya da aynı kişi) girer. Çıkanın bekleyenleri bırakılır."""
+        cikis(s)
+        kim[0] = None
+        s.wait_for_timeout(z.choice([0, 600, 1800]))
+        for yeni in z.choice([["mudur"], ["admin"], ["calisan", "mudur"], ["calisan", "admin"]]):
+            if kim[0]:
+                cikis(s)
+                kim[0] = None
+            izinli.clear()
+            izinli.update(sunucuda())
+            kim[0] = yeni
+            giris(s, yeni)
+            # Yoldakiler şimdi sonuçlanır: biri yazılabilir (çıkmadan gönderilmişti), düşen yeniden denenmez.
+            while tutulan:
+                r = tutulan.pop(0)
+                if z.random() < 0.5:
+                    r.fulfill(status=500, json={"error": "deneme 500"})
+                else:
+                    izinli.update(govde(r))
+                    r.continue_()
+            s.wait_for_timeout(2200)
+            if s.locator(".error").count():
+                hatalar.append("girenin ekranında hata: " + s.locator(".error").first.inner_text())
+        # Kaydedilmemiş olanlar çıkışta bırakıldı: bundan sonra doğru olan sunucudakidir.
+        a = ayar()
+        benim["lok"] = [x for x in a["locations"] if x not in bas["lok"]]
+        benim["ret"] = [x for x in nedenler() if x not in bas["ret"]]
+        izinli.update(sunucuda())
+        don()
+        yenile()
+        s.wait_for_timeout(500)
+        return " → ".join([kim[0]])
+
+    def sunucuda():
+        return set(ayar()["locations"]) | set(nedenler())
+
     def serbest():
         r = tutulan.pop(0)
         r.fulfill(status=500, json={"error": "deneme 500"}) if z.random() < 0.25 else r.continue_()
@@ -160,7 +208,7 @@ def kos(adres, t, tohum, adim):
                 secenek += [ret_ad] * 2 + [ret_sil] if benim["ret"] and set(benim["ret"]) <= gorunen else []
             else:
                 secenek += [don] * 4
-            secenek += [oteki]
+            secenek += [oteki, kisi]
             f = z.choice(secenek)
             izler.append(f"{f.__name__} {f() or ''}".strip())
             s.wait_for_timeout(z.choice([0, 50, 300, 700, 1200]))
@@ -195,7 +243,7 @@ def kos(adres, t, tohum, adim):
     except Exception as e:  # noqa: BLE001
         hatalar.append(str(e)[:400])
     print(("GEÇTİ " if not hatalar else "KALDI ") + f"tohum {tohum} ({adim} işlem)" + ("" if not hatalar else "\n  " + "\n  ".join(hatalar) + "\n  " + " · ".join(izler)), flush=True)
-    b.close()
+    b.context.close()
     son[0] = True
     s.close(run_before_unload=False)
     return not hatalar

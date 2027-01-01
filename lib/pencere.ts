@@ -5,6 +5,11 @@ const nesne = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 
 
 const kimlik = (x: any): string | null =>
   typeof x === "string" ? x : nesne(x) ? ((["id", "key", "operation", "name", "title", "label"].map((k) => x[k]).find((v) => typeof v === "string" && v) as string) ?? null) : null;
+/** "Ekle"ye basılıp adı yazılmamış satırlar çıkarılmış hâli. */
+export const bosSatirsiz = (x: any): any =>
+  Array.isArray(x)
+    ? x.filter((s) => !(nesne(s) && ["name", "title", "label"].some((k) => k in s) && !["name", "title", "label"].some((k) => String(s[k] ?? "").trim()))).map(bosSatirsiz)
+    : nesne(x) ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, bosSatirsiz(v)])) : x;
 /** Üç yönlü birleştirme (Tanımlar): eldeki düzenleme, dayandığı kayıt ve sunucudaki yeni kayıt. Aynı yer iki tarafta
  * değiştiyse eldeki kalır, `cakisma` sayılır. */
 export function ucluBirlestir<T>(temel: T, yerel: T, yeni: T): { deger: T; cakisma: number } {
