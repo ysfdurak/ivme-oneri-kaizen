@@ -52,6 +52,8 @@ node "$TSX" tests/kazanc-kontrolu.test.ts
 node "$TSX" tests/tek-oneri.test.ts
 node "$TSX" tests/geri-cek.test.ts
 node "$TSX" tests/rapor-yetkisi.test.ts
+node "$TSX" tests/istek.test.ts
+node "$TSX" tests/sirada.test.ts
 node "$TSX" tests/tr-gunu.test.ts
 node "$TSX" tests/saat-dilimi.test.ts
 node "$TSX" tests/kural-sinirlari.test.ts
