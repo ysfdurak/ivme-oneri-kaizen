@@ -150,8 +150,17 @@ export function ucluBirlestir<T>(temel: T, yerel: T, yeni: T): { deger: T; cakis
 export function kayittanSonra<T>(gonderilen: T, yerel: T, yeni: T): T {
   const gez = (g: any, y: any, n: any): any => {
     if (js(y) === js(g)) return n;
-    if (Array.isArray(g) && Array.isArray(y) && Array.isArray(n))
-      return g.length === y.length && g.length === n.length ? y.map((x, i) => gez(g[i], x, n[i])) : ucluBirlestir(g, y, n).deger;
+    if (Array.isArray(g) && Array.isArray(y) && Array.isArray(n)) {
+      if (g.length !== n.length) return ucluBirlestir(g, y, n).deger;
+      if (g.length === y.length) return y.map((x, i) => gez(g[i], x, n[i]));
+      // Yoldayken satır eklendi ya da silindi: sunucunun satırları gönderilenle aynı sıradadır. Kimliği orada verilen satır "başkasının
+      // eklediği" sanılmaz; yoldayken silinen geri gelmez.
+      return y.map((x) => {
+        const ayni = g.findIndex((v) => js(v) === js(x));
+        const i = ayni < 0 && kimlik(x) !== null ? g.findIndex((v) => kimlik(v) === kimlik(x)) : ayni;
+        return i < 0 ? x : gez(g[i], x, n[i]);
+      });
+    }
     if (nesne(g) && nesne(y) && nesne(n)) {
       const c: Record<string, unknown> = {};
       for (const k of new Set([...Object.keys(n), ...Object.keys(y)])) {

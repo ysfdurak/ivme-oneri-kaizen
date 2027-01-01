@@ -142,6 +142,8 @@ export function useOtomatikKayit<T>(anahtar: string, kayitli: T, gecerli: (x: T)
     // Beklerken sunucudaki kayıt geldiyse eldeki onunla birleşir: eski liste değil birleşmiş hâli gider.
     // Birleşmiş hâl henüz geçerli değilse (ör. yarım satır) hiç gönderilmez; kişi tamamlayınca kendi sırasında gider.
     const hazir = () => {
+      // Ekrandan çıkıldıysa arkada birleştirilmez: dönen ekran çıkarken saklananı bilir, arkada eklenenleri silinmiş sayardı.
+      if (cikti.current && js(son.current.kayitli) !== temel.current) return false;
       giden.current = null;
       if (js(son.current.kayitli) !== temel.current) birlestir();
       if (son.current.gecerli(son.current.deger)) d = son.current.deger;
