@@ -345,6 +345,11 @@ export function usageCount(
   }).length;
 }
 
+/** Aynı kimlik iki satırda gelirse hangisinin kayıtlı satır olduğu bilinmez, ikisi de yazılıyordu (1 Ocak 2027). Ekran böyle göndermez. */
+export function kimlikTekrari(satirlar: any[]) {
+  const k = satirlar.map((x) => x?.id).filter((x) => typeof x === "string" && x);
+  if (new Set(k).size !== k.length) throw new Error("Aynı satır iki kez gönderildi. Sayfayı yenileyip yeniden dene.");
+}
 /** Kaydedilecek listeyi doğrular; yeniden adlandırmaları (eski ad → yeni ad) döner. Hatalı girişte Error fırlatır. */
 export function validateList(
   key: ListKey,
@@ -363,6 +368,7 @@ export function validateList(
     prevItems: ListItem[],
     parent?: string,
   ): ListItem[] => {
+    kimlikTekrari(items);
     const seen = new Set<string>();
     const out = items.map((x) => {
       const name = adDuzelt(x?.name);
@@ -490,6 +496,7 @@ export function validateScoring(x: any): Scoring {
   const list: any[] = Array.isArray(x?.criteria) ? x.criteria : [];
   if (list.length < 1 || list.length > L.criteria)
     throw new Error("1 ile 6 arasında puanlama ölçütü olmalı.");
+  kimlikTekrari(list);
   const seen = new Set<string>();
   const criteria: Criterion[] = list.map((c, i) => {
     const name = String(c?.name || "")

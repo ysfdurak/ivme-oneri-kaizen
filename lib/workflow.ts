@@ -44,6 +44,7 @@ import {
 import { REPORT_IDS, REPORTS } from "./dashboard";
 import {
   LIST_META,
+  kimlikTekrari,
   activeNames,
   activeSubs,
   applyRenames,
@@ -1516,6 +1517,7 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
     assert(Array.isArray(b.campaigns), "Geçersiz istek.");
     const list: any[] = b.campaigns;
     assert(list.length <= 50, "En fazla 50 kampanya tanımlanabilir.");
+    kimlikTekrari(list);
     const campaigns: Campaign[] = list.map((c) => {
       const title = String(c.title || "")
         .trim()

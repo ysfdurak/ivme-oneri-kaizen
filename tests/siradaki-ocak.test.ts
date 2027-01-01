@@ -12,7 +12,7 @@ import { buildRecognition } from "../lib/recognition";
 import { pct, setLocale } from "../lib/i18n";
 import { ucluBirlestir } from "../lib/pencere";
 import { yeniSatirKimligi } from "../lib/gonderim";
-import { listOf } from "../lib/definitions";
+import { listOf, scoringOf } from "../lib/definitions";
 
 const users: any[] = DEMO_USERS.map((u) => ({ ...u, directorate: "Lojistik Müdürlüğü", active: 1 }));
 const by = (id: string) => users.find((u) => u.id === id)!;
@@ -171,6 +171,21 @@ const ac = (title: string) => {
   assert.deepEqual(ucluBirlestir<any>(bas, [...bas, madde], sonra), { deger: sonra, cakisma: 0 });
   ekle({ ...madde, id: "" });
   assert.match(s.settings.lists.rejectReasons.at(-1).id, /^butce-yok-/);
+  // Aynı kimlik iki satırda: reddedilir, hiçbir şey yazılmaz. Kimliksiz satırlar (eski sekme) ayrı satırdır.
+  const once = JSON.stringify(s.settings);
+  const ayniKimlik = /Aynı satır iki kez/;
+  assert.throws(() => call({ action: "defineCampaigns", campaigns: [kamp, { ...kamp, title: "Öteki ad" }] }), ayniKimlik);
+  assert.throws(() => call({ action: "defineList", key: "rejectReasons", items: [...bas, madde, { ...madde, name: "Öteki neden" }] }), ayniKimlik);
+  assert.throws(() => call({ action: "defineList", key: "rejectReasons", items: [...bas, { ...bas[0], name: "Kopya" }] }), ayniKimlik);
+  const sinif = listOf(s, "categories");
+  assert.throws(() => call({ action: "defineList", key: "categories", items: [{ ...sinif[0], subs: [{ id: "m-1", name: "Alt bir" }, { id: "m-1", name: "Alt iki" }] }, ...sinif.slice(1)] }), ayniKimlik);
+  const puan = scoringOf(s);
+  assert.throws(() => call({ action: "defineScoring", scoring: { ...puan, criteria: puan.criteria.map((c: any) => ({ ...c, id: "o-1" })) } }), ayniKimlik);
+  const kural = { id: "r-1", minScore: 50, kind: "gift", value: 0, label: "Belge" };
+  assert.throws(() => call({ action: "rewardSettings", settings: { enabled: true, rules: [kural, { ...kural, label: "Plaket" }] } }), ayniKimlik);
+  assert.equal(JSON.stringify(s.settings), once);
+  call({ action: "defineCampaigns", campaigns: [{ ...kamp, id: "" }, { ...kamp, id: "", title: "İkinci ad" }] });
+  assert.equal(s.settings.campaigns.length, 2);
   // Ad yazılırken başkasının maddesi gelirse yazılan satır yerinde kalır; kayıtlı satırın adı silindiyse satır çoğalmaz.
   const A = (id: string, name: string) => ({ id, name });
   assert.deepEqual(ucluBirlestir([A("a", "Depo")], [A("a", "Depo"), A("m-1", "")], [A("a", "Depo"), A("b", "Onun")]).deger, [A("a", "Depo"), A("m-1", ""), A("b", "Onun")]);

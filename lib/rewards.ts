@@ -26,7 +26,7 @@
 //    aynı ödülü alıyordu. Ayrımı kurum kuralda kendisi seçer; gizli bir katsayı yoktur.
 import { intlLocale } from "./i18n";
 import { Proposal, gainFigures, currency } from "./model";
-import { DEFAULT_GRADES, type Grade, isLegacyScore, scoreGrade } from "./definitions";
+import { DEFAULT_GRADES, type Grade, isLegacyScore, kimlikTekrari, scoreGrade } from "./definitions";
 
 export type RewardKind = "salary" | "amount" | "gift";
 export type GainPeriodRule = "all" | "recurring";
@@ -159,6 +159,7 @@ export function validateRewardSettings(
   const rules: any[] = Array.isArray(x?.rules) ? x.rules : [];
   if (rules.length > 10)
     throw new Error("En fazla 10 ödül kuralı tanımlanabilir.");
+  kimlikTekrari(rules);
   const clean = rules.map((r, i) => {
     const line = "Kural " + (i + 1) + ": ";
     const minScore = Number(r.minScore);

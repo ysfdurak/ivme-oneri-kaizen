@@ -3174,6 +3174,7 @@
  "Bu tarayıcıda başka bir hesapla giriş yapıldı. Sayfayı yenile.": "Someone signed in with a different account in this browser. Refresh the page.",
  "Bu tarayıcıda başka bir hesapla giriş yapıldı. Hiçbir şey kaydedilmedi. Yazdığın bir şey varsa kopyala, sonra sayfayı yenile.": "Someone signed in with a different account in this browser. Nothing was saved. Copy anything you typed, then refresh the page.",
  "Bu tarayıcıda başka bir hesapla giriş yapıldı. Bu sekmede kayıt yapılamaz; yazdığın bir şey varsa kopyala, sonra sayfayı yenile.": "Someone signed in with a different account in this browser. This tab can no longer save; copy anything you typed, then refresh the page.",
+ "Aynı satır iki kez gönderildi. Sayfayı yenileyip yeniden dene.": "The same row was sent twice. Refresh the page and try again.",
  "Sayfayı yenile": "Refresh the page",
  "Kaydedilmedi: bu sırada başka bir sekme ya da kişi de burayı değiştirdi. Yazdıkların duruyor ve onun değişikliğiyle birleşti; kontrol edip yeniden uygula.": "Not saved: another tab or person also changed this. What you typed is still here, merged with their change; check it and apply again.",
  "Kaydedilmedi: önceki kayıt hâlâ sürüyor. Biraz sonra yeniden uygula.": "Not saved: the previous save is still running. Apply again in a moment.",
