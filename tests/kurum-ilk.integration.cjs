@@ -56,7 +56,7 @@ async function req(h,body){const r=await h[body?'POST':'GET'](new Request(origin
   [r,b]=await req(command,{action:'importUsers',rows:degisen,confirmRoles:true});assert.equal(r.status,200,JSON.stringify(b));assert.equal(rol('emre.demir'),'employee');
   // Yönetici kendi yetkisini dosyayla kaldıramaz; son yönetici böylece hep kalır.
   [r,b]=await req(command,{action:'importUsers',rows:[{name:'Sistem Yöneticisi',username:'admin',department:'Yönetim',role:'Çalışan'}],confirmRoles:true});assert.equal(r.status,400);assert.match(b.errors[0],/kendi yönetici yetkinizi/);assert.equal(rol('admin'),'admin');
-  const yil=new Date().getFullYear();
+  const yil=require('/tmp/kaizen-server-tests/lib/ortak-zaman.mjs').trGunu().slice(0,4); // öneri numarası Türkiye yılını alır; UTC makinede yılbaşından önceki 3 saat kırmızıydı
   [r,b]=await req(state);
   [r,b]=await req(command,{action:'create',version:b.version,title:'İlk gerçek öneri',problem:'Rampa önünde araçlar sıra bekliyor.',solution:'Randevu saatlerini dağıtalım.',operation:b.state.operations[0]});
   assert.equal(r.status,200,JSON.stringify(b));assert.equal(b.id,`KZ-${yil}-0001`);
