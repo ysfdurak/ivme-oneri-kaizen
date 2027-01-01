@@ -3161,6 +3161,10 @@
  "{0} Excel'e aktar": "Export {0} to Excel",
  "Kendi önerilerin. Değerlendirdiğin öneriler buradan çıkar; sürecini bölüm sorumlusu yürütür.": "Your own proposals. The ones you review leave this list; the unit owner takes them forward.",
  "Bu kişiyi sen formu açtıktan sonra başkası değiştirdi ({0}). Hiçbir şey kaydedilmedi; pencereyi kapatıp Düzenle'yi yeniden aç.": "Someone else changed this person after you opened the form ({0}). Nothing was saved; close the window and open Edit again.",
+ "Bu tarayıcıda başka bir hesapla giriş yapıldı. Sayfayı yenile.": "Someone signed in with a different account in this browser. Refresh the page.",
+ "Bu tarayıcıda başka bir hesapla giriş yapıldı. Hiçbir şey kaydedilmedi. Yazdığın bir şey varsa kopyala, sonra sayfayı yenile.": "Someone signed in with a different account in this browser. Nothing was saved. Copy anything you typed, then refresh the page.",
+ "Bu tarayıcıda başka bir hesapla giriş yapıldı. Bu sekmede kayıt yapılamaz; yazdığın bir şey varsa kopyala, sonra sayfayı yenile.": "Someone signed in with a different account in this browser. This tab can no longer save; copy anything you typed, then refresh the page.",
+ "Sayfayı yenile": "Refresh the page",
  "Bu kişiyi az önce başkası değiştirdi. Hiçbir şey kaydedilmedi; pencereyi kapatıp Düzenle'yi yeniden aç.": "Someone else changed this person just now. Nothing was saved; close the window and open Edit again.",
  "Kazanç yeniden geçerli sayıldı: iptal geri alınırken onaylı kazanç raporlardan yanlışlıkla düşmüştü.": "The gain counts again: it had been dropped from the reports by mistake when the cancellation was undone.",
  "Müdürlük / direktörlük": "Department head / directorate"

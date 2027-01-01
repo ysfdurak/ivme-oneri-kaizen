@@ -5,8 +5,23 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, LoaderCircle, RotateCcw } from "lucide-react";
 
+/** Kaydedilirse yanıt, reddedilirse null, başka işlem sürdüğü için hiç gönderilmediyse undefined döner. */
 type Kaydet<T> = (deger: T) => Promise<any>;
+/** Başka işlem sürerken basılan "Uygula" ya da biten düzenleme sessizce düşmez, sırasını bekler (en çok 30 sn; 1 Ocak 2027: yavaş
+ * bağlantıda otomatik kayıt sürerken basılan "Uygula" hiç gitmiyordu). */
+async function siradaKaydet<T>(x: T, kaydet: () => Kaydet<T>) {
+  let ok = await kaydet()(x);
+  for (let i = 0; ok === undefined && i < 200; i++) {
+    await new Promise((r) => setTimeout(r, 150));
+    ok = await kaydet()(x);
+  }
+  return ok;
+}
 const js = (x: unknown) => JSON.stringify(x);
+/** İşlem yanıtı işlendi ama ekran henüz çizilmemiş olabilir: kayıt değişene kadar (en çok yarım saniye) beklenir. */
+const kayitGelsin = async (degisti: () => boolean) => {
+  for (let i = 0; i < 20 && !degisti(); i++) await new Promise((r) => setTimeout(r, 25));
+};
 
 /** Yazı yazılan alanda her tuşta kayıt gitmez: yeniden adlandırma eski kayıtlara da yansıdığı için "Verimli" → "Verimlilik"
  * ara hâli bütün önerilere işlenirdi. Alandan çıkınca ya da Enter'a basınca kaydedilir. */
@@ -40,26 +55,31 @@ export function useOtomatikKayit<T>(kayitli: T, gecerli: (x: T) => boolean, kayd
   }, [kayitliJs]);
 
   const dene = useCallback(async (): Promise<void> => {
-    const { deger: d, kayitli: k, gecerli: g, kaydet: yaz } = son.current;
+    const { deger: d, kayitli: k, gecerli: g } = son.current;
+    const yaz = (x: T) => siradaKaydet(x, () => son.current.kaydet);
     if (calisiyor.current || js(d) === js(k) || js(d) === giden.current || !g(d)) return;
     calisiyor.current = true;
     giden.current = js(d);
     setDurum("suruyor");
     let ok = await yaz(d);
-    // Başka bir işlem sürüyorsa komut boş döner; kısa süre sonra bir kez daha denenir.
+    // Sunucu reddettiyse (ör. 409, liste yenilendi) kısa süre sonra bir kez daha denenir.
     if (!ok) {
       await new Promise((r) => setTimeout(r, 1500));
       ok = await yaz(d);
     }
+    // Sunucu kaydı tamamlayabilir (yeni kampanyaya kimlik verir). Yeni kayıt çizilmeden karşılaştırılırsa ekrana eski kayıt dönüyor,
+    // o da "değişiklik" sayılıp yeniden gidiyordu: aynı kampanya durmadan kaydediliyordu (1 Ocak 2027).
+    if (ok) await kayitGelsin(() => js(son.current.kayitli) !== js(k));
     calisiyor.current = false;
     if (!ok) return setDurum("hata"); // giden değişmez: kişi değiştirene ya da "Yeniden dene"ye basana kadar tekrar gitmez
     setOnceki(k);
     setDurum("tamam");
-    setTimeout(() => {
-      if (js(son.current.deger) === giden.current) setDeger(son.current.kayitli);
-      giden.current = null;
-      if (js(son.current.deger) !== js(son.current.kayitli)) yeniden.current();
-    }, 0);
+    if (js(son.current.deger) === giden.current) {
+      son.current.deger = son.current.kayitli;
+      setDeger(son.current.kayitli);
+    }
+    giden.current = null;
+    if (js(son.current.deger) !== js(son.current.kayitli)) setTimeout(() => yeniden.current(), 0);
   }, []);
 
   useEffect(() => {
@@ -152,6 +172,10 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
   const [onceki, setOnceki] = useState<T | null>(null);
   const [suruyor, setSuruyor] = useState(false);
   const temel = useRef(kayitliJs);
+  const sonKaydet = useRef(kaydet);
+  useLayoutEffect(() => {
+    sonKaydet.current = kaydet;
+  });
   useEffect(() => {
     if (temel.current === kayitliJs) return;
     temel.current = kayitliJs;
@@ -173,7 +197,7 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
   }, [degisti]);
   const gonder = async (x: T, geri: T | null) => {
     setSuruyor(true);
-    const ok = await kaydet(x);
+    const ok = await siradaKaydet(x, () => sonKaydet.current);
     setSuruyor(false);
     if (ok) setOnceki(geri);
     return ok;

@@ -1,6 +1,7 @@
 "use client";
 // Büyük kurumda eski kayıtların sayfa sayfa indirilmesi (sunucu: app/api/arsiv, lib/veri/arsiv.ts).
 // Açılışta açık işler ve son dönem gelir; bu kanca, açık ekranın gerçekten ihtiyaç duyduğu kadar eski kaydı ister.
+import { apiIstek } from "../lib/istek";
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { LoaderCircle } from "lucide-react";
 import { intlLocale } from "../lib/i18n";
@@ -77,7 +78,7 @@ export function useArsiv(
           p.set("sinir", arsiv.sinir);
           p.set("adet", String(cok ? 1000 : 200));
           if (y.son) p.set("son", y.son.tarih + "|" + y.son.id);
-          const r = await fetch("/api/arsiv?" + p, { cache: "no-store", signal: dur.signal });
+          const r = await apiIstek("/api/arsiv?" + p, { cache: "no-store", signal: dur.signal });
           if (!r.ok) throw Error(String(r.status));
           const b: any = await r.json();
           if (dur.signal.aborted) return;

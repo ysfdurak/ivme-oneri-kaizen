@@ -1,10 +1,12 @@
-import { current, json, sameOrigin, users, wsId } from "../../../lib/server";
+import { baskaHesap, current, json, sameOrigin, users, wsId } from "../../../lib/server";
 import { raporSil, raporYaz, raporlar } from "../../../lib/store";
 import { raporGorur } from "../../../lib/model";
 /** Kişinin kaydettiği rapor ayarları. Eskiden yalnız o tarayıcıda duruyordu; başka bilgisayarda bulunmuyordu (29 Aralık 2026).
  * GET → { raporlar } · POST { ekle: [ayar] } ya da { sil: ad } → güncel liste. Raporlar'ı görmeyen kullanamaz. */
 async function kisi(req: Request) {
   const u = await current(req);
+  const baska = baskaHesap(req, u);
+  if (baska) return { hata: baska };
   if (!u) return { hata: json({ error: "Oturum açın." }, 401) };
   if (u.must_change) return { hata: json({ error: "Önce şifrenizi değiştirin." }, 403) };
   if (!raporGorur(u as any)) return { hata: json({ error: "Yetkiniz yok." }, 403) };

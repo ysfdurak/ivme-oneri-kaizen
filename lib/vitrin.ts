@@ -169,7 +169,13 @@ export function maxVisitorSpacesDay() {
   const n = Number((env as any).IVME_DEMO_GUNLUK_ALAN);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : MAX_VISITOR_SPACES_DAY_DEFAULT;
 }
+/** Bir ağdan saatte açılabilen ziyaretçi alanı. Ayar: IVME_DEMO_SAATLIK_ALAN; yalnız ekran testleri büyütür (hepsi tek adresten
+ * onlarca yeni ziyaretçi açar, sınır dolunca giriş 503 alıyordu). Canlıda yazılmaz. */
 export const MAX_VISITOR_SPACES_IP_HOUR = 20;
+const agdanSaatlik = () => {
+  const n = Number((env as any).IVME_DEMO_SAATLIK_ALAN);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : MAX_VISITOR_SPACES_IP_HOUR;
+};
 
 /** Şablondan ziyaretçi alanı için küçük ama dolu bir örnek. Önce demo rollerinin (çalışan, değerlendirici, müdür, İK…)
  * önünde iş olan ya da yazdığı öneriler ve ödüllü öneriler alınır; kalan yer her durumdan sırayla doldurulur. */
@@ -223,7 +229,7 @@ export async function ensureVisitorWorkspace(scope: string, ip = "", now = Date.
       .prepare("INSERT INTO kv (k,v) VALUES (?, '1') ON CONFLICT(k) DO UPDATE SET v=CAST(v AS INTEGER)+1 RETURNING v")
       .bind(key)
       .first<any>();
-    if (Number(row?.v) > MAX_VISITOR_SPACES_IP_HOUR) return "full";
+    if (Number(row?.v) > agdanSaatlik()) return "full";
   }
   let tpl = await loadState("main");
   if (!tpl) {

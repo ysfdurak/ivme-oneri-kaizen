@@ -1,25 +1,27 @@
 // Kurulum bildirimi ve sürüm kontrolü (lib/kurulum.ts). Yalnız sistem yöneticisi, yalnız kurum kurulumunda.
 // GET → durum (açıksa günlük sürüm kontrolünü de yapar). POST {action: "bildir" | "reddet" | "surumKontrol" | "simdiKontrol" | "adim"}.
 // "adim": ilk kurulum kontrol listesinde elle işaretlenen adım ({anahtar, tamam}).
-import { current, json, sameOrigin, showcase } from "../../../lib/server";
+import { baskaHesap, current, json, sameOrigin, showcase } from "../../../lib/server";
 import { adimAyarla, bildir, durum, reddet, surumKontrolAyarla, surumKontrolEt } from "../../../lib/kurulum";
 
-async function yonetici(req: Request) {
-  if (showcase()) return null;
-  const u = await current(req);
-  return u && u.role === "admin" && !u.must_change ? u : null;
+/** İsteği durduran yanıt; yönetici ise null. */
+async function engel(req: Request) {
+  const u = showcase() ? null : await current(req);
+  return baskaHesap(req, u) ?? (u && u.role === "admin" && !u.must_change ? null : json({ error: "Yalnız sistem yöneticisi." }, 403));
 }
 
 export async function GET(req: Request) {
   if (showcase()) return json({ vitrin: true });
-  if (!(await yonetici(req))) return json({ error: "Yalnız sistem yöneticisi." }, 403);
+  const red = await engel(req);
+  if (red) return red;
   await surumKontrolEt();
   return json(await durum());
 }
 
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return json({ error: "Geçersiz istek." }, 403);
-  if (!(await yonetici(req))) return json({ error: "Yalnız sistem yöneticisi." }, 403);
+  const red = await engel(req);
+  if (red) return red;
   const b: any = await req.json().catch(() => ({}));
   try {
     if (b.action === "bildir") await bildir(b);

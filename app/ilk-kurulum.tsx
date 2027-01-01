@@ -2,6 +2,7 @@
 // İlk kurulum kontrol listesi (yalnız sistem yöneticisi, yalnız kurum kurulumunda; vitrinde görünmez).
 // Adımların çoğu veriden kendiliğinden anlaşılır; anlaşılamayanlar (liste düzenleme, e-postasız devam, duyuru)
 // yöneticinin işaretiyle kaydedilir (lib/kurulum.ts → adimAyarla). Ayrıntılı rehber: docs/ILK_KURULUM.md.
+import { apiIstek } from "../lib/istek";
 import { tanimaGit } from "./definitions-page";
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Circle, Rocket } from "lucide-react";
@@ -30,7 +31,7 @@ const NOTR_AD = ["Sistem Yöneticisi", "System administrator"];
 function useKurulumDurumu() {
   const [d, setD] = useState<Durum | null>(null);
   const yukle = () =>
-    fetch("/api/kurulum", { cache: "no-store" })
+    apiIstek("/api/kurulum", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((b: any) => setD(b && !b.vitrin && b.adimlar ? b : null))
       .catch(() => setD(null));
@@ -150,7 +151,7 @@ export default function IlkKurulum({
   async function isaretle(anahtar: string, tamam: boolean) {
     setBusy(true);
     try {
-      const r = await fetch("/api/kurulum", {
+      const r = await apiIstek("/api/kurulum", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "adim", anahtar, tamam }),

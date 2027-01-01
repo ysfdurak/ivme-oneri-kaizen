@@ -1,6 +1,7 @@
 "use client";
 // Benzer öneriler listesi: ön değerlendirmede önerinin altında ve çalışan gönderim öncesinde gösterilir.
 // Uyarı amaçlıdır; gönderimi ya da değerlendirmeyi durdurmaz. Mükerrer kararını insan verir.
+import { apiIstek } from "../lib/istek";
 import { MIN_METIN } from "@/lib/model";
 import React, { useEffect, useState } from "react";
 import { Copy, ExternalLink, FileText, Layers } from "lucide-react";
@@ -50,8 +51,8 @@ export default function SimilarPanel({ id, draft, onOpen, onDuplicate, compact }
       .then(() => {
         if (!alive) throw new Error("iptal");
         return id
-          ? fetch("/api/similar?id=" + encodeURIComponent(id), { cache: "no-store" })
-          : fetch("/api/similar", {
+          ? apiIstek("/api/similar?id=" + encodeURIComponent(id), { cache: "no-store" })
+          : apiIstek("/api/similar", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(draft),
@@ -166,7 +167,7 @@ export function DuplicateGate({ id, value, onChange }: { id: string; value: stri
   const [items, setItems] = useState<{ id: string; title: string; status: string }[]>([]);
   useEffect(() => {
     let alive = true;
-    fetch("/api/similar?id=" + encodeURIComponent(id), { cache: "no-store" })
+    apiIstek("/api/similar?id=" + encodeURIComponent(id), { cache: "no-store" })
       .then((r) => r.json())
       .then((b: any) => alive && setItems(b.blocking || []))
       .catch(() => {});

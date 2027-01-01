@@ -1,4 +1,5 @@
 "use client";
+import { apiIstek } from "../lib/istek";
 import { useOtomatikKayit } from "./otomatik-kayit";
 import { anYaz } from "../lib/i18n";
 // Tanımlar → E-posta bildirimleri: sağlayıcı durumu, kural tablosu (aç/kapa), müdüre bildirim günü,
@@ -37,7 +38,7 @@ export default function NotifySettings({ state, busy, who, command, alert }: Pro
   const { disabled, days } = deger;
   const [working, setWorking] = useState("");
   const load = () =>
-    fetch("/api/notify", { cache: "no-store" })
+    apiIstek("/api/notify", { cache: "no-store" })
       .then((r) => r.json())
       .then(setInfo)
       .catch(() => setInfo({ error: true }));
@@ -47,7 +48,7 @@ export default function NotifySettings({ state, busy, who, command, alert }: Pro
   async function post(action: string) {
     setWorking(action);
     try {
-      const r = await fetch("/api/notify", {
+      const r = await apiIstek("/api/notify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action }),

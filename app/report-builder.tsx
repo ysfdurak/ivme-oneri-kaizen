@@ -1,4 +1,5 @@
 "use client";
+import { apiIstek } from "../lib/istek";
 import { getLocale, intlLocale, translate } from "../lib/i18n";
 // Rapor oluştur: filtre, gruplama ve ölçüleri kullanıcı seçer; hazır raporlarla başlar, kendi raporunu kaydeder.
 // Hesaplar lib/report-builder.ts içindedir. Kayıtlı raporlar kişinin hesabında durur (/api/raporlarim).
@@ -68,7 +69,7 @@ export default function ReportBuilder({
   // Kayıtlı raporlar hesapta durur (/api/raporlarim). Eskiden yalnız bu tarayıcıdaydı; kalanlar ilk açılışta hesaba taşınır.
   const kaydet = async (istek?: { ekle?: ReportConfig[]; sil?: string }) => {
     try {
-      const y = await fetch("/api/raporlarim", istek && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(istek) });
+      const y = await apiIstek("/api/raporlarim", istek && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(istek) });
       const b: any = await y.json();
       if (!y.ok) throw Error(b.error);
       setSaved(b.raporlar);

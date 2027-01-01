@@ -1,7 +1,7 @@
 // Kişisel MCP erişim anahtarları: GET listele, POST {action:"create", name} | {action:"revoke", id}.
 import { loadDocs } from "../../../lib/store";
 // Yalnız MCP Tanımlar'dan açıkken (ve BT kilidi yokken).
-import { current, db, edition, json, sameOrigin, showcase } from "../../../lib/server";
+import { baskaHesap, current, db, edition, json, sameOrigin, showcase } from "../../../lib/server";
 import {
   createToken,
   listTokens,
@@ -18,6 +18,8 @@ async function enabled() {
 
 export async function GET(req: Request) {
   const u = await current(req);
+  const baska = baskaHesap(req, u);
+  if (baska) return baska;
   if (!u) return json({ error: "Oturum açın." }, 401);
   if (!(await enabled())) return json({ enabled: false, tokens: [] });
   return json({
@@ -30,6 +32,8 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   if (!sameOrigin(req)) return json({ error: "Geçersiz istek." }, 403);
   const u = await current(req);
+  const baska = baskaHesap(req, u);
+  if (baska) return baska;
   if (!u || u.must_change) return json({ error: "Oturum açın." }, 401);
   if (!(await enabled()))
     return json({ error: "Yapay zekâ erişimi kapalı." }, 403);

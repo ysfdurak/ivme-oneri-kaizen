@@ -283,7 +283,6 @@ def main(adres, t, veri):
     sec(satir.locator("select").nth(1), "Sevkiyat")
     s.evaluate("() => document.activeElement.blur()")
     bekle("kampanyanın alanı ve bölümü Türkçe", lambda: next(((x.get("category"), x.get("operation")) for x in ayar().get("campaigns", []) if x["title"] == "Kalite ayı"), None), ("Kalite", "Sevkiyat"))
-    s.wait_for_timeout(1000)  # süren komut bitsin: bu sırada basılan "Uygula" yok sayılır
     o = bolumu("tanim-org")
     mud = ayar()["org"]["directorates"][-1]["name"]
     o.locator("button.text-button:has(svg.lucide-plus)").first.click()

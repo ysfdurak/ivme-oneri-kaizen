@@ -1,5 +1,5 @@
 import { kurulumGunu } from "../../../lib/saat-dilimi.mjs";
-import { current, db, json, users, wsId } from "../../../lib/server";
+import { baskaHesap, current, db, json, users, wsId } from "../../../lib/server";
 import { loadDocs, loadState } from "../../../lib/store";
 import { taninmaKosulu } from "../../../lib/veri/arsiv";
 import { canSee } from "../../../lib/model";
@@ -10,6 +10,8 @@ import { RECOGNITION_WINDOWS, buildRecognition } from "../../../lib/recognition"
  * Tanımlar'dan kapatıldıysa { enabled: false } döner. */
 export async function GET(req: Request) {
   const u = await current(req);
+  const baska = baskaHesap(req, u);
+  if (baska) return baska;
   if (!u) return json({ error: "Oturum açın." }, 401);
   if (u.must_change) return json({ error: "Önce şifrenizi değiştirin." }, 403);
   const ws = wsId(req);
