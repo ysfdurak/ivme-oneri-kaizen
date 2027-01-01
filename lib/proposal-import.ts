@@ -120,11 +120,14 @@ export const isSampleKey = (v: any) => {
   return SAMPLE_PREFIXES.some((x) => s.startsWith(x));
 };
 /** Tarihin sonundaki saati atar: "14.02.2023 13:45:10", "2/14/2023 1:45 PM". Başka ek ("14.02.2023 sabah") kalır, okunmaz. */
-const dateOnly = (v: any) =>
-  String(v ?? "")
-    .trim()
+export const dateOnly = (v: any) => {
+  const s = String(v ?? "").trim();
+  // Bu kadar uzun hücre tarih değildir; ifade uzun metinde geri dönerek yavaşlar.
+  if (s.length > 100) return s;
+  return s
     .replace(/[ \u00a0T,]+\d{1,2}[:.]\d{2}([:.]\d{2}(\.\d+)?)?\s*([AaPp]\.?[Mm]\.?|[ÖöOo][ÖöSsOo])?$/, "")
     .trim();
+};
 export type ImportLocale = "tr" | "en";
 /** "12.03.2025", "2025-03-12" ya da ISO → ISO (öğlen, saat dilimi kaymasın).
  * Noktalı yazım her dilde gün.ay.yıl'dır. Eğik ya da kısa çizgili yazım ("03/04/2025", "03-04-2025") Türkçede gün/ay/yıl;
@@ -173,7 +176,7 @@ export function parseNum(v: any, locale: ImportLocale = "tr"): number | null {
   let s = String(v ?? "")
     .replace(/[₺€$£\s\u00a0\u202f]/g, "")
     .trim();
-  if (!s) return null;
+  if (!s || s.length > 100) return null;
   if (locale === "en") {
     if (/,\d{1,2}$/.test(s) && !/\./.test(s) && !/^-?\d{1,3}(,\d{3})+$/.test(s)) return null;
     if (/\..*,/.test(s) || /^-?[1-9]\d{0,2}\.\d{3}$/.test(s)) return null;

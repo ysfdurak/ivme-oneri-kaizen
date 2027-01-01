@@ -264,7 +264,8 @@ export function setCurrency(c?: string | null) {
 }
 /** Metindeki "₺" yer tutucusunu seçili para birimiyle değiştirir. */
 export const withCurrency = (s: string) => (CURRENCY === "₺" || !s.includes("₺") ? s : s.replace(/₺/g, CURRENCY));
-export const money = (v: number) => CURRENCY + fmt(v);
+/** Eksi işareti simgenin önündedir: "-$500" ("$-500" değil). */
+export const money = (v: number) => (v < 0 ? "-" : "") + CURRENCY + fmt(Math.abs(v || 0));
 export const date = (v: string) =>
   v ? gunYaz(v) : "—";
 /** Kapanmış aksiyon: yapıldı, yapılamadı ya da iptal edildi. Kalan her durum "açık"tır. */

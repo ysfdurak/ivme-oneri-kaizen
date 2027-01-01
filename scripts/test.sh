@@ -28,6 +28,7 @@ node "$TSX" tests/round11.test.ts
 node "$TSX" tests/round12.test.ts
 node "$TSX" tests/vitrin.test.ts
 node "$TSX" tests/i18n.test.ts
+node "$TSX" tests/ingilizce-turu.test.ts
 node "$TSX" tests/round14.test.ts
 node "$TSX" tests/round15.test.ts
 node "$TSX" tests/audit.test.ts
@@ -50,6 +51,7 @@ node "$TSX" tests/xlsx.test.ts
 node "$TSX" tests/pasif-uyari.test.ts
 node "$TSX" tests/kazanc-kontrolu.test.ts
 node "$TSX" tests/uzun-metin.test.ts
+node "$TSX" tests/eposta.test.ts
 node "$TSX" tests/tek-oneri.test.ts
 node "$TSX" tests/geri-cek.test.ts
 node "$TSX" tests/rapor-yetkisi.test.ts

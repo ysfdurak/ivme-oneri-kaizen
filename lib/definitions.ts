@@ -214,6 +214,16 @@ export const DEFAULT_SCORING: Scoring = {
   badgeGrade: "B",
 };
 
+/** "Varsayılana dön": ölçüt ve basamak adları arayüzün dilinde gelir; kaydedilince kurumun kendi metni olur, kimlikler aynı kalır. */
+export const varsayilanPuanlama = (cevir: (s: string) => string): Scoring => ({
+  ...DEFAULT_SCORING,
+  criteria: DEFAULT_SCORING.criteria.map((c) => ({
+    ...c,
+    name: cevir(c.name),
+    description: c.description && cevir(c.description),
+    levels: c.levels.map((l) => ({ ...l, label: cevir(l.label) })),
+  })),
+});
 /** Bir listenin güncel hâli (tanımlı değilse varsayılan). */
 export function listOf(
   state: Pick<State, "settings"> | null | undefined,
@@ -236,6 +246,12 @@ export function activeNames(
     .filter((x) => x.active)
     .map((x) => x.name);
 }
+/** Acil güvenlik bildiriminin iyileştirme alanı: kimliğiyle bulunur, kurum adını değiştirmiş ya da çevirmiş olabilir ("Occupational
+ * safety"). Ada bakılırken İngilizce kurulumda acil risk formda ilk sırada duran alanla kaydediliyordu (1 Ocak 2027). */
+export const guvenlikSinifi = (state: Pick<State, "settings"> | null | undefined) => {
+  const aktif = listOf(state, "categories").filter((x) => x.active);
+  return (aktif.find((x) => x.id === "is-guvenligi") || aktif.find((x) => x.name === "İş güvenliği"))?.name;
+};
 /** Bir sınıfın aktif alt sınıfları. */
 export function activeSubs(
   state: Pick<State, "settings"> | null | undefined,

@@ -6,7 +6,7 @@ import { getLocale, intlLocale, translate } from "../lib/i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import { Download, Gift } from "lucide-react";
 import type { Proposal, User } from "../lib/model";
-import { currency, gainFigures, trGunuIso } from "../lib/model";
+import { currency, withCurrency, gainFigures, trGunuIso } from "../lib/model";
 import { kurulumGunu } from "../lib/saat-dilimi.mjs";
 import { REWARD_STATUSES, Reward, rewardText } from "../lib/rewards";
 import { excelIndir } from "./excel-indir";
@@ -33,7 +33,7 @@ type Props = {
 };
 
 const money = (n: number) =>
-  currency() + n.toLocaleString(intlLocale(), { maximumFractionDigits: 0 });
+  (n < 0 ? "-" : "") + currency() + Math.abs(n).toLocaleString(intlLocale(), { maximumFractionDigits: 0 });
 const thisMonth = () => kurulumGunu().slice(0, 7);
 /** Sunucuyla aynı sınır (lib/workflow.ts › rewardPaid): bordro dönemi en çok bir ay ileri. */
 const nextMonth = () => {
@@ -149,7 +149,7 @@ export default function RewardsPage({
           who(x.userId)?.username || "",
           who(x.userId)?.department || "",
           r.ruleLabel,
-          r.kind === "salary" ? "Brüt maaş katı" : r.kind === "gift" ? "Hediye / belge" : "Tutar (" + currency() + ")",
+          r.kind === "salary" ? "Brüt maaş katı" : r.kind === "gift" ? "Hediye / belge" : withCurrency(translate("Tutar (₺)")),
           r.kind === "gift" ? "" : Number(x.value),
           ...(donem ? [r.payrollPeriod || ""] : []),
         ]),
