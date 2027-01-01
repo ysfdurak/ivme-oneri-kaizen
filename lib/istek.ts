@@ -23,7 +23,7 @@ export function hesabiTasi(kimlik: string, haber: (degisti: boolean) => void) {
   durum(false);
 }
 /** Bu sekmede hesap değişmişken gelen yanıt önceki kişinindir: ekrana yazılmaz, uyarı da hata da göstermez (lib/hata-metni.ts). */
-const gecikenYanit = () => Object.assign(Error("Geciken yanıt"), { name: "GecikenYanit" });
+const gecikenYanit = () => Object.assign(Error("stale"), { name: "StaleAccountResponse" });
 export async function apiIstek(adres: string, ayar: RequestInit = {}): Promise<Response> {
   const gonderen = hesap;
   const no = ++sayac;
