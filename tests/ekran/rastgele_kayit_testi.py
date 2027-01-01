@@ -185,8 +185,8 @@ def kos(adres, t, tohum, adim):
             f = fark()
             if temiz(f):
                 break
-            if yeniden.count():
-                yeniden.first.click()
+            # Düğme kayıt sürdükçe görünüp kaybolur; sayfada basılır.
+            s.evaluate("() => [...document.querySelectorAll('.kayit-durumu button')].find((x) => x.textContent.includes('Yeniden dene'))?.click()")
             yenile()
             s.wait_for_timeout(400)
         if not temiz(f):
