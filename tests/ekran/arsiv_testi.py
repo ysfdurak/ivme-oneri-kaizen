@@ -8,7 +8,7 @@ elle yapılan aynı karşılaştırma, birim testleri yeşilken listede ret gere
 """
 import zipfile
 import re
-import argparse, json, os, re, shutil, signal, subprocess, sys, tempfile, time, urllib.request
+import argparse, json, os, re, shutil, signal, socket, subprocess, sys, tempfile, time, urllib.request
 from playwright.sync_api import sync_playwright
 
 KOK = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -48,6 +48,10 @@ def xlsx_satirlari(yol):
 class Sunucu:
     def __init__(self, veri, kapi, esik):
         self.kapi = kapi
+        # Yarıda kesilen koşudan kalan sunucu aynı kapıdaysa test sessizce eski derlemeyi deniyordu (1 Ocak 2027).
+        with socket.socket() as k:
+            if k.connect_ex(("127.0.0.1", kapi)) == 0:
+                raise SystemExit(f"{kapi} kapısında başka bir sunucu açık; kapat ya da --kapi ver.")
         self.ayar = tempfile.NamedTemporaryFile("w", suffix=".env", delete=False)
         self.ayar.write(f"IVME_VITRIN=0\nIVME_DEMO=1\nIVME_ARSIV_ESIK={esik}\nIVME_ARSIV_PENCERE=10\nIVME_DIZIN_ESIK={esik}\n")
         self.ayar.close()

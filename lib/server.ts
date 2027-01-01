@@ -248,6 +248,18 @@ export async function users() {
     publicUser,
   );
 }
+/** Sekme, sayfayı açan hesabı taşır (lib/istek.ts). Bu arada başka sekmede başka hesapla girildiyse istek yeni kişi adına
+ * işlenmez. Başlık yoksa (eski sekme, e-postadaki bağlantı, resim) ya da oturum kapalıysa null döner, istek sürer. */
+export function baskaHesap(req: Request, u: { id: string } | null | undefined): Response | null {
+  let sekme = "";
+  try {
+    sekme = decodeURIComponent(req.headers.get("x-ivme-hesap") || "");
+  } catch {
+    /* bozuk başlık yok sayılır */
+  }
+  if (!u || !sekme || sekme === u.id) return null;
+  return json({ error: "Bu tarayıcıda başka bir hesapla giriş yapıldı. Sayfayı yenile.", hesapDegisti: true }, 409);
+}
 export function json(v: any, status = 200, extra: any = {}) {
   return Response.json(v, {
     status,

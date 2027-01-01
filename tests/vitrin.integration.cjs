@@ -87,6 +87,13 @@ function visitor(ip = '198.51.100.1') {
   [r] = await A.req('auth', { action: 'showcase', username: 'calisan' });
   assert.equal(r.status, 200, 'var olan alan sınırdan etkilenmez');
 
+  // Ekran testleri tek adresten çok ziyaretçi açar: sınır ayardan büyür, geçersiz ayar varsayılanda kalır.
+  ENV.IVME_DEMO_SAATLIK_ALAN = '30';
+  assert.equal((await visitor('203.0.113.9').req('auth', { action: 'showcase', username: 'calisan' }))[0].status, 200);
+  ENV.IVME_DEMO_SAATLIK_ALAN = 'abc';
+  assert.equal((await visitor('203.0.113.9').req('auth', { action: 'showcase', username: 'calisan' }))[0].status, 503);
+  delete ENV.IVME_DEMO_SAATLIK_ALAN;
+
   // Gece sıfırlaması: bütün ziyaretçi alanları ve oturumlar silinir, şablon yeniden kurulur.
   await vitrin.resetShowcase();
   assert.equal(sqlite.prepare("SELECT COUNT(*) AS n FROM workspace WHERE id LIKE 'v:%'").get().n, 0);

@@ -1,4 +1,4 @@
-import { arkada, json, oturum, usersAt } from "../../../lib/server";
+import { arkada, json, baskaHesap, oturum, usersAt } from "../../../lib/server";
 import { CLOSED, MANAGER_ROLES, canSee, redactSideRecords, sunulan, type Proposal, type User } from "../../../lib/model";
 import { migrateState } from "../../../lib/migrate";
 import { tick } from "../../../lib/outbox";
@@ -13,7 +13,8 @@ import { env } from "cloudflare:workers";
  * - Arada yalnız öneriler ve geçmiş değiştiyse yalnız değişen öneriler gider (kısmi yenileme: delta).
  *   Bin kişi 30 sn'de bir sorarken her soruda bütün alanı okuyup göndermek belleği ve süreyi tüketiyordu (Aralık 2026). */
 export async function GET(req: Request) {
-  return durumYaniti(req, await oturum(req));
+  const on = await oturum(req);
+  return baskaHesap(req, on.u) ?? durumYaniti(req, on);
 }
 /** on: isteğin sahibi, alanı ve sürümleri. İşlem (command) kaydettikten sonra aynı yanıtı bununla kurar; oturumu ve kullanıcı
  * listesini yeniden sormaz. islemSonrasi: günlük iş ve dizin ekranın 30 sn'lik yenilemesine bırakılır. */

@@ -1,7 +1,7 @@
 import { translate as tr } from "../../../lib/i18n";
 import { loadDocs, loadState } from "../../../lib/store";
 import { isBekleyen } from "../../../lib/veri/arsiv";
-import { current, db, json, sameOrigin, showcase, users } from "../../../lib/server";
+import { baskaHesap, current, db, json, sameOrigin, showcase, users } from "../../../lib/server";
 import { migrateState } from "../../../lib/migrate";
 import { graphOturumunuUnut, providerInfo } from "../../../lib/mailer";
 import { epostaGorunum, epostaKaydet } from "../../../lib/kurulum";
@@ -20,6 +20,8 @@ import { env } from "cloudflare:workers";
 const appUrl = (req: Request) => String((env as any).APP_URL || new URL(req.url).origin).replace(/\/$/, "");
 export async function GET(req: Request) {
   const u = await current(req);
+  const baska = baskaHesap(req, u);
+  if (baska) return baska;
   if (!u || u.role !== "admin") return json({ error: "Yetkiniz yok." }, 403);
   const provider = await providerInfo();
   return json({
@@ -35,6 +37,8 @@ export async function POST(req: Request) {
   const secret = (env as any).NOTIFY_CRON_SECRET;
   const viaCron = b.action === "run" && secret && req.headers.get("x-ivme-cron") === secret;
   const u = viaCron ? null : await current(req);
+  const baska = baskaHesap(req, u);
+  if (baska) return baska;
   if (!viaCron && (!sameOrigin(req) || !u || u.role !== "admin")) return json({ error: "Yetkiniz yok." }, 403);
   await ensureSchema();
   if (b.action === "test") {

@@ -97,7 +97,7 @@ with sync_playwright() as p:
         b.add_cookies([{"name": "ivme_lang", "value": dil, "url": adres}])
         s = b.new_page()
         girisler = []
-        s.on("response", lambda r: girisler.append((r.status, r.request.method)) if "/api/auth" in r.url else None)
+        s.on("response", lambda r: girisler.append((r.status, r.request.method, "" if r.ok else r.text()[:200])) if "/api/auth" in r.url else None)
         s.route(DIS, lambda r: r.abort())
         s.goto(adres + "/")
         s.locator(".showcase-roles button").nth(4).click()  # müdür: en geniş liste (seçme kutusu da var)

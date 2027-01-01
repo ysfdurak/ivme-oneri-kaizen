@@ -221,7 +221,7 @@ export default function DefinitionsPage({
     ...listeFarki("Direktörlük", kayitliOrg.divisions, org.divisions, (x) => x.name, (x) => x.group || "bağlı değil"),
     ...listeFarki("Genel müdürlük", kayitliOrg.groups, org.groups, (x) => x, () => ""),
   ];
-  const lok = useOtomatikKayit<string[]>(state.settings?.locations || [], () => true, (x) =>
+  const lok = useOtomatikKayit<string[]>("lokasyon", state.settings?.locations || [], () => true, (x) =>
     command({ action: "defineLocations", locations: x }, false, ""),
   );
   const locations = lok.deger;
@@ -229,7 +229,7 @@ export default function DefinitionsPage({
   const [lokUyari, setLokUyari] = useState("");
   const toText = (g?: string[][]) =>
     (g || []).map((x) => x.join(", ")).join("\n");
-  const { deger: esanlam, setDeger: setEsanlam, kap: esKap, cubuk: esCubuk } = useOtomatikKayit<string>(toText(state.settings?.synonyms), () => true, (x) =>
+  const { deger: esanlam, setDeger: setEsanlam, kap: esKap, cubuk: esCubuk } = useOtomatikKayit<string>("esanlam", toText(state.settings?.synonyms), () => true, (x) =>
     command(
       {
         action: "defineSynonyms",

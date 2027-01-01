@@ -1,4 +1,5 @@
 "use client";
+import { apiIstek } from "../lib/istek";
 import { gunYaz } from "../lib/i18n";
 // Yapay zekâ (MCP) erişim anahtarları: kişi kendi anahtarını oluşturur, şirket içi yapay zekâ istemcisine girer.
 // Yalnız sistem yöneticisi MCP'yi açtıysa (ve BT kilidi yoksa) görünür.
@@ -19,7 +20,7 @@ export default function McpAccess() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const load = () =>
-    fetch("/api/tokens", { cache: "no-store" })
+    apiIstek("/api/tokens", { cache: "no-store" })
       .then((r) => r.json())
       .then((b: any) => setData(b))
       .catch(() => setError("Anahtarlar yüklenemedi."));
@@ -32,7 +33,7 @@ export default function McpAccess() {
     setBusy(true);
     setError("");
     try {
-      const r = await fetch("/api/tokens", {
+      const r = await apiIstek("/api/tokens", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),

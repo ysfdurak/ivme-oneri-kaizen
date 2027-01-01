@@ -1,6 +1,7 @@
 "use client";
 // Tanımlar → Kurulum ve sürüm (yalnız sistem yöneticisi, yalnız kurum kurulumunda; vitrinde görünmez).
 // Onaylı kurulum bildirimi ve varsayılan kapalı sürüm kontrolü: lib/kurulum.ts, kurulum/KURULUM.md → "Haberleşme".
+import { apiIstek } from "../lib/istek";
 import React, { useEffect, useState } from "react";
 import { PackageCheck } from "lucide-react";
 import { gunYaz } from "../lib/i18n";
@@ -28,7 +29,7 @@ export default function KurulumAyar({ orgName }: { orgName?: string }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    fetch("/api/kurulum", { cache: "no-store" })
+    apiIstek("/api/kurulum", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((b: any) => setD(b && !b.vitrin && b.surum ? b : null))
       .catch(() => setD(null));
@@ -39,7 +40,7 @@ export default function KurulumAyar({ orgName }: { orgName?: string }) {
     setBusy(true);
     setHata("");
     try {
-      const r = await fetch("/api/kurulum", {
+      const r = await apiIstek("/api/kurulum", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),

@@ -1,4 +1,5 @@
 "use client";
+import { apiIstek, simdikiOturum } from "../lib/istek";
 import { excelIndir } from "./excel-indir";
 import { getLocale, translate, untranslate } from "../lib/i18n";
 import { metinDosyasiOku, metniTabloyaCevir, TabloHatasi } from "../lib/metin-dosyasi";
@@ -119,6 +120,7 @@ export default function UserImport({
     { name: string; username: string; password: string }[] | null
   >(null);
   const [busy, setBusy] = useState(false);
+  const [sahip] = useState(simdikiOturum); // denemeyi zamanlayıcı da gönderir
 
   function load(table: any[][]) {
     setError("");
@@ -176,7 +178,7 @@ export default function UserImport({
     setErrors([]);
     setRehberBilgi("");
     try {
-      const r = await fetch("/api/rehber", {
+      const r = await apiIstek("/api/rehber", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ departman: rehberDept }),
@@ -231,11 +233,11 @@ export default function UserImport({
     setError("");
     setErrors([]);
     try {
-      const r = await fetch("/api/command", {
+      const r = await apiIstek("/api/command", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "importUsers", rows: list, dryRun, addDepts, confirmRoles: rolOnay }),
-      });
+      }, sahip);
       const b: any = await r.json();
       if (!r.ok) {
         setPreview(null);
