@@ -3835,6 +3835,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                                         ...u,
                                         userId: u.id,
                                         active: !!u.active,
+                                        // Formun açıldığı andaki kayıt: sunucu yalnız değişen alanı yazar.
+                                        gorulen: u,
                                       })
                                     }
                                   >

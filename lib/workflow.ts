@@ -1747,6 +1747,9 @@ export function applyCommand(s: State, b: any, u: User, us: User[]) {
         p.gain.approved = false;
         p.gain.valid = false;
       } else if (target === 5) p.gain.approved = false;
+      // Puanlama'ya dönüşte yalnız puan yenilenir; kazanç onayı hedef aşamadan önce alındı, geçerli kalır. İptal onu
+      // geçersiz saymıştı: geri açılmayınca öneri yeniden tamamlanıyor, onaylı kazancı raporlardan ve ödülden düşüyordu.
+      else if (p.gain.approved) p.gain.valid = true;
     }
     if (p.score) p.score.valid = false;
     p.safety = undefined;
