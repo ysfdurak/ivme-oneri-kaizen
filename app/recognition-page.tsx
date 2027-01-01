@@ -1,4 +1,5 @@
 "use client";
+import { apiIstek } from "../lib/istek";
 import { gunYaz, pct } from "../lib/i18n";
 // Tanınma: tamamlanan iyileştirmeleri görünür kılar, departman katılımını gösterir, kişiye kendi rozetlerini verir.
 // Kişiler arası sıralama bilerek yoktur; amaç yarış değil, katkıyı görünür kılmak.
@@ -27,7 +28,7 @@ export default function RecognitionPage({
   useEffect(() => {
     let live = true;
     setError("");
-    fetch("/api/recognition?gun=" + days, { cache: "no-store" })
+    apiIstek("/api/recognition?gun=" + days, { cache: "no-store" })
       .then(async (r) => {
         const b: any = await r.json();
         if (!r.ok) throw Error(b.error);

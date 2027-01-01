@@ -1,4 +1,4 @@
-import { current, json, users, wsId } from "../../../lib/server";
+import { baskaHesap, current, json, users, wsId } from "../../../lib/server";
 import { anonimOnerenler, loadDocs, loadProposal, loadState, onerininOdulleri } from "../../../lib/store";
 import { CLOSED, canSee, redactSideRecords, sunulan } from "../../../lib/model";
 import { migrateState } from "../../../lib/migrate";
@@ -8,6 +8,8 @@ import { arsivSayfasi, gorur, kisaKayit, odulSayfasi } from "../../../lib/veri/a
  * GET /api/arsiv?sinir=…&son=tarih|id&ara=…&…   → sınırdan eski kapanmış öneriler, yeniden eskiye, sayfa sayfa. */
 export async function GET(req: Request) {
   const u = await current(req);
+  const baska = baskaHesap(req, u);
+  if (baska) return baska;
   if (!u) return json({ error: "Oturum açın." }, 401);
   if (u.must_change) return json({ error: "Önce şifrenizi değiştirin." }, 403);
   const ws = wsId(req);

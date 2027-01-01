@@ -46,8 +46,9 @@ jobs:
       - name: Derle
         run: pnpm build
       - name: Uygulamayı başlat (yerel D1, vitrin)
+        # Bütün testler tek adresten yeni ziyaretçi açar: canlıdaki "ağ başına saatte 20 alan" sınırı burada girişi 503 yapıyordu.
         run: |
-          nohup pnpm start --port 8799 > /tmp/ivme.log 2>&1 &
+          nohup pnpm start --port 8799 --var IVME_DEMO_SAATLIK_ALAN:1000 > /tmp/ivme.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8799/ >/dev/null && break; sleep 2; done
           curl -sf http://127.0.0.1:8799/ >/dev/null || { tail -50 /tmp/ivme.log; exit 1; }
       - uses: actions/setup-python@v7
@@ -85,6 +86,9 @@ jobs:
       # 1 Ocak 2027: İngilizce arayüzde her seçimli form gerçekten gönderilir, veritabanında Türkçe kod durduğu okunur.
       - name: İngilizce arayüzde formlar kaydediyor (kurum alanı)
         run: python tests/ekran/ingilizce_form_testi.py
+      # 1 Ocak 2027: kayıt sürerken basılan "Uygula" kaybolmaz; başka sekmede hesap değişince öneri yeni kişinin adına açılmaz.
+      - name: Kayıt kaybolmaz, yanlış kişiye yazılmaz (kurum alanı)
+        run: python tests/ekran/kayit_kaybi_testi.py
       # İngilizce demo (ivme-en) ayrı derleme ve ayrı örnek veridir; Türkçe derlemede ?lang=en yalnız arayüzü çevirir.
       # 23 Aralık 2026: bütün ekranlar ve dosyalar İngilizce derlemede taranır, Türkçe kalan metin kırmızıdır.
       - name: İngilizce demoda Türkçe kalmadı (ayrı derleme, bütün ekranlar)

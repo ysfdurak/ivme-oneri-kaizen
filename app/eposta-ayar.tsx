@@ -2,6 +2,7 @@
 // Tanımlar → E-posta bildirimleri → E-posta ayarları (yalnız sistem yöneticisi, vitrin dışında, sunucu ayarı yokken).
 // Microsoft 365 (Graph) ya da web kancası bilgileri buradan girilir; gizli değerler ekrana hiç geri gelmez,
 // boş bırakılırsa kayıtlı olan korunur. Kurallar: lib/kurulum.ts → epostaKaydet. Rehber: docs/ILK_KURULUM.md → 7. adım.
+import { apiIstek } from "../lib/istek";
 import React, { useState } from "react";
 import { Check } from "lucide-react";
 import { Field } from "./field";
@@ -26,7 +27,7 @@ export default function EpostaAyar({ ayar, onSaved, alert }: { ayar: Ayar; onSav
   async function kaydet() {
     setBusy(true);
     try {
-      const r = await fetch("/api/notify", {
+      const r = await apiIstek("/api/notify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "ayar", ...f }),

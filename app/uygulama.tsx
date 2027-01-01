@@ -1,4 +1,5 @@
 "use client";
+import { apiIstek, hesabiTasi } from "../lib/istek";
 import type { IlkGiris } from "../lib/giris-bilgisi";
 import { mergeDelta } from "../lib/delta";
 import { Field } from "./field";
@@ -661,6 +662,10 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     setState(stateRef.current);
   };
   const eskidi = React.useRef(false); // son komut 409 aldı
+  /** Gördüğümüz sürüm → arada başkası yazmadan kendi işlemimizin ürettiği sürüm. Sırada bekleyen ikinci kaydımız, birincisi yüzünden
+   * "başka bir kullanıcı güncelledi" (409) almasın; araya başkası girdiyse eşleme yoktur, sunucu yine durdurur. */
+  const kendiSurumum = React.useRef(new Map<number, number>());
+  const [hesapDegisti, setHesapDegisti] = useState(false);
   const gonderiliyor = React.useRef(false); // düğme ekranda pasifleşmeden gelen ikinci basış da aynı kaydı bir daha açmasın
   // Kullanıcı listesinin parmak izi: sunucu liste değişmediyse listeyi yeniden göndermez.
   const usersVersionRef = React.useRef("");
@@ -676,7 +681,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   };
   async function refresh(force = false) {
     const q = durumSorgusu(force);
-    const r = await fetch("/api/state" + (q ? "?" + q : ""), {
+    const r = await apiIstek("/api/state" + (q ? "?" + q : ""), {
         cache: "no-store",
       }),
       b: any = await r.json();
@@ -744,8 +749,11 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     if (boot) return;
     olc("ekran", !user ? "giris" : detail ? "detay" : page);
   }, [boot, user, page, detail]);
+  // Alt bileşenlerin ilk isteğinden önce: her istek sayfanın hesabını taşır (lib/istek.ts).
+  React.useLayoutEffect(() => hesabiTasi(user?.id || "", setHesapDegisti), [user?.id]);
   useEffect(() => {
     versionRef.current = 0;
+    kendiSurumum.current.clear();
     if (user && !user.mustChange)
       ilkYukle();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız kullanıcı değişince
@@ -893,13 +901,15 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     success?: string | ((b: any) => string),
     surum = version,
   ) {
-    if (gonderiliyor.current) return null;
+    // undefined: başka işlem sürüyor, istek hiç gitmedi. Tanımlar'daki kayıtlar bunu görüp sırasını bekler (app/otomatik-kayit.tsx).
+    if (gonderiliyor.current) return undefined;
     gonderiliyor.current = true;
     eskidi.current = false;
     setBusy(true);
     setError("");
+    while (kendiSurumum.current.has(surum)) surum = kendiSurumum.current.get(surum)!;
     try {
-      const r = await fetch("/api/command", {
+      const r = await apiIstek("/api/command", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           // yenile: değişen kayıtlar aynı yanıtta gelir; kaydetmenin ardından ikinci istek beklenmez (kör test, 29 Aralık 2026).
@@ -913,6 +923,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         }
         throw Error(b.error);
       }
+      if (b.version === surum + 1) kendiSurumum.current.set(surum, b.version);
       // Ölçüm: yalnızca işlemin adı (ör. "islem:create"); içeriği gönderilmez.
       if (typeof data?.action === "string") olc("olay", "islem:" + data.action);
       if (b.durum) durumIsle(b.durum);
@@ -1181,7 +1192,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   useEffect(() => {
     if (!ayrintiEksik) return;
     let canli = true;
-    fetch("/api/arsiv?id=" + encodeURIComponent(detail!), { cache: "no-store" })
+    apiIstek("/api/arsiv?id=" + encodeURIComponent(detail!), { cache: "no-store" })
       .then(async (r) => {
         const b: any = await r.json();
         if (!r.ok) throw Error(b.error);
@@ -1853,6 +1864,17 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
             <Avatar name={user.name} small />
           </div>
         </header>
+        {hesapDegisti && (
+          <div className="warning" role="alert">
+            <AlertCircle size={18} />
+            <span>
+              Bu tarayıcıda başka bir hesapla giriş yapıldı. Bu sekmede kayıt yapılamaz; yazdığın bir şey varsa kopyala, sonra sayfayı yenile.{" "}
+              <button type="button" className="text-button" onClick={() => window.location.reload()}>
+                Sayfayı yenile
+              </button>
+            </span>
+          </div>
+        )}
         {!state ? (
           <div className="loading">
             {ilkHata || error ? (
@@ -4210,7 +4232,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 rewards={state.rewards || []}
                 eskiler={arsiv?.oduller}
                 getir={async (durum, son, adet) => {
-                  const r = await fetch(
+                  const r = await apiIstek(
                     "/api/arsiv?" + new URLSearchParams({ odul: durum, adet: String(adet), ...(son ? { son: son.created + "|" + son.id } : {}) }),
                     { cache: "no-store" },
                   );
@@ -7855,7 +7877,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
       let done = 0;
       try {
         for (const id of selected) {
-          const r = await fetch("/api/command", {
+          const r = await apiIstek("/api/command", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({

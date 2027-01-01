@@ -1,4 +1,5 @@
 "use client";
+import { apiIstek } from "../lib/istek";
 import { excelIndir } from "./excel-indir";
 import { getLocale, translate, untranslate } from "../lib/i18n";
 import { metinDosyasiOku, metniTabloyaCevir, TabloHatasi } from "../lib/metin-dosyasi";
@@ -176,7 +177,7 @@ export default function UserImport({
     setErrors([]);
     setRehberBilgi("");
     try {
-      const r = await fetch("/api/rehber", {
+      const r = await apiIstek("/api/rehber", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ departman: rehberDept }),
@@ -231,7 +232,7 @@ export default function UserImport({
     setError("");
     setErrors([]);
     try {
-      const r = await fetch("/api/command", {
+      const r = await apiIstek("/api/command", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "importUsers", rows: list, dryRun, addDepts, confirmRoles: rolOnay }),

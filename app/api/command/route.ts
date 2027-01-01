@@ -1,5 +1,6 @@
 import { durumYaniti } from "../state/route";
 import {
+  baskaHesap,
   db,
   json,
   oturum,
@@ -54,6 +55,8 @@ export async function POST(req: Request) {
     if (!sameOrigin(req)) return json({ error: "Geçersiz istek." }, 403);
     const on = await oturum(req);
     const { u, ws } = on;
+    const baska = baskaHesap(req, u);
+    if (baska) return baska;
     if (!u) return json({ error: "Oturum açın." }, 401);
     if (u.must_change) return json({ error: "Şifrenizi değiştirin." }, 403);
     const raw = await req.text();

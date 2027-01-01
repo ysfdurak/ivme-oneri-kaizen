@@ -1,4 +1,5 @@
 "use client";
+import { apiIstek } from "../lib/istek";
 import { getLocale, translate, untranslate, gunYaz, anYaz } from "../lib/i18n";
 import { metinDosyasiOku, metniTabloyaCevir, TabloHatasi } from "../lib/metin-dosyasi";
 // Eski sistemden toplu öneri aktarımı (yalnız yönetici, Tanımlar sayfası).
@@ -157,7 +158,7 @@ export default function ProposalImport({
     setBusy(true);
     reset();
     try {
-      const r = await fetch("/api/command", {
+      const r = await apiIstek("/api/command", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "importProposals", rows: list, dryRun, lang: getLocale() }),

@@ -6,7 +6,19 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { Check, LoaderCircle, RotateCcw } from "lucide-react";
 import { kayittanSonra, ucluBirlestir } from "@/lib/pencere";
 
+/** Kaydedilirse yanıt, reddedilirse null, başka işlem sürdüğü için hiç gönderilmediyse undefined döner. */
 type Kaydet<T> = (deger: T) => Promise<any>;
+/** Başka işlem sürerken basılan "Uygula" ya da biten düzenleme sessizce düşmez, sırasını bekler (en çok 30 sn; 1 Ocak 2027: yavaş
+ * bağlantıda otomatik kayıt sürerken basılan "Uygula" hiç gitmiyordu). tazele: yeniden göndermeden önce eldeki güncellenir. */
+async function siradaKaydet(gonder: () => Promise<any>, tazele: () => void) {
+  let ok = await gonder();
+  for (let i = 0; ok === undefined && i < 200; i++) {
+    await new Promise((r) => setTimeout(r, 150));
+    tazele();
+    ok = await gonder();
+  }
+  return ok;
+}
 const js = (x: unknown) => JSON.stringify(x);
 /** İşlem yanıtı işlendi ama ekran henüz çizilmemiş olabilir: kayıt değişene kadar (en çok yarım saniye) beklenir. */
 const kayitGelsin = async (degisti: () => boolean) => {
@@ -64,23 +76,27 @@ export function useOtomatikKayit<T>(kayitli: T, gecerli: (x: T) => boolean, kayd
 
   const dene = useCallback(async (): Promise<void> => {
     let d = son.current.deger;
-    const { kayitli: k, gecerli: g, kaydet: yaz } = son.current;
+    const { kayitli: k, gecerli: g } = son.current;
     let once = k;
     if (calisiyor.current || js(d) === js(k) || js(d) === giden.current || !g(d)) return;
     calisiyor.current = true;
     giden.current = js(d);
     setDurum("suruyor");
-    let ok = await yaz(d);
-    // Başka bir işlem sürüyorsa komut boş döner; kısa süre sonra bir kez daha denenir.
-    if (!ok) {
-      await new Promise((r) => setTimeout(r, 1500));
-      // Beklerken sunucudaki kayıt geldiyse eldeki onunla birleşmiştir: eski liste değil birleşmiş hâli gider.
+    // Beklerken sunucudaki kayıt geldiyse eldeki onunla birleşir: eski liste değil birleşmiş hâli gider.
+    const tazele = () => {
       giden.current = null;
       if (js(son.current.kayitli) !== temel.current) birlestir();
       if (son.current.gecerli(son.current.deger)) d = son.current.deger;
       giden.current = js(d);
       once = son.current.kayitli;
-      ok = await son.current.kaydet(d);
+    };
+    const yolla = () => siradaKaydet(() => son.current.kaydet(d), tazele);
+    let ok = await yolla();
+    // Sunucu reddettiyse (ör. 409, liste yenilendi) kısa süre sonra bir kez daha denenir.
+    if (!ok) {
+      await new Promise((r) => setTimeout(r, 1500));
+      tazele();
+      ok = await yolla();
     }
     if (!ok) {
       giden.current = null;
@@ -89,6 +105,8 @@ export function useOtomatikKayit<T>(kayitli: T, gecerli: (x: T) => boolean, kayd
       giden.current = js(son.current.deger); // kişi değiştirene ya da "Yeniden dene"ye basana kadar tekrar gitmez
       return setDurum("hata");
     }
+    // Sunucu kaydı tamamlayabilir (yeni kampanyaya kimlik verir). Yeni kayıt çizilmeden karşılaştırılırsa ekrana eski kayıt dönüyor,
+    // o da "değişiklik" sayılıp yeniden gidiyordu: aynı kampanya durmadan kaydediliyordu (1 Ocak 2027).
     await kayitGelsin(() => js(son.current.kayitli) !== temel.current);
     const sonuc = kayittanSonra<T>(d, son.current.deger, son.current.kayitli);
     son.current.deger = sonuc;
@@ -195,9 +213,9 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
   const [onceki, setOnceki] = useState<{ once: T; sonra: T } | null>(null);
   const [suruyor, setSuruyor] = useState(false);
   const temel = useRef(kayitliJs);
-  const son = useRef({ deger, kayitli });
+  const son = useRef({ deger, kayitli, kaydet });
   useLayoutEffect(() => {
-    son.current = { deger, kayitli };
+    son.current = { deger, kayitli, kaydet };
   });
   const gidiyor = useRef(false);
   /** Sunucudaki yeni kaydı taslağa işler. eldeki: kaydımız kabul edildi, gönderirken elde olan; yoksa kaydı başkası değiştirmiştir ve
@@ -230,9 +248,23 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
   }, [degisti]);
   const gonder = async (x: T, geri: T | null) => {
     setSuruyor(true);
+    const uygula = js(x) === js(son.current.deger); // geri almada gönderilen, elde olandan farklıdır
+    let taban = js(son.current.kayitli),
+      eldeki = x;
     gidiyor.current = true;
-    const eldeki = son.current.deger; // geri almada gönderilenden farklıdır
-    const ok = await kaydet(x);
+    const ok = await siradaKaydet(
+      () => {
+        eldeki = uygula ? x : son.current.deger;
+        return son.current.kaydet(x);
+      },
+      () => {
+        // Beklerken başkasının kaydı geldiyse gönderilecek olan da taslak da onunla birleşir; eski hâli gidip onu silmesin.
+        if (js(son.current.kayitli) !== temel.current) isle();
+        const k = js(son.current.kayitli);
+        if (k !== taban) x = ucluBirlestir<T>(JSON.parse(taban), x, son.current.kayitli).deger;
+        taban = k;
+      },
+    );
     if (ok) {
       TASLAKLAR.delete(anahtar); // bu arada başka ekrana geçildiyse dönünce eski taslak gelmesin
       await kayitGelsin(() => js(son.current.kayitli) !== temel.current);

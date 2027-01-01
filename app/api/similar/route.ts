@@ -1,4 +1,4 @@
-import { current, db, json, users, sameOrigin, wsId } from "../../../lib/server";
+import { baskaHesap, current, db, json, users, sameOrigin, wsId } from "../../../lib/server";
 import { loadState } from "../../../lib/store";
 import { dizinGerek, dizindenBul, dizinle } from "../../../lib/veri/benzer-dizin";
 import { STAGES, canSee } from "../../../lib/model";
@@ -16,6 +16,8 @@ const kisalt = (t: string) => {
 };
 async function run(req: Request, input: any) {
   const u = await current(req);
+  const baska = baskaHesap(req, u);
+  if (baska) return baska;
   if (!u) return json({ error: "Oturum açın." }, 401);
   if (u.must_change) return json({ error: "Önce şifrenizi değiştirin." }, 403);
   const ws = wsId(req);
