@@ -221,14 +221,14 @@ export default function DefinitionsPage({
     ...listeFarki("Direktörlük", kayitliOrg.divisions, org.divisions, (x) => x.name, (x) => x.group || "bağlı değil"),
     ...listeFarki("Genel müdürlük", kayitliOrg.groups, org.groups, (x) => x, () => ""),
   ];
-  const lok = useOtomatikKayit<string[]>(state.settings?.locations || [], () => true, (x) =>
+  const lok = useOtomatikKayit<string[]>("lokasyon", state.settings?.locations || [], () => true, (x) =>
     command({ action: "defineLocations", locations: x }, false, ""),
   );
   const locations = lok.deger;
   const [newLocation, setNewLocation] = useState("");
   const [lokUyari, setLokUyari] = useState("");
   // Satır satır tutulur: iki sekmede eklenen gruplar birleşsin (tek metinken ötekinin satırı siliniyordu).
-  const { deger: esanlam, setDeger: setEsanlam, kap: esKap, cubuk: esCubuk } = useOtomatikKayit<string[]>((state.settings?.synonyms || []).map((x: string[]) => x.join(", ")), () => true, (x) =>
+  const { deger: esanlam, setDeger: setEsanlam, kap: esKap, cubuk: esCubuk } = useOtomatikKayit<string[]>("esanlam", (state.settings?.synonyms || []).map((x: string[]) => x.join(", ")), () => true, (x) =>
     command(
       {
         action: "defineSynonyms",

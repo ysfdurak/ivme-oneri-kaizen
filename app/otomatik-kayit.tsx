@@ -22,12 +22,39 @@ const yaziyor = (kap: HTMLElement | null) => {
   return !!e && !!kap?.contains(e) && (e.tagName === "TEXTAREA" || (e.tagName === "INPUT" && !["checkbox", "radio", "button"].includes(e.type)));
 };
 
-export function useOtomatikKayit<T>(kayitli: T, gecerli: (x: T) => boolean, kaydet: Kaydet<T>) {
-  const [deger, setDeger] = useState<T>(kayitli);
-  const [durum, setDurum] = useState<"" | "suruyor" | "tamam" | "hata">("");
+/** Tanımlar'dan çıkıldığında kaydedilmemiş olanlar: dönünce ekranda durur ve kaydedilmediği yazar; sessizce yeniden gönderilmez, kişi
+ * karar verir (1 Ocak 2027: kaydı başarısız olan madde ekrandan çıkınca kayboluyordu). yolda: çıkarken süren kaydın sonucu. */
+type Bekleyen = { temel: string; deger: unknown; yolda: Promise<Sonuc> | null; devralindi?: boolean };
+type Sonuc = { ok: boolean; giden: unknown; once: unknown };
+const BEKLEYENLER = new Map<string, Bekleyen>();
+/** Uygulanmamış taslaklar: başka ekrana gidip dönünce kaybolmaz (sayfa yenilenene kadar). */
+const TASLAKLAR = new Map<string, { temel: string; deger: unknown }>();
+// Tanımlar açık değilken de sekme kapanırsa uyarılır.
+if (typeof window !== "undefined")
+  window.addEventListener("beforeunload", (e) => {
+    if (BEKLEYENLER.size || TASLAKLAR.size) e.preventDefault();
+  });
+let sonHesap = "";
+/** Aynı sekmede başka kişi girince öncekinin kaydedilmemiş yazdıkları ona gösterilmez. */
+export function taslaklarinHesabi(kimlik: string) {
+  if (kimlik && sonHesap && kimlik !== sonHesap) {
+    BEKLEYENLER.clear();
+    TASLAKLAR.clear();
+  }
+  if (kimlik) sonHesap = kimlik;
+}
+
+export function useOtomatikKayit<T>(anahtar: string, kayitli: T, gecerli: (x: T) => boolean, kaydet: Kaydet<T>) {
+  const [sakli] = useState(() => {
+    const b = BEKLEYENLER.get(anahtar);
+    if (!b) return null;
+    return b.yolda ? { b, temel: b.temel, deger: b.deger as T, cakisma: 0 } : { b, temel: js(kayitli), ...kayitGeldi<T>(JSON.parse(b.temel), b.deger as T, kayitli) };
+  });
+  const [deger, setDeger] = useState<T>(sakli ? sakli.deger : kayitli);
+  const [durum, setDurum] = useState<"" | "suruyor" | "tamam" | "hata">(sakli ? (sakli.b.yolda ? "suruyor" : "hata") : "");
   /** Geri alınacak kayıt: kaydımızdan önceki ve sonraki hâl. Geri al yalnız bu farkı ters çevirir; arada başkasının eklediği kalır. */
   const [onceki, setOnceki] = useState<{ once: T; sonra: T } | null>(null);
-  const [cakisti, setCakisti] = useState(false);
+  const [cakisti, setCakisti] = useState(!!sakli?.cakisma);
   const [kapEl, kap] = useState<HTMLElement | null>(null);
   // Son hâller ref'te durur: zamanlayıcı ve ekrandan çıkış eski çizimin değerini kaydetmesin.
   const son = useRef({ deger, kayitli, gecerli, kaydet });
@@ -35,11 +62,15 @@ export function useOtomatikKayit<T>(kayitli: T, gecerli: (x: T) => boolean, kayd
     son.current = { deger, kayitli, gecerli, kaydet };
   });
   /** Sunucuya giden değer: kimliği orada verilen yeni madde ya da düzeltilen boşluk yüzünden kayıt sonsuza dek "farklı" görünmesin. */
-  const giden = useRef<string | null>(null);
-  const calisiyor = useRef(false);
+  const giden = useRef<string | null>(sakli ? js(sakli.deger) : null);
+  const calisiyor = useRef(!!sakli?.b.yolda);
+  /** Süren kaydın sonucu; ekrandan çıkılırsa dönen ekran bunu bekler. */
+  const yolda = useRef<Promise<Sonuc> | null>(null);
+  /** Ekrandan çıkıldı: kayıt artık yenilenmez, sonuç BEKLEYENLER'e işlenir. */
+  const cikti = useRef<Bekleyen | null>(null);
   const yeniden = useRef<() => void>(() => {});
   const kayitliJs = js(kayitli);
-  const temel = useRef(kayitliJs);
+  const temel = useRef(sakli ? sakli.temel : kayitliJs);
 
   const birlestir = useCallback(() => {
     const { deger: d, kayitli: k } = son.current;
@@ -59,7 +90,47 @@ export function useOtomatikKayit<T>(kayitli: T, gecerli: (x: T) => boolean, kayd
     birlestir();
   }, [kayitliJs, birlestir]);
 
-  const dene = useCallback(async (): Promise<void> => {
+  /** Kaydın sonucunu ekrana işler. */
+  const bitir = useCallback(
+    async ({ ok, giden: gonderilen, once }: Sonuc) => {
+      const c = cikti.current;
+      if (c) {
+        calisiyor.current = false;
+        c.yolda = null;
+        if (!ok || c.devralindi) return; // başarısız: BEKLEYENLER'de durur · devralındı: dönen ekran işler
+        // Sunucu gönderileni kabul etti; bu ekran artık yenilenmediği için kayıtlı hâl odur. Sonradan yazılan varsa o da gider.
+        c.temel = temel.current = js(gonderilen);
+        son.current.kayitli = gonderilen as T;
+        giden.current = null;
+        if (js(son.current.deger) === c.temel) return void (BEKLEYENLER.get(anahtar) === c && BEKLEYENLER.delete(anahtar));
+        yeniden.current();
+        c.yolda = yolda.current;
+        return;
+      }
+      if (!ok) {
+        giden.current = null;
+        if (js(son.current.kayitli) !== temel.current) birlestir();
+        calisiyor.current = false;
+        giden.current = js(son.current.deger); // kişi değiştirene ya da "Yeniden dene"ye basana kadar tekrar gitmez
+        return setDurum("hata");
+      }
+      // Sunucu kaydı tamamlayabilir (yeni kampanyaya kimlik verir). Yeni kayıt çizilmeden karşılaştırılırsa ekrana eski kayıt dönüyor,
+      // o da "değişiklik" sayılıp yeniden gidiyordu: aynı kampanya durmadan kaydediliyordu (1 Ocak 2027).
+      await kayitGelsin(() => js(son.current.kayitli) !== temel.current);
+      const sonuc = kayittanSonra<T>(gonderilen as T, son.current.deger, son.current.kayitli);
+      son.current.deger = sonuc;
+      setDeger(sonuc);
+      temel.current = js(son.current.kayitli);
+      giden.current = null;
+      calisiyor.current = false;
+      setOnceki({ once: once as T, sonra: son.current.kayitli });
+      setDurum("tamam");
+      if (js(sonuc) !== temel.current) setTimeout(() => yeniden.current(), 0);
+    },
+    [anahtar, birlestir],
+  );
+
+  const dene = useCallback((): void => {
     if (!calisiyor.current && js(son.current.kayitli) !== temel.current) birlestir();
     let d = son.current.deger;
     const { kayitli: k, gecerli: g } = son.current;
@@ -80,32 +151,19 @@ export function useOtomatikKayit<T>(kayitli: T, gecerli: (x: T) => boolean, kayd
       return true;
     };
     const yolla = () => siradaKaydet(() => son.current.kaydet(d), hazir);
-    let ok = await yolla();
-    // Sunucu reddettiyse (ör. 409, liste yenilendi) kısa süre sonra bir kez daha denenir.
-    if (!ok) {
-      await new Promise((r) => setTimeout(r, 1500));
-      ok = hazir() ? await yolla() : null;
-    }
-    if (!ok) {
-      giden.current = null;
-      if (js(son.current.kayitli) !== temel.current) birlestir();
-      calisiyor.current = false;
-      giden.current = js(son.current.deger); // kişi değiştirene ya da "Yeniden dene"ye basana kadar tekrar gitmez
-      return setDurum("hata");
-    }
-    // Sunucu kaydı tamamlayabilir (yeni kampanyaya kimlik verir). Yeni kayıt çizilmeden karşılaştırılırsa ekrana eski kayıt dönüyor,
-    // o da "değişiklik" sayılıp yeniden gidiyordu: aynı kampanya durmadan kaydediliyordu (1 Ocak 2027).
-    await kayitGelsin(() => js(son.current.kayitli) !== temel.current);
-    const sonuc = kayittanSonra<T>(d, son.current.deger, son.current.kayitli);
-    son.current.deger = sonuc;
-    setDeger(sonuc);
-    temel.current = js(son.current.kayitli);
-    giden.current = null;
-    calisiyor.current = false;
-    setOnceki({ once, sonra: son.current.kayitli });
-    setDurum("tamam");
-    if (js(sonuc) !== temel.current) setTimeout(() => yeniden.current(), 0);
-  }, [birlestir]);
+    const calis = async (): Promise<Sonuc> => {
+      let ok = await yolla();
+      // Sunucu reddettiyse (ör. 409, liste yenilendi) kısa süre sonra bir kez daha denenir.
+      if (!ok) {
+        await new Promise((r) => setTimeout(r, 1500));
+        ok = hazir() ? await yolla() : null;
+      }
+      return { ok: !!ok, giden: d, once };
+    };
+    const is = calis();
+    yolda.current = is;
+    void is.then(bitir);
+  }, [birlestir, bitir]);
 
   useEffect(() => {
     yeniden.current = dene;
@@ -122,8 +180,24 @@ export function useOtomatikKayit<T>(kayitli: T, gecerli: (x: T) => boolean, kayd
     t = setTimeout(bak, 500);
     return () => clearTimeout(t);
   }, [degerJs, dene, kapEl]);
-  // Ekrandan çıkınca bekleyen değişiklik kaybolmaz.
-  useEffect(() => () => void dene(), [dene]);
+  // Ekrandan çıkınca bekleyen değişiklik kaybolmaz: gönderilir, gönderilemeyen dönünceye kadar saklanır.
+  useEffect(() => {
+    const b = BEKLEYENLER.get(anahtar);
+    if (b) {
+      b.devralindi = true;
+      BEKLEYENLER.delete(anahtar);
+      yolda.current = b.yolda;
+      void b.yolda?.then(bitir);
+    }
+    return () => {
+      dene();
+      const { deger: d, kayitli: k } = son.current;
+      if (!calisiyor.current && js(d) === js(k)) return;
+      cikti.current = { temel: temel.current, deger: d, yolda: calisiyor.current ? yolda.current : null };
+      BEKLEYENLER.set(anahtar, cikti.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- ekrana gelince ve ekrandan çıkınca bir kez
+  }, []);
   useEffect(() => {
     const uyar = (e: BeforeUnloadEvent) => {
       if (js(son.current.deger) !== js(son.current.kayitli) && son.current.gecerli(son.current.deger)) e.preventDefault();
@@ -135,7 +209,7 @@ export function useOtomatikKayit<T>(kayitli: T, gecerli: (x: T) => boolean, kayd
   const bekliyor = degerJs !== kayitliJs;
   const cubuk = (
     <KayitDurumu
-      durum={bekliyor && !gecerli(deger) ? "eksik" : bekliyor && durum !== "suruyor" && durum !== "hata" ? "bekliyor" : durum}
+      durum={bekliyor && !gecerli(deger) ? "eksik" : bekliyor && durum !== "suruyor" && durum !== "hata" ? "bekliyor" : !bekliyor && durum === "hata" ? "" : durum}
       geriAl={
         onceki !== null && !bekliyor && durum === "tamam"
           ? () => {
@@ -190,8 +264,6 @@ function KayitDurumu({ durum, geriAl, yeniden, cakisti }: { durum: string; geriA
   );
 }
 
-/** Uygulanmamış taslaklar: başka ekrana gidip dönünce kaybolmaz (sayfa yenilenene kadar). */
-const TASLAKLAR = new Map<string, { temel: string; deger: unknown }>();
 export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
   const kayitliJs = js(kayitli);
   const [deger, yaz] = useState<T>(() => {

@@ -306,6 +306,102 @@ def uc_sekme(adres, t):
         s.close()
 
 
+def ekrandan_cikan_kayit(adres, t):
+    """Kaydı başarısız olan ya da yarım kalan madde, Tanımlar'dan çıkıp dönünce durur; kişi karar vermeden gönderilmez."""
+    b = t.new_page()
+    b.goto(adres + "/")
+    gir(b, "admin")
+    s = t.new_page()
+    s.goto(adres + "/")
+    lok = lambda: api(b, "/api/state")["b"]["state"]["settings"]["locations"]
+    giden, tutulan, kip = [], [], ["500"]
+
+    def yol(r):
+        giden.append(r.request.post_data_json)
+        if kip[0] == "500":
+            r.fulfill(status=500, json={"error": "deneme 500"})
+        elif kip[0] == "tut":
+            tutulan.append(r)
+        else:
+            r.continue_()
+
+    s.route("**/api/command", yol)
+    tanim_ac(s)
+    k = s.locator("#tanim-lokasyonlar")
+    git = lambda ad: s.evaluate("id => document.querySelector(`[data-ekran=${id}]`).click()", ad)
+    yeniden = k.get_by_role("button", name="Yeniden dene")
+    kapanma = lambda: s.evaluate("() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; }")
+
+    def cik():
+        git("overview")
+        k.wait_for(state="detached")
+
+    def don():
+        git("definitions")
+        k.wait_for(state="attached")
+
+    # 1) İki deneme de başarısız, sonra çıkıldı; bu arada başkası da ekledi
+    lokasyon_ekle(s, "Çıkan rampa")
+    bekle(s, lambda: yeniden.count())
+    n = len(giden)
+    cik()
+    denetle(kapanma(), "başka ekrandayken de sekme kapanışında uyarır")
+    komut(b, lambda a: {"action": "defineLocations", "locations": [*a["locations"], "Onun çıkan rampası"]})
+    s.evaluate("() => window.dispatchEvent(new Event('focus'))")
+    s.wait_for_timeout(2500)
+    don()
+    denetle("Çıkan rampa" in k.inner_text() and "Onun çıkan rampası" in k.inner_text(), "kaydedilemeyen madde dönünce durur, ötekinin eklediği de görünür", k.inner_text()[:300])
+    denetle(yeniden.count() == 1, "kaydedilmediği yazar", k.inner_text()[:300])
+    s.wait_for_timeout(1500)
+    denetle(len(giden) == n, "sessizce yeniden gönderilmez", len(giden) - n)
+    kip[0] = "geç"
+    if yeniden.count():
+        yeniden.click()
+    denetle(bekle(s, lambda: {"Çıkan rampa", "Onun çıkan rampası"} <= set(lok())), '"Yeniden dene" ikisini de kaydeder', lok())
+    denetle(bekle(s, lambda: yeniden.count() == 0) and not kapanma(), "kaydedilince uyarı kalmaz")
+
+    # 2) Kayıt sürerken çıkıldı, sonra başarısız oldu
+    kip[0] = "tut"
+    lokasyon_ekle(s, "Yarım rampa")
+    bekle(s, lambda: tutulan)
+    cik()
+    kip[0] = "500"
+    tutulan.pop().fulfill(status=500, json={"error": "deneme 500"})
+    s.wait_for_timeout(2500)
+    don()
+    denetle("Yarım rampa" in k.inner_text() and yeniden.count() == 1, "çıkarken süren kayıt başarısız olunca da dönünce durur", k.inner_text()[:300])
+    kip[0] = "geç"
+    if yeniden.count():
+        yeniden.click()
+    bekle(s, lambda: "Yarım rampa" in lok())
+
+    # 3) Kayıt sürerken bir madde daha yazılıp çıkıldı
+    kip[0] = "tut"
+    lokasyon_ekle(s, "Birinci ek")
+    bekle(s, lambda: tutulan)
+    lokasyon_ekle(s, "İkinci ek")
+    cik()
+    kip[0] = "geç"
+    tutulan.pop().continue_()
+    denetle(bekle(s, lambda: "İkinci ek" in lok()) and "Birinci ek" in lok(), "süren kayıttan sonra yazılan, kaydedileni silmez", lok())
+    denetle(bekle(s, lambda: not kapanma()), "arkada kaydedilince uyarı kalmaz")
+
+    # 4) Kayıt sürerken çıkılıp dönüldü
+    don()
+    kip[0] = "tut"
+    lokasyon_ekle(s, "Dönüşte ek")
+    bekle(s, lambda: tutulan)
+    n = len(giden)
+    cik()
+    don()
+    denetle("Dönüşte ek" in k.inner_text() and not yeniden.count(), "süren kayıt dönünce görünür, hata denmez", k.inner_text()[:300])
+    kip[0] = "geç"
+    tutulan.pop().continue_()
+    denetle(bekle(s, lambda: "Kaydedildi" in k.inner_text()) and lok().count("Dönüşte ek") == 1 and len(giden) == n, "bir kez kaydedilir", (lok(), len(giden) - n))
+    s.close()
+    b.close()
+
+
 def kayit_409(adres, t):
     basarisiz_kayit(adres, t, "409")
 
@@ -360,7 +456,7 @@ if __name__ == "__main__":
     try:
         with Sunucu(veri, p.kapi, 1500), sync_playwright() as pw:
             t = pw.chromium.launch(args=["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost"])
-            for dene in (sirada_kayit, bekleyen_ustune_yazmaz, ekrandan_cikinca, yalanci_cakisma, bekleyen_liste, kayit_409, kayit_500, kayit_ag, uc_sekme, hesap_degisimi):
+            for dene in (sirada_kayit, bekleyen_ustune_yazmaz, ekrandan_cikinca, yalanci_cakisma, bekleyen_liste, kayit_409, kayit_500, kayit_ag, uc_sekme, ekrandan_cikan_kayit, hesap_degisimi):
                 c = t.new_context(viewport={"width": 1366, "height": 900}, locale="tr-TR")
                 c.set_default_timeout(20_000)
                 try:

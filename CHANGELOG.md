@@ -36,6 +36,7 @@ Versions follow `MAJOR.MINOR.PATCH`. Every version is published on GitHub Releas
 - **Eski sekmeden kaydedilen kullanıcı formu başkasının değişikliğini silmez:** pasife alınan kişi yeniden aktif olmaz; rolü, yöneticisi ve e-postası eskiye dönmez. İki kişi aynı alanı değiştirdiyse ikincisi uyarı alır, yazdığı ekranda kalır. Direktörlük ayrı alan olarak karşılaştırılır. / A user form left open in another tab no longer undoes someone else's changes; conflicting edits are reported.
 - **Görünmeyen karakterle boş bırakma:** gerekçe, başlık, yorum gibi zorunlu alanlar yalnız ekranda görünmeyen karakterlerle (sıfır genişlikli boşluk) doldurulamaz. / Required fields can no longer be filled with invisible characters only.
 - **API:** gövdesi boş (`null`) istek bütün uçlarda 400 ile reddedilir; e-posta ayarı ve kayıtlı rapor uçları sunucu hatası veriyordu. / Requests with a `null` body return 400 instead of a server error.
+- **Kaydedilemeyen madde Tanımlar'dan çıkınca kaybolmaz:** dönünce ekranda durur, kaydedilmediği yazar; "Yeniden dene"ye basılmadan gönderilmez. Sekme kapatılırken, başka ekrandayken de uyarılır. Kayıt sürerken bir madde daha yazıp çıkmak ilk maddeyi silmez. / An item that could not be saved stays in Settings after you leave and return, marked as not saved.
 
 ## [2.7.0] - 2026-12-30
 
