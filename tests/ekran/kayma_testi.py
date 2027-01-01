@@ -74,6 +74,23 @@ with sync_playwright() as p:
         print("Hazır giriş ekranında rol düğmesi çalışmadı")
         hata += 1
     b.close()
+    # 3b) Betik gelmeden basılan rol kaybolmaz: betikler tutulur, basılır, bırakılır; ikinci basış gerekmeden girilir
+    b = t.new_context(viewport={"width": 412, "height": 823}, is_mobile=True, has_touch=True)
+    s, tutulan = b.new_page(), []
+    s.route(DIS, lambda r: r.abort())
+    s.route("**/*.js", lambda r: tutulan.append(r))
+    s.goto(adres + "/", wait_until="commit")
+    s.locator(".showcase-roles button").nth(1).click()
+    s.wait_for_timeout(500)
+    s.unroute("**/*.js")
+    for r in tutulan:
+        r.continue_()
+    try:
+        s.wait_for_selector(".login-wrap", state="detached", timeout=30_000)
+    except Exception:
+        print(f"Betik gelmeden basılan rol düğmesi kayboldu ({len(tutulan)} betik tutuldu)")
+        hata += 1
+    b.close()
     # 4) IVM-06: 1280 pikselde öneri listesi yana kaymadan "kimde kaldı"yı gösterir; telefonda Durum panosunda sayılar süzgeçten önce
     for dil in ("tr", "en"):
         b = t.new_context(viewport={"width": 1280, "height": 900})
