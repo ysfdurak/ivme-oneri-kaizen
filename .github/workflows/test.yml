@@ -65,6 +65,13 @@ jobs:
       # Kör test kararları (29 Aralık 2026): öneriden puana bütün akış, Tanımlar'da otomatik kayıt, bölüm havuzu, Excel dosyaları.
       - name: Kör test kararları ekrandan (masaüstü ve telefon)
         run: python tests/ekran/kararlar_testi.py http://127.0.0.1:8799
+      # 1 Ocak 2027: açık pencere, Tanımlar listesi ve yeni öneri taslağı öteki sekmede yazılanı geri almaz.
+      - name: Aynı kayıt iki sekmede
+        run: python tests/ekran/iki_sekme_testi.py http://127.0.0.1:8799
+      - name: Öneri taslağı kaybolmaz (yenileme, çökme, iki ve çoğaltılmış sekme)
+        run: python tests/ekran/taslak_testi.py http://127.0.0.1:8799
+      - name: Tanımlar tek sekmede bir kez yazılır
+        run: python tests/ekran/tanimlar_testi.py http://127.0.0.1:8799
       # Rol × ekran (25 Aralık 2026): her rol menüsündeki her ekranı açar; okuma istekleri 401/403/404/5xx almamalı, rolün
       # menüsündeki her öğe tests/yuk/ekranlar.json'da olmalı (Nabız'da PIN'siz şefin Özet'i 403 alıyordu; senaryo yalnız
       # kendi ekranlarına bakar). Kurum kipi (Docker imajı) bu adımda yok: ysfdurak.com araclar/portfoy/kapsam.py eksik listesi.
