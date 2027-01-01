@@ -402,6 +402,64 @@ def ekrandan_cikan_kayit(adres, t):
     b.close()
 
 
+def yaniti_kaybolan(adres, t):
+    """Sunucu yeni satırı yazar, yanıt yolda kaybolur: ekranda tek satır durur, ikinci kez yazılmaz."""
+    b = t.new_page()
+    b.goto(adres + "/")
+    gir(b, "admin")
+    s = t.new_page()
+    s.goto(adres + "/")
+    ayar = lambda: api(b, "/api/state")["b"]["state"]["settings"]
+    kip, yazilan = ["kaybol"], []
+
+    def yol(r):
+        y = r.fetch()
+        if y.status == 200:
+            yazilan.append(r.request.post_data_json["action"])
+        if y.status == 200 and kip[0] == "kaybol":
+            kip[0] = ""
+            return r.abort()
+        r.fulfill(response=y)
+
+    s.route("**/api/command", yol)
+    tanim_ac(s)
+    k = s.locator("#tanim-kampanya")
+    adlar = lambda kap, sinif: kap.locator(sinif).evaluate_all("l => l.map(x => x.value)")
+    once = len(ayar().get("campaigns", []))
+    k.get_by_role("button", name=re.compile("Kampanya ekle")).click()
+    k.locator(".campaign-row").last.locator("input").first.fill("Kaybolan yanıt")
+    s.evaluate("() => document.activeElement.blur()")
+    denetle(bekle(s, lambda: "defineCampaigns" in yazilan), "kampanya sunucuya yazıldı, yanıt kayboldu", yazilan)
+    s.wait_for_timeout(4000)
+    yeniden = k.get_by_role("button", name="Yeniden dene")
+    if yeniden.count():
+        yeniden.click()
+        s.wait_for_timeout(1500)
+    denetle(k.locator(".campaign-row").count() == once + 1, "ekranda tek satır", k.inner_text()[:300])
+    denetle([x["title"] for x in ayar()["campaigns"]].count("Kaybolan yanıt") == 1, "sunucuda tek kampanya", ayar()["campaigns"])
+    denetle(yeniden.count() == 0, "yazılmış kampanyaya kaydedilemedi denmez", k.inner_text()[:300])
+
+    # Adı düzeltilince aynı kampanya değişir
+    k.locator(".campaign-row").last.locator("input").first.fill("Kaybolan yanıt 2")
+    s.evaluate("() => document.activeElement.blur()")
+    denetle(bekle(s, lambda: [x["title"] for x in ayar()["campaigns"]].count("Kaybolan yanıt 2") == 1) and len(ayar()["campaigns"]) == once + 1, "sonradan düzeltilen ad aynı kampanyaya yazılır", ayar()["campaigns"])
+
+    # Kendiliğinden kaydedilen liste: ret nedeni
+    kip[0] = "kaybol"
+    s.evaluate("() => { for (let e = document.getElementById('tanim-ret'); e; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true; }")
+    r = s.locator("#tanim-ret")
+    n = r.locator(".def-items li").count()
+    r.get_by_role("button", name=re.compile("Madde ekle")).click()
+    r.locator(".def-items li").last.locator("input").first.fill("Yanıtı kaybolan neden")
+    s.evaluate("() => document.activeElement.blur()")
+    bekle(s, lambda: "defineList" in yazilan)
+    s.wait_for_timeout(4000)
+    denetle(r.locator(".def-items li").count() == n + 1, "ret nedeni ekranda tek satır", r.inner_text()[:300])
+    denetle([x["name"] for x in ayar()["lists"]["rejectReasons"]].count("Yanıtı kaybolan neden") == 1, "ret nedeni sunucuda bir kez")
+    s.close()
+    b.close()
+
+
 def kayit_409(adres, t):
     basarisiz_kayit(adres, t, "409")
 
@@ -456,7 +514,7 @@ if __name__ == "__main__":
     try:
         with Sunucu(veri, p.kapi, 1500), sync_playwright() as pw:
             t = pw.chromium.launch(args=["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost"])
-            for dene in (sirada_kayit, bekleyen_ustune_yazmaz, ekrandan_cikinca, yalanci_cakisma, bekleyen_liste, kayit_409, kayit_500, kayit_ag, uc_sekme, ekrandan_cikan_kayit, hesap_degisimi):
+            for dene in (sirada_kayit, bekleyen_ustune_yazmaz, ekrandan_cikinca, yalanci_cakisma, bekleyen_liste, kayit_409, kayit_500, kayit_ag, uc_sekme, ekrandan_cikan_kayit, yaniti_kaybolan, hesap_degisimi):
                 c = t.new_context(viewport={"width": 1366, "height": 900}, locale="tr-TR")
                 c.set_default_timeout(20_000)
                 try:

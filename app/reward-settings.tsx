@@ -5,6 +5,7 @@
 // Kayıt puanlamada otomatik oluşur ve ödül sorumlusuna (İK) düşer.
 import React from "react";
 import { UygulaCubugu, listeFarki, useTaslak } from "./otomatik-kayit";
+import { yeniSatirKimligi } from "../lib/gonderim";
 import TutarKutusu from "./tutar-kutusu";
 import { AlertTriangle, Gift, Plus, Trash2 } from "lucide-react";
 import type { State } from "../lib/model";
@@ -264,7 +265,7 @@ export default function RewardSettings({
               rules: [
                 ...rs.rules,
                 {
-                  id: "",
+                  id: yeniSatirKimligi("r"),
                   minScore: 0,
                   minGrade: null,
                   minNet: null,

@@ -383,8 +383,11 @@ export function validateList(
       if (old && old.name !== name)
         renames.push({ from: old.name, to: name, parent });
       const item: ListItem = {
+        // Yeni satırın kimliğini ekran verir (lib/gonderim.ts); vermeyen eski sekmede sunucu üretir.
         id: old
           ? old.id
+          : typeof x.id === "string" && /^m-[0-9a-f]{12}$/.test(x.id)
+          ? x.id
           : slug(name) + "-" + Math.random().toString(36).slice(2, 6),
         name,
         active: x.active !== false,

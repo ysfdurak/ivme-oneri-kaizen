@@ -326,13 +326,16 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
       eldeki = uygula ? x : son.current.deger;
       return son.current.kaydet(x);
     }, ayni);
-    if (!ok && !ayni()) setSorun("degisti");
-    else if (ok === undefined) setSorun("mesgul");
     if (ok) {
       TASLAKLAR.delete(anahtar); // bu arada başka ekrana geçildiyse dönünce eski taslak gelmesin
       await kayitGelsin(() => js(son.current.kayitli) !== temel.current);
       isle(eldeki);
-    } else if (js(son.current.kayitli) !== temel.current) isle();
+    } else {
+      if (js(son.current.kayitli) !== temel.current) isle();
+      // Gelen kayıt yazılanın aynısıysa kaydımız yazılmış, yanıtı kaybolmuştur.
+      if (!ayni()) setSorun(uygula && js(son.current.deger) === js(son.current.kayitli) ? "" : "degisti");
+      else if (ok === undefined) setSorun("mesgul");
+    }
     gidiyor.current = false;
     setSuruyor(false);
     if (ok) setOnceki(geri === null ? null : { once: geri, sonra: son.current.kayitli });

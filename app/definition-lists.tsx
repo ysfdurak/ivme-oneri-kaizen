@@ -3,6 +3,7 @@ import { gunYaz, t, translate } from "../lib/i18n";
 // Tanımlar: öneri sınıfları (alt sınıflarıyla), ret ve uygulanamama nedenleri, kazanç türleri,
 // puanlama kriterleri ve aşama hedef süreleri. Kurallar lib/definitions.ts içinde; burası yalnız düzenleme ekranı.
 import React, { useMemo, useState } from "react";
+import { yeniSatirKimligi } from "../lib/gonderim";
 import { UygulaCubugu, listeFarki, useOtomatikKayit, useTaslak } from "./otomatik-kayit";
 import {
   AlertTriangle,
@@ -174,6 +175,7 @@ export function ListSettings({
   );
   const ps = state.proposals as Proposal[];
   const nameOf = (id: string) => saved.find((x) => x.id === id)?.name;
+  const kayitliAlt = (ust: string, id: string) => saved.find((x) => x.id === ust)?.subs?.find((x) => x.id === id)?.name;
   return (
     <section className="panel def-panel" aria-labelledby={"def-" + k} ref={kap}>
       <div className="section-heading">
@@ -192,7 +194,7 @@ export function ListSettings({
           items={items}
           label={meta.title}
           onChange={setItems}
-          usage={(it) => usageCount(ps, k, nameOf(it.id) || it.name)}
+          usage={(it) => (nameOf(it.id) ? usageCount(ps, k, nameOf(it.id)!) : 0)}
         />
         {meta.subs && (
           <div className="def-subs">
@@ -218,14 +220,7 @@ export function ListSettings({
                     )
                   }
                   usage={(sub) =>
-                    usageCount(
-                      ps,
-                      k,
-                      (saved.find((x) => x.id === it.id)?.subs || []).find(
-                        (x) => x.id === sub.id,
-                      )?.name || sub.name,
-                      nameOf(it.id) || it.name,
-                    )
+                    kayitliAlt(it.id, sub.id) ? usageCount(ps, k, kayitliAlt(it.id, sub.id)!, nameOf(it.id)) : 0
                   }
                 />
                 <button
@@ -239,7 +234,7 @@ export function ListSettings({
                               ...x,
                               subs: [
                                 ...(x.subs || []),
-                                { id: "", name: "", active: true },
+                                { id: yeniSatirKimligi("m"), name: "", active: true },
                               ],
                             }
                           : x,
@@ -263,7 +258,7 @@ export function ListSettings({
             setItems([
               ...items,
               {
-                id: "",
+                id: yeniSatirKimligi("m"),
                 name: "",
                 active: true,
                 ...(meta.subs ? { subs: [] } : {}),
@@ -666,12 +661,12 @@ export function ScoringSettings({
           önceki kural (80 ve üzeri) geçerlidir.
         </p>
         {/* Yeni eklenen boş ölçüt daha yazılmadan hata çıkmasın: yalnız değişiklik varken ve alandan çıkınca görünür. */}
-        {error && taslak.degisti && !sc.criteria.some((c) => !c.id && !c.name) && (
+        {error && taslak.degisti && !sc.criteria.some((c) => !c.name) && (
           <p className="warn-text" role="alert">
             {error}
           </p>
         )}
-        {taslak.degisti && sc.criteria.some((c) => !c.id && !c.name) && <p className="muted">Yeni ölçütün adını yaz; sonra uygulayabilirsin.</p>}
+        {taslak.degisti && sc.criteria.some((c) => !c.name) && <p className="muted">Yeni ölçütün adını yaz; sonra uygulayabilirsin.</p>}
       </div>
       <UygulaCubugu
         t={taslak}
@@ -693,7 +688,7 @@ export function ScoringSettings({
               criteria: [
                 ...sc.criteria,
                 {
-                  id: "",
+                  id: yeniSatirKimligi("o"),
                   name: "",
                   max: 10,
                   levels: evenly(

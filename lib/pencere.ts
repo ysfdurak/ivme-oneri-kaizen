@@ -88,6 +88,11 @@ export function pencereBirlestir(tur: string, ilk: Record<string, any>, taslak: 
 
 const kimlik = (x: any): string | null =>
   typeof x === "string" ? x : nesne(x) ? ((["id", "key", "operation", "name", "title", "label"].map((k) => x[k]).find((v) => typeof v === "string" && v) as string) ?? null) : null;
+/** Sunucunun saklarken değiştirdiği yazım: kenar boşluğu, sayıya çevirme, boş alanı atma. */
+const sade = (x: any): any =>
+  Array.isArray(x) ? x.map(sade) : nesne(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sade(x[k])]).filter(([, v]) => v !== undefined)) : x == null || x === "" ? undefined : String(x).trim();
+/** Ekranda açılıp adı henüz yazılmamış satır (kimliği olabilir, kayıtta yoktur). */
+const adsizSatir = (x: any) => kimlik(x) === null || (nesne(x) && typeof x.id === "string" && ["name", "title", "label"].some((k) => k in x) && !["name", "title", "label"].some((k) => x[k]));
 /** Üç yönlü birleştirme (Tanımlar): eldeki düzenleme, dayandığı kayıt ve sunucudaki yeni kayıt. Aynı yer iki tarafta
  * değiştiyse eldeki kalır, `cakisma` sayılır. */
 export function ucluBirlestir<T>(temel: T, yerel: T, yeni: T): { deger: T; cakisma: number } {
@@ -107,11 +112,13 @@ export function ucluBirlestir<T>(temel: T, yerel: T, yeni: T): { deger: T; cakis
       const harita = (l: any[]) => new Map(l.map((x) => [kimlik(x), x]));
       // Elde adı henüz yazılmamış satır ("Departman ekle"ye yeni basıldı) eşlenemez ama eşlemeyi de bozmaz: yerinde kalır. Ötekinin
       // eklediği sona gelir ki yazılmakta olan satır kaymasın.
-      const adsiz = y.filter((x) => kimlik(x) === null);
+      const kayitta = new Set(t.map(kimlik)); // kayıtlı satırın adı silindiyse o yine kimliğiyle eşlenir
+      const adsizMi = (x: any) => adsizSatir(x) && !(kimlik(x) !== null && kayitta.has(kimlik(x)));
+      const adsiz = y.filter(adsizMi);
       if (adsiz.length) {
-        const c = gez(t, y.filter((x) => kimlik(x) !== null), n) as any[];
+        const c = gez(t, y.filter((x) => !adsizMi(x)), n) as any[];
         const C = harita(c);
-        const eldeki = y.flatMap((x) => (kimlik(x) === null ? [x] : C.has(kimlik(x)) ? [C.get(kimlik(x))] : []));
+        const eldeki = y.flatMap((x) => (adsizMi(x) ? [x] : C.has(kimlik(x)) ? [C.get(kimlik(x))] : []));
         return [...eldeki, ...c.filter((x) => !eldeki.includes(x))];
       }
       const [T, Y, N] = [harita(t), harita(y), harita(n)];
@@ -119,6 +126,9 @@ export function ucluBirlestir<T>(temel: T, yerel: T, yeni: T): { deger: T; cakis
         // Sıra elde değiştiyse eldeki, değişmediyse sunucudaki esas alınır; öteki tarafın eklediği sona gelir.
         const sira = js([...Y.keys()].filter((k) => T.has(k))) === js([...T.keys()].filter((k) => Y.has(k))) ? [...N.keys(), ...Y.keys()] : [...Y.keys(), ...N.keys()];
         return [...new Set(sira)].flatMap((k) => {
+          // Kimliğini ekranın verdiği satır sunucuda da varsa kaydımız yazılmış, yanıtı kaybolmuştur: tek satırdır, sonradan
+          // yazılan kalır. (Adla eşlenen satırı iki kişi ayrı ayrı eklemiş olabilir; o aşağıda karşılaştırılır.)
+          if (!T.has(k) && Y.has(k) && N.has(k) && nesne(Y.get(k)) && Y.get(k).id === k) return [js(sade(Y.get(k))) === js(sade(N.get(k))) ? N.get(k) : { ...N.get(k), ...Y.get(k) }];
           if (!T.has(k)) return [Y.has(k) && N.has(k) ? gez(undefined, Y.get(k), N.get(k)) : (Y.get(k) ?? N.get(k))];
           if (Y.has(k) && N.has(k)) return [gez(T.get(k), Y.get(k), N.get(k))];
           // Bir taraf sildi: öteki dokunmadıysa silinir, değiştirdiyse değişiklik kaybolmaz.

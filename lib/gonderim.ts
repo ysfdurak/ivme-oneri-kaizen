@@ -16,6 +16,10 @@ function yeniKimlik() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, "0")).join("");
 }
 
+/** Tanımlar'da eklenen satırın kimliği (1 Ocak 2027). Kimliği sunucu verirken, kaydedip yanıtı yolda kaybolan satır ekranda ikinci bir
+ * satır oluyor, "Yeniden dene" onu bir daha yazıyordu. Kimliksiz gelen satıra (eski sekme) sunucu yine kendisi verir. */
+export const yeniSatirKimligi = (on: string) => on + "-" + yeniKimlik().slice(0, 12);
+
 export function gonderimKimligi(form: any): GonderimKimligi {
   const simdi = iz(form);
   return form.gonderim?.k && form.gonderim.iz === simdi ? form.gonderim : { k: yeniKimlik(), iz: simdi };

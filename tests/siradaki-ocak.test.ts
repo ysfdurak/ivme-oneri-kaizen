@@ -11,6 +11,8 @@ import { participation } from "../lib/dashboard";
 import { buildRecognition } from "../lib/recognition";
 import { pct, setLocale } from "../lib/i18n";
 import { ucluBirlestir } from "../lib/pencere";
+import { yeniSatirKimligi } from "../lib/gonderim";
+import { listOf } from "../lib/definitions";
 
 const users: any[] = DEMO_USERS.map((u) => ({ ...u, directorate: "Lojistik Müdürlüğü", active: 1 }));
 const by = (id: string) => users.find((u) => u.id === id)!;
@@ -148,5 +150,30 @@ const ac = (title: string) => {
   assert.throws(() => call({ action: "operation", operation: bos }), /bölüm adı/);
   call({ action: "comment", id: p.id, text: "Tamam 👩\u200d🔧" }, p.owner);
   assert.ok(JSON.stringify(p).includes("👩\u200d🔧"), "emoji bozulmaz");
+}
+// Kaydedilip yanıtı yolda kaybolan satır: kimliği ekran verir, sunucu korur, gelen kayıtla tek satır olur.
+{
+  const kamp = { id: yeniSatirKimligi("k"), title: "Kalite ayı ", start: "2099-01-01", end: "2099-01-31" };
+  call({ action: "defineCampaigns", campaigns: [kamp] });
+  const kayitli = s.settings.campaigns;
+  assert.deepEqual(ucluBirlestir<any>([], [kamp], kayitli), { deger: kayitli, cakisma: 0 }, "tek satır, bekleyen değişiklik yok");
+  assert.deepEqual(ucluBirlestir<any>([], [{ ...kamp, title: "Kalite ayı 2" }], kayitli), { deger: [{ ...kayitli[0], title: "Kalite ayı 2" }], cakisma: 0 }, "sonradan yazılan kalır, ikinci satır olmaz");
+  call({ action: "defineCampaigns", campaigns: [{ ...kamp, title: "Kalite ayı 2" }] });
+  assert.equal(s.settings.campaigns.length, 1);
+  call({ action: "defineCampaigns", campaigns: [{ ...kamp, id: "" }] });
+  assert.match(s.settings.campaigns[0].id, /^k-[0-9a-f]{8}$/, "kimlik göndermeyen eski sekme çalışır");
+  const bas = listOf(s, "rejectReasons");
+  const ekle = (x: any) => call({ action: "defineList", key: "rejectReasons", items: [...bas, x] });
+  const madde = { id: yeniSatirKimligi("m"), name: "Bütçe yok", active: true };
+  ekle(madde);
+  const sonra = s.settings.lists.rejectReasons;
+  assert.equal(sonra.at(-1).id, madde.id, "liste maddesinin kimliği korunur");
+  assert.deepEqual(ucluBirlestir<any>(bas, [...bas, madde], sonra), { deger: sonra, cakisma: 0 });
+  ekle({ ...madde, id: "" });
+  assert.match(s.settings.lists.rejectReasons.at(-1).id, /^butce-yok-/);
+  // Ad yazılırken başkasının maddesi gelirse yazılan satır yerinde kalır; kayıtlı satırın adı silindiyse satır çoğalmaz.
+  const A = (id: string, name: string) => ({ id, name });
+  assert.deepEqual(ucluBirlestir([A("a", "Depo")], [A("a", "Depo"), A("m-1", "")], [A("a", "Depo"), A("b", "Onun")]).deger, [A("a", "Depo"), A("m-1", ""), A("b", "Onun")]);
+  assert.deepEqual(ucluBirlestir([A("a", "Depo")], [A("a", "")], [A("a", "Depo"), A("b", "Onun")]).deger, [A("a", ""), A("b", "Onun")]);
 }
 console.log("siradaki-ocak: devir, aktarım, rapor kırılımı, yüzde ve bozuk istek geçti");
