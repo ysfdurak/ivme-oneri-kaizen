@@ -43,6 +43,39 @@ export function taslaklariBirak() {
   TASLAKLAR.clear();
 }
 
+/** Elde olanı değiştirmenin tek yolu. Sunucudan gelenle birleşen liste hemen çizilmez; o arada basılan düğme ekrandaki eski listeyi
+ * değiştirip yazıyor, öteki sekmenin eklediği "burada silinmiş" sayılıp sunucudan da siliniyordu (2 Ocak 2027).
+ * cevir: eldekini dönüştürür ve dönüşümü çizilene kadar saklar. yaz: ekrandakinden türetilen değeri aynı dönüşümden geçirip yazar.
+ * Eldekinin aslı son.current.deger'dir; çizim onu geri almaz. */
+function useEldeki<T>(deger: T, ciz: (x: T) => void, sonRef: React.RefObject<{ deger: T }>) {
+  const cizilmeyen = useRef<{ eski: T; yeni: T; f: (x: T) => T }[]>([]);
+  useLayoutEffect(() => {
+    if (deger === sonRef.current.deger) cizilmeyen.current = [];
+  }, [deger, sonRef]);
+  const cevir = useCallback(
+    (f: (x: T) => T) => {
+      const eski = sonRef.current.deger, yeni = f(eski);
+      if (yeni !== eski) cizilmeyen.current.push({ eski, yeni, f });
+      sonRef.current.deger = yeni;
+      ciz(yeni);
+      return yeni;
+    },
+    [ciz, sonRef],
+  );
+  const yaz = (x: T) => {
+    let d = deger, y = x;
+    for (const c of cizilmeyen.current)
+      if (c.eski === d) {
+        y = c.f(y);
+        d = c.yeni;
+      }
+    sonRef.current.deger = y;
+    ciz(y);
+    return y;
+  };
+  return { cevir, yaz };
+}
+
 export function useOtomatikKayit<T>(anahtar: string, kayitli: T, gecerli: (x: T) => boolean, kaydet: Kaydet<T>) {
   /** Ekranın oturumu: kapandıysa bekleyen ve yeniden denenecek kayıt bırakılır. */
   const [sahip] = useState(simdikiOturum);
@@ -51,7 +84,7 @@ export function useOtomatikKayit<T>(anahtar: string, kayitli: T, gecerli: (x: T)
     if (!b) return null;
     return b.yolda ? { b, temel: b.temel, deger: b.deger as T, cakisma: 0 } : { b, temel: js(kayitli), ...kayitGeldi<T>(JSON.parse(b.temel), b.deger as T, kayitli) };
   });
-  const [deger, setDeger] = useState<T>(sakli ? sakli.deger : kayitli);
+  const [deger, ciz] = useState<T>(sakli ? sakli.deger : kayitli);
   const [durum, setDurum] = useState<"" | "suruyor" | "tamam" | "hata">(sakli ? (sakli.b.yolda ? "suruyor" : "hata") : "");
   /** Geri alınacak kayıt: kaydımızdan önceki ve sonraki hâl. Geri al yalnız bu farkı ters çevirir; arada başkasının eklediği kalır. */
   const [onceki, setOnceki] = useState<{ once: T; sonra: T } | null>(null);
@@ -60,8 +93,9 @@ export function useOtomatikKayit<T>(anahtar: string, kayitli: T, gecerli: (x: T)
   // Son hâller ref'te durur: zamanlayıcı ve ekrandan çıkış eski çizimin değerini kaydetmesin.
   const son = useRef({ deger, kayitli, gecerli, kaydet });
   useLayoutEffect(() => {
-    son.current = { deger, kayitli, gecerli, kaydet };
+    son.current = { deger: son.current.deger, kayitli, gecerli, kaydet };
   });
+  const { cevir, yaz: setDeger } = useEldeki(deger, ciz, son);
   /** Sunucuya giden değer: kimliği orada verilen yeni madde ya da düzeltilen boşluk yüzünden kayıt sonsuza dek "farklı" görünmesin. */
   const giden = useRef<string | null>(sakli ? js(sakli.deger) : null);
   const calisiyor = useRef(!!sakli?.b.yolda);
@@ -75,12 +109,11 @@ export function useOtomatikKayit<T>(anahtar: string, kayitli: T, gecerli: (x: T)
 
   const birlestir = useCallback(() => {
     const { deger: d, kayitli: k } = son.current;
-    const b = kayitGeldi<T>(JSON.parse(temel.current), d, k);
-    if (b.cakisma) setCakisti(true);
-    son.current.deger = b.deger;
-    setDeger(b.deger);
+    const t = JSON.parse(temel.current);
+    if (kayitGeldi<T>(t, d, k).cakisma) setCakisti(true);
+    cevir((x) => kayitGeldi<T>(t, x, k).deger);
     temel.current = js(k);
-  }, []);
+  }, [cevir]);
 
   useEffect(() => {
     // Sunucudaki kayıt değişti. Yerelde bekleyen düzenleme yoksa ekrana alınır; varsa ikisi birleşir: listenin tamamı gittiği
@@ -119,9 +152,8 @@ export function useOtomatikKayit<T>(anahtar: string, kayitli: T, gecerli: (x: T)
       // Sunucu kaydı tamamlayabilir (yeni kampanyaya kimlik verir). Yeni kayıt çizilmeden karşılaştırılırsa ekrana eski kayıt dönüyor,
       // o da "değişiklik" sayılıp yeniden gidiyordu: aynı kampanya durmadan kaydediliyordu (1 Ocak 2027).
       await kayitGelsin(() => js(son.current.kayitli) !== temel.current);
-      const sonuc = kayittanSonra<T>(gonderilen as T, son.current.deger, son.current.kayitli);
-      son.current.deger = sonuc;
-      setDeger(sonuc);
+      const k = son.current.kayitli;
+      const sonuc = cevir((x) => kayittanSonra<T>(gonderilen as T, x, k));
       temel.current = js(son.current.kayitli);
       giden.current = null;
       calisiyor.current = false;
@@ -129,7 +161,7 @@ export function useOtomatikKayit<T>(anahtar: string, kayitli: T, gecerli: (x: T)
       setDurum("tamam");
       if (js(sonuc) !== temel.current) setTimeout(() => yeniden.current(), 0);
     },
-    [anahtar, birlestir, sahip],
+    [anahtar, birlestir, cevir, sahip],
   );
 
   const dene = useCallback((): void => {
@@ -274,7 +306,7 @@ function KayitDurumu({ durum, geriAl, yeniden, cakisti }: { durum: string; geriA
 export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
   const [sahip] = useState(simdikiOturum);
   const kayitliJs = js(kayitli);
-  const [deger, yaz] = useState<T>(() => {
+  const [deger, ciz] = useState<T>(() => {
     const t = TASLAKLAR.get(anahtar);
     return !t ? kayitli : t.temel === kayitliJs ? (t.deger as T) : ucluBirlestir<T>(JSON.parse(t.temel), t.deger as T, kayitli).deger;
   });
@@ -285,19 +317,18 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
   const temel = useRef(kayitliJs);
   const son = useRef({ deger, kayitli, kaydet });
   useLayoutEffect(() => {
-    son.current = { deger, kayitli, kaydet };
+    son.current = { deger: son.current.deger, kayitli, kaydet };
   });
+  const { cevir, yaz } = useEldeki(deger, ciz, son);
   const gidiyor = useRef(false);
   /** Sunucudaki yeni kaydı taslağa işler. eldeki: kaydımız kabul edildi, gönderirken elde olan; yoksa kaydı başkası değiştirmiştir ve
    * uygulanmamış taslak silinmez, yeni kayıtla birleşir ("Uygulayınca değişecekler" farkı güncel kayda göre gösterir). */
   const isle = (eldeki?: T) => {
-    const { deger: d, kayitli: k } = son.current;
-    const b = eldeki !== undefined ? kayittanSonra<T>(eldeki, d, k) : ucluBirlestir<T>(JSON.parse(temel.current), d, k).deger;
+    const k = son.current.kayitli, t = JSON.parse(temel.current);
+    const b = cevir((x) => (eldeki !== undefined ? kayittanSonra<T>(eldeki, x, k) : ucluBirlestir<T>(t, x, k).deger));
     temel.current = js(k);
     if (js(b) === temel.current) TASLAKLAR.delete(anahtar);
     else TASLAKLAR.set(anahtar, { temel: temel.current, deger: b });
-    son.current.deger = b;
-    yaz(b);
   };
   useEffect(() => {
     // Kendi kaydımız yoldayken karar verilmez; gonder() sonucuna göre işler.
@@ -305,9 +336,9 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız sunucudaki kayıt içerik olarak değişince
   }, [kayitliJs]);
   const setDeger = (x: T) => {
-    if (js(x) === kayitliJs) TASLAKLAR.delete(anahtar);
-    else TASLAKLAR.set(anahtar, { temel: kayitliJs, deger: x });
-    yaz(x);
+    const y = yaz(x);
+    if (js(y) === temel.current) TASLAKLAR.delete(anahtar);
+    else TASLAKLAR.set(anahtar, { temel: temel.current, deger: y });
   };
   const degisti = js(deger) !== kayitliJs;
   const uyarilir = degisti && yaziVar(kayitli, deger);
@@ -354,7 +385,8 @@ export function useTaslak<T>(anahtar: string, kayitli: T, kaydet: Kaydet<T>) {
     degisti,
     suruyor,
     sorun,
-    uygula: () => gonder(deger, kayitli),
+    // Birleşmiş hâl henüz çizilmediyse basılan düğme eski hâle aittir: gönderilmez, kişi yenisini görüp uygular.
+    uygula: () => (js(deger) === js(son.current.deger) ? gonder(deger, kayitli) : setSorun("degisti")),
     vazgec: () => {
       setSorun("");
       setDeger(kayitli);
