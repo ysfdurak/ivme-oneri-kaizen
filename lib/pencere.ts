@@ -124,6 +124,14 @@ export function ucluBirlestir<T>(temel: T, yerel: T, yeni: T): { deger: T; cakis
         const c = gez(t, y.filter((x) => !adsizMi(x)), n) as any[];
         const C = harita(c);
         const eldeki = y.flatMap((x) => (adsizMi(x) ? [x] : C.has(kimlik(x)) ? [C.get(kimlik(x))] : []));
+        // Sırayı öteki taraf değiştirdiyse onun sırası geçer; adsız satır, üstündeki satırın altında kalır (2 Ocak 2027: eski sıra
+        // uyarısız geri yazılıyordu).
+        const adli = eldeki.filter((x) => !adsizMi(x));
+        if (c.filter((x) => adli.includes(x)).some((x, i) => x !== adli[i])) {
+          const sonuc = [...c];
+          eldeki.forEach((x, i) => adsizMi(x) && sonuc.splice(i ? sonuc.indexOf(eldeki[i - 1]) + 1 : 0, 0, x));
+          return sonuc;
+        }
         return [...eldeki, ...c.filter((x) => !eldeki.includes(x))];
       }
       const [T, Y, N] = [harita(t), harita(y), harita(n)];

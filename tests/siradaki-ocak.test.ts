@@ -134,6 +134,12 @@ const ac = (title: string) => {
   assert.deepEqual(b, { deger: D("Depo", "Kalite", "", "İade"), cakisma: 0 }, "yazılmakta olan satır kaymaz, ötekinin eklediği sona gelir");
   assert.deepEqual(ucluBirlestir(D("Depo", "Kalite"), D("Depo", ""), D("Depo", "Kalite", "İade")).deger, D("Depo", "", "İade"), "burada silinen silinir");
   assert.deepEqual(ucluBirlestir(D("Depo"), D("Depo", "", ""), D("Depo", "İade")).deger, D("Depo", "", "", "İade"));
+  // Adı yazılmamış satır varken öteki sırayı değiştirdi: onun sırası kalır, adsız satır üstündekinin altında durur
+  const sirali = (...y: string[]) => ucluBirlestir(D("Depo", "Kalite", "Sevk"), D(...y), D("Sevk", "Depo", "İade", "Kalite"));
+  assert.deepEqual(sirali("Depo", "Kalite", "Sevk", ""), { deger: D("Sevk", "", "Depo", "İade", "Kalite"), cakisma: 0 }, "ötekinin sırası geri alınmaz");
+  assert.deepEqual(sirali("Depo", "", "", "Kalite", "Sevk").deger, D("Sevk", "Depo", "", "", "İade", "Kalite"));
+  assert.deepEqual(sirali("", "Depo", "Kalite", "Sevk").deger, D("", "Sevk", "Depo", "İade", "Kalite"));
+  assert.deepEqual(sirali("Kalite", "Depo", "Sevk", "").deger, D("Kalite", "Depo", "Sevk", "", "İade"), "burada değişen sıra kalır");
   // Geri al: ucluBirlestir(kaydımızdan sonra, kaydımızdan önce, şimdi)
   assert.deepEqual(ucluBirlestir(["Hat 1", "Benim"], ["Hat 1"], ["Hat 1", "Benim", "Onun"]), { deger: ["Hat 1", "Onun"], cakisma: 0 });
   assert.deepEqual(ucluBirlestir(["palet, yük"], ["palet, yük", "hata, kusur"], ["palet, yük", "koli, kutu"]).deger.sort(), ["hata, kusur", "koli, kutu", "palet, yük"]);
