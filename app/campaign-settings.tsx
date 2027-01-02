@@ -3,6 +3,7 @@
 // Açık kampanya öneri formunda görünür; sonuçları Tanınma ekranında izlenir.
 import React from "react";
 import { useOtomatikKayit } from "./otomatik-kayit";
+import { yeniSatirKimligi } from "../lib/gonderim";
 import { Megaphone, Plus, Trash2 } from "lucide-react";
 import { Campaign, State } from "../lib/model";
 import { activeNames } from "../lib/definitions";
@@ -152,7 +153,7 @@ export default function CampaignSettings({
           onClick={() =>
             setList([
               ...list,
-              { id: "", title: "", start: today(), end: plus(30) },
+              { id: yeniSatirKimligi("k"), title: "", start: today(), end: plus(30) },
             ])
           }
         >

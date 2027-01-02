@@ -66,6 +66,11 @@ def main(adres, t, veri):
         s.evaluate("id => document.querySelector(`[data-ekran=${id}]`).click()", ekran)
         s.wait_for_timeout(700)
 
+    def yenile():
+        s.reload()
+        s.wait_for_selector(".sidebar nav button", state="attached")
+        s.wait_for_timeout(1000)
+
     def ac(no):
         s.goto(adres + "/?oneri=" + no)
         s.locator(".drawer h2").first.wait_for()
@@ -303,8 +308,7 @@ def main(adres, t, veri):
     denetle(satir.get("directorate") == mud, "matriste müdürlük Türkçe", satir)
     c_ = yap({"action": "operation", "operation": "Geçici Bölüm"})
     menu("overview")
-    s.reload()
-    s.wait_for_selector(".sidebar nav button", state="attached")
+    yenile()
     menu("matrix")
     s.locator(".kart-tablo tr", has_text="Geçici Bölüm").first.get_by_role("button", name=E("Birleştir / kapat")).click()
     modal().wait_for()
@@ -315,8 +319,7 @@ def main(adres, t, veri):
     # 5) Kullanıcı: rol ve departman; direktörde direktörlük
     org = ayar()["org"]
     yap({"action": "defineOrg", "org": {**org, "levels": {**org["levels"], "division": True}, "divisions": [{"name": "Kalite", "group": ""}], "directorates": [{**d, "division": "Kalite"} for d in org["directorates"]]}})
-    s.reload()
-    s.wait_for_selector(".sidebar nav button", state="attached")
+    yenile()
     menu("users")
     s.get_by_role("button", name=re.compile(re.escape(E("Kullanıcı ekle")))).locator("visible=true").first.click()
     modal().wait_for()
@@ -332,8 +335,7 @@ def main(adres, t, veri):
         s.keyboard.press("Escape")
 
     # 6) Eski sistemden aktarım: İngilizce başlık ve sabitlerle yapıştırılan satır
-    s.reload()
-    s.wait_for_selector(".sidebar nav button", state="attached")
+    yenile()
     menu("definitions")
     ak = bolumu("tanim-aktarim")
     ak.get_by_role("button", name=E("Aktarımı başlat")).click()
@@ -352,6 +354,12 @@ def main(adres, t, veri):
     x = gelen.get("EN-1", {})
     denetle((x.get("status"), x.get("category"), (x.get("gain") or {}).get("type"), (x.get("gain") or {}).get("period"), (x.get("gain") or {}).get("amount")) == ("Tamamlandı", "Kalite", "Parasal", "Aylık", 48000), "aktarılan satır Türkçe kodla yazılır", x)
     denetle((gelen.get("EN-2", {}).get("notImplemented") or {}).get("reason") == uyg, "aktarılan neden Türkçe", gelen.get("EN-2"))
+
+    # Tanınma'da departman satırı: Türkçe harfi olmayan "tamamlanan" ekran taramasından kaçıyordu
+    menu("recognition")
+    s.locator(".rec-depts li").first.wait_for()
+    satirlar = s.locator(".rec-dept-head span").all_inner_texts()
+    denetle(all(re.fullmatch(r"[\d.]+% · \d+/\d+ people( · \d+ completed)?", x) for x in satirlar), "Tanınma satırları İngilizce", satirlar)
 
     # 7) Bütün ekranlarda: değeri çevrilmiş seçenek kalmadı
     for ekran in ("list", "reports", "dashboard", "definitions", "matrix", "users"):
@@ -394,6 +402,38 @@ def veritabani(veri):
     denetle(n > 10 and not kotu, f"veritabanında İngilizce kod yok ({n} kayıt)", kotu[:10])
 
 
+def kendi_yoneticisi(adres, t):
+    """Kendi kendisinin yöneticisi görünen kişi Kullanıcılar'da uyarıyla çıkar, düzeltilince uyarı kalkar (1 Ocak 2027 kararı)."""
+    for dil, yazi in (("tr", "1 kişi kendi kendisinin yöneticisi görünüyor."), ("en", "1 person is set as their own manager.")):
+        c = t.new_context(viewport={"width": 1366, "height": 900}, locale="en-GB" if dil == "en" else "tr-TR")
+        c.set_default_timeout(20_000)
+        s = c.new_page()
+        s.goto(adres + "/?lang=" + dil)
+        s.evaluate("async p => { await fetch('/api/auth', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username:'admin', password:p})}) }", "YeniSifre-2026")
+        s.goto(adres + "/?lang=" + dil)
+        s.wait_for_selector(".sidebar nav button", state="attached")
+        s.evaluate("() => document.querySelector('[data-ekran=users]').click()")
+        kutu = s.locator(".kendi-yoneticisi")
+        kutu.wait_for()
+        metin = kutu.inner_text()
+        denetle(yazi in metin and ("Düzenle" if dil == "tr" else "Edit") in metin, f"Kullanıcılar: kendi yöneticisi olan kişi uyarısı ({dil})", metin)
+        kutu.get_by_role("button").first.click()
+        s.wait_for_timeout(500)
+        satir = s.locator(".kart-tablo tbody tr")
+        denetle(satir.count() == 1, f"uyarıdaki ad kişiyi listede bulur ({dil})", satir.count())
+        if dil == "en":
+            satir.get_by_role("button", name=E("Düzenle")).first.click()
+            s.locator(".modal").wait_for()
+            secici = s.locator(".modal .person-picker").last
+            secici.locator(".person-chip button").click()
+            secici.get_by_role("combobox").click()
+            secici.get_by_role("option").first.click()
+            s.locator(".modal-footer button").last.click()
+            kutu.wait_for(state="detached")
+            denetle(True, "yönetici düzeltilince uyarı kalkar")
+        c.close()
+
+
 def tablo_var(f):
     try:
         d = sqlite3.connect(f"file:{f}?mode=ro", uri=True)
@@ -412,6 +452,15 @@ if __name__ == "__main__":
             t = pw.chromium.launch(args=["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost"])
             main(f"http://127.0.0.1:{a.kapi}", t, veri)
             veritabani(veri)
+            t.close()
+        # Formdan ve dosyadan artık girilemeyen eski kayıt: sunucu kapalıyken veritabanına yazılır
+        yol = next(f for f in glob.glob(veri + "/**/*.sqlite", recursive=True) if "metadata" not in os.path.basename(f) and tablo_var(f))
+        with sqlite3.connect(yol) as d:
+            d.execute("UPDATE users SET manager=id WHERE id='operasyon'")
+        d.close()
+        with Sunucu(veri, a.kapi, 1500), sync_playwright() as pw:
+            t = pw.chromium.launch(args=["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost"])
+            kendi_yoneticisi(f"http://127.0.0.1:{a.kapi}", t)
             t.close()
     finally:
         shutil.rmtree(veri, ignore_errors=True)

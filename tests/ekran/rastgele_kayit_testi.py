@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tanımlar'da kendiliğinden kaydedilen listeler, işlemler rastgele sırayla gelince de doğru kalır (1 Ocak 2027).
 
-Ekleme, silme, ad değiştirme, ekrandan çıkma ve dönme, çıkış yapıp aynı sekmede başkasının girmesi; isteklerin gecikmesi ya da başarısız olması ve öteki sekmenin eklemesi
+Ekleme, silme, ad değiştirme, ekrandan çıkma ve dönme, çıkış yapıp aynı sekmede başkasının girmesi; isteklerin gecikmesi, başarısız olması ya da yazılıp yanıtının kaybolması ve öteki sekmenin eklemesi
 tohumla karıştırılır. Tek tek yazılan senaryolar (kayit_kaybi_testi.py) her seferinde bir birleşimi kaçırıyordu. Sonunda sunucudaki
 liste yapılanın aynısı olmalı: eklenen kaybolmaz, silinen geri gelmez, hiçbir şey çoğalmaz, hiçbir istek başkasının hesabıyla gitmez.
 Önce `pnpm build`. Kullanım: python tests/ekran/rastgele_kayit_testi.py [--kapi 8794] [--tohum 1] [--adet 6] [--adim 14]"""
@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from arsiv_testi import Sunucu  # noqa: E402
 from kayit_kaybi_testi import api, bekle, cikis, gir, giris, iki_yonetici, tanim_ac  # noqa: E402
 
-KIPLER = ["gec", "gec", "gec", "tut", "tut", "500"]
+KIPLER = ["gec", "gec", "gec", "tut", "tut", "500", "kayip"]  # kayip: sunucu yazar, yanıt gelmez
 HEPSINI_AC = "() => { for (const id of ['tanim-ret', 'tanim-lokasyonlar']) for (let e = document.getElementById(id); e; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true; }"
 
 
@@ -34,7 +34,7 @@ def kos(adres, t, tohum, adim):
     s = t.new_page()
     s.goto(adres + "/")
     gir(s, "admin")
-    hatalar, izler, tutulan, son = [], [], [], [False]
+    hatalar, izler, tutulan, son, donebilir = [], [], [], [False], set()
     s.on("pageerror", lambda e: hatalar.append("sayfa hatası: " + str(e)))
 
     kim = ["admin"]  # ekrandaki kişi; giriş ekranında None
@@ -54,6 +54,12 @@ def kos(adres, t, tohum, adim):
             tutulan.append(r)
         elif kip == "500":
             r.fulfill(status=500, json={"error": "deneme 500"})
+        elif kip == "kayip":
+            g = r.request.post_data_json
+            # Yazıldığı bilinmeden silinen satır, gelen kayıtta başkasının eklediği gibi görünür ve durur; kişi yeniden siler.
+            donebilir.update(g.get("locations") or [x["name"] for x in g.get("items", [])])
+            r.fetch()
+            r.abort()
         else:
             r.continue_()
 
@@ -220,7 +226,7 @@ def kos(adres, t, tohum, adim):
         if not acik[0]:
             don()
         yeniden = s.get_by_role("button", name="Yeniden dene")
-        fark = lambda: {k: (sorted(set(bas[k] + benim[k]) - set(v)), sorted(x for x in v if x not in bas[k] + benim[k] or v.count(x) > 1))
+        fark = lambda: {k: (sorted(set(bas[k] + benim[k]) - set(v)), sorted(x for x in v if (x not in bas[k] + benim[k] and x not in donebilir) or v.count(x) > 1))
                         for k, v in (("lok", ayar()["locations"]), ("ret", nedenler()))}
         temiz = lambda f: not any(x for v in f.values() for x in v)
         for _ in range(40):
@@ -237,7 +243,7 @@ def kos(adres, t, tohum, adim):
             bekle(s, lambda: not yeniden.count(), 6)
             yenile()
             s.wait_for_timeout(400)
-            k = kutular()
+            k = [x for x in kutular() if x in bas["ret"] + benim["ret"] or x not in donebilir]
             if sorted(k) != sorted(bas["ret"] + benim["ret"]):
                 hatalar.append(f"ekran sunucudan farklı: {k}")
     except Exception as e:  # noqa: BLE001

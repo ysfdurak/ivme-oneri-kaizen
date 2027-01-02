@@ -66,6 +66,13 @@ jobs:
       # Kör test kararları (29 Aralık 2026): öneriden puana bütün akış, Tanımlar'da otomatik kayıt, bölüm havuzu, Excel dosyaları.
       - name: Kör test kararları ekrandan (masaüstü ve telefon)
         run: python tests/ekran/kararlar_testi.py http://127.0.0.1:8799
+      # 1 Ocak 2027: açık pencere, Tanımlar listesi ve yeni öneri taslağı öteki sekmede yazılanı geri almaz.
+      - name: Aynı kayıt iki sekmede
+        run: python tests/ekran/iki_sekme_testi.py http://127.0.0.1:8799
+      - name: Öneri taslağı kaybolmaz (yenileme, çökme, iki ve çoğaltılmış sekme)
+        run: python tests/ekran/taslak_testi.py http://127.0.0.1:8799
+      - name: Tanımlar tek sekmede bir kez yazılır
+        run: python tests/ekran/tanimlar_testi.py http://127.0.0.1:8799
       # Rol × ekran (25 Aralık 2026): her rol menüsündeki her ekranı açar; okuma istekleri 401/403/404/5xx almamalı, rolün
       # menüsündeki her öğe tests/yuk/ekranlar.json'da olmalı (Nabız'da PIN'siz şefin Özet'i 403 alıyordu; senaryo yalnız
       # kendi ekranlarına bakar). Kurum kipinde aynı test aşağıdaki "kurum-zaman" işinde.
@@ -73,6 +80,25 @@ jobs:
         run: python tests/yuk/rol_ekran.py --adres http://127.0.0.1:8799/ --senaryo tests/yuk/senaryo.py --ekranlar tests/yuk/ekranlar.json
       - name: Açılış hızı ve kayma (telefon, yavaş ağ; LCP ≤ 2500 ms, CLS ≤ 0,1)
         run: python tests/ekran/kayma_testi.py http://127.0.0.1:8799
+  ekran-kurum:
+    # Ayrı iş (2 Ocak 2027): ekran işi 20 dk sınırını aşıp kesildi (~20 dk). Kendi sunucusunu açan kurum alanı testleri ve
+    # İngilizce derleme buraya ayrıldı; iki iş paralel koşar. Yeni ekran testi kısa olan işe eklenir.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Derle
+        run: pnpm build
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Playwright
+        run: pip install playwright && python -m playwright install chromium
       # 27 Aralık 2026: demo alanında arşiv oluşmaz; kurum alanı 412 öneriyle kurulup iki yol yan yana karşılaştırılır.
       - name: Eski kayıtlar sayfa sayfa gelince ekranlar aynı (kurum alanı, beş rol)
         run: python tests/ekran/arsiv_testi.py

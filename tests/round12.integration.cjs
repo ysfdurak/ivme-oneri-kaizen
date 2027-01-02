@@ -23,6 +23,12 @@ await login('admin');
 // Hatalı satır: satır numarasıyla döner, hiçbir şey yazılmaz
 [r,b]=await req('command',{action:'importProposals',rows:[row({status:'Yok'})],dryRun:true});
 assert.equal(r.status,400);assert.ok(b.errors[0].startsWith('Satır 2:'));
+// Aktarımın içinde çıkan hata işleyiciden dışarı kaçmaz: 500 dönünce ekran "Sunucuya ulaşılamadı" diyordu (1 Ocak 2027)
+for(const action of ['importProposals','importUsers']){[r,b]=await req('command',{action,rows:[null],dryRun:true});assert.equal(r.status,400,action);}
+// Sorumlusu girilmemiş bölümde Kazanç onayı: satır numarasıyla söylenir
+[r,b]=await req('state');[r,b]=await req('command',{action:'operation',operation:'Yeni Bölüm',version:b.version});assert.equal(r.status,200,JSON.stringify(b));
+[r,b]=await req('command',{action:'importProposals',rows:[row({operation:'Yeni Bölüm',status:'Kazanç onayı',score:''})],dryRun:true});
+assert.equal(r.status,400);assert.match(b.errors[0],/^Satır 2: Kazanç onayı için bölümün sorumlusu/);
 // Deneme: özet döner, veri değişmez
 const v0=sqlite.prepare("SELECT version FROM workspace WHERE id='main'").get().version;
 [r,b]=await req('command',{action:'importProposals',rows,dryRun:true});

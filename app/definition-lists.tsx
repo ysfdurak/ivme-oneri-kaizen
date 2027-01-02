@@ -3,6 +3,7 @@ import { gunYaz, t, translate } from "../lib/i18n";
 // Tanımlar: öneri sınıfları (alt sınıflarıyla), ret ve uygulanamama nedenleri, kazanç türleri,
 // puanlama kriterleri ve aşama hedef süreleri. Kurallar lib/definitions.ts içinde; burası yalnız düzenleme ekranı.
 import React, { useMemo, useState } from "react";
+import { yeniSatirKimligi } from "../lib/gonderim";
 import { UygulaCubugu, listeFarki, useOtomatikKayit, useTaslak } from "./otomatik-kayit";
 import {
   AlertTriangle,
@@ -174,6 +175,7 @@ export function ListSettings({
   );
   const ps = state.proposals as Proposal[];
   const nameOf = (id: string) => saved.find((x) => x.id === id)?.name;
+  const kayitliAlt = (ust: string, id: string) => saved.find((x) => x.id === ust)?.subs?.find((x) => x.id === id)?.name;
   return (
     <section className="panel def-panel" aria-labelledby={"def-" + k} ref={kap}>
       <div className="section-heading">
@@ -192,7 +194,7 @@ export function ListSettings({
           items={items}
           label={meta.title}
           onChange={setItems}
-          usage={(it) => usageCount(ps, k, nameOf(it.id) || it.name)}
+          usage={(it) => (nameOf(it.id) ? usageCount(ps, k, nameOf(it.id)!) : 0)}
         />
         {meta.subs && (
           <div className="def-subs">
@@ -218,14 +220,7 @@ export function ListSettings({
                     )
                   }
                   usage={(sub) =>
-                    usageCount(
-                      ps,
-                      k,
-                      (saved.find((x) => x.id === it.id)?.subs || []).find(
-                        (x) => x.id === sub.id,
-                      )?.name || sub.name,
-                      nameOf(it.id) || it.name,
-                    )
+                    kayitliAlt(it.id, sub.id) ? usageCount(ps, k, kayitliAlt(it.id, sub.id)!, nameOf(it.id)) : 0
                   }
                 />
                 <button
@@ -239,7 +234,7 @@ export function ListSettings({
                               ...x,
                               subs: [
                                 ...(x.subs || []),
-                                { id: "", name: "", active: true },
+                                { id: yeniSatirKimligi("m"), name: "", active: true },
                               ],
                             }
                           : x,
@@ -263,7 +258,7 @@ export function ListSettings({
             setItems([
               ...items,
               {
-                id: "",
+                id: yeniSatirKimligi("m"),
                 name: "",
                 active: true,
                 ...(meta.subs ? { subs: [] } : {}),
@@ -383,8 +378,7 @@ export function ScoringSettings({
         {sc.criteria.map((c, i) => (
           <fieldset key={c.id || "yeni-" + i} className="score-criterion">
             <legend>
-              Ölçüt {i + 1}
-              {c.name ? ": " + c.name : ""}
+              {"Ölçüt " + (i + 1) + (c.name ? ": " + c.name : "")}
             </legend>
             <div className="score-criterion-head">
               <label className="field compact-field">
@@ -667,12 +661,12 @@ export function ScoringSettings({
           önceki kural (80 ve üzeri) geçerlidir.
         </p>
         {/* Yeni eklenen boş ölçüt daha yazılmadan hata çıkmasın: yalnız değişiklik varken ve alandan çıkınca görünür. */}
-        {error && taslak.degisti && !sc.criteria.some((c) => !c.id && !c.name) && (
+        {error && taslak.degisti && !sc.criteria.some((c) => !c.name) && (
           <p className="warn-text" role="alert">
             {error}
           </p>
         )}
-        {taslak.degisti && sc.criteria.some((c) => !c.id && !c.name) && <p className="muted">Yeni ölçütün adını yaz; sonra uygulayabilirsin.</p>}
+        {taslak.degisti && sc.criteria.some((c) => !c.name) && <p className="muted">Yeni ölçütün adını yaz; sonra uygulayabilirsin.</p>}
       </div>
       <UygulaCubugu
         t={taslak}
@@ -694,7 +688,7 @@ export function ScoringSettings({
               criteria: [
                 ...sc.criteria,
                 {
-                  id: "",
+                  id: yeniSatirKimligi("o"),
                   name: "",
                   max: 10,
                   levels: evenly(
@@ -757,14 +751,14 @@ export function TargetDaysSettings({
   const savedDc = useMemo(
     () => ({
       mode: (state.settings?.dayCount?.mode === "is" ? "is" : "takvim") as DayCountMode,
-      holidays: (state.settings?.dayCount?.holidays || []).join("\n"),
+      holidays: state.settings?.dayCount?.holidays || [],
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- yalnız gün sayımı içerik olarak değişince
     [JSON.stringify(state.settings?.dayCount)],
   );
-  const dcOku = (x: { mode: DayCountMode; holidays: string }) =>
-    validateDayCount({ mode: x.mode, holidays: x.holidays.split(/[\s,;]+/).filter(Boolean) });
-  const { deger, setDeger, kap, cubuk } = useOtomatikKayit<{ days: Record<string, number>; dc: { mode: DayCountMode; holidays: string } }>(
+  const dcOku = (x: { mode: DayCountMode; holidays: string[] }) =>
+    validateDayCount({ mode: x.mode, holidays: x.holidays });
+  const { deger, setDeger, kap, cubuk } = useOtomatikKayit<{ days: Record<string, number>; dc: { mode: DayCountMode; holidays: string[] } }>(
     "sure",
     { days: saved, dc: savedDc },
     (x) => {
@@ -779,12 +773,9 @@ export function TargetDaysSettings({
   );
   const { days, dc } = deger;
   const setDays = (d: Record<string, number>) => setDeger({ days: d, dc });
-  const setDc = (d: { mode: DayCountMode; holidays: string }) => setDeger({ days, dc: d });
+  const setDc = (d: { mode: DayCountMode; holidays: string[] }) => setDeger({ days, dc: d });
   const [tatil, setTatil] = useState({ gun: "", kac: 1 });
-  const holidayList = dc.holidays
-    .split(/[\s,;]+/)
-    .map((x) => x.trim())
-    .filter(Boolean);
+  const holidayList = dc.holidays;
   let dcError = "";
   let cleanDc: { mode: DayCountMode; holidays: string[] } = {
     mode: dc.mode,
@@ -798,7 +789,7 @@ export function TargetDaysSettings({
   const dirty =
     !same(days, saved) ||
     dc.mode !== savedDc.mode ||
-    cleanDc.holidays.join("\n") !== savedDc.holidays;
+    !same(cleanDc.holidays, savedDc.holidays);
   // Değişikliğin etkisi: kaç açık öneri gecikmiş sayılacak (şimdi ve kaydedince).
   const open = (state.proposals as Proposal[]).filter(
     (p) => !CLOSED.includes(p.status),
@@ -816,7 +807,7 @@ export function TargetDaysSettings({
   const now = lateWith(
       saved,
       savedDc.mode,
-      savedDc.holidays ? savedDc.holidays.split("\n") : [],
+      savedDc.holidays,
     ),
     after = lateWith(days, cleanDc.mode, cleanDc.holidays);
   const unit = dc.mode === "is" ? "iş günü" : "takvim günü";
@@ -869,7 +860,7 @@ export function TargetDaysSettings({
                   <button
                     type="button"
                     aria-label={gunYaz(g) + " tatilini kaldır"}
-                    onClick={() => setDc({ ...dc, holidays: holidayList.filter((x) => x !== g).join("\n") })}
+                    onClick={() => setDc({ ...dc, holidays: holidayList.filter((x) => x !== g) })}
                   >
                     ×
                   </button>
@@ -893,7 +884,7 @@ export function TargetDaysSettings({
                 onClick={() => {
                   const [y, a, g] = tatil.gun.split("-").map(Number);
                   const yeni = Array.from({ length: tatil.kac }, (_, i) => new Date(Date.UTC(y, a - 1, g + i)).toISOString().slice(0, 10));
-                  setDc({ ...dc, holidays: [...new Set([...holidayList, ...yeni])].sort().join("\n") });
+                  setDc({ ...dc, holidays: [...new Set([...holidayList, ...yeni])].sort() });
                   setTatil({ gun: "", kac: 1 });
                 }}
               >
@@ -919,9 +910,7 @@ export function TargetDaysSettings({
                     ...dc,
                     holidays: [
                       ...new Set([...holidayList, ...fixedHolidays(y)]),
-                    ]
-                      .sort()
-                      .join("\n"),
+                    ].sort(),
                   })
                 }
               >

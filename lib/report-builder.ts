@@ -372,7 +372,7 @@ function groupKey(
         ? { key: "hizli", label: "Hızlı kaizen" }
         : { key: "normal", label: "Normal akış" };
     case "notImplementedReason":
-      return p.notImplemented
+      return p.status === "Uygulanamadı" && p.notImplemented // geri alınan öneride eski neden kayıtta kalır
         ? { key: p.notImplemented.reason, label: p.notImplemented.reason }
         : {
             key: "",

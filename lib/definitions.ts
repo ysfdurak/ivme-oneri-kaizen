@@ -100,6 +100,23 @@ const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 30) || "madde";
+/** Addan üretilen kimlik başka satırda varsa sonuna sıra eklenir: ikiz kimlikli tablo sonraki her kayıtta reddediliyordu (1 Ocak 2027). */
+function benzersizKimlik(taban: string, kullanilan: Set<string>) {
+  let k = taban;
+  for (let i = 2; kullanilan.has(k); i++) k = taban.slice(0, 36) + "-" + i;
+  kullanilan.add(k);
+  return k;
+}
+const kimlikleri = (l: any[]) => new Set<string>(l.map((x) => x?.id).filter((x) => typeof x === "string" && x));
+/** Kayıtta kalmış ikiz kimlikler okunurken ayrılır (lib/migrate.ts): ilki aynı kalır, sonrakine hep aynı sıra eklenir. */
+export function ikizleriAyir<T extends { id?: string }>(l: T[] | undefined) {
+  if (!Array.isArray(l)) return;
+  const hepsi = kimlikleri(l), gorulen = new Set<string>();
+  for (const x of l) {
+    if (x?.id && gorulen.has(x.id)) x.id = benzersizKimlik(x.id, hepsi);
+    if (x?.id) gorulen.add(x.id);
+  }
+}
 const fromNames = (names: string[], locked: string[] = []): ListItem[] =>
   names.map((name) => ({
     id: slug(name),
@@ -249,7 +266,8 @@ export const isLegacyScoring = (x: any): x is LegacyScoring =>
 /** Eski tanımı (ölçek + ağırlık) puan tablosuna çevirir: tavan = ağırlık payı (toplam 100, en büyük kalan
  * yöntemiyle yuvarlanır), basamaklar 1..ölçek ve puanları 0'dan tavana eşit aralıklı. Sınıflar varsayılan. */
 export function fromLegacy(x: LegacyScoring): Scoring {
-  const list = x.criteria.length ? x.criteria : [{ name: "Puan", weight: 1 }];
+  const list: LegacyScoring["criteria"] = x.criteria.length ? x.criteria : [{ name: "Puan", weight: 1 }];
+  const kullanilan = kimlikleri(list);
   const w = list.reduce((a, c) => a + (Number(c.weight) || 0), 0) || list.length;
   const raw = list.map((c) => ((Number(c.weight) || (w === list.length ? 1 : 0)) / w) * 100);
   const max = raw.map(Math.floor);
@@ -264,7 +282,7 @@ export function fromLegacy(x: LegacyScoring): Scoring {
   return {
     version: 2,
     criteria: list.map((c, i) => ({
-      id: c.id || slug(c.name),
+      id: c.id || benzersizKimlik(slug(c.name), kullanilan),
       name: c.name,
       ...(c.description ? { description: c.description } : {}),
       max: max[i],
@@ -361,6 +379,11 @@ export function usageCount(
   }).length;
 }
 
+/** Aynı kimlik iki satırda gelirse hangisinin kayıtlı satır olduğu bilinmez, ikisi de yazılıyordu (1 Ocak 2027). Ekran böyle göndermez. */
+export function kimlikTekrari(satirlar: any[]) {
+  const k = satirlar.map((x) => x?.id).filter((x) => typeof x === "string" && x);
+  if (new Set(k).size !== k.length) throw new Error("Aynı satır iki kez gönderildi. Sayfayı yenileyip yeniden dene.");
+}
 /** Kaydedilecek listeyi doğrular; yeniden adlandırmaları (eski ad → yeni ad) döner. Hatalı girişte Error fırlatır. */
 export function validateList(
   key: ListKey,
@@ -379,6 +402,8 @@ export function validateList(
     prevItems: ListItem[],
     parent?: string,
   ): ListItem[] => {
+    kimlikTekrari(items);
+    const kullanilan = kimlikleri([...items, ...prevItems]);
     const seen = new Set<string>();
     const out = items.map((x) => {
       const name = adDuzelt(x?.name);
@@ -399,9 +424,12 @@ export function validateList(
       if (old && old.name !== name)
         renames.push({ from: old.name, to: name, parent });
       const item: ListItem = {
+        // Yeni satırın kimliğini ekran verir (lib/gonderim.ts); vermeyen eski sekmede sunucu üretir.
         id: old
           ? old.id
-          : slug(name) + "-" + Math.random().toString(36).slice(2, 6),
+          : typeof x.id === "string" && /^m-[0-9a-f]{12}$/.test(x.id)
+          ? x.id
+          : benzersizKimlik(slug(name) + "-" + Math.random().toString(36).slice(2, 6), kullanilan),
         name,
         active: x.active !== false,
         ...(old?.locked ? { locked: true } : {}),
@@ -503,6 +531,8 @@ export function validateScoring(x: any): Scoring {
   const list: any[] = Array.isArray(x?.criteria) ? x.criteria : [];
   if (list.length < 1 || list.length > L.criteria)
     throw new Error("1 ile 6 arasında puanlama ölçütü olmalı.");
+  kimlikTekrari(list);
+  const kullanilan = kimlikleri(list);
   const seen = new Set<string>();
   const criteria: Criterion[] = list.map((c, i) => {
     const name = String(c?.name || "")
@@ -541,7 +571,7 @@ export function validateScoring(x: any): Scoring {
       throw new Error(name + ": en yüksek basamağın puanı tavana eşit olmalı.");
     return {
       id:
-        typeof c.id === "string" && c.id ? c.id.slice(0, 40) : slug(name),
+        typeof c.id === "string" && c.id ? c.id.slice(0, 40) : benzersizKimlik(slug(name), kullanilan),
       name,
       ...(String(c?.description || "").trim()
         ? {

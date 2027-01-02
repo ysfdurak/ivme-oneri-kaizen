@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req)) return json({ error: "Geçersiz istek." }, 403);
   const k = await kisi(req);
   if (k.hata) return k.hata;
-  const b: any = await req.json().catch(() => ({}));
+  const b: any = (await req.json().catch(() => null)) ?? {}; // gövde "null" da boş sayılır
   const ws = wsId(req);
   if (typeof b.sil === "string") await raporSil(ws, k.id, b.sil);
   else {

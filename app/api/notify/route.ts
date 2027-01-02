@@ -33,7 +33,7 @@ export async function GET(req: Request) {
   });
 }
 export async function POST(req: Request) {
-  const b: any = await req.json().catch(() => ({}));
+  const b: any = (await req.json().catch(() => null)) ?? {}; // gövde "null" da boş sayılır
   const secret = (env as any).NOTIFY_CRON_SECRET;
   const viaCron = b.action === "run" && secret && req.headers.get("x-ivme-cron") === secret;
   const u = viaCron ? null : await current(req);

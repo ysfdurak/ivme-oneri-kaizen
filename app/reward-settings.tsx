@@ -6,6 +6,7 @@
 import React from "react";
 import { translate } from "../lib/i18n";
 import { UygulaCubugu, listeFarki, useTaslak } from "./otomatik-kayit";
+import { yeniSatirKimligi } from "../lib/gonderim";
 import TutarKutusu from "./tutar-kutusu";
 import { AlertTriangle, Gift, Plus, Trash2 } from "lucide-react";
 import { money, type State } from "../lib/model";
@@ -266,7 +267,7 @@ export default function RewardSettings({
               rules: [
                 ...rs.rules,
                 {
-                  id: "",
+                  id: yeniSatirKimligi("r"),
                   minScore: 0,
                   minGrade: null,
                   minNet: null,

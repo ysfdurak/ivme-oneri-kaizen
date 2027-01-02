@@ -7,6 +7,7 @@ import { tanimaGit } from "./definitions-page";
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, Circle, Rocket } from "lucide-react";
 import type { State, User } from "../lib/model";
+import { translate } from "../lib/i18n";
 
 type Durum = { adimlar: Record<string, boolean>; eposta: boolean };
 type Adim = {
@@ -191,7 +192,7 @@ export default function IlkKurulum({
       <ol className="ilk-kurulum-liste">
         {liste.map((a) => (
           <li key={a.id} className={a.tamam ? "tamam" : ""}>
-            {a.tamam ? <CheckCircle2 size={18} aria-label="Tamam" /> : <Circle size={18} aria-label="Bekliyor" />}
+            {a.tamam ? <CheckCircle2 size={18} aria-label={translate("Tamam")} /> : <Circle size={18} aria-label={translate("Bekliyor")} />}
             <div>
               <b>{a.baslik}</b>
               <p className="muted">{a.aciklama}</p>

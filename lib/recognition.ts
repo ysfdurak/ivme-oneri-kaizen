@@ -2,7 +2,7 @@ import { kurulumGunu } from "./saat-dilimi.mjs";
 // Tanınma ekranı hesapları (saf fonksiyon; sunucu ve testler kullanır).
 // İlke: kişiler arasında sıralama yok. Herkese açık olan yalnızca tamamlanmış iyileştirmeler ve
 // bölüm/departman düzeyindeki katılım; kişisel sayılar ve rozetler yalnızca kişinin kendisine gösterilir.
-import { CLOSED, IMPLEMENTATION_DONE, IN_IMPLEMENTATION, Proposal, State, countsAsProposal } from "./model";
+import { CLOSED, IMPLEMENTATION_DONE, IN_IMPLEMENTATION, Proposal, State, countsAsProposal, yuzde } from "./model";
 import { gradeRank, isLegacyScore, scoreGrade, scoringOf } from "./definitions";
 
 export const RECOGNITION_WINDOWS = [30, 90, 365];
@@ -105,7 +105,7 @@ export function buildRecognition(
     .map(([name, d]) => ({
       name,
       ...d,
-      rate: Math.round((d.contributors / d.people) * 100),
+      rate: yuzde(d.contributors, d.people),
     }))
     .sort(
       (a, b) =>
@@ -147,9 +147,7 @@ export function buildRecognition(
       submitted: inWindow.length,
       completed: completed.length,
       participants,
-      participation: staff.length
-        ? Math.round((participants / staff.length) * 100)
-        : 0,
+      participation: yuzde(participants, staff.length),
     },
     highlights: completed.slice(0, 6).map((p) => ({
       id: p.id,

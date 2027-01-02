@@ -17,7 +17,7 @@ import { isSampleKey, planImport } from "../../../lib/proposal-import";
 import { getLocale, localeFrom } from "../../../lib/i18n";
 import { gonderilmis, gonderimAnahtari, loadDocs, loadState, maxOneriNo, odulunOnerisi, reserveNumber, saveChanges } from "../../../lib/store";
 import { migrateState } from "../../../lib/migrate";
-import { ROLES } from "../../../lib/model";
+import { ROLES, gorunen } from "../../../lib/model";
 import { ensureTokenSchema } from "../../../lib/tokens";
 import { ensureSchema, notifyEvents } from "../../../lib/outbox";
 import { env } from "cloudflare:workers";
@@ -94,8 +94,8 @@ export async function POST(req: Request) {
         .run();
       return json({ ok: true });
     }
-    if (b.action === "importUsers") return importUsers(b, u, us);
-    if (b.action === "importProposals") return importProposals(b, u, us);
+    if (b.action === "importUsers") return await importUsers(b, u, us);
+    if (b.action === "importProposals") return await importProposals(b, u, us);
     if (b.action === "aiSettings" && edition() !== "ai")
       return json(
         {
@@ -136,9 +136,9 @@ export async function POST(req: Request) {
       }
       if (
         !/^[a-z0-9._-]{3,40}$/.test(b.username) ||
-        !b.name?.trim() ||
-        !b.department?.trim() ||
-        !b.directorate?.trim() ||
+        !gorunen(b.name) ||
+        !gorunen(b.department) ||
+        !gorunen(b.directorate) ||
         !ROLES[b.role]
       )
         return json({ error: "Kullanıcı bilgilerini tamamlayın." }, 400);
@@ -232,11 +232,16 @@ export async function POST(req: Request) {
           await ensureTokenSchema();
           await db().prepare("DELETE FROM api_tokens WHERE user_id=?").bind(b.userId).run();
         }
+        const ayniAdli = us
+          .filter((x) => x.active && x.id !== old.id && [old.name, b.name].some((ad) => adAnahtari(ad) === adAnahtari(x.name)))
+          .map((x) => x.username);
         if (old.active && b.active === false)
           return json({
             ok: true,
             // Yazılamazsa null: hesap yine pasiftir, Kullanıcılar sayfasındaki "açık iş var" uyarısı kalır.
             released: await runSystem(ws, { action: "releaseUser", from: b.userId }, u, appUrl(req)),
+            // Kişinin ikinci hesabı olabilir: kapatılmaz, yöneticiye söylenir (adı aynı başka biri de olabilir).
+            ...(ayniAdli.length ? { ayniAdli } : {}),
           });
       } else {
         // Yeni hesap: tek kullanımlık geçici şifre. Yalnız bu yanıtta yöneticiye döner, hiçbir yerde saklanmaz (yalnız özeti).
@@ -442,7 +447,7 @@ async function importUsers(b: any, u: any, us: any[]) {
     }
     if (isSampleKey(username))
       return errors.push(line + "şablonun örnek satırı; yüklemeden önce silin");
-    if (!String(r.name || "").trim()) return errors.push(line + "ad boş");
+    if (!gorunen(String(r.name || ""))) return errors.push(line + "ad boş");
     if (!/^[a-z0-9._-]{3,40}$/.test(username))
       return errors.push(line + "kullanıcı adı geçersiz (" + username + ")");
     if (seenUser.has(username))

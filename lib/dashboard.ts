@@ -13,6 +13,7 @@ import {
   IMPLEMENTATION_DONE,
   IN_IMPLEMENTATION,
   todayTR,
+  yuzde,
 } from "./model";
 
 /** Panodaki raporlar. Yönetici bunları tek tek pasife çekebilir. */
@@ -354,7 +355,7 @@ export function participation(
       key: b.key,
       label: b.label,
       count: n,
-      share: rows.length ? Math.round((n / rows.length) * 100) : 0,
+      share: yuzde(n, rows.length),
     };
   });
   const top = rows

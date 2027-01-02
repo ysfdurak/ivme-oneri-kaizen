@@ -1,11 +1,11 @@
 "use client";
 import { apiIstek, hesabiTasi, type Oturum, simdikiOturum } from "../lib/istek";
-import { taslaklariBirak } from "./otomatik-kayit";
+import { kaydedilmemisKaldi, taslaklariBirak } from "./otomatik-kayit";
 import type { IlkGiris } from "../lib/giris-bilgisi";
 import { mergeDelta } from "../lib/delta";
 import { Field } from "./field";
 import ReportsPage from "./reports-page";
-import { getLocale, intlLocale, translate, gunYaz, anYaz, saatNotu, demoSozlugunuAc } from "../lib/i18n";
+import { getLocale, intlLocale, t as cevir, translate, gunYaz, anYaz, saatNotu, demoSozlugunuAc } from "../lib/i18n";
 import { saatDilimi } from "../lib/saat-dilimi.mjs";
 import React, { useEffect, useState } from "react";
 import {
@@ -125,6 +125,8 @@ import RewardsPage from "./rewards-page";
 import { DemoGuide } from "./demo-guide";
 import { useBackButton } from "./use-back-button";
 import { aramaKatla } from "../lib/baslik";
+import { kararIzi, kazancTaslagi, pencereBirlestir, pencereKaydi } from "../lib/pencere";
+import { taslakDevral, taslakEksik, taslakKendi, taslakYaz } from "../lib/taslak";
 import { arsivEkle, arsivSorgusu, arsivde, listeSuz, odulEkle } from "../lib/liste";
 import { ArsivNotu, useArsiv, type ArsivIstek } from "./use-arsiv";
 import TutarKutusu from "./tutar-kutusu";
@@ -161,13 +163,34 @@ const maliyetToplami = (k?: Record<string, string | number>) =>
 const taslakNet = (d: any) =>
   gainFigures({ amount: Number(d.amount), cost: maliyetToplami(d.costItems), period: d.period }).net;
 /** Kazanç penceresinin başlangıcı. Kalemsiz eski maliyet kaybolmasın diye Malzeme'ye yazılır; kişi dağıtır. */
-const kazancTaslagi = (g?: any) => ({
-  amount: g?.amount || "",
-  period: g?.period || "Yıllık",
-  type: g?.type || "Parasal",
-  explanation: g?.explanation || "",
-  costItems: g?.costItems || (g?.cost ? { material: g.cost } : {}),
-});
+/** Çakışma iletisindeki alan adları. */
+const PENCERE_ALANI: Record<string, string> = {
+  title: "Başlık",
+  problem: "Mevcut durum",
+  solution: "Çözüm önerisi",
+  operation: "Bölüm",
+  category: "İyileştirme alanı",
+  proposalType: "Öneri tipi",
+  operations: "Bölümler",
+  note: "Not",
+  amount: "Tutar",
+  period: "Dönem",
+  type: "Kazanç türü",
+  explanation: "Açıklama",
+  costItems: "Maliyet",
+  owner: "Sorumlu",
+  due: "Hedef tarih",
+  description: "Açıklama",
+  directorate: "Müdürlük",
+  pre: "Ön değerlendirme",
+  operationOwner: "Bölüm sorumlusu",
+  gain: "Kazanç girişi",
+  score: "Puanlama",
+  from: "Başlangıç",
+  to: "Bitiş",
+  disabledReports: "Pano rapor ayarları",
+  orgName: "Kurum adı",
+};
 const MATRIS_BASLIK: Record<string, string> = {
   pre: "Ön değerlendirme",
   operationOwner: "Bölüm sorumlusu",
@@ -194,7 +217,6 @@ const initialForm = {
   gonderim: null as GonderimKimligi | null,
 };
 const CATEGORIES = CATEGORY_LIST;
-const draftKey = (userId: string) => "ivme-taslak-" + userId;
 // Sunucu tarafındaki sınır: base64 olarak 700.000 karakter ≈ 500 KB dosya.
 const MAX_ATTACHMENT = 500_000;
 // Fotoğraf ~220 KB'a küçültülür: revizyon ve "sonra" fotoğraflarıyla birlikte 6 ek tek satıra sığsın (lib/model.ts › MAX_FILES_TOTAL).
@@ -596,6 +618,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     (p.owner === user?.id && p.status !== "Revizyon bekliyor");
   // Yalnız matriste görevi kalan pasif kişi buraya girmez: yeni işler zaten müdürüne yönlenir, bekleyen iş yoktur.
   // (Girince uyarı "0 açık iş pasif kullanıcıların üzerinde bekliyor" diyordu.)
+  /** Eski dosya aktarımı kişiyi kendi yöneticisi yapabiliyordu (1 Ocak 2027); kayıt kendiliğinden değişmez, yönetici düzeltir. */
+  const kendiYoneticisi = users.filter((u) => u.active !== 0 && !!u.manager && u.manager === u.id);
   const strandedUsers = users
     .filter((u) => u.active === 0)
     .map((u) => ({ u, w: workload(u.id) }))
@@ -635,6 +659,13 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   }, [modal, error]);
   // Elimizdeki sürüm sunucuya gönderilir; değişiklik yoksa kayıtlar yeniden indirilmez.
   const versionRef = React.useRef(0);
+  // Ekrandaki durumun en son hâli: yenileme biter bitmez, çizim beklenmeden okunur (açık pencerenin denetimi).
+  const stateRef = React.useRef<State | null>(null);
+  const durumYaz = (f: State | null | ((s: State | null) => State | null)) => {
+    stateRef.current = typeof f === "function" ? f(stateRef.current) : f;
+    setState(stateRef.current);
+  };
+  const eskidi = React.useRef(false); // son komut 409 aldı
   /** Gördüğümüz sürüm → arada başkası yazmadan kendi işlemimizin ürettiği sürüm. Sırada bekleyen ikinci kaydımız, birincisi yüzünden
    * "başka bir kullanıcı güncelledi" (409) almasın; araya başkası girdiyse eşleme yoktur, sunucu yine durdurur. */
   const kendiSurumum = React.useRef(new Map<number, number>());
@@ -690,7 +721,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     if (b.delta) {
       // Kısmi yenileme: yalnız değişen öneriler geldi (satır bazlı depolama, Aralık 2026). Elimizdeki listeye işlenir;
       // sıra sunucudaki "ord" ile korunur (yeni öneri en üstte). Gelmeyen öneri değişmemiştir.
-      setState((s: any) => (s ? { ...mergeDelta(s, b), ...(b.arsiv ? { arsiv: b.arsiv } : {}) } : s));
+      durumYaz((s: any) => (s ? { ...mergeDelta(s, b), ...(b.arsiv ? { arsiv: b.arsiv } : {}) } : s));
       // Açık duran öneri kişinin listesinden çıktıysa (ön değerlendirici kararını verdi) ayrıntısı da kapanır; yoksa öneri
       // geri geldiğinde pencere kendiliğinden açılır, arşivli kurumda da görülmeyen kaydın ayrıntısı istenir.
       if (b.removed?.length) setDetail((d) => (d && b.removed.includes(d) ? null : d));
@@ -702,7 +733,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     // Kurumun hedef süreleri gecikme hesaplarına uygulanır (Tanımlar > Hedef süreler).
     applyTargetDays(b.state);
     arsivRef.current = b.state.arsiv;
-    setState(b.state);
+    durumYaz(b.state);
     setVersion(b.version);
     versionRef.current = b.version;
   }
@@ -801,38 +832,37 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   }, [state, user?.id, user?.mustChange]);
   // Yarım kalan öneri taslağı cihazda kullanıcıya özel saklanır; gönderilince silinir.
   const [draftRestored, setDraftRestored] = useState(false);
+  const taslakHazir = React.useRef(""); // taslağı okunmuş kullanıcı
   /** "Temizle ve baştan başla" sonrası geri almak için; yeni bir şey yazılınca düğme kalkar. */
   const [silinenTaslak, setSilinenTaslak] = useState<typeof initialForm | null>(null);
   useEffect(() => {
     if (!user || user.mustChange) return;
-    try {
-      const raw = localStorage.getItem(draftKey(user.id));
-      const saved = raw ? JSON.parse(raw) : null;
-      if (saved && (saved.title || saved.problem || saved.solution)) {
-        setForm({ ...initialForm, ...saved });
-        setDraftRestored(true);
-      } else setForm(initialForm);
-    } catch {}
+    let iptal = false;
+    const kendi = taslakKendi(user.id);
+    taslakHazir.current = user.id;
+    setForm(kendi ? { ...initialForm, ...kendi } : initialForm);
+    setDraftRestored(!!kendi);
+    taslakDevral(user.id).then((kalan) => {
+      if (iptal || !kalan) return;
+      setForm({ ...initialForm, ...kalan });
+      setDraftRestored(true);
+    });
+    return () => {
+      iptal = true;
+      // Aynı kişi yeniden girince boş form, taslağı okunmadan onun yerine yazılmasın.
+      taslakHazir.current = "";
+      setForm(initialForm);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- taslak yalnız kullanıcı değişince geri yüklenir
   }, [user?.id, user?.mustChange]);
-  useEffect(() => {
+  // Çizimle aynı anda yazılır: arka plandaki yavaş sekme kapanınca son harfler kaybolmasın.
+  React.useLayoutEffect(() => {
     if (!user || user.mustChange) return;
-    const key = draftKey(user.id);
-    const empty = !form.title && !form.problem && !form.solution;
-    try {
-      if (empty) localStorage.removeItem(key);
-      else localStorage.setItem(key, JSON.stringify(form));
-    } catch {
-      try {
-        localStorage.setItem(key, JSON.stringify({ ...form, attachments: [] }));
-      } catch {}
-    }
+    if (taslakHazir.current === user.id) taslakYaz(user.id, form);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- taslak form ya da kullanıcı değişince yazılır
   }, [form, user?.id]);
   function clearDraft() {
-    try {
-      if (user) localStorage.removeItem(draftKey(user.id));
-    } catch {}
+    if (user) taslakYaz(user.id, null);
     setDraftRestored(false);
   }
   useEffect(() => {
@@ -846,6 +876,17 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   }, []);
   const kampanyaOncesi = React.useRef<{ category: string; operation: string } | null>(null);
   const hasDraft = !!(form.title || form.problem || form.solution);
+  const [cikiliyor, setCikiliyor] = useState(false);
+  /** Yeni öneri taslağı cihazda saklandığı için sorulmaz (saklanamadıysa sorulur). Kaydedilmemiş madde ya da uygulanmamış taslak varken çıkış sorulur: çıkış bekleyenleri bırakır (lib/istek.ts). */
+  async function cikisIste() {
+    setCikiliyor(true);
+    try {
+      if ((await kaydedilmemisKaldi()) || taslakEksik()) open("cikis");
+      else await auth("logout");
+    } finally {
+      setCikiliyor(false);
+    }
+  }
   async function auth(action: string) {
     setBusy(true);
     setError("");
@@ -872,7 +913,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         olc("olay", "rol:" + action.slice(9));
       }
       kisiyiAc(b.user || null);
-      setState(null);
+      durumYaz(null);
       if (action === "logout") {
         setLogin({ username: demo ? "admin" : "", password: "" });
         setPw({ oldPassword: "", password: "", confirm: "" });
@@ -887,14 +928,15 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     data: any,
     close = true,
     success?: string | ((b: any) => string),
+    surum = version,
   ) {
     // undefined: başka işlem sürüyor, istek hiç gitmedi. Tanımlar'daki kayıtlar bunu görüp sırasını bekler (app/otomatik-kayit.tsx).
     if (!sahip.acik) return null;
     if (gonderiliyor.current === sahip) return undefined;
     gonderiliyor.current = sahip;
+    eskidi.current = false;
     setBusy(true);
     setError("");
-    let surum = version;
     while (kendiSurumum.current.has(surum)) surum = kendiSurumum.current.get(surum)!;
     try {
       const r = await apiIstek("/api/command", {
@@ -905,7 +947,10 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         }, sahip),
         b: any = await r.json();
       if (!r.ok) {
-        if (r.status === 409) await refresh(true);
+        if (r.status === 409) {
+          eskidi.current = true;
+          await refresh(true);
+        }
         throw Error(b.error);
       }
       if (b.version === surum + 1) kendiSurumum.current.set(surum, b.version);
@@ -935,7 +980,52 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
   function open(type: string, data: any = {}) {
     setError("");
     setDraft(data);
-    setModal({ type });
+    setModal({ type, surum: version, ilk: pencereKaydi(type, data, state, detail), iz: kararIzi(type, data, state, detail) });
+  }
+  /** Pencere açıkken kayıt değiştiyse dokunulmayan alanları günceller. Aynı alan iki yerde değiştiyse ya da karar verilen
+   * öneri değiştiyse söyler ve durur; yazılan ekranda kalır, ikinci kaydediş bilerek yapılmış sayılır. */
+  function pencereyiHazirla(taslak: any): { veri: any; surum: number } | null {
+    const s = stateRef.current,
+      surum = versionRef.current;
+    if (surum === modal.surum) return { veri: taslak, surum };
+    const oneriVar = !detail || !!s?.proposals.some((x) => x.id === detail);
+    const guncel = pencereKaydi(modal.type, taslak, s, detail),
+      iz = kararIzi(modal.type, taslak, s, detail);
+    // İndirilmemiş (arşivdeki) ya da listeden çıkmış öneri: değişip değişmediğini sunucu söyler.
+    if (!oneriVar && !eskidi.current) return { veri: taslak, surum: modal.surum };
+    let veri = taslak,
+      cakisan: string[] = [];
+    if (modal.ilk && guncel) ({ veri, cakisan } = pencereBirlestir(modal.type, modal.ilk, taslak, guncel));
+    const degisti = iz !== modal.iz || (!oneriVar && eskidi.current) || (!!modal.ilk && !guncel);
+    if (!cakisan.length && !degisti) return { veri, surum };
+    setDraft(veri);
+    setModal({ ...modal, surum, ilk: guncel, iz });
+    const goster = (k: string) => {
+      const x = guncel?.[k];
+      const y =
+        k === "amount"
+          ? money(Number(x) || 0)
+          : k === "costItems"
+            ? money(Object.values(x || {}).reduce((a: number, v) => a + (Number(v) || 0), 0))
+            : ["due", "from", "to"].includes(k)
+              ? x
+                ? gunYaz(x)
+                : "—"
+              : typeof x !== "string"
+                ? ""
+                : ["owner", "pre", "operationOwner", "gain", "score"].includes(k)
+                  ? who(x)
+                  : translate(x.trim().replace(/\.$/, ""));
+      return translate(PENCERE_ALANI[k] || "Öteki alanlar") + (y ? ": " + (y.length > 120 ? y.slice(0, 120) + "…" : y) : "");
+    };
+    setError(
+      cakisan.length
+        ? cevir("Bu kaydı sen pencereyi açtıktan sonra başkası değiştirdi. Şu anki hâli: {0}.", cakisan.map(goster).join(" · ")) +
+            " " +
+            cevir("Yazdıkların duruyor; yeniden kaydedersen seninki geçerli olur.")
+        : cevir("Bu öneri sen pencereyi açtıktan sonra değişti. Güncel hâline bakıp yeniden kaydet; yazdıkların duruyor."),
+    );
+    return null;
   }
   // Vitrinde ortak ölçümün penceresi, kurum kurulumunda ağ isteği göndermeyen şablonun penceresi açılır.
   const geriBildirimAc = (yer: string) =>
@@ -1111,7 +1201,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
             ? { q: arsivQ, adet: sirayla && !indirilecek ? pageNo * pageSize : Infinity }
             : null;
   const eskiler = useArsiv(arsiv, arsivIstek, (gelen, sinir) =>
-    setState((s) => (s?.arsiv?.sinir === sinir ? arsivEkle(s, gelen) : s)),
+    durumYaz((s) => (s?.arsiv?.sinir === sinir ? arsivEkle(s, gelen) : s)),
   );
   // Listede yalnız sırası kesinleşen kayıtlar görünür: henüz inmeyen daha yeni bir kaydın önüne geçen olmaz.
   const listede = !arsiv || page !== "list" || !arsivIstek || eskiler.yol?.bitti
@@ -1139,7 +1229,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
         const b: any = await r.json();
         if (!r.ok) throw Error(b.error);
         if (canli)
-          setState((s) =>
+          durumYaz((s) =>
             s
               ? {
                   ...s,
@@ -1745,7 +1835,8 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
               aria-label="Çıkış yap"
               title="Çıkış yap"
               className="icon-button"
-              onClick={() => auth("logout")}
+              disabled={cikiliyor}
+              onClick={cikisIste}
             >
               <LogOut size={17} />
             </button>
@@ -3777,6 +3868,28 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     </span>
                   </div>
                 )}
+                {kendiYoneticisi.length > 0 && (
+                  <div className="warning stranded kendi-yoneticisi">
+                    <AlertCircle size={18} />
+                    <span>
+                      <b>{kendiYoneticisi.length} kişi kendi kendisinin yöneticisi görünüyor.</b>{" "}
+                      Düzenle'den başka bir yönetici seçin. O zamana kadar değerlendirdiği önerilerde kazancın ikinci onayı başka bir yetkiliye gider.{" "}
+                      {kendiYoneticisi.slice(0, 20).map((u) => (
+                        <button
+                          key={u.id}
+                          type="button"
+                          className="text-button"
+                          onClick={() => {
+                            setKisiSekmesi("kisiler");
+                            setUserSearch(u.name);
+                          }}
+                        >
+                          {u.name}
+                        </button>
+                      ))}
+                    </span>
+                  </div>
+                )}
                 <div className="segmented" role="tablist" aria-label="Kullanıcılar ekranı">
                   <button role="tab" aria-selected={kisiSekmesi === "kisiler"} className={kisiSekmesi === "kisiler" ? "active" : ""} onClick={() => setKisiSekmesi("kisiler")}>
                     Kişiler
@@ -5608,6 +5721,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                       ? "Aktarımı geri al"
                       : "Aktarılan kayıtları sil",
                     duplicate: "Mükerrer olarak işaretle",
+                    cikis: "Çıkış yapılsın mı?",
                     prefs: "Bildirim tercihim",
                     resetPass: "Şifreyi sıfırla",
                     tempPass: "Geçici şifre",
@@ -5660,6 +5774,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                     <span>Canlı demoda kullanıcı ekleme, düzenleme ve şifre işlemleri kapalı; form yalnız incelemek için açılır. Kendi kurulumunda çalışır.</span>
                   </div>
                 )}
+                {modal.type === "cikis" && <p>Kaydedilmemiş değişiklik var; çıkarsan silinir.</p>}
                 {modal.type === "deleteImported" && (
                   <div className="delete-imported">
                     <p>
@@ -7457,9 +7572,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 </button>
                 {modal.type !== "process" && modal.type !== "tempPass" && (
                   <button
-                    disabled={busy || demodaKapali}
+                    disabled={(busy && modal.type !== "cikis") || demodaKapali}
                     className={
-                      ["cancel", "withdraw", "reject", "deleteImported"].includes(
+                      ["cikis", "cancel", "withdraw", "reject", "deleteImported"].includes(
                         modal.type,
                       )
                         ? "danger"
@@ -7482,6 +7597,7 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                         actionReopen: "Yeniden aç",
                         finish: "Sonucu kaydet",
                         undoTransfer: "Geri al",
+                        cikis: "Yine de çık",
                         deleteImported: "Kalıcı olarak sil",
                         duplicate: "Mükerrer olarak işaretle",
                         prefs: "Kaydet",
@@ -7758,6 +7874,10 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     e.preventDefault();
     if (modal.type === "process") return;
     if (modal.type === "tempPass") return setModal(null);
+    if (modal.type === "cikis") {
+      setModal(null);
+      return void auth("logout");
+    }
     if (modal.type === "prefs") {
       const r = await command(
         { action: "myPrefs", notify: draft.notify },
@@ -7832,11 +7952,15 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
     }
     // "Mükerrer öneri" nedeniyle ret, öneriyi eskisine bağlayan işlemdir (Mükerrer işaretle ile aynı).
     if (modal.type === "reject" && draft.reasonCode === "Mükerrer öneri") {
+      const h = pencereyiHazirla(draft);
+      if (!h) return;
       await command(
         { action: "duplicate", id: detail, of: String(draft.of || "").trim(), reason: draft.reason },
         true,
         "Öneri mükerrer olarak işaretlendi ve önceki öneriye bağlandı.",
+        h.surum,
       );
+      if (eskidi.current) pencereyiHazirla(draft);
       return;
     }
     const messages: Record<string, string> = {
@@ -7880,9 +8004,9 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
       resetPass: "resetPassword",
     };
     const action = settingsAction[modal.type] || modal.type;
-    const result: any = await command(
+    const gonder = (veri: any, surum: number) => command(
       {
-        ...draft,
+        ...veri,
         action,
         id:
           settingsAction[modal.type] &&
@@ -7933,15 +8057,26 @@ export default function App({ ilk = null }: { ilk?: IlkGiris | null }) {
                 " açık öneri taşındı. Devir geçmişinden geri alınabilir."
           : modal.type === "user"
             ? (b: any) =>
-                b.released && b.released.proposals + b.released.actions > 0
+                (b.released && b.released.proposals + b.released.actions > 0
                   ? "Kullanıcı pasife alındı; " +
                     b.released.proposals +
                     " öneri ve " +
                     b.released.actions +
                     " aksiyon üst sorumluya geçti."
-                  : messages.user
+                  : messages.user) +
+                (b.ayniAdli?.length ? " " + cevir("Aynı adla açık başka hesap var: {0}. O kapatılmadı; aynı kişiyse onu da pasife al.", b.ayniAdli.join(", ")) : "")
             : messages[modal.type],
+      surum,
     );
+    let hazir = modal.type === "user" ? { veri: draft, surum: version } : pencereyiHazirla(draft);
+    if (!hazir) return;
+    let result: any = await gonder(hazir.veri, hazir.surum);
+    // Ekran henüz yenilenmemişken gelen 409: güncel kayıtla bir kez daha bakılır, çakışma yoksa kendiliğinden gider.
+    if (!result && eskidi.current && modal.type !== "user") {
+      hazir = pencereyiHazirla(hazir.veri);
+      if (!hazir) return;
+      result = await gonder(hazir.veri, hazir.surum);
+    }
     // Yeni kullanıcı ya da şifre sıfırlama: geçici şifre yalnız bu yanıtta gelir, bir kez gösterilir.
     if (result?.temp) open("tempPass", result.temp);
     if (result && modal.type === "operation")
