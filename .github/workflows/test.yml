@@ -80,6 +80,25 @@ jobs:
         run: python tests/yuk/rol_ekran.py --adres http://127.0.0.1:8799/ --senaryo tests/yuk/senaryo.py --ekranlar tests/yuk/ekranlar.json
       - name: Açılış hızı ve kayma (telefon, yavaş ağ; LCP ≤ 2500 ms, CLS ≤ 0,1)
         run: python tests/ekran/kayma_testi.py http://127.0.0.1:8799
+  ekran-kurum:
+    # Ayrı iş (2 Ocak 2027): ekran işi 20 dk sınırını aşıp kesildi (~20 dk). Kendi sunucusunu açan kurum alanı testleri ve
+    # İngilizce derleme buraya ayrıldı; iki iş paralel koşar. Yeni ekran testi kısa olan işe eklenir.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Derle
+        run: pnpm build
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Playwright
+        run: pip install playwright && python -m playwright install chromium
       # 27 Aralık 2026: demo alanında arşiv oluşmaz; kurum alanı 412 öneriyle kurulup iki yol yan yana karşılaştırılır.
       - name: Eski kayıtlar sayfa sayfa gelince ekranlar aynı (kurum alanı, beş rol)
         run: python tests/ekran/arsiv_testi.py
