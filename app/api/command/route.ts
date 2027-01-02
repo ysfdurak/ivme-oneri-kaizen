@@ -22,9 +22,9 @@ import { ensureTokenSchema } from "../../../lib/tokens";
 import { ensureSchema, notifyEvents } from "../../../lib/outbox";
 import { env } from "cloudflare:workers";
 import { adAnahtari } from "../../../lib/ortak-metin.mjs";
+import { epostaMi } from "../../../lib/eposta";
 const appUrl = (req: Request) =>
   String((env as any).APP_URL || new URL(req.url).origin).replace(/\/$/, "");
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Ödül kararı yalnız ödülün önerisini ve o önerinin ödüllerini okur. */
 async function odulOnerisi(ws: string, b: any) {
   if (b.action !== "rewardDecide" && b.action !== "rewardPaid") return null;
@@ -145,7 +145,7 @@ export async function POST(req: Request) {
       b.email = String(b.email || "")
         .trim()
         .toLowerCase();
-      if (b.email && !EMAIL_RE.test(b.email))
+      if (b.email && b.email !== eskiKayit?.email && !epostaMi(b.email))
         return json({ error: "Geçerli bir e-posta adresi yazın." }, 400);
       if (
         b.email &&
@@ -447,7 +447,7 @@ async function importUsers(b: any, u: any, us: any[]) {
       return errors.push(line + "kullanıcı adı geçersiz (" + username + ")");
     if (seenUser.has(username))
       return errors.push(line + "kullanıcı adı dosyada iki kez var");
-    if (email && !EMAIL_RE.test(email))
+    if (email && email !== current?.email && !epostaMi(email))
       return errors.push(line + "e-posta geçersiz");
     if (email && seenMail.has(email))
       return errors.push(line + "e-posta dosyada iki kez var");

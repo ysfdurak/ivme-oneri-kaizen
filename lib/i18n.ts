@@ -69,7 +69,22 @@ const dict: Record<string, string> = { ...(en as any) };
 const norm = (s: string) => s.replace(/\s+/g, " ").trim();
 const LETTER = /[A-Za-zÇĞİŞÖÜçğışöü]/;
 
-type Pattern = { re: RegExp; to: string; literal: number };
+// Kendi iletilerimiz kısadır (sözlükteki en uzun anahtar 805 harf). Daha uzunu kişinin yazdığıdır, çevirisi aranmaz.
+const EN_UZUN = 4000;
+type Pattern = { re: RegExp; to: string; literal: number; sabit: string[]; kenarli: string[] };
+/** Kalıbın sabit parçaları metinde sırayla var mı? Düzenli ifade tutmayan uzun metinde uzunluğun küpüyle yavaşlıyor, sunucuyu o süre
+ * durduruyordu (1 Ocak 2027); bu bakış metin boyu kadar sürer, tutan metinde ifade de geri dönmeden biter. */
+function tutabilir(sabit: string[], key: string) {
+  const son = sabit[sabit.length - 1];
+  if (!key.startsWith(sabit[0]) || !key.endsWith(son)) return false;
+  let i = sabit[0].length;
+  for (const x of sabit.slice(1, -1)) {
+    const j = key.indexOf(x, i);
+    if (j < 0) return false;
+    i = j + x.length;
+  }
+  return i <= key.length - son.length;
+}
 let patterns: Pattern[] | null = null;
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function compile(): Pattern[] {
@@ -93,7 +108,8 @@ function compile(): Pattern[] {
       .join("");
     // Kalıptaki {n} sırası çeviride aynı numarayla kullanılır; yakalama sırasını numaraya eşle.
     const to = v.replace(/\{(\d+)(\|[^}]*)?\}/g, (_, n, rest) => "{" + order.indexOf(Number(n)) + (rest || "") + "}");
-    list.push({ re: new RegExp("^\\s*" + src + "\\s*$", "d"), to, literal: literal.length });
+    const sabit = k.replace(/\s+/g, " ").split(/\{\d+\}/), bas = sabit[0].trimStart(), son = sabit[sabit.length - 1].trimEnd();
+    list.push({ re: new RegExp("^\\s*" + src + "\\s*$", "d"), to, literal: literal.length, sabit: [bas, ...sabit.slice(1, -1), son], kenarli: [bas && " " + bas, ...sabit.slice(1, -1), son && son + " "] });
   }
   // Daha uzun sabit metni olan kalıp önce denenir (daha özgül).
   return list.sort((a, b) => b.literal - a.literal);
@@ -157,11 +173,11 @@ export function demoSozlugunuAc(ornek = false) {
 
 /** Metni seçili dile çevirir. Baştaki ve sondaki boşluklar korunur. */
 export function translate(text: string, l: Locale = getLocale()): string {
-  if (l === "tr" || typeof text !== "string" || !LETTER.test(text)) return text;
+  if (l === "tr" || typeof text !== "string" || text.length > EN_UZUN || !LETTER.test(text)) return text;
   const hit = cache[l].get(text);
   if (hit !== undefined) return hit;
   const lead = /^\s*/.exec(text)![0];
-  const trail = /\s*$/.exec(text)![0];
+  const trail = text.slice(text.trimEnd().length);
   const key = norm(text);
   let out: string | undefined = dict[key];
   if (out === undefined) {
@@ -172,7 +188,7 @@ export function translate(text: string, l: Locale = getLocale()): string {
   if (out === undefined) {
     patterns ??= compile();
     for (const p of patterns) {
-      const m = p.re.exec(key);
+      const m = tutabilir(p.sabit, key) && p.re.exec(key);
       if (m) {
         out = fill(p.to, m.slice(1), l);
         break;
@@ -193,10 +209,12 @@ export function translate(text: string, l: Locale = getLocale()): string {
 export function translateParts(parts: string[], l: Locale = getLocale()): string | null {
   if (l === "tr") return null;
   const joined = parts.join("");
-  if (!LETTER.test(joined)) return null;
+  if (joined.length > EN_UZUN || !LETTER.test(joined)) return null;
   const lead = /^\s*/.exec(joined)![0];
-  const trail = /\s*$/.exec(joined)![0];
-  const exact = dict[norm(joined)];
+  const trail = joined.slice(joined.trimEnd().length);
+  const key = norm(joined);
+  const bosluklu = " " + joined.trim().replace(/\s/g, " ") + " ";
+  const exact = dict[key];
   if (exact !== undefined) return lead + exact + trail;
   // Her konum için hangi çocuk sınırında olduğu (sınırın yanındaki boşluklar dahil).
   const edge = new Map<number, number>();
@@ -210,6 +228,8 @@ export function translateParts(parts: string[], l: Locale = getLocale()): string
   parts.forEach((p, i) => mark((at += p.length), i + 1));
   patterns ??= compile();
   for (const p of patterns) {
+    // İki sözün arasındaki değişken boşsa boşluklar yan yana gelir; sadeleşmiş metinde bu görünmez.
+    if (!tutabilir(p.sabit, key) && !tutabilir(p.kenarli, bosluklu)) continue;
     const m = p.re.exec(joined) as (RegExpExecArray & { indices?: [number, number][] }) | null;
     if (!m) continue;
     // Her değişken tam olarak bir çocuğa denk gelmeli.
