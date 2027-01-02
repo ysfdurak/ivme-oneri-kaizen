@@ -32,4 +32,15 @@ for (const k of Object.keys(en)) {
   assert.notEqual(translate(m, "en"), m, k);
 }
 assert.equal(translateParts([", ", "", " genel müdürlük"], "en"), ",  general directorates");
+// Uzun boşluk dizisi de beklemez; kişinin yazdığı boşluklar değerde olduğu gibi kalır.
+const bosluk = " ".repeat(900);
+assert.ok(
+  sure(() => {
+    for (const k of kaliplar) {
+      const s = k.split(/\{\d+\}/);
+      translateParts([s.join(bosluk.slice(0, 900 / (s.length - 1)))], "en");
+    }
+  }) < 2000,
+);
+assert.equal(translateParts([", ", "Depo" + bosluk + "A", " genel müdürlük"], "en"), ", Depo" + bosluk + "A general directorates");
 console.log("uzun-metin: çeviri uzun kullanıcı metninde beklemiyor");

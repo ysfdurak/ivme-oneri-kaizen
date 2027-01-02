@@ -208,10 +208,14 @@ export function translate(text: string, l: Locale = getLocale()): string {
  */
 export function translateParts(parts: string[], l: Locale = getLocale()): string | null {
   if (l === "tr") return null;
-  const joined = parts.join("");
-  if (joined.length > EN_UZUN || !LETTER.test(joined)) return null;
-  const lead = /^\s*/.exec(joined)![0];
-  const trail = joined.slice(joined.trimEnd().length);
+  const asil = parts.join("");
+  if (asil.length > EN_UZUN || !LETTER.test(asil)) return null;
+  const lead = /^\s*/.exec(asil)![0];
+  const trail = asil.slice(asil.trimEnd().length);
+  // Kalıptaki boşluk çok sayıda boşlukla eşleşebilir; uzun boşluk dizisi eşlemeyi yavaşlatır. Eşleme kısaltılmış metinle yapılır,
+  // değer asıl metinden yazılır (2 Ocak 2027).
+  const kisa = parts.map((p) => p.replace(/\s{9,}/g, (x) => x.slice(0, 8)));
+  const joined = kisa.join("");
   const key = norm(joined);
   const bosluklu = " " + joined.trim().replace(/\s/g, " ") + " ";
   const exact = dict[key];
@@ -225,7 +229,7 @@ export function translateParts(parts: string[], l: Locale = getLocale()): string
     for (let j = pos; j > 0 && /\s/.test(joined[j - 1]); ) edge.set(--j, i);
   };
   mark(0, 0);
-  parts.forEach((p, i) => mark((at += p.length), i + 1));
+  kisa.forEach((p, i) => mark((at += p.length), i + 1));
   patterns ??= compile();
   for (const p of patterns) {
     // İki sözün arasındaki değişken boşsa boşluklar yan yana gelir; sadeleşmiş metinde bu görünmez.
@@ -238,7 +242,11 @@ export function translateParts(parts: string[], l: Locale = getLocale()): string
       const a = edge.get(r[0]), b = edge.get(r[1]);
       return a !== undefined && b !== undefined && (b === a + 1 || (r[0] === r[1] && b === a));
     });
-    if (ok) return lead + fill(p.to, m.slice(1).map((x) => x.trim()), l) + trail;
+    const deger = (x: string, i: number) => {
+      const a = edge.get(m.indices?.[i + 1]?.[0] ?? -1) ?? -1, t = x.trim();
+      return kisa[a]?.trim() === t ? parts[a].trim() : t;
+    };
+    if (ok) return lead + fill(p.to, m.slice(1).map(deger), l) + trail;
   }
   return null;
 }
