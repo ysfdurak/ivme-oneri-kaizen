@@ -334,6 +334,86 @@ def uc_sekme(adres, t):
         s.close()
 
 
+ARADA_BAS = """([bolum, gorev]) => new Promise((tamam, olmadi) => {
+  setTimeout(() => olmadi(Error('yenileme gelmedi')), 8000);
+  const p = Response.prototype, asil = p.json;
+  p.json = async function () {
+    const x = await asil.call(this);
+    if (x?.state) {
+      p.json = asil;
+      const k = new MessageChannel();
+      let n = gorev;
+      k.port1.onmessage = () => {
+        if (n--) return k.port2.postMessage(0);
+        [...document.querySelectorAll(bolum + ' button')].find((x) => x.querySelector('svg.lucide-plus')).click();
+        tamam();
+      };
+      k.port2.postMessage(0);
+    }
+    return x;
+  };
+  window.dispatchEvent(new Event('focus'));
+})"""
+
+
+def yenilenirken_basilan(adres, t):
+    """Öteki sekmenin eklediği gelip ekrana çizilirken basılan "ekle" onu silmez, kendi satırı da durur (2 Ocak 2027).
+    Çizim birkaç tarayıcı görevine bölünür; basış her birinin arasında denenir, gecikmeye bırakılmaz."""
+    b, s = t.new_page(), t.new_page()
+    for x in (b, s):
+        x.goto(adres + "/")
+        gir(x, "admin")
+    ayar = lambda: api(b, "/api/state")["b"]["state"]["settings"]
+    tanim_ac(s)
+    s.evaluate("() => { for (let e = document.getElementById('tanim-ret'); e; e = e.parentElement) if (e.tagName === 'DETAILS') e.open = true; }")
+    birak = lambda: s.evaluate("() => document.activeElement?.blur()")
+    liste, org = s.locator("#tanim-ret"), s.locator("#tanim-org")
+    satirlar = liste.locator(".def-items li input[maxlength]")
+    nedenler = lambda: [x["name"] for x in (ayar().get("lists") or {}).get("rejectReasons", [])]
+
+    def bos_satiri_yaz(ad):
+        k = satirlar.evaluate_all("l => l.map(x => x.value)")
+        if "" in k:
+            satirlar.nth(k.index("")).fill(ad)
+            birak()
+
+    liste.get_by_role("button", name="Madde ekle").click()
+    bos_satiri_yaz("İlk neden")
+    bekle(s, lambda: "İlk neden" in nedenler())
+    s.wait_for_timeout(900)
+    eksik = []
+    for i in range(7):
+        komut(b, lambda a: {"action": "defineList", "key": "rejectReasons", "items": [*a["lists"]["rejectReasons"], {"id": "", "name": f"Onun nedeni {i}", "active": True}]})
+        s.evaluate(ARADA_BAS, ["#tanim-ret", i])
+        s.wait_for_timeout(200)
+        bos_satiri_yaz(f"Benim nedenim {i}")
+        beklenen = {f"Onun nedeni {i}", f"Benim nedenim {i}"}
+        bekle(s, lambda: f"Benim nedenim {i}" in nedenler(), 4)
+        eksik += sorted(beklenen - set(nedenler()))
+        s.wait_for_timeout(700)
+    denetle(not eksik, "liste yenilenirken basılan ekle: ikisinin eklediği de kayıtlı", eksik)
+    eksik = []
+    for i in range(7):
+        departman_ekle(b, f"Onun birimi {i}")
+        s.evaluate(ARADA_BAS, ["#tanim-org", i])
+        s.wait_for_timeout(200)
+        satir = org.locator("table").first.locator("tbody tr")
+        k = satir.evaluate_all("l => l.map(x => x.querySelector('input').value)")
+        if "" in k:
+            satir = satir.nth(k.index(""))
+            satir.locator("select").select_option(index=1)
+            satir.locator("input").first.fill(f"Benim birimim {i}")
+        if org.get_by_role("button", **UYGULA).is_enabled():
+            org.get_by_role("button", **UYGULA).click()
+        adlar = lambda: {x["name"] for x in ayar()["org"]["departments"]}
+        bekle(s, lambda: f"Benim birimim {i}" in adlar(), 4)
+        eksik += sorted({f"Onun birimi {i}", f"Benim birimim {i}"} - adlar())
+        s.wait_for_timeout(500)
+    denetle(not eksik, "taslak yenilenirken basılan ekle: ikisinin eklediği de kayıtlı", eksik)
+    s.close()
+    b.close()
+
+
 def ekrandan_cikan_kayit(adres, t):
     """Kaydı başarısız olan ya da yarım kalan madde, Tanımlar'dan çıkıp dönünce durur; kişi karar vermeden gönderilmez."""
     b = t.new_page()
@@ -555,12 +635,15 @@ def hesap_degisimi(adres, t):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--kapi", type=int, default=8795)
+    p.add_argument("--yalniz", default="", help="yalnız bu senaryo (işlev adı)")
     p = p.parse_args()
     veri = tempfile.mkdtemp(prefix="ivme-kayit-")
     try:
         with Sunucu(veri, p.kapi, 1500), sync_playwright() as pw:
             t = pw.chromium.launch(args=["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost"])
-            for dene in (sirada_kayit, bekleyen_ustune_yazmaz, ekrandan_cikinca, yalanci_cakisma, bekleyen_liste, kayit_409, kayit_500, kayit_ag, uc_sekme, ekrandan_cikan_kayit, oturum_degisimi, hesap_degisimi):
+            for dene in (sirada_kayit, bekleyen_ustune_yazmaz, ekrandan_cikinca, yalanci_cakisma, bekleyen_liste, kayit_409, kayit_500, kayit_ag, uc_sekme, yenilenirken_basilan, ekrandan_cikan_kayit, oturum_degisimi, hesap_degisimi):
+                if p.yalniz and dene.__name__ != p.yalniz:
+                    continue
                 c = t.new_context(viewport={"width": 1366, "height": 900}, locale="tr-TR")
                 c.set_default_timeout(20_000)
                 try:
